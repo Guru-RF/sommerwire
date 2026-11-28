@@ -1808,7 +1808,130 @@
     const sg = mesh.segs[loc.seg]; return loc.half % 2 ? sg.p1 : sg.p0;
   }
 
-  root.MM = { skyGrid, bandStats, angleSummary, rdf, polarization, componentPeak, componentPeaks, patternSummary, ANGLE_BANDS, PEAK_WINDOWS, RDF_BACKGROUNDS, POL_RULE, boomFraction, straightGroups, complexDepth, portPoint, evalExpr, buildMesh, solve, makePattern, analyze, analyzeSolved, feedpoint, parseMAA, toMAA, parsePos, MATERIALS, lambdaOf, dB, C0,
+  /* ---------- geometry summary: what the modelled wires measure, from the numeric model that is solved ----------
+   * Nothing here is electrical and no role (radiator, return, element) is inferred. opts.userWires: how many of
+   * model.wires are the user's (the page appends house wires after them); only those are listed and totalled.
+   * - wires: each wire's straight 3D length (m) with its ID; total: their sum; longest / shortest only when unique.
+   * - ports: every distinct source position and line end, placed where the solver puts the gap (portPoint on the mesh
+   *   built for f; z includes the ground height offset, so over ground it is a height).
+   * - sides: for a port inside a wire (wNc), the length along the wires on each side of the gap to a free wire end, only
+   *   when both sides run through unbranched wires (exactly two wire ends at every junction) and neither touches the
+   *   ground or closes a loop; otherwise noSides says why. A port at a wire end (wNb, wNe) gets no sides: where two wires
+   *   meet, either may be a modelled feedline exterior, and the model does not say which.
+   * - lines: each line entry's physical length: its Length, or for an empty Length the straight distance between its
+   *   ports, which is what the solver uses; omitted when the solver leaves it out.
+   * - layout: only when ports lie on two or more separate wire groups; spacing between port pairs a line joins, then
+   *   consecutive sources not joined by a line, in plan (x, y) and in 3D. Disjoint wires without a port are not used. */
+  function geometrySummary(model, f, opts) {
+    const all = model.wires || [], n = Math.max(0, Math.min(all.length, opts && opts.userWires != null ? opts.userWires : all.length));
+    const g = model.ground || {}, hasGround = g.type > 0, H = hasGround ? (+g.height || 0) : 0;
+    const ends = all.map(w => [[w.x1, w.y1, w.z1 + H], [w.x2, w.y2, w.z2 + H]]);
+    const wires = all.slice(0, n).map((w, i) => ({ id: 'w' + (i + 1), len: len(sub(ends[i][1], ends[i][0])) }));
+    const total = wires.reduce((a, w) => a + w.len, 0);
+    const TIE = 1e-6;
+    const pick = sign => {
+      if (wires.length < 2) return null;
+      const s = wires.slice().sort((a, b) => sign * (b.len - a.len));
+      return Math.abs(s[0].len - s[1].len) > TIE ? { id: s[0].id, len: s[0].len } : null;
+    };
+    let mesh = null; try { mesh = buildMesh(model, f); } catch (e) { mesh = null; }
+    const at = spec => { if (!mesh) return null; const p = portPoint(mesh, spec); return p ? p.slice() : null; };
+    // topology over all wires (a house touching a wire is a branch), nodes keyed like the mesh
+    const tol = 1e-5, key = p => Math.round(p[0] / tol) + ',' + Math.round(p[1] / tol) + ',' + Math.round(p[2] / tol);
+    const nodes = new Map(), node = p => { const k = key(p); if (!nodes.has(k)) nodes.set(k, { p, inc: [] }); return k; };
+    const edge = all.map((w, i) => { const L = len(sub(ends[i][1], ends[i][0])); if (!(L > 0)) return null; const a = node(ends[i][0]), b = node(ends[i][1]); nodes.get(a).inc.push(i); nodes.get(b).inc.push(i); return { a, b, L }; });
+    const onGround = k => hasGround && Math.abs(nodes.get(k).p[2]) < GROUND_CONTACT_TOL;
+    const wid = i => 'w' + (i + 1);
+    // walk on from node k, reached along wire prev, to a free wire end; used: wires already on either side
+    function walk(k, prev, used, list) {
+      let L = 0;
+      for (;;) {
+        if (onGround(k)) return { why: 'a side reaches the ground at the end of ' + wid(prev), short: 'a side reaches the ground' };
+        const inc = nodes.get(k).inc;
+        if (inc.length === 1) return { len: L };
+        if (inc.length > 2) return { why: 'the wire branches at the end of ' + wid(prev) + ' (' + inc.length + ' wires meet)', short: 'the wire branches' };
+        const nx = inc[0] === prev ? inc[1] : inc[0];
+        if (used.has(nx)) return { why: 'the wires form a closed loop', short: 'closed loop' };
+        if (nx >= n) return { why: 'a side joins a house wire', short: 'joins a house wire' };
+        used.add(nx); list.push(wid(nx)); L += edge[nx].L; prev = nx;
+        k = edge[nx].a === k ? edge[nx].b : edge[nx].a;
+      }
+    }
+    function sidesOf(spec, pt) {
+      const p = parsePos(spec);
+      if (!p || p.wire >= n || !edge[p.wire] || !pt) return { why: 'the feed point ' + spec + ' is not on a wire of the model', short: 'not on a wire' };
+      const i = p.wire, e = edge[i];
+      let S;
+      if (p.where === 'c') {
+        S = [{ len: len(sub(pt, ends[i][0])), from: e.a, prev: i, list: [wid(i)] }, { len: len(sub(ends[i][1], pt)), from: e.b, prev: i, list: [wid(i)] }];
+      } else {
+        const k = p.where === 'b' ? e.a : e.b, inc = nodes.get(k).inc;
+        if (onGround(k)) return { why: 'the feed point ' + spec + ' is on the ground', short: 'feed point on the ground' };
+        if (inc.length === 1) return { why: 'the feed point ' + spec + ' is at a free wire end', short: 'feed point at a free wire end' };
+        if (inc.length > 2) return { why: inc.length + ' wires meet at the feed point ' + spec + ' (' + inc.map(wid).join(', ') + ')', short: 'three or more wires meet at the feed point' };
+        // two wires meeting at their ends: one may be a modelled feedline exterior; the model does not say which
+        return { why: 'the feed point ' + spec + ' is where ' + inc.map(wid).join(' and ') + ' meet at their ends; side lengths are given only for a feed point inside a wire', short: 'feed point where two wires meet at their ends' };
+      }
+      const used = new Set(S.map(s => s.prev)), out = [];
+      for (const s of S) {
+        const r = walk(s.from, s.prev, used, s.list);
+        if (r.why) return r;
+        out.push({ len: s.len + r.len, wires: s.list });
+      }
+      return { a: out[0], b: out[1] };
+    }
+    // ports: distinct source positions and line ends, in model order
+    const ports = [], byKey = new Map();
+    const portOf = (spec, role) => {
+      const p = parsePos(spec), k = p ? 'w' + (p.wire + 1) + p.where : String(spec);
+      if (!byKey.has(k)) {
+        const pt = p && p.wire < all.length ? at(spec) : null;
+        byKey.set(k, ports.length);
+        ports.push({ spec: k, roles: [], pt, height: pt && hasGround ? pt[2] : null, wire: p ? p.wire : -1 });
+      }
+      const o = ports[byKey.get(k)]; o.roles.push(role); return o;
+    };
+    const srcs = model.sources || [], tls = model.tls || [];
+    srcs.forEach((s, i) => { const o = portOf(s.pos, 'source ' + (i + 1)); if (srcs.length > 1 && o.phase === undefined) o.phase = +s.phase || 0; });
+    const lines = tls.map((t, i) => {
+      const a = portOf(t.p1, 'TL' + (i + 1) + ' end 1'), b = portOf(t.p2, 'TL' + (i + 1) + ' end 2');
+      const omitted = !a.pt || !b.pt || a.spec === b.spec || len(sub(a.pt, b.pt)) === 0 && !(+t.len > 0);
+      const given = +t.len > 0;
+      return { id: 'TL' + (i + 1), p1: a.spec, p2: b.spec, given, omitted, len: omitted ? null : given ? +t.len : len(sub(a.pt, b.pt)) };
+    });
+    const sides = [], noSides = [];
+    for (const p of ports) { const r = sidesOf(p.spec, p.pt); if (r.why) noSides.push({ port: p.spec, why: r.why, short: r.short }); else sides.push({ port: p.spec, a: r.a, b: r.b }); }
+    // wire groups (connected through shared ends) of the placed ports
+    const group = new Map(); let gi = 0;
+    for (const [k] of nodes) {
+      if (group.has(k)) continue;
+      const stack = [k]; group.set(k, gi);
+      while (stack.length) { const c = stack.pop(); for (const i of nodes.get(c).inc) for (const o of [edge[i].a, edge[i].b]) if (!group.has(o)) { group.set(o, gi); stack.push(o); } }
+      gi++;
+    }
+    const groupOf = p => (p.wire >= 0 && edge[p.wire] ? group.get(edge[p.wire].a) : null);
+    const used = new Set(ports.filter(p => p.pt).map(groupOf).filter(x => x != null));
+    let layout = null;
+    if (used.size >= 2) {
+      const P = s => ports[byKey.get(s)], spacing = [], seen = new Set();
+      const add = (a, b, via) => {
+        const pa = P(a), pb = P(b), k = [a, b].sort().join('|');
+        if (!pa || !pb || !pa.pt || !pb.pt || a === b || seen.has(k)) return; seen.add(k);
+        spacing.push({ a, b, via, plan: Math.hypot(pb.pt[0] - pa.pt[0], pb.pt[1] - pa.pt[1]), d3: len(sub(pb.pt, pa.pt)) });
+      };
+      lines.forEach(l => add(l.p1, l.p2, l.id));
+      for (let i = 1; i < srcs.length; i++) {
+        const a = ports.find(p => p.roles.includes('source ' + i)), b = ports.find(p => p.roles.includes('source ' + (i + 1)));
+        if (a && b) add(a.spec, b.spec, 'sources ' + i + '–' + (i + 1));
+      }
+      layout = { groups: used.size, spacing };
+    }
+    return { basis: 'solved', ground: hasGround, wires, count: wires.length, total, houseWires: all.length - n, longest: pick(1), shortest: pick(-1),
+      ports: ports.map(p => { const o = { spec: p.spec, roles: p.roles, pt: p.pt, height: p.height }; if (p.phase !== undefined) o.phase = p.phase; return o; }),
+      sides, noSides, lines, layout };
+  }
+
+  root.MM = { geometrySummary, skyGrid, bandStats, angleSummary, rdf, polarization, componentPeak, componentPeaks, patternSummary, ANGLE_BANDS, PEAK_WINDOWS, RDF_BACKGROUNDS, POL_RULE, boomFraction, straightGroups, complexDepth, portPoint, evalExpr, buildMesh, solve, makePattern, analyze, analyzeSolved, feedpoint, parseMAA, toMAA, parsePos, MATERIALS, lambdaOf, dB, C0,
     varValue, applyVars, evalGoals, makeOptimizer,
     _lu: { luFactor, luFactorSimple, luFactorBlocked, luSolve, LU_BLOCK_MIN } };   // internal, for tests and benchmarks
 })(typeof globalThis !== 'undefined' ? globalThis : self);

@@ -88,6 +88,17 @@ label.file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .ro .s { font-size: 11px; line-height: 1.3; color: var(--muted); }
 .ro .v, .ro .s { transition: opacity 0.15s; }
 .readout.stale .v, .readout.stale .s { opacity: 0.5; transition-delay: 0.6s; }
+/* geometry box under the readout: lengths and positions of the model that was solved, in metres */
+.geomsum { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; display: grid; gap: 3px; font-size: 12.5px; line-height: 1.45; color: var(--muted); min-width: 0; overflow-wrap: anywhere; }
+.geomsum .gk { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; }
+.geomsum .gk small { text-transform: none; letter-spacing: 0; font-size: 11px; }
+.geomsum b { font-weight: 500; color: var(--muted); margin-right: 4px; }
+.geomsum .n { font-family: var(--f-mono); font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
+.geomsum i { font-style: normal; color: var(--muted); }
+/* each listed item wraps as a unit (a long one still wraps inside, so nothing overflows) */
+.geomsum .gl > span { display: inline-block; max-width: 100%; }
+.geomsum > * { transition: opacity 0.15s; }
+.geomsum.stale > * { opacity: 0.5; transition-delay: 0.6s; }
 .v.good { color: var(--good); } .v.warn { color: var(--warn); } .v.bad { color: var(--bad); }
 #bandAntenna { font-family: var(--f-display); font-size: 14px; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
 #bandAntenna:not([hidden]) + .bandres { margin-top: -8px; }
@@ -417,6 +428,7 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
     <div class="ro wide"><div class="k" id="roLoK" title="Largest H (φ) and largest V (θ) gain inside a fixed low-elevation window, all azimuths, each searched on its own. The component that matches the modelled polarization of this antenna at this frequency is highlighted; a Mixed H+V result highlights neither. DX only names the window: a low-angle antenna figure, with no path or propagation implied.">Low-angle 5–30° · DX</div><div class="v" id="roLo">–</div><div class="s" id="roLoS"></div></div>
     <div class="ro wide"><div class="k" id="roHiK" title="Largest H (φ) and largest V (θ) gain inside a fixed high-elevation window, all azimuths, each searched on its own: a high-angle antenna figure for the elevations a local or regional skywave path would use, highlighted like the low-angle tile. It is called NVIS only when the frequency lies inside an amateur band from 160 m to 30 m. It is not a propagation prediction, not ground wave and no promise of coverage.">High-angle 60–90°</div><div class="v" id="roHi">–</div><div class="s" id="roHiS"></div></div>
   </section>
+  <section class="geomsum" id="geomSum" aria-label="Geometry of the calculated model"></section>
   <a id="embedOpenApp" href="./" target="_blank" rel="noopener" aria-label="Sommerwire (opens in a new tab)" hidden>Sommerwire<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 2.5h4.5V7M13.5 2.5 7 9M13.5 9v3.5a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1H7"/></svg></a>
   <div id="bandAntenna" hidden></div>
   <div class="bandres" id="bandRes" aria-live="polite" hidden></div>
@@ -1286,6 +1298,9 @@ function setStatus(kind, text) {
   // results on screen that belong to an earlier model (or frequency) are dimmed until the next result arrives
   const ro = $('.readout');
   if (ro) { const old = !!(S.last && S.dirty); ro.classList.toggle('stale', old); ro.title = old ? 'From the last calculation: the model has changed since then. Calculate to update.' : ''; }
+  // the geometry box belongs to the same result: dimmed with it, never redrawn from the edited model
+  const gs = $('#geomSum');
+  if (gs) { const old = !!(S.last && S.dirty); gs.classList.toggle('stale', old); gs.title = old ? 'Geometry of the last calculation: the model has changed since then. Calculate to update.' : ''; }
 }
 function swrClass(s) {
   const tuner = $('#swrTuner').value;
@@ -1310,8 +1325,38 @@ function topReadout(r) {
   if (!t.ground) return { v: 'n/a', s: w + ' · free space', title: 'Free space: no ground to measure a height from (highest z = ' + fmt(t.h, 2) + ' m).' };
   return { v: fmt(t.h, 2) + ' <small>m</small>', s: w, title: 'Highest point of the modelled wires, on ' + w + ': ' + fmt(t.h, 3) + ' m above the ground (wire ends, ground height offset included).' };
 }
+// The geometry box (#geomSum) from a result's geom (MM.geometrySummary of the numeric model that result solved): wire
+// lengths with their IDs, their total, each side of a feed point where the wires leave no doubt, feed points, lines and
+// spacing. Only what the model states; no wire is given a role. null: no result yet.
+function geomHtml(g) {
+  const head = '<div class="gk">Geometry <small>· of the calculated model, metres</small></div>';
+  if (!g) return head + '<div class="gl">Calculate to see the geometry of the solved model.</div>';
+  const n = x => '<span class="n">' + fmt(Math.abs(x) < 0.005 ? 0 : x, 2) + '</span>', row = (k, items) => '<div class="gl"><b>' + k + '</b> ' + items.map(t => '<span>' + t + '</span>').join(' · ') + '</div>';
+  const out = [head];
+  out.push(row('Wires', g.wires.length ? g.wires.map(w => '<span class="n">' + w.id + ' ' + fmt(w.len, 2) + '</span>') : ['none']));
+  out.push(row('Total of ' + g.count + ' modelled wire' + (g.count === 1 ? '' : 's'), [n(g.total) + ' m' + (g.houseWires ? ' <i>(' + g.houseWires + ' house wire' + (g.houseWires === 1 ? '' : 's') + ' not included)</i>' : '')]));
+  if (g.longest || g.shortest) out.push('<div class="gl">' + [g.longest && '<span><b>Longest wire</b> <span class="n">' + g.longest.id + ' ' + fmt(g.longest.len, 2) + '</span> m</span>', g.shortest && '<span><b>Shortest wire</b> <span class="n">' + g.shortest.id + ' ' + fmt(g.shortest.len, 2) + '</span> m</span>'].filter(Boolean).join(' · ') + '</div>');
+  if (g.sides.length > 2) out.push(row('Each side of each feed point, along the wire, m', g.sides.map(s => '<span class="n">' + s.port + '</span> ' + n(s.a.len) + ' / ' + n(s.b.len))));
+  else for (const s of g.sides) out.push(row('Each side of ' + s.port + ', along the wire', [n(s.a.len) + ' (' + s.a.wires.join('+') + ')', n(s.b.len) + ' (' + s.b.wires.join('+') + ') m']));
+  // why a feed point has no side lengths: in full for one, grouped by reason for several
+  if (g.noSides.length === 1) out.push('<div class="gl"><i>No side lengths for ' + esc(g.noSides[0].port) + ': ' + esc(g.noSides[0].why) + '.</i></div>');
+  else if (g.noSides.length) {
+    const by = new Map(); g.noSides.forEach(s => by.set(s.short, (by.get(s.short) || []).concat(s.port)));
+    out.push('<div class="gl"><i>No side lengths for ' + [...by].map(([k, ps]) => esc(ps.join(', ')) + ' (' + esc(k) + ')').join('; ') + '.</i></div>');
+  }
+  if (g.ports.length) out.push(row('Feed points', g.ports.map(p => '<span class="n">' + esc(p.spec) + '</span> <i>' + p.roles.join(', ') + '</i>' +
+    (p.pt ? ' x ' + n(p.pt[0]) + ' y ' + n(p.pt[1]) + (p.height != null ? ' h ' + n(p.height) : ' z ' + n(p.pt[2])) : ' <i>not placed</i>') + (p.phase !== undefined ? ' · phase ' + fmt(p.phase, 0) + '°' : ''))));
+  // a line's length: its Length entry, or for an empty Length the straight distance between its ports the solver uses
+  const basis = l => (l.given ? 'Length' : 'straight between its ports, Length empty'), placed = g.lines.filter(l => !l.omitted);
+  const shared = g.lines.length > 2 && placed.length && placed.every(l => l.given === placed[0].given) ? (placed[0].given ? 'Length' : 'straight between their ports, Length empty') : null;
+  if (g.lines.length) out.push(row('Lines' + (shared ? ' <i>(' + shared + ')</i>' : ''), g.lines.map(l => '<span class="n">' + l.id + '</span> ' + esc(l.p1) + '–' + esc(l.p2) + ' ' +
+    (l.omitted ? '<i>left out by the solver</i>' : n(l.len) + ' m' + (shared ? '' : ' <i>(' + basis(l) + ')</i>')))));
+  if (g.layout && g.layout.spacing.length) out.push(row('Spacing between feed points', g.layout.spacing.map(s => s.a + '–' + s.b + ' plan ' + n(s.plan) + ' · 3D ' + n(s.d3) + ' m <i>(' + s.via + ')</i>')));
+  return out.join('');
+}
 function renderReadout() {
   const r = S.last;
+  $('#geomSum').innerHTML = geomHtml(r && r.geom);
   const set = (id, html, cls) => { const el = $(id); el.innerHTML = html; el.className = 'v' + (cls ? ' ' + cls : ''); };
   const sub = (id, o) => { $(id).title = o.title; $(id + 'S').textContent = o.s; };
   const PK = ['#roPkH', '#roPkV', '#roLo', '#roHi'];
@@ -1524,6 +1569,7 @@ async function calculate(opts) {
     setStatus('err', e.message); return;
   }
   const key = JSON.stringify(model);
+  const geom = geometryOf(model);
   const edited = () => { let now = null; try { now = JSON.stringify(numericModel()); } catch (e) { now = null; } return now !== key; };
   S.calcBusy = true;
   if (!live) setStatus('busy', 'Solving…');
@@ -1537,7 +1583,7 @@ async function calculate(opts) {
       // same solve. Live results (while dragging) come in one piece, so the views do not flicker at drag rate.
       const showZ = z => {
         if (replaced()) return;
-        z.name = S.model.name; z.ms = performance.now() - t0;
+        z.name = S.model.name; z.ms = performance.now() - t0; z.geom = geom;
         S.last = z; S.dirty = edited();
         renderReadout(); drawView(); drawPatterns(); drawSmith(); drawEdPolar();
         setStatus('busy', 'Impedance and SWR ready (' + z.N + ' unknowns, ' + Math.round(z.ms) + ' ms) · computing the far field…');
@@ -1547,7 +1593,7 @@ async function calculate(opts) {
       if (replaced()) return;
       RSRC.set(r, model);
     }
-    r.name = S.model.name; r.ms = performance.now() - t0;
+    r.name = S.model.name; r.ms = performance.now() - t0; r.geom = geom;
     S.last = r;
     S.dirty = edited();
     if (!live) { S.history.unshift(r); if (S.history.length > 40) S.history.pop(); renderResults(); }
@@ -1567,6 +1613,10 @@ async function calculate(opts) {
     S.calcBusy = false;
     if (S.calcAgain) { const k = S.calcAgain; S.calcAgain = null; calculate(k === 'live' ? { live: true } : undefined); }
   }
+}
+// The geometry box: from the numeric model this calculation solves (house wires, appended after the user's, left out)
+function geometryOf(model) {
+  try { return MM.geometrySummary(model, S.calcFreq, { userWires: S.model.wires.length }); } catch (e) { return null; }
 }
 function showWarnings(list) {
   $('#warnList').innerHTML = list.map(w => '<li></li>').join('');

@@ -74,6 +74,25 @@ Original RF.Guru fork contributions are offered under [Apache-2.0](LICENSES/Apac
   shows the dash. The EFOC29 inverted U shows a 6 m feed and a 12 m top, the feed-end inverted L a 4 m feed and a 12 m top. On a phone, Feed and Top height share a row.
   The MCP `solve` results carry the same `top` object as `feed`. Checked by
   [tests/top-height.test.js](tests/top-height.test.js) and, in Chromium, [tests/top-height-browser.test.js](tests/top-height-browser.test.js).
+- **Geometry box** directly under the readout (full app only; not in `?embed=1`): what the wires of the calculated
+  model measure, in metres, from the same numeric model that result solved (`MM.geometrySummary` in
+  [engine.js](engine.js), attached to the result in `calculate()`), never from a preset's name or comment. After an edit it
+  dims with the readout and keeps the solved figures until the next calculation. It lists every wire's straight 3D length
+  with its ID (`w1 8.00`), the **total of the modelled wires** (all of them, so it includes any wire that models a
+  feedline exterior or a return; house wires are left out and counted), and the longest and shortest wire when each is
+  unique. **Each side of a feed point, along the wire** is given only for a feed point inside a wire (`wNc`), when both
+  sides run through unbranched wires to free ends; it is not given at a wire end where two or more wires meet (`wNb`,
+  `wNe`), where either wire may model a feedline exterior, nor for a side that reaches the ground, branches or closes a
+  loop, and the box says why. No wire is called a radiator, arm, return or element. **Feed points** are the sources and
+  line ends with x, y and height (z in free space) where the solver puts the gap, ground height offset included.
+  **Lines** give each line entry's physical length: its Length, or for an empty Length the straight distance between its
+  ports, which is what the solver uses (labelled so); no velocity factor or electrical degrees. **Spacing between feed
+  points** (plan, from x and y, and 3D, between gap points) appears only when the feed points lie on two or more
+  separate wire groups, for the pairs a line joins and for consecutive sources; disjoint wires without a feed point
+  (parasitic elements) are never used. With several sources each shows its phase. The MCP `solve` tool returns the
+  same object as `geometry`. Checked by [tests/geometry-summary.test.js](tests/geometry-summary.test.js), in Chromium by
+  [tests/geometry-summary-browser.test.js](tests/geometry-summary-browser.test.js), and for MCP parity by
+  [mcp/test/geometry.test.js](mcp/test/geometry.test.js).
 - **Band strip**: under the readout, the antenna name, then **Bands** and one button per band with SWR, impedance,
   F/B and RDF. A button makes that band the calculation frequency. In the 3D editor and on the Geometry tab, the
   strip stays pinned while you scroll through the model and wire controls. On a phone it pins under the tab bar
@@ -388,7 +407,7 @@ index.html           the application, with engine.js, structgen.js, hexgen.js, e
 brand/               logo and icon (light, dark and auto-switching SVG)
 tools/               make_logo.py, which generates the logo files
 models/              example model files (.maa)
-tests/               node --test regression tests (embedded presentation and band strip layout, RF.Guru EFHW inverted-L, EFOC29 flat top, sloper, far-end inverted L, inverted U and feed-end inverted L examples, the RF.Guru group in the Antennas menu, feed and top height tiles, band strip, H + V pattern view, angle summary and RDF, polarization label and editor far-field views, H / V peak readout, low- and high-angle window tiles and the NVIS naming rule)
+tests/               node --test regression tests (embedded presentation and band strip layout, RF.Guru EFHW and EFOC29 presets, the RF.Guru group in the Antennas menu, feed and top height tiles, geometry box, and far-field and polarization results)
 mcp/                 local read-only MCP server (stdio) over the same engine and model code, with its own node --test tests
 validation/nec2c/    comparison with NEC-2: decks, outputs, scripts
 validation/efoc29-mast/  EFOC29 on a 10 m mast with a buried return: feed-height study on above-soil proxies, with a nec2c check

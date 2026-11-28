@@ -8,7 +8,7 @@ import { createRequire } from 'node:module';
 import * as z from 'zod';
 import { McpServer } from '@modelcontextprotocol/server';
 import { StdioServerTransport } from '@modelcontextprotocol/server/stdio';
-import { BUDGET, InputError, SourceShape, FreqArg, POLS, SIMULATION_NOTICE, DEFAULT_EXAMPLE_NAME, resolveSource, prepare, meshCheck,
+import { BUDGET, InputError, SourceShape, FreqArg, POLS, SIMULATION_NOTICE, DEFAULT_EXAMPLE_NAME, resolveSource, prepare, meshCheck, geometry,
   assumptions, flags, shareLink, exportMaa, jsonSafe, MAX_UNKNOWNS } from './core.js';
 import { solveInWorker } from './solver.js';
 
@@ -51,7 +51,7 @@ server.registerTool('validate_model', {
 
 server.registerTool('solve', {
   title: 'Solve a Sommerwire model',
-  description: 'Solve the model at the calculation frequency and, unless include_bands is false, at each of its band frequencies: feed impedance, SWR, gain, F/B, take-off angle, polarization and the page\'s angle summary, with every solver warning and the approximation flags. Simulation, not measurement.' + SOURCE_HELP,
+  description: 'Solve the model at the calculation frequency and, unless include_bands is false, at each of its band frequencies: feed impedance, SWR, gain, F/B, take-off angle, polarization the page\'s angle summary and the page\'s geometry summary (wire lengths with IDs, feed points, line lengths from the line entries, feed-point spacing; no wire roles inferred), with every solver warning and the approximation flags. Simulation, not measurement.' + SOURCE_HELP,
   inputSchema: z.strictObject(Object.assign({}, SourceShape, {
     frequency: FreqArg.optional().describe('Calculation frequency in MHz; default: the link\'s, else the design frequency.'),
     include_bands: z.boolean().optional().describe('Also solve the model\'s band frequencies (default true).')
@@ -64,6 +64,8 @@ server.registerTool('solve', {
   const results = await solveInWorker(p.num, freqs, { signal: ctx && ctx.mcpReq && ctx.mcpReq.signal });
   return ok({ ok: true, kind: 'simulation', notice: SIMULATION_NOTICE, source: r.source, name: p.edit.name, calc_frequency: r.calcFreq, frequencies: freqs,
     assumptions: assumptions(p.edit, p.num), model_comment: p.edit.comment || null,
+    // the solved model's wire lengths, feed points, lines and spacing, as the page's geometry box shows them
+    geometry: geometry(p, r.calcFreq),
     results: results.map(x => (x.error ? { f: x.f, error: x.error } : Object.assign({ flags: flags(x) }, x))),
     elapsed_ms: Date.now() - t0 });
 }));
