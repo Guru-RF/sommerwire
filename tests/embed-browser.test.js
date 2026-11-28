@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const http = require('node:http');
 const { launch, skip } = require('./chromium');
 require('../engine');
+require('../efhwgen');
 require('../share');
 
 const options = { skip: skip(), timeout: 120000 };
@@ -12,6 +13,12 @@ const result = "document.querySelector('#embedBandResult')";
 const appLink = "document.querySelector('.wrap > a[target=\"_blank\"]')";
 const bandButton = f => `document.querySelector('#bandRes [data-band="${f}"]')`;
 const ready = f => `${result}?.textContent.startsWith('${f} MHz · SWR ')`;
+const tuner = "document.querySelector('#swrTuner')";
+const readSWR = selector => `(() => {
+  const el = ${selector};
+  return { ratio: Number(el.textContent), color: getComputedStyle(el).color };
+})()`;
+const green = 'rgb(92, 194, 138)', red = 'rgb(248, 113, 113)';
 const sharedModel = bands => ({
   name: 'Shared dipole', freq: 14.15, bands,
   wires: [{ x1: 0, y1: '-R/4', z1: 0, x2: 0, y2: 'R/4', z2: 0, r: 1, seg: -1 }],
@@ -22,16 +29,34 @@ let browser;
 test.before(async () => { if (!skip()) browser = await launch(); });
 test.after(async () => { if (browser) await browser.close(); });
 
-test('default embed at 247px and 720px wraps only when needed and matches the normal Bands results', options, async () => {
+test('default embed at 247px and 720px matches the full app’s Internal tuner colors and band results', options, async () => {
   const normal = await browser.page({ width: 720, height: 600, url: '?band=7.1' });
   const expected = {};
+  const high = 10.125, headline = "document.querySelector('#roSWR')";
   try {
-    await normal.until(`/SWR/.test(${bandButton(7.1)}?.textContent) && !${appLink}.getClientRects().length`);
+    await normal.until(`/SWR/.test(${bandButton(high)}?.textContent) && !${appLink}.getClientRects().length`);
     assert.equal(await normal.evaluate(`getComputedStyle(document.querySelector('nav.tabs')).display`), 'flex');
     assert.equal(await normal.evaluate(`${result}.getClientRects().length`), 0);
     assert.equal(await normal.evaluate(`document.querySelector('#cFreq').value`), '3.6');
-    for (const f of [3.6, 7.1]) {
+    const lowSWR = await normal.evaluate(readSWR(headline));
+    const highSWR = await normal.evaluate(readSWR(`${bandButton(high)}.querySelector('span')`));
+    assert.ok(lowSWR.ratio > 2.5 && lowSWR.ratio < 3);
+    assert.ok(highSWR.ratio > 3);
+    assert.equal(lowSWR.color, green);
+    assert.equal(highSWR.color, red);
+    assert.equal(await normal.evaluate(`${tuner}.value`), 'internal');
+    for (const f of [3.6, high]) {
       expected[f] = await normal.evaluate(`[${bandButton(f)}.innerHTML, getComputedStyle(${bandButton(f)}.querySelector('span')).color]`);
+    }
+    assert.equal(expected[3.6][1], green);
+    for (const [mode, color] of [['none', red], ['external', green], ['internal', green]]) {
+      await normal.evaluate(`(() => {
+        const select = ${tuner};
+        select.value = '${mode}';
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+      })()`);
+      assert.deepEqual(await normal.evaluate(readSWR(headline)), { ratio: lowSWR.ratio, color });
+      assert.deepEqual(await normal.evaluate(readSWR(`${bandButton(3.6)}.querySelector('span')`)), { ratio: lowSWR.ratio, color });
     }
   } finally { await normal.close(); }
 
@@ -66,31 +91,37 @@ test('default embed at 247px and 720px wraps only when needed and matches the no
       assert.equal(layout.viewMode, 'true');
       assert.equal(layout.spin, true);
       assert.equal(layout.tabs, 'none');
+      assert.equal(await p.evaluate(`${tuner}.getClientRects().length`), 0);
       assert.deepEqual(await p.evaluate(`[${result}.innerHTML, getComputedStyle(${result}.querySelector('span')).color]`), expected[3.6]);
       if (width === 720) {
         const canvas = "document.querySelector('#view3d').toDataURL()";
         const before = await p.evaluate(canvas);
         await p.until(`${canvas} !== ${JSON.stringify(before)}`, 12000);
       }
-      await p.evaluate(`${bandButton(7.1)}.focus()`);
+      await p.evaluate(`${bandButton(high)}.focus()`);
       await p.key('Enter', 'Enter', 13);
-      await p.until(ready(7.1));
-      assert.deepEqual(await p.evaluate(`[${result}.innerHTML, getComputedStyle(${result}.querySelector('span')).color]`), expected[7.1]);
-      assert.equal(await p.evaluate(`document.activeElement === ${bandButton(7.1)} && ${bandButton(7.1)}.getAttribute('aria-pressed')`), 'true');
+      await p.until(ready(high));
+      assert.deepEqual(await p.evaluate(`[${result}.innerHTML, getComputedStyle(${result}.querySelector('span')).color]`), expected[high]);
+      assert.equal(await p.evaluate(`document.activeElement === ${bandButton(high)} && ${bandButton(high)}.getAttribute('aria-pressed')`), 'true');
     } finally { await p.close(); }
   }
 });
 
 test('shared embed with no band list shows its own frequency and respects reduced motion', options, async () => {
-  const hash = await SWShare.encode({ model: sharedModel([]), calcFreq: 14.2, view: {} });
+  const model = { ...rfGuruEfoc29(), name: 'Shared EFOC29', bands: [] };
+  const hash = await SWShare.encode({ model, calcFreq: 3.6, view: {} });
   const p = await browser.page({ width: 247, height: 280 });
   try {
     await p.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
     const url = await p.evaluate(`new URL('?embed=1${hash}', location.href).href`);
     await p.send('Page.navigate', { url });
-    await p.until(ready(14.2));
-    assert.deepEqual(await p.evaluate(`[...document.querySelectorAll('#bandRes [data-band]')].map(b => b.dataset.band)`), ['14.2']);
-    assert.equal(await p.evaluate(`document.querySelector('#mName').value`), 'Shared dipole');
+    await p.until(ready(3.6));
+    assert.deepEqual(await p.evaluate(`[...document.querySelectorAll('#bandRes [data-band]')].map(b => b.dataset.band)`), ['3.6']);
+    assert.equal(await p.evaluate(`document.querySelector('#mName').value`), model.name);
+    const swr = await p.evaluate(readSWR(`${result}.querySelector('span')`));
+    assert.ok(swr.ratio > 2.5 && swr.ratio < 3);
+    assert.equal(swr.color, green);
+    assert.equal(await p.evaluate(`${tuner}.getClientRects().length`), 0);
     assert.equal(await p.evaluate(`document.querySelector('#edSpin').checked`), false);
     assert.equal(await p.evaluate(`matchMedia('(prefers-reduced-motion: reduce)').matches`), true);
     assert.equal(await p.evaluate(`(async () => {

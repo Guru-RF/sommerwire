@@ -133,6 +133,9 @@ shows the frequency, colour-coded SWR, impedance, F/B and RDF, as in the app's B
 The mouse wheel and vertical swipes scroll the host page. A pointer over the view pauses the turning for a few seconds.
 With *reduce motion* set in the visitor's system the view stands still.
 
+The embed uses the **Internal tuner** SWR colours for all antennas, including shared models. SWR below 3:1 is green
+and SWR at or above 3:1 is red. The full app starts with the same colour profile and lets you switch profiles.
+
 Without a share link it opens the eight-band **RF.Guru EFOC29**, the same model as the app's default. This responsive
 iframe fits a product page's side column (about 250 px wide and up; all eight pickers fit at 250 px):
 
