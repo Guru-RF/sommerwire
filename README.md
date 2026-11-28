@@ -49,7 +49,7 @@ Original RF.Guru fork contributions are offered under [Apache-2.0](LICENSES/Apac
   elevation goals over several frequencies.
 - **Examples**: Yagi, a 20 m Yagi of telescoping tubes on a metal boom, dipoles, inverted V, ground plane, quad loop, loaded dipole, 80/40 m trap dipole, fan dipole, OCF dipole, G5RV, ZS6BKW, delta loop, horizontal loop, Moxon,
   two-element quad, spiderbeam-style tri-band wire Yagi, 14–30 MHz LPDA, 160 m inverted-L, 40 m 4-square, 20 m magnetic loop, 40/20 m trap vertical, 160 m Beverage, a G3TXQ 5-band hexbeam tuned per band,
-  an EFOC29 end-fed flat top, an EFHW-8010 end-fed half-wave for 80–10 m, RF.Guru EFHW16080 (160/80 m, 68:1) and EFHW8040 (80/40 m, 70:1) end-fed inverted-Ls, an RF.Guru EFOC29 (80–10 m, 4:1) flat top with its coax return section, the DX Commander vertical with 16 radials, and a dual-band 2 m/70 cm Yagi pair
+  an EFHW-8010 end-fed half-wave for 80–10 m, RF.Guru EFHW16080 (160/80 m, 68:1) and EFHW8040 (80/40 m, 70:1) end-fed inverted-Ls, an RF.Guru EFOC29 (80–10 m, 4:1) flat top with its coax return section and the same EFOC29 as a sloper (10 m feed, 4 m far end), the DX Commander vertical with 16 radials, and a dual-band 2 m/70 cm Yagi pair
   on a mast.
 - **Share link**: copies a link with the editable model in its `#` fragment (no server, no upload): opening it in any
   browser loads the same model and calculates it again; results are not stored in it. Anyone with the link can read the
@@ -61,6 +61,11 @@ Original RF.Guru fork contributions are offered under [Apache-2.0](LICENSES/Apac
   actions and links, the Sommerwire mark in RF.Guru colours and a GitHub link in the header. There is no theme switch.
 - **Opens on the RF.Guru EFOC29**: an ordinary visit loads and calculates the eight-band RF.Guru EFOC29 example, the
   same model as in the Examples menu. A share link, an opened `.maa` file or another example replaces it.
+- **Feed height** tile beside Frequency in the readout: metres above the ground of the first source the solve used (the
+  one the impedance and SWR come from), at its position on its wire (begin, end or centre, sloping wires included, from
+  the solved mesh via `MM.portPoint`), plus the ground height offset. It works for imported and shared models and after
+  edits, names the source when there are several, and shows n/a in free space or with no placeable source, never a
+  guessed 0. The EFOC29 flat top shows 8 m, the sloper 10 m. It arrives with the impedance, before the far field.
 - **Band strip**: under the readout, the antenna name, then **Bands** on its own row, then one button per band
   (SWR, impedance, F/B and RDF) in equal columns that start at the same place on every row and stack into one
   column on a narrow screen. A button makes that band the calculation frequency.
@@ -205,34 +210,51 @@ These are model results, not measurements; no SWR, loss or gain figure from RF.G
 
 Built by `rfGuruEfoc29()` in [efhwgen.js](efhwgen.js); checked by `node --test tests/` ([tests/efoc29.test.js](tests/efoc29.test.js)).
 Sources (RF.Guru, retrieved 2026-11-27): [EFOC29 product page](https://shop.rf.guru/products/efoc29),
-[EFOC29 installation guide](https://shop.rf.guru/pages/efoc29-antenna-installation-guide). It sits beside, and does not
-replace, the maintainer's own *EFOC29 end-fed, flat top at 8 m* example.
+[EFOC29 installation guide](https://shop.rf.guru/pages/efoc29-antenna-installation-guide). It is the only EFOC29 in the
+Examples menu: the separate, non-RF.Guru *EFOC29 end-fed, flat top at 8 m* example was removed on 2026-11-28 (share links
+and `.maa` files made from it carry their own model and still open).
+
+Modelled geometry (literal endpoints, as the wire editor shows them): wire 1 (0, 0, 8) → (29.7, 0, 8), radius 1 mm,
+segments −1; wire 2 (0, 0, 8) → (0, −10.3923, 2), radius 3.6 mm, segments −1; source at the start of wire 1 through the
+ideal 4:1. The **29.7 m** radiator is the modelled length; the **29 m** in the table is RF.Guru's nominal product figure.
 
 | | Sourced | Modelled |
 |---|---|---|
-| Radiator | 29 m starting dimension, supplied longer for fold-back tuning | 29 m straight, untrimmed, 1 mm radius (assumed; gauge not published) |
+| Radiator | 29 m starting dimension (nominal), supplied longer for fold-back tuning | 29.7 m straight (modelled length), not trimmed to a measurement, 1 mm radius (assumed; gauge not published) |
 | Transformer | integrated 4:1 unun | ideal lossless 4:1 (*Balun n:1* = 4) |
 | Layout | flat top, feedpoint about 7–18 m; 7–8 m reference installation | flat top at 8 m (assumed) |
-| Return path | coax-counterpoise version: about the first 12 m of coax exterior, ended by the first choke at about 12 m | 12 m shield exterior, straight, perpendicular to the radiator, from 8 m down to 2 m at the choke (route assumed), 3.6 mm radius (assumed) |
+| Return path | coax-counterpoise version: about the first 12 m of coax exterior, ended by the first choke at about 12 m | about 12 m (11.99999 m) shield exterior, straight, ending at (0, −10.3923, 2), perpendicular to the radiator, from 8 m down to 2 m at the choke (route assumed), 3.6 mm radius (assumed) |
 | Choke | six turns through the supplied ferrite core | ideal boundary: open end of the shield wire, no coax beyond it |
 | Ground | — | Sommerfeld, lower-conductivity soil εr 5, 1 mS/m (assumed, as the EFHW examples) |
 
 Default calculation frequencies, one per band 80–10 m: 3.6 MHz (80 m, the guide's tuning target), 7.1, 10.125, 14.175,
 18.118, 21.225 and 24.94 MHz (Region 1 band centres) and 28.5 MHz (10 m, the lower part where the guide places the
 resonance). 60 m is left out (RF.Guru says it needs a tuner); 30 and 15 m are included although they may need one. The
-modelled SWR on the 50 Ω side is 2.58 (3.6 MHz), 2.86 (7.1), 17.50 (10.125), 3.13 (14.175), 1.53 (18.118), 5.88 (21.225),
-8.94 (24.94) and 2.84 (28.5); on 30 m the 29 m wire is about one wavelength long and presents about 3410 − j540 Ω at the
-feedpoint, 854 − j136 Ω on the 50 Ω side of the 4:1, so that band needs a tuner in this model. Doubling the segment density moves these by 3 % or less. These are model figures for the stated assumptions. They are not
+modelled SWR on the 50 Ω side is 2.87 (3.6 MHz), 2.39 (7.1), 13.62 (10.125), 2.89 (14.175), 1.61 (18.118), 2.78 (21.225),
+14.05 (24.94) and 1.21 (28.5); on 30 m the 29.7 m wire is about one wavelength long and presents about 1815 − j1280 Ω at the
+feedpoint, 454 − j320 Ω on the 50 Ω side of the 4:1, so 30 m (and 12 m, at 14.05) needs a tuner in this model. Doubling the segment density moves these by 3 % or less.
+(Before 2026-11-28 the preset used a 29 m radiator and a computed shield end, with SWRs 2.58, 2.86, 17.50, 3.13, 1.53, 5.88,
+8.94 and 2.84; those figures are historical.) These are model figures for the stated assumptions. They are not
 measurements and are not compared with RF.Guru's typical installed VSWR (below 2.5:1, below about 3:1 on 80 m), which
 RF.Guru gives as a setup target for a tuned installation, not a guarantee. No length was trimmed to approach it. Not modelled: XLPE
 insulation, transformer loss and parasitics, the choke's finite impedance, the station-side coax and second choke, other
-coax routes (zig-zag, near the ground), the 13 m wire-counterpoise version, the inverted-L, inverted-U and sloper layouts,
+coax routes (zig-zag, near the ground), the 13 m wire-counterpoise version, the inverted-L and inverted-U layouts (the sloper is a separate example, below),
 sag and nearby objects. RF.Guru advises measuring the installed antenna and tuning it by folding back the surplus wire.
 Like the EFHW examples, it opens the Pattern tab in *Horizontal + vertical*.
 
+**RF.Guru EFOC29 sloper** (`rfGuruEfoc29.sloper()`, checked by [tests/efoc29-sloper.test.js](tests/efoc29-sloper.test.js)): a
+separate example after the flat top, which stays the default and the default embed. The same 29.7 m modelled radiator,
+1 mm, slopes from the feedpoint at 10 m to 4 m at its far end: (0, 0, 10) → (29.087626, 0, 4), the horizontal
+projection being √(29.7² − 6²). The return keeps the flat top's convention, as a **modelling assumption, not an
+installation prescription**: 12 m of shield exterior perpendicular to the radiator (−Y) from the 10 m feedpoint down to
+the ideal choke boundary at 2 m, (0, 0, 10) → (0, −8.944272, 2), 3.6 mm. Same 4:1, soil, *Horizontal + vertical* view
+and eight bands. Modelled SWR: 2.80 (3.6 MHz), 2.60 (7.1), 14.20 (10.125), 3.01 (14.175), 1.60 (18.118), 2.67 (21.225),
+13.67 (24.94) and 1.23 (28.5), all on Sommerfeld ground without fallback, within 3 % at doubled segment density; model
+figures, not measurements.
+
 **10 m mast with a buried coax return: study, no preset.** A separate study,
 [validation/efoc29-mast](validation/efoc29-mast/README.md), asks for the feed height that minimises the worst SWR at these
-eight frequencies with the 29 m wire rising from the feedpoint to a 10 m mast top and then running horizontally (an
+eight frequencies with a 29 m wire (the earlier nominal length, not the 29.7 m preset) rising from the feedpoint to a 10 m mast top and then running horizontally (an
 assumed inverted-L), and the 12 m coax return running down the mast and then buried to the choke. Neither Sommerwire nor
 NEC-2 can model a buried wire (both reject it), so the study sweeps explicitly labelled above-soil proxies and a truncated
 bound instead. It finds no defensible buried optimum: 30 m decides the worst SWR (12.6–18.7 at the best feed height of
@@ -289,7 +311,7 @@ index.html           the application, with engine.js, structgen.js, hexgen.js, e
 brand/               logo and icon (light, dark and auto-switching SVG)
 tools/               make_logo.py, which generates the logo files
 models/              example model files (.maa)
-tests/               node --test regression tests (embedded presentation and band strip layout, RF.Guru EFHW inverted-L and EFOC29 examples, band strip, H + V pattern view, angle summary and RDF, polarization label and editor far-field views, H / V peak readout, low- and high-angle window tiles and the NVIS naming rule)
+tests/               node --test regression tests (embedded presentation and band strip layout, RF.Guru EFHW inverted-L, EFOC29 flat top and sloper examples, feed height tile, band strip, H + V pattern view, angle summary and RDF, polarization label and editor far-field views, H / V peak readout, low- and high-angle window tiles and the NVIS naming rule)
 mcp/                 local read-only MCP server (stdio) over the same engine and model code, with its own node --test tests
 validation/nec2c/    comparison with NEC-2: decks, outputs, scripts
 validation/efoc29-mast/  EFOC29 on a 10 m mast with a buried return: feed-height study on above-soil proxies, with a nec2c check

@@ -32,6 +32,13 @@ Every tool takes **exactly one model source**:
 
 The calculation frequency is `frequency` if given, else the share link's, else the model's design frequency.
 
+**Checking vs. previewing.** `validate_model` and `solve` check and calculate a model; neither returns a link. Only
+`share_link` makes the clickable preview that opens the model in Sommerwire. The server's initialization instructions
+tell the client: for each model it actually recommends, call `share_link` and put the exact returned `url` unchanged in
+the final answer; never write, guess or edit a link itself; and if `share_link` fails for a model, say so with the
+error instead of giving a link. Clients that show server instructions to the model pass this on; it is guidance to the
+client, not something the server can enforce.
+
 ### What a result means
 
 `solve` returns `kind: "simulation"`, a `notice`, `assumptions` (ground and soil, wire material, ideal transformers,
@@ -186,9 +193,9 @@ model in the app. `export_maa` returns `20 m dipole.maa` and reports one loss:
 ```
 
 The default example, `solve` with `{ "example": "RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, flat top" }`,
-solves all eight bands (about 10 s here) with the SWRs pinned in `tests/efoc29.test.js`: 2.58, 2.86, 17.50, 3.13, 1.53,
-5.88, 8.94 and 2.84, none with the perfect-mirror fallback. Like the app, it reports them as the model's figures for
-the stated assumptions (ideal unun and choke, untrimmed 29 m), not as measurements.
+solves all eight bands (about 10 s here) with the SWRs pinned in `tests/efoc29.test.js`: 2.87, 2.39, 13.62, 2.89, 1.61,
+2.78, 14.05 and 1.21, none with the perfect-mirror fallback. Like the app, it reports them as the model's figures for
+the stated assumptions (ideal unun and choke, the 29.7 m modelled radiator against RF.Guru's nominal 29 m), not as measurements.
 
 ## Tests
 

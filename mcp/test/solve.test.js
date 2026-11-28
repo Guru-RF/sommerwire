@@ -7,7 +7,7 @@ import { connect, call, appForParity, dipole } from './helpers.js';
 const P = appForParity();
 const EFOC = 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, flat top';
 // tests/efoc29.test.js: modelled SWR on the 50 ohm side of the ideal 4:1 (model figures, not measurements)
-const SWR = { 3.6: 2.580, 7.1: 2.865, 10.125: 17.505, 14.175: 3.131, 18.118: 1.527, 21.225: 5.881, 24.94: 8.944, 28.5: 2.841 };
+const SWR = { 3.6: 2.871, 7.1: 2.395, 10.125: 13.624, 14.175: 2.888, 18.118: 1.614, 21.225: 2.775, 24.94: 14.052, 28.5: 1.213 };
 const close = (a, b, what) => assert.ok(Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b)), what + ': ' + a + ' vs ' + b);
 
 let S;
