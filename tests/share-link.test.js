@@ -189,7 +189,8 @@ function page(hash, search = '', embed = false) {
     window: { addEventListener: (k, f) => { ctx.listeners[k] = f; } },
     localStorage: { getItem: () => null }, showTab: t => log.push(['tab', t]),
     loadModel: (m, keep) => { S.model = m; log.push(['load', m.name, keep, S.calcFreq]); },
-    startWorker: () => Promise.resolve(), EMBED: embed, renderBands: () => log.push(['bands', S.embedF0])
+    startWorker: () => Promise.resolve(), EMBED: embed, renderBands: () => log.push(['bands', S.embedF0]),
+    URLSearchParams, bandFreqs: () => [S.calcFreq], updateEmbedExpandLink() {}
   };
   ctx.$('#polSel').value = 'tot'; ctx.$('#edPol').value = 'tot';
   const boot = section("startWorker().finally(", '})();\n</script>');
