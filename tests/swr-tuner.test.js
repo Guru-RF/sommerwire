@@ -35,10 +35,10 @@ function page(S = {}) {
 
 test('SWR tuner thresholds use the unrounded ratio with strict tuner cutoffs', () => {
   const { $, swrClass } = page();
-  assert.equal($('#swrTuner').value, 'none');
-  assert.deepEqual([1.5, 1.5001, 2.5, 2.5001].map(swrClass), ['good', 'warn', 'warn', 'bad']);
-  $('#swrTuner').value = 'internal';
+  assert.equal($('#swrTuner').value, 'internal');
   assert.deepEqual([2.9999, 3, 3.0001].map(swrClass), ['good', 'bad', 'bad']);
+  $('#swrTuner').value = 'none';
+  assert.deepEqual([1.5, 1.5001, 2.5, 2.5001].map(swrClass), ['good', 'warn', 'warn', 'bad']);
   $('#swrTuner').value = 'external';
   assert.deepEqual([4.9999, 5, 9.9999, 10, Infinity].map(swrClass), ['good', 'warn', 'warn', 'bad', 'bad']);
 });
