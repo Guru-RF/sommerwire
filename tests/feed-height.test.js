@@ -126,6 +126,6 @@ test('edits follow: the height is recomputed from the model of each solve', () =
 test('phone layout: frequency and SWR lead, the impedance under them, no half-empty row', () => {
   const css = html.slice(0, html.indexOf('</style>'));
   assert.match(css, /html:not\(\.embed\) \.ro:nth-child\(1\) \{ order: -3; \}/);
-  assert.match(css, /html:not\(\.embed\) \.ro:nth-child\(4\) \{ order: -2; \}/);
-  assert.match(css, /html:not\(\.embed\) \.ro:nth-child\(3\) \{ order: -1; \}/);
+  assert.match(css, /html:not\(\.embed\) \.ro:nth-child\(5\) \{ order: -2; \}/);
+  assert.match(css, /html:not\(\.embed\) \.ro:nth-child\(4\) \{ order: -1; \}/);
 });
