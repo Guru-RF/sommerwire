@@ -49,7 +49,7 @@ test('a stored legacy theme choice is cleared and nothing reads a theme from sto
   assert.equal((html.match(/sw-skin/g) || []).length, 1, 'only the removal');
   // the only query parameter read is the presentation flag (?embed=1), never a theme
   const params = [...html.matchAll(/(?:URLSearchParams\(location\.search\)|\.searchParams)\.(?:get|set)\('([^']+)'/g)];
-  assert.deepEqual(params.map(m => m[1]), ['embed', 'band', 'band']);
+  assert.deepEqual(params.map(m => m[1]), ['embed']);
   assert.match(html, /if \(new URLSearchParams\(location\.search\)\.get\('embed'\) === '1'\) document\.documentElement\.classList\.add\('embed'\);/);
   assert.doesNotMatch(html, /dataset\.skin|setAttribute\('data-skin'|\.skin\s*=/);
   // removing the key works where storage is allowed and is silent where it is blocked

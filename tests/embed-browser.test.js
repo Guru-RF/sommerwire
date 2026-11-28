@@ -1,4 +1,4 @@
-// Real Chromium checks for the read-only presentation and cross-origin iframe permissions.
+// Real Chromium checks for the read-only presentation and its link to the full app.
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -9,7 +9,7 @@ require('../share');
 
 const options = { skip: skip(), timeout: 120000 };
 const result = "document.querySelector('#embedBandResult')";
-const expand = "document.querySelector('#embedExpand')";
+const appLink = "document.querySelector('.wrap > a[target=\"_blank\"]')";
 const bandButton = f => `document.querySelector('#bandRes [data-band="${f}"]')`;
 const ready = f => `${result}?.textContent.startsWith('${f} MHz · SWR ')`;
 const sharedModel = bands => ({
@@ -23,12 +23,13 @@ test.before(async () => { if (!skip()) browser = await launch(); });
 test.after(async () => { if (browser) await browser.close(); });
 
 test('default embed at 247px and 720px wraps only when needed and matches the normal Bands results', options, async () => {
-  const normal = await browser.page({ width: 720, height: 600 });
+  const normal = await browser.page({ width: 720, height: 600, url: '?band=7.1' });
   const expected = {};
   try {
-    await normal.until(`/SWR/.test(${bandButton(7.1)}?.textContent) && !${expand}.getClientRects().length`);
+    await normal.until(`/SWR/.test(${bandButton(7.1)}?.textContent) && !${appLink}.getClientRects().length`);
     assert.equal(await normal.evaluate(`getComputedStyle(document.querySelector('nav.tabs')).display`), 'flex');
     assert.equal(await normal.evaluate(`${result}.getClientRects().length`), 0);
+    assert.equal(await normal.evaluate(`document.querySelector('#cFreq').value`), '3.6');
     for (const f of [3.6, 7.1]) {
       expected[f] = await normal.evaluate(`[${bandButton(f)}.innerHTML, getComputedStyle(${bandButton(f)}.querySelector('span')).color]`);
     }
@@ -40,11 +41,13 @@ test('default embed at 247px and 720px wraps only when needed and matches the no
       await p.until(ready(3.6));
       const layout = await p.evaluate(`(() => {
         const r = ${result}, rect = r.getBoundingClientRect(), canvas = document.querySelector('#view3d').getBoundingClientRect();
-        const control = ${expand}.getBoundingClientRect(), grid = document.querySelector('#bandRes .bandgrid');
+        const link = ${appLink}, control = link.getBoundingClientRect(), grid = document.querySelector('#bandRes .bandgrid');
         return { overflow: document.documentElement.scrollWidth > innerWidth || r.scrollWidth > r.clientWidth,
           pageHeight: document.documentElement.scrollHeight, pickerWrap: getComputedStyle(grid).flexWrap,
           pickers: grid.children.length, canvasHeight: canvas.height, canvasBottom: canvas.bottom, canvasTop: canvas.top,
           resultHeight: rect.height, resultBottom: rect.bottom, controlRight: control.right, controlTop: control.top,
+          controlBottom: control.bottom, pickerTop: grid.getBoundingClientRect().top,
+          linkText: link.textContent.trim(), href: link.href, home: location.origin + '/',
           color: getComputedStyle(r).borderTopColor,
           viewMode: document.querySelector('[data-mode="rotate"]').getAttribute('aria-pressed'),
           spin: document.querySelector('#edSpin').checked, tabs: getComputedStyle(document.querySelector('nav.tabs')).display };
@@ -56,6 +59,9 @@ test('default embed at 247px and 720px wraps only when needed and matches the no
       assert.ok(layout.canvasHeight > 150 && layout.canvasTop >= layout.resultBottom && layout.canvasBottom <= 280);
       assert.equal(layout.resultHeight > 30, width === 247);
       assert.ok(layout.controlRight > width - 10 && layout.controlRight <= width && layout.controlTop < 8);
+      assert.ok(layout.controlBottom <= layout.pickerTop);
+      assert.equal(layout.linkText, 'Sommerwire');
+      assert.equal(layout.href, layout.home);
       assert.equal(layout.color, 'rgb(236, 195, 74)');
       assert.equal(layout.viewMode, 'true');
       assert.equal(layout.spin, true);
@@ -95,74 +101,72 @@ test('shared embed with no band list shows its own frequency and respects reduce
   } finally { await p.close(); }
 });
 
-test('cross-origin iframes expand with permission and open the same model and band without permission', options, async () => {
+test('a real click in a cross-origin embed opens the shared antenna in the full app', options, async () => {
   const hash = await SWShare.encode({ model: sharedModel([14.15, 21.225]), calcFreq: 14.15, view: {} });
   const p = await browser.page({ width: 1024, height: 720 });
-  const embedUrl = await p.evaluate(`new URL('?embed=1${hash}', location.href).href`);
+  const home = await p.evaluate('location.origin + "/"');
   const host = http.createServer((req, res) => {
-    const permission = req.url === '/allowed' ? 'allowfullscreen' : '';
     res.setHeader('Content-Type', 'text/html');
-    res.end(`<!doctype html><iframe title="Sommerwire" src="${embedUrl}" ${permission}
+    res.end(`<!doctype html><iframe title="Sommerwire" src="${home}index.html?embed=1${hash}"
       style="display:block;width:247px;aspect-ratio:1/1;min-height:280px;border:0"></iframe>`);
   });
   await new Promise(resolve => host.listen(0, '127.0.0.1', resolve));
   try {
-    for (const allowed of [true, false]) {
-      await p.send('Page.navigate', { url: `http://127.0.0.1:${host.address().port}/${allowed ? 'allowed' : 'denied'}` });
-      await p.until(`document.querySelector('iframe')?.contentWindow && document.querySelector('iframe').contentDocument === null`);
-      const { frameTree } = await p.send('Page.getFrameTree');
-      const { frame } = frameTree.childFrames[0];
-      const { executionContextId } = await p.send('Page.createIsolatedWorld', { frameId: frame.id });
-      const inFrame = async expression => {
-        const reply = await p.send('Runtime.evaluate', { expression, contextId: executionContextId, returnByValue: true });
-        if (reply.exceptionDetails) throw new Error(reply.exceptionDetails.exception.description);
-        return reply.result.value;
-      };
-      const untilInFrame = async expression => {
-        const timeout = Date.now() + 30000;
-        while (!await inFrame(expression)) {
-          assert.ok(Date.now() < timeout, expression);
-          await new Promise(resolve => setTimeout(resolve, 100));
-        }
-      };
-      await untilInFrame(ready(14.15));
-      assert.equal(await inFrame('document.fullscreenEnabled'), allowed);
-      await inFrame(`${bandButton(21.225)}.click()`);
-      await untilInFrame(ready(21.225));
-      await inFrame(`${expand}.focus()`);
-      await p.key('Enter', 'Enter', 13);
-      if (allowed) {
-        await p.until(`document.fullscreenElement === document.querySelector('iframe')`);
-        await untilInFrame(`${expand}.textContent === 'Exit fullscreen'`);
-        assert.equal(await inFrame(`${result}.textContent.startsWith('21.225 MHz · SWR ')`), true);
-        assert.ok(await inFrame(`document.querySelector('#view3d').getBoundingClientRect().width > 247`));
-        await p.key('Enter', 'Enter', 13);
-        await untilInFrame(`${expand}.textContent === 'Expand'`);
-        assert.equal(await p.evaluate('document.fullscreenElement'), null);
-        await p.key('Enter', 'Enter', 13);
-        await untilInFrame(`${expand}.textContent === 'Exit fullscreen'`);
-        await p.key('Escape', 'Escape', 27);
-        await untilInFrame(`${expand}.textContent === 'Expand'`);
-        assert.equal(await p.evaluate('document.fullscreenElement'), null);
-        await p.key('Enter', 'Enter', 13);
-        await untilInFrame(`${expand}.textContent === 'Exit fullscreen'`);
-        await inFrame('document.exitFullscreen()');
-        await untilInFrame(`${expand}.textContent === 'Expand'`);
-      } else {
-        const href = await inFrame(`${expand}.href`), url = new URL(href);
-        assert.equal(url.hash, hash);
-        assert.equal(url.searchParams.get('embed'), '1');
-        assert.equal(url.searchParams.get('band'), '21.225');
-        assert.equal(await p.evaluate('document.fullscreenElement'), null);
-        const { targetInfos } = await p.send('Target.getTargets');
-        assert.ok(targetInfos.some(target => target.type === 'page' && target.url === href), 'opened a real fallback tab');
-        const fallback = await browser.page({ width: 720, height: 480, url: url.search + url.hash });
-        try {
-          await fallback.until(ready(21.225));
-          assert.equal(await fallback.evaluate(`document.querySelector('#mName').value`), 'Shared dipole');
-        } finally { await fallback.close(); }
+    await p.send('Page.navigate', { url: `http://127.0.0.1:${host.address().port}/` });
+    await p.until(`document.querySelector('iframe')?.contentWindow && document.querySelector('iframe').contentDocument === null`);
+    const frameOrigin = await p.evaluate(`(() => {
+      const rect = document.querySelector('iframe').getBoundingClientRect();
+      return { x: rect.left, y: rect.top };
+    })()`);
+    const { frameTree } = await p.send('Page.getFrameTree');
+    const { frame } = frameTree.childFrames[0];
+    const { executionContextId } = await p.send('Page.createIsolatedWorld', { frameId: frame.id });
+    const inFrame = async expression => {
+      const reply = await p.send('Runtime.evaluate', { expression, contextId: executionContextId, returnByValue: true });
+      if (reply.exceptionDetails) throw new Error(reply.exceptionDetails.exception.description);
+      return reply.result.value;
+    };
+    const until = async (check, description) => {
+      const timeout = Date.now() + 30000;
+      for (;;) {
+        const value = await check();
+        if (value) return value;
+        assert.ok(Date.now() < timeout, 'timed out waiting for ' + description);
+        await new Promise(resolve => setTimeout(resolve, 100));
       }
-    }
+    };
+    await until(() => inFrame(ready(14.15)), 'initial shared band');
+    await inFrame(`${bandButton(21.225)}.click()`);
+    await until(() => inFrame(ready(21.225)), 'switched embed band');
+    const href = home + hash;
+    assert.equal(await inFrame(`${appLink}.href`), href, 'link preserves the validated hash and drops the query');
+    const link = await inFrame(`(() => {
+      const el = ${appLink}, icon = el.querySelector('svg'), rect = el.getBoundingClientRect();
+      return { label: el.getAttribute('aria-label'), noopener: el.relList.contains('noopener'),
+        decorative: icon?.getAttribute('aria-hidden'), iconFocusable: icon?.getAttribute('focusable'),
+        x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+    })()`);
+    assert.equal(link.label, 'Sommerwire (opens in a new tab)');
+    assert.equal(link.noopener, true);
+    assert.equal(link.decorative, 'true');
+    assert.equal(link.iconFocusable, 'false');
+    const x = frameOrigin.x + link.x, y = frameOrigin.y + link.y;
+    await p.send('Input.dispatchMouseEvent', { type: 'mousePressed', button: 'left', clickCount: 1, x, y });
+    await p.send('Input.dispatchMouseEvent', { type: 'mouseReleased', button: 'left', clickCount: 1, x, y });
+    const opened = await until(async () => {
+      const { targetInfos } = await p.send('Target.getTargets');
+      return targetInfos.find(target => target.type === 'page' && target.url === href);
+    }, 'the opened full app tab');
+    const full = await browser.attach(opened.targetId);
+    try {
+      await full.until(`document.querySelector('#mName')?.value === 'Shared dipole'`);
+      assert.deepEqual(await full.evaluate(`[
+        location.href, window.opener === null, !document.documentElement.classList.contains('embed'),
+        !!document.querySelector('#exampleSel').getClientRects().length,
+        !!document.querySelector('nav.tabs').getClientRects().length,
+        document.querySelector('#cFreq').value
+      ]`), [href, true, true, true, true, '14.15']);
+    } finally { await full.close(); }
   } finally {
     await p.close();
     host.close();

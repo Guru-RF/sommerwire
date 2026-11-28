@@ -189,8 +189,7 @@ function page(hash, search = '', embed = false) {
     window: { addEventListener: (k, f) => { ctx.listeners[k] = f; } },
     localStorage: { getItem: () => null }, showTab: t => log.push(['tab', t]),
     loadModel: (m, keep) => { S.model = m; log.push(['load', m.name, keep, S.calcFreq]); },
-    startWorker: () => Promise.resolve(), EMBED: embed, renderBands: () => log.push(['bands', S.embedF0]),
-    URLSearchParams, bandFreqs: () => [S.calcFreq], updateEmbedExpandLink() {}
+    startWorker: () => Promise.resolve(), EMBED: embed, renderBands: () => log.push(['bands', S.embedF0])
   };
   ctx.$('#polSel').value = 'tot'; ctx.$('#edPol').value = 'tot';
   const boot = section("startWorker().finally(", '})();\n</script>');
@@ -243,4 +242,16 @@ test('a corrupt link at start says why and falls back to the default example; in
   assert.equal(p.$('#shareNote').hidden, true);
   p.log.length = 0; p.location.hash = '#h-limits'; await p.listeners.hashchange();
   assert.deepEqual(p.log, []);
+
+  const embed = page('#sw=1.d.broken!', '?embed=1', true);
+  await embed.ready;
+  const link = embed.$('#embedOpenApp'), home = './';
+  assert.equal(link.href, home);
+  const hash = await SWShare.encode({ model: dipole() });
+  embed.location.hash = hash;
+  await embed.listeners.hashchange();
+  assert.equal(link.href, home + hash);
+  embed.location.hash = '#sw=2.d.AAAA';
+  await embed.listeners.hashchange();
+  assert.equal(link.href, home + hash, 'the link still opens the antenna on screen');
 });
