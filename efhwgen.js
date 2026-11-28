@@ -177,6 +177,32 @@
   rfGuruEfoc29InvertedU.ROLES = ['radiator', 'radiator', 'radiator', 'return'];
   rfGuruEfoc29.invertedU = rfGuruEfoc29InvertedU;
   root.RFGURU_EFOC29_INV_U = RFGURU_EFOC29_INV_U;
+  /* RF.Guru EFOC29 inverted-L with the vertical at the FEED end: a separate example beside the flat top, the sloper, the
+   * far-end inverted L and the inverted U (it replaces none of them). The geometry is the user-confirmed linked model,
+   * kept with its literal endpoints, a model assumption and not a measurement: the 8 m vertical rises from the feedpoint,
+   * (0,0,4) to (0,0,12), then the 21 m horizontal (0,0,12) to (21,0,12): 29 m radiator, 1 mm; the coax-shield return
+   * (0,0,4) to (0,-12.65,1), 3.6 mm, about 13.0 m as linked (not the 12 m of the other presets), ending at an ideal choke
+   * boundary 1 m up. Source w1b: the 4 m feedpoint, the radiator/return junction. Same 4:1, soil (type 2, εr 5,
+   * 1 mS/m), copper, 50 Ω, H + V view and eight bands as the flat top; no loads, lines, objects, insulation or boom. */
+  const RFGURU_EFOC29_FEED_END_L = { name: 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, inverted L, feed-end vertical', feed: 4, top: 12, horiz: 21, vert: 8, total: 29,
+    dy: '12.65', chokeZ: 1 };
+  function rfGuruEfoc29FeedEndL() {
+    const d = RFGURU_EFOC29, L = RFGURU_EFOC29_FEED_END_L, f = String(L.feed), t = String(L.top), h = String(L.horiz), z = String(L.chokeZ);
+    const w = (x1, y1, z1, x2, y2, z2, r) => ({ x1, y1, z1, x2, y2, z2, r: String(r), seg: '-1' });
+    const shield = Math.hypot(+L.dy, L.feed - L.chokeZ).toFixed(2);
+    return Object.assign(rfGuruEfoc29(), {
+      name: L.name,
+      wires: [w('0', '0', f, '0', '0', t, d.rWire), w('0', '0', t, h, '0', t, d.rWire), w('0', '0', f, '0', '-' + L.dy, z, d.rShield)],
+      comment: 'RF.Guru EFOC29 as an inverted L with the vertical section at the feed end, rising from the feedpoint to the horizontal (the far-end drop is a separate example), sourced as the flat top (' + EFOC_SRC.product + ', ' + EFOC_SRC.guide + '): integrated 4:1 unun, the coax exterior as the return path up to the first choke; the guide lists the inverted L among the layouts. ' +
+        'Linked model geometry, literal endpoints, model assumptions and not measured installation guidance (adjustable): wire 1 is the ' + L.vert + ' m vertical at the feed end, (0,0,' + f + ') to (0,0,' + t + '); wire 2 the ' + h + ' m horizontal, (0,0,' + t + ') to (' + h + ',0,' + t + '); so the radiator is ' + L.total + ' m, radius ' + d.rWire + ' mm; ' +
+        'wire 3 is the outside of the coax shield, (0,0,' + f + ') to (0,-' + L.dy + ',' + z + '), about ' + shield + ' m as linked, perpendicular to the horizontal wire and sloping down to ' + z + ' m at the choke, which is an ideal boundary (open end of the shield wire), radius ' + d.rShield + ' mm; source at the ' + f + ' m feedpoint (the bottom of the vertical, the radiator/return junction); copper, real Sommerfeld lower-conductivity soil (εr ' + d.eps + ', ' + d.sigma * 1000 + ' mS/m). ' +
+        'Balun 4:1 is an ideal lossless transformer: the SWR is the 50 Ω side, "At the antenna" is the wire end. No length was trimmed or optimized. Not modelled: XLPE insulation, transformer loss and parasitics, the choke impedance, the station-side coax, the supports, sag and nearby objects. ' +
+        'Calculated by default at the same eight frequencies as the flat top, ' + d.bands.join(', ').replace(/, (?=[^,]*$)/, ' and ') + ' MHz. No measured SWR or match is implied.'
+    });
+  }
+  rfGuruEfoc29FeedEndL.ROLES = ['radiator', 'radiator', 'return'];
+  rfGuruEfoc29.feedEndL = rfGuruEfoc29FeedEndL;
+  root.RFGURU_EFOC29_FEED_END_L = RFGURU_EFOC29_FEED_END_L;
   // reached through rfGuruEfoc29 so every page context that has the flat top also has the sloper
   rfGuruEfoc29.sloper = rfGuruEfoc29Sloper;
   root.RFGURU_EFOC29_SLOPER = RFGURU_EFOC29_SLOPER;

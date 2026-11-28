@@ -36,7 +36,7 @@ const SWR = { 3.6: 6.604, 7.1: 9.872, 10.125: 17.707, 14.175: 12.294, 18.118: 8.
 
 test('inverted U: one new example after the far-end L; the flat top stays the default', () => {
   assert.equal(RFGURU_EFOC29_INV_U && RFGURU_EFOC29_INV_U.name, NAME);
-  assert.equal(EXAMPLES.length, 34, 'two examples more than the 32 before the far-end L and the inverted U');
+  assert.equal(EXAMPLES.length, 35, 'the 32 before the far-end L, the far-end L, this inverted U and the feed-end L appended after them');
   assert.ok(flat >= 0 && farL >= 0 && idx === farL + 1, [flat, farL, idx].join());
   assert.equal(EXAMPLES.filter(e => e.name === NAME).length, 1);
   assert.equal(EXAMPLES.findIndex(ex => ex.name.startsWith('RF.Guru EFOC29') && ex.name.endsWith('flat top')), flat, 'the default rule picks the flat top');

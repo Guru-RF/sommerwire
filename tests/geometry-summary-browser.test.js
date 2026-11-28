@@ -1,0 +1,91 @@
+// Geometry summary in a real headless Chromium: directly under the readout on the desktop and a phone (no sideways
+// scroll), the default start, a share link (the 4 m feed model with a sloping return, and an array with a line), dimmed
+// with the readout after an edit and updated by the next calculation, and absent from ?embed=1.
+// Run from the repository root:  node --test tests/   (skips without Chromium; see tests/chromium.js)
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('path');
+const { launch, skip } = require('./chromium.js');
+require(path.join(__dirname, '..', 'engine.js'));
+require(path.join(__dirname, '..', 'share.js'));
+const { SWShare } = globalThis;
+
+let browser;
+test.before(async () => { if (!skip()) browser = await launch(); });
+test.after(async () => { if (browser) await browser.close(); });
+
+const w = (x1, y1, z1, x2, y2, z2) => ({ x1: String(x1), y1: String(y1), z1: String(z1), x2: String(x2), y2: String(y2), z2: String(z2), r: '1', seg: '-1' });
+const FEED4 = { name: '4 m feed, sloping return', freq: 3.6, wires: [w(0, 0, 4, 0, 0, 12), w(0, 0, 4, 21, 0, 4), w(0, 0, 4, -3, 0, 0)],
+  sources: [{ pos: 'w1b', phase: 0, mag: 1 }], loads: [], tls: [], ground: { type: 2, height: 0, eps: 13, sigma: 0.005 }, material: 1, z0: 50 };
+const ARRAY = { name: 'Two dipoles and a line', freq: 14.15, wires: [w(0, -5, 10, 0, 5, 10), w(6.2, -3.5, 12, 6.2, 6.5, 12)],
+  sources: [{ pos: 'w1c', phase: 0, mag: 1 }], loads: [], tls: [{ p1: 'w1c', p2: 'w2c', z0: 50, vf: 0.66, len: '7.5', rev: false }],
+  ground: { type: 2, height: 0, eps: 13, sigma: 0.005 }, material: 1, z0: 50 };
+const link = (model, f) => SWShare.encode({ model, calcFreq: f, view: {} });
+
+const READY = `(() => /m/.test(document.querySelector('#roFH').textContent) && /w1/.test(document.querySelector('#geomSum').textContent))()`;
+const BOX = `(() => { const ro = document.querySelector('.readout').getBoundingClientRect(), g = document.querySelector('#geomSum'), b = g.getBoundingClientRect();
+  return { roBottom: Math.round(ro.bottom), roLeft: Math.round(ro.left), roW: Math.round(ro.width), top: Math.round(b.top), left: Math.round(b.left), w: Math.round(b.width), sw: document.documentElement.scrollWidth, vw: innerWidth,
+    gsw: g.scrollWidth, gcw: g.clientWidth, prev: g.previousElementSibling.className, text: g.textContent.replace(/\\s+/g, ' ').trim(), stale: g.classList.contains('stale') }; })()`;
+
+test('desktop: the box is directly under the readout, full width, on the default start', { skip: skip(), timeout: 180000 }, async () => {
+  const p = await browser.page({ width: 1440, height: 900 });
+  await p.until(READY, 90000);
+  const b = await p.evaluate(BOX);
+  assert.equal(b.prev, 'readout');
+  assert.ok(b.top >= b.roBottom && b.top - b.roBottom <= 16, JSON.stringify(b));
+  assert.equal(b.left, b.roLeft); assert.equal(b.w, b.roW);
+  assert.match(b.text, /^Geometry/); assert.match(b.text, /Total of \d+ modelled wires? [\d.]+ m/);
+  assert.ok(b.sw <= b.vw && b.gsw <= b.gcw, 'no overflow');
+  await p.close();
+});
+
+test('share link, 4 m feed: 8.00, 21.00 and the measured 5.00 m return by ID, no sides, never 13.00', { skip: skip(), timeout: 180000 }, async () => {
+  const p = await browser.page({ width: 1440, height: 900, url: await link(FEED4, 3.6) });
+  await p.until(`/w3 5\\.00/.test(document.querySelector('#geomSum').textContent) && /4\\.00/.test(document.querySelector('#roFH').textContent)`, 90000);
+  const t = (await p.evaluate(BOX)).text;
+  assert.match(t, /w1 8\.00/); assert.match(t, /w2 21\.00/); assert.match(t, /w3 5\.00/);
+  assert.match(t, /Total of 3 modelled wires 34\.00 m/);
+  assert.match(t, /3 wires meet at the feed point w1b/);
+  assert.doesNotMatch(t, /13\.00|arm|shield|radiator/i);
+  await p.close();
+});
+
+test('share link, array: line length from its entry, ports and spacing; an edit dims the box, Calculate updates it', { skip: skip(), timeout: 180000 }, async () => {
+  const p = await browser.page({ width: 1440, height: 900, url: await link(ARRAY, 14.15) });
+  await p.until(`/TL1/.test(document.querySelector('#geomSum').textContent) && /m/.test(document.querySelector('#roFH').textContent)`, 90000);
+  let b = await p.evaluate(BOX);
+  assert.match(b.text, /TL1 w1c–w2c 7\.50 m \(Length\)/);
+  assert.match(b.text, /w1c–w2c plan 6\.38 · 3D 6\.69 m/);
+  assert.match(b.text, /w2c TL1 end 2 x 6\.20 y 1\.50 h 12\.00/);
+  assert.equal(b.stale, false);
+  // edit: w2 moved to y2 = 8.5 (length 12); the old summary stays, dimmed, until the next calculation
+  await p.evaluate(`(() => { const c = document.querySelector('#w1y2'); c.value = '8.5'; c.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+  await p.until(`document.querySelector('#geomSum').classList.contains('stale')`, 10000);
+  b = await p.evaluate(BOX);
+  assert.match(b.text, /w2 10\.00/, 'still the solved geometry');
+  await p.evaluate(`document.querySelector('#calcBtn').click() || true`);
+  await p.until(`/w2 12\\.00/.test(document.querySelector('#geomSum').textContent) && !document.querySelector('#geomSum').classList.contains('stale')`, 90000);
+  await p.close();
+});
+
+test('phone: under the readout, inside the page width, no sideways scroll', { skip: skip(), timeout: 180000 }, async () => {
+  for (const url of ['', await link(ARRAY, 14.15)]) {
+    const p = await browser.page({ width: 360, height: 780, mobile: true, url });
+    await p.until(READY, 90000);
+    const b = await p.evaluate(BOX);
+    assert.equal(b.prev, 'readout');
+    assert.ok(b.top >= b.roBottom && b.top - b.roBottom <= 16, JSON.stringify(b));
+    assert.ok(b.sw <= b.vw, 'page ' + b.sw + ' > ' + b.vw);
+    assert.ok(b.gsw <= b.gcw, 'box ' + b.gsw + ' > ' + b.gcw);
+    assert.ok(b.left >= 0 && b.left + b.w <= b.vw);
+    await p.close();
+  }
+});
+
+test('?embed=1: no geometry box', { skip: skip(), timeout: 120000 }, async () => {
+  const p = await browser.page({ width: 600, height: 247, url: '?embed=1' });
+  await p.until(`!!document.querySelector('#embedBandResult') && /MHz/.test(document.querySelector('#embedBandResult').textContent) && !/Calculating/.test(document.querySelector('#embedBandResult').textContent)`, 90000);
+  assert.equal(await p.evaluate(`getComputedStyle(document.querySelector('#geomSum')).display`), 'none');
+  await p.close();
+});
