@@ -17,7 +17,7 @@ const ROW = `(() => { const r = document.querySelector('.readout').getBoundingCl
 const choose = name => `(() => { const s = document.querySelector('#exampleSel'); const o = [...s.options].find(o => o.textContent === ${JSON.stringify(name)});
   s.value = o.value; s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`;
 
-test('desktop: Top height right after Feed height; the default flat top reads 8.00 m on w1; the inverted U 12.00 m above a 6.00 m feed', { skip: skip(), timeout: 180000 }, async () => {
+test('desktop: Top height right after Feed height; the default flat top reads 8.00 m on w1; the inverted U 12.00 m above a 6.00 m feed; the feed-end L 12.00 m above a 4.00 m feed', { skip: skip(), timeout: 180000 }, async () => {
   const p = await browser.page({ width: 1440, height: 900 });
   await p.until(READY, 90000);
   let t = await p.evaluate(TILES);
@@ -29,6 +29,11 @@ test('desktop: Top height right after Feed height; the default flat top reads 8.
   await p.until(`(() => /12\\.00/.test(document.querySelector('#roTH').textContent) && /6\\.00/.test(document.querySelector('#roFH').textContent))()`, 90000);
   t = await p.evaluate(TILES);
   assert.equal(t[2].v.replace(/\s+/g, ' ').trim(), '12.00 m'); assert.equal(t[1].v.replace(/\s+/g, ' ').trim(), '6.00 m');
+  // the feed-end inverted L: the vertical rises from the 4 m feedpoint to the 12 m horizontal
+  await p.evaluate(choose('EFOC29 end-fed off-centre, 80–10 m, 4:1, inverted L, feed-end vertical'));
+  await p.until(`(() => /12\\.00/.test(document.querySelector('#roTH').textContent) && /4\\.00/.test(document.querySelector('#roFH').textContent))()`, 90000);
+  t = await p.evaluate(TILES);
+  assert.equal(t[2].v.replace(/\s+/g, ' ').trim(), '12.00 m'); assert.equal(t[1].v.replace(/\s+/g, ' ').trim(), '4.00 m');
   await p.close();
 });
 

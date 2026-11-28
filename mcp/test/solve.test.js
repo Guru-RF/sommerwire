@@ -36,6 +36,28 @@ test('EFOC29 (the app\'s default example): eight bands match the pinned SWRs and
   assert.match(data.model_comment, /No measured SWR or match is implied/);
 });
 
+// tests/efoc29-feed-end-l.test.js: the linked feed-end inverted L (8 m vertical from the 4 m feedpoint to a 21 m top at
+// 12 m), modelled SWR on the 50 ohm side of the ideal 4:1 (model figures, not measurements)
+const FEED_END_L = 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, inverted L, feed-end vertical';
+const FEL_SWR = { 3.6: 3.145, 7.1: 1.540, 10.125: 25.696, 14.175: 1.652, 18.118: 1.441, 21.225: 6.301, 24.94: 2.500, 28.5: 1.367 };
+test('EFOC29 feed-end inverted L: found by its canonical name, eight bands match the pinned SWRs and the app pipeline exactly', async () => {
+  const { isError, data } = await call(S.client, 'solve', { example: FEED_END_L });
+  assert.equal(isError, false);
+  assert.deepEqual(data.frequencies, Object.keys(FEL_SWR).map(Number));
+  const ex = P.EXAMPLES.find(e => e.name === FEED_END_L), num = P.numeric(P.build(ex));
+  assert.deepEqual(num.wires.map(w => [w.x1, w.y1, w.z1, w.x2, w.y2, w.z2]), [[0, 0, 4, 0, 0, 12], [0, 0, 12, 21, 0, 12], [0, 0, 4, 0, -12.65, 1]]);
+  for (const r of data.results) {
+    assert.ok(Math.abs(r.swr - FEL_SWR[r.f]) < 0.01, r.f + ' MHz SWR ' + r.swr);
+    assert.equal(r.flags.perfect_mirror_fallback, false); assert.equal(r.approx, false);
+    const a = P.MM.analyze(num, r.f);
+    for (const k of ['R', 'X', 'swr', 'gain', 'gainH', 'gainV', 'fb', 'el', 'az']) close(r[k], a[k], r.f + ' ' + k);
+    assert.equal(r.N, a.res.N); assert.equal(r.nseg, a.res.mesh.segs.length);
+    assert.deepEqual(r.warnings, a.res.warnings);
+  }
+  assert.match(data.model_comment, /vertical section at the feed end/);
+  assert.match(data.model_comment, /No measured SWR or match is implied/);
+});
+
 test('ground contact: the perfect-mirror fallback is flagged and its warnings are kept verbatim', async () => {
   const { data } = await call(S.client, 'solve', { example: 'Beverage receive antenna, 150 m' });
   const r = data.results[0];

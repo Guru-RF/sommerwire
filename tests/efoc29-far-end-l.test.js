@@ -37,7 +37,7 @@ const SWR = { 3.6: 3.657, 7.1: 9.471, 10.125: 22.941, 14.175: 7.369, 18.118: 5.8
 
 test('far-end L: one new example after the sloper; the flat top stays the default', () => {
   assert.equal(RFGURU_EFOC29_FAR_END_L && RFGURU_EFOC29_FAR_END_L.name, NAME);
-  assert.equal(EXAMPLES.length, 34, 'the 32 before it, this far-end L and the inverted U');
+  assert.equal(EXAMPLES.length, 35, 'the 32 before it, this far-end L, the inverted U and the feed-end L appended after them');
   assert.ok(flat >= 0 && sloper === flat + 1 && idx === sloper + 1, [flat, sloper, idx].join());
   assert.equal(EXAMPLES.filter(e => e.name === NAME).length, 1);
   assert.equal(EXAMPLES.findIndex(ex => ex.name.startsWith('RF.Guru EFOC29') && ex.name.endsWith('flat top')), flat, 'the default rule picks the flat top');
