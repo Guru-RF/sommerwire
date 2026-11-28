@@ -79,30 +79,59 @@
    * Assumed (not published on those pages, labelled in the comment, adjustable): feedpoint and flat top 8 m (the
    *   reference height), the coax route (straight, perpendicular to the radiator, sloping down to 2 m at the
    *   choke), wire radius 1 mm, shield radius 3.6 mm, the soil (εr 5, 1 mS/m, as the EFHW examples), copper.
-   * The 29 m is kept untrimmed and the choke is ideal (open end of the shield wire): no matching to a measurement.
+   * Modelled geometry (2026-11-28, from the maintainer's model; literal endpoints, as the editor shows them):
+   *   wire 1 (0,0,8) to (29.7,0,8), radius 1 mm; wire 2 (0,0,8) to (0,-10.3923,2), radius 3.6 mm; both seg -1.
+   *   The 29.7 m radiator is the modelled length, not the nominal 29 m product figure; the choke is ideal (open end
+   *   of the shield wire); no matching to a measurement.
    * Wires: 1 radiator (+X), 2 coax shield exterior from the feedpoint to the choke (-Y). Source at w1b. */
   const EFOC_SRC = { product: 'https://shop.rf.guru/products/efoc29', guide: 'https://shop.rf.guru/pages/efoc29-antenna-installation-guide' };
   // bands: one calculation frequency per band 80-10 m except 60 m (MHz): 80 m at the guide's 3.6 MHz target, the others
   // at IARU Region 1 band midpoints except 10 m (28.5 MHz, the lower part where the guide places its resonance). 30 m
   // (10.125 MHz) and 15 m are included although RF.Guru says they may need a tuner; 60 m needs one and is left out.
-  const RFGURU_EFOC29 = { name: 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, flat top', ratio: 4, total: 29, feed: 8, choke: 12, chokeZ: 2,
-    rWire: 1, rShield: 3.6, eps: 5, sigma: 0.001, bands: [3.6, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5] };
+  // total: the nominal 29 m starting dimension RF.Guru publishes; modelled: the radiator length actually in the model
+  // (29.7 m, the maintainer's modelled geometry). dy: the literal shield run (10.3923 m, with the 6 m drop ~12 m of shield).
+  const RFGURU_EFOC29 = { name: 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, flat top', ratio: 4, total: 29, modelled: '29.7', feed: 8, choke: 12, chokeZ: 2,
+    dy: '10.3923', rWire: 1, rShield: 3.6, eps: 5, sigma: 0.001, bands: [3.6, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5] };
   function rfGuruEfoc29() {
-    const d = RFGURU_EFOC29, dy = Math.sqrt(d.choke * d.choke - (d.feed - d.chokeZ) ** 2);
-    const w = (a, b, r) => ({ x1: fm(a[0]), y1: fm(a[1]), z1: fm(a[2]), x2: fm(b[0]), y2: fm(b[1]), z2: fm(b[2]), r: String(r), seg: '-1' });
+    const d = RFGURU_EFOC29, f = String(d.feed), z = String(d.chokeZ);
+    // literal endpoint strings, exactly as the editor shows them
+    const w = (x1, y1, z1, x2, y2, z2, r) => ({ x1, y1, z1, x2, y2, z2, r: String(r), seg: '-1' });
     return {
       name: d.name, freq: d.bands[0], bands: d.bands.slice(),
-      wires: [w([0, 0, d.feed], [d.total, 0, d.feed], d.rWire), w([0, 0, d.feed], [0, -dy, d.chokeZ], d.rShield)],
+      wires: [w('0', '0', f, d.modelled, '0', f, d.rWire), w('0', '0', f, '0', '-' + d.dy, z, d.rShield)],
       sources: [{ pos: 'w1b', phase: 0, mag: 1, ratio: d.ratio }], loads: [],
       ground: { type: 2, height: 0, eps: d.eps, sigma: d.sigma }, material: 1, z0: 50,
-      comment: 'Sourced from RF.Guru (' + EFOC_SRC.product + ', ' + EFOC_SRC.guide + '): 29 m radiator starting dimension, integrated 4:1 unun, flat top in one straight horizontal span with the feedpoint about 7-18 m up (7-8 m reference installation), and in the coax-counterpoise version about the first 12 m of coax exterior as the return path, ended by the first choke at about 12 m. ' +
-        'Assumed, not published there (adjustable): feedpoint and flat top at ' + d.feed + ' m; wire 2 is the outside of the coax shield, ' + d.choke + ' m straight from the feedpoint, perpendicular to the radiator and sloping down to ' + d.chokeZ + ' m at the choke, which is an ideal boundary (open end of the shield wire, no finite choke impedance and no coax beyond it); wire radius ' + d.rWire + ' mm, shield radius ' + d.rShield + ' mm, copper, lower-conductivity soil (εr ' + d.eps + ', ' + d.sigma * 1000 + ' mS/m). ' +
-        'Balun 4:1 is an ideal lossless transformer: the SWR is the 50 Ω side, "At the antenna" is the wire end. The 29 m is not trimmed to any target. Not modelled: XLPE insulation, transformer loss and parasitics, the choke impedance, the station-side coax, the zig-zag or near-ground coax routes, the separate 13 m wire counterpoise version, the inverted-L, inverted-U and sloper layouts, sag and nearby objects. ' +
+      comment: 'Sourced from RF.Guru (' + EFOC_SRC.product + ', ' + EFOC_SRC.guide + '): ' + d.total + ' m radiator starting dimension (nominal product figure; the wire is supplied longer for fold-back tuning), integrated 4:1 unun, flat top in one straight horizontal span with the feedpoint about 7-18 m up (7-8 m reference installation), and in the coax-counterpoise version about the first 12 m of coax exterior as the return path, ended by the first choke at about 12 m. ' +
+        'Modelled geometry, not the nominal product figure: wire 1 is ' + d.modelled + ' m long (0,0,' + f + ') to (' + d.modelled + ',0,' + f + '). Assumed, not published there (adjustable): feedpoint and flat top at ' + d.feed + ' m; wire 2 is the outside of the coax shield, (0,0,' + f + ') to (0,-' + d.dy + ',' + z + '), about ' + d.choke + ' m straight from the feedpoint, perpendicular to the radiator and sloping down to ' + d.chokeZ + ' m at the choke, which is an ideal boundary (open end of the shield wire, no finite choke impedance and no coax beyond it); wire radius ' + d.rWire + ' mm, shield radius ' + d.rShield + ' mm, copper, lower-conductivity soil (εr ' + d.eps + ', ' + d.sigma * 1000 + ' mS/m). ' +
+        'Balun 4:1 is an ideal lossless transformer: the SWR is the 50 Ω side, "At the antenna" is the wire end. The ' + d.modelled + ' m is not trimmed to any measured target. Not modelled: XLPE insulation, transformer loss and parasitics, the choke impedance, the station-side coax, the zig-zag or near-ground coax routes, the separate 13 m wire counterpoise version, the inverted-L and inverted-U layouts (the sloper is a separate example), sag and nearby objects. ' +
         'RF.Guru gives near resonance on 80, 40, 20, 17, 12 and 10 m (60 m needs a tuner, 30 and 15 m may), and a typical installed SWR below 2.5 (below about 3 on 80 m) as a setup target, not a guarantee; RF.Guru advises measuring and tuning the installed antenna by folding back the surplus wire. ' +
         'Calculated by default at ' + d.bands.join(', ').replace(/, (?=[^,]*$)/, ' and ') + ' MHz (80 m at the guide\'s 3.6 MHz target, 10 m in its lower part, the others at band centre). No measured SWR or match is implied.'
     };
   }
+  /* RF.Guru EFOC29 sloper: a separate example, same wire, unun, soil, bands and view as the flat top. Modelling assumptions
+   * (not an installation prescription): feedpoint 10 m up, the 29.7 m modelled radiator sloping straight down in +X to
+   * 4 m at its far end (horizontal projection sqrt(29.7^2 - 6^2) = 29.087626 m), radius 1 mm; the coax-shield return
+   * follows the flat top's convention: perpendicular to the radiator (-Y), 12 m long, from the 10 m feedpoint down to an
+   * ideal choke boundary at 2 m (horizontal run sqrt(12^2 - 8^2) = 8.944272 m), radius 3.6 mm. Literal endpoints. */
+  const RFGURU_EFOC29_SLOPER = { name: 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, sloper', feed: 10, far: 4, dx: '29.087626', dy: '8.944272' };
+  function rfGuruEfoc29Sloper() {
+    const d = RFGURU_EFOC29, s = RFGURU_EFOC29_SLOPER, f = String(s.feed), z = String(d.chokeZ);
+    const w = (x1, y1, z1, x2, y2, z2, r) => ({ x1, y1, z1, x2, y2, z2, r: String(r), seg: '-1' });
+    const flat = rfGuruEfoc29();
+    return Object.assign(flat, {
+      name: s.name,
+      wires: [w('0', '0', f, s.dx, '0', String(s.far), d.rWire), w('0', '0', f, '0', '-' + s.dy, z, d.rShield)],
+      comment: 'RF.Guru EFOC29 as a sloper, sourced as the flat top (' + EFOC_SRC.product + ', ' + EFOC_SRC.guide + '): nominal ' + d.total + ' m radiator starting dimension, integrated 4:1 unun, about the first 12 m of coax exterior as the return path up to the first choke; RF.Guru lists a sloper among the layouts. ' +
+        'Modelling assumptions, not an installation prescription (adjustable): feedpoint at ' + f + ' m; wire 1 is the ' + d.modelled + ' m modelled radiator (not the nominal figure), (0,0,' + f + ') to (' + s.dx + ',0,' + s.far + '), sloping straight down to ' + s.far + ' m at the far end, radius ' + d.rWire + ' mm; ' +
+        'wire 2 is the outside of the coax shield, ' + d.choke + ' m from the feedpoint, (0,0,' + f + ') to (0,-' + s.dy + ',' + z + '), perpendicular to the radiator and sloping down to ' + z + ' m at the choke, which is an ideal boundary (open end of the shield wire), radius ' + d.rShield + ' mm; copper, lower-conductivity soil (εr ' + d.eps + ', ' + d.sigma * 1000 + ' mS/m). ' +
+        'Balun 4:1 is an ideal lossless transformer: the SWR is the 50 Ω side, "At the antenna" is the wire end. Not modelled: XLPE insulation, transformer loss and parasitics, the choke impedance, the station-side coax, the support, sag and nearby objects. ' +
+        'Calculated by default at the same eight frequencies as the flat top, ' + d.bands.join(', ').replace(/, (?=[^,]*$)/, ' and ') + ' MHz. No measured SWR or match is implied.'
+    });
+  }
   rfGuruEfoc29.ROLES = ['radiator', 'return'];
+  // reached through rfGuruEfoc29 so every page context that has the flat top also has the sloper
+  rfGuruEfoc29.sloper = rfGuruEfoc29Sloper;
+  root.RFGURU_EFOC29_SLOPER = RFGURU_EFOC29_SLOPER;
   root.RFGURU_EFOC29 = RFGURU_EFOC29;
   root.rfGuruEfoc29 = rfGuruEfoc29;
 })(typeof globalThis !== 'undefined' ? globalThis : self);

@@ -136,8 +136,9 @@ further reason not to quote any single proxy figure as a design value.
 
 ## Preset decision
 
-The RF.Guru EFOC29 preset (flat top at 8 m) now also calculates 30 m (10.125 MHz) by default; its modelled SWR there is
-17.50 (+0.5 % at doubled segment density). **No 10 m mast preset was added**: a preset needs one feed height, and the
+*Historical (as of this study, 2026-11-27):* the RF.Guru EFOC29 preset (flat top at 8 m, then with a 29 m radiator) also
+calculates 30 m (10.125 MHz) by default; its modelled SWR there was 17.50 (+0.5 % at doubled segment density). Since
+2026-11-28 the preset models a 29.7 m radiator and gives 13.62 on 30 m; this study's own geometry is unchanged. **No 10 m mast preset was added**: a preset needs one feed height, and the
 study gives none that can be defended for a buried return. Shipping a proxy would present one assumed route as the buried
 installation. Anyone who wants the proxy can build it from `geometry()` in `study.js` and must label it as an above-soil
 proxy.

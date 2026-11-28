@@ -30,7 +30,8 @@ const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: 
 const SOURCE_HELP = ' Give exactly one model source: model (Sommerwire model JSON, the share-link schema), share_link, maa (.maa text) or example (built-in, by name).';
 
 const server = new McpServer({ name: 'sommerwire', title: 'Sommerwire antenna modeller', version: VERSION }, {
-  instructions: 'Sommerwire models wire antennas with a thin-wire method-of-moments solver. Results are simulations for the model as given, not measurements: report the warnings, flags and assumptions with any figure. The tools are read-only and run locally; nothing is published or written.'
+  instructions: 'Sommerwire models wire antennas with a thin-wire method-of-moments solver. Results are simulations for the model as given, not measurements: report the warnings, flags and assumptions with any figure. The tools are read-only and run locally; nothing is published or written. ' +
+    'Preview links: validate_model and solve return no link. When you recommend an antenna model, call share_link for each model you actually recommend and give the exact url it returns, unchanged, in your final answer as a clickable Sommerwire preview. Never write, guess or edit a link yourself; if share_link fails for a model, say so and give the error instead of a link.'
 });
 
 server.registerTool('validate_model', {

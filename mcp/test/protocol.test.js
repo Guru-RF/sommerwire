@@ -13,6 +13,12 @@ test('SDK client: initialize, list the four read-only tools, call each', async (
     assert.ok(client.getServerCapabilities().tools, 'tools capability');
     assert.equal(client.getNegotiatedProtocolVersion(), '2025-11-25', 'the SDK client and server agree on the latest version they share');
     assert.match(client.getInstructions(), /not measurements/);
+    // advice comes with a preview: share_link for each recommended model, its exact url, no invented links, failures named
+    assert.match(client.getInstructions(), /call share_link for each model you actually recommend/);
+    assert.match(client.getInstructions(), /exact url it returns, unchanged, in your final answer/);
+    assert.match(client.getInstructions(), /Never write, guess or edit a link yourself/);
+    assert.match(client.getInstructions(), /if share_link fails for a model, say so/);
+    assert.match(client.getInstructions(), /validate_model and solve return no link/);
     console.log('negotiated protocol version:', client.getNegotiatedProtocolVersion());
     const { tools } = await client.listTools();
     assert.deepEqual(tools.map(t => t.name).sort(), TOOLS.slice().sort());
@@ -38,6 +44,7 @@ test('raw JSON-RPC: an older client (2025-06-18) initializes and lists tools; st
     const init = await s.reply(1);
     assert.equal(init.result.protocolVersion, '2025-06-18');
     assert.equal(init.result.serverInfo.name, 'sommerwire');
+    assert.match(init.result.instructions, /call share_link for each model you actually recommend/, 'instructions also reach an older client');
     s.send({ jsonrpc: '2.0', method: 'notifications/initialized' });
     s.send({ jsonrpc: '2.0', id: 2, method: 'tools/list' });
     assert.deepEqual((await s.reply(2)).result.tools.map(t => t.name).sort(), TOOLS.slice().sort());
