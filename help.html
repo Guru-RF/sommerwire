@@ -53,6 +53,8 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f
 .helpdoc th, .helpdoc td { border: 1px solid var(--line); padding: 5px 8px; text-align: left; vertical-align: top; }
 .helpdoc th { font-family: var(--f-display); font-weight: 600; background: var(--field); }
 .helpdoc .refs li { font-size: 13px; }
+.helpdoc pre { max-width: 100%; overflow-x: auto; margin: 8px 0; padding: 10px 12px; background: var(--field); border: 1px solid var(--line); border-radius: 6px; font-family: var(--f-mono); font-size: 12.5px; line-height: 1.45; white-space: pre; }
+.helpdoc pre code { background: none; border: 0; padding: 0; }
 </style>
 
 <h1>Sommerwire help</h1>
@@ -71,6 +73,7 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f
   <a class="sub" href="#h-pattern">Far field tab</a>
   <a class="sub" href="#h-sweep">Frequency sweep</a>
   <a class="sub" href="#h-opt">Optimize</a>
+  <a href="#h-mcp">Add MCP to your AI agent</a>
   <a href="#h-models">The models inside</a>
   <a class="sub" href="#m-mom">Wires: method of moments</a>
   <a class="sub" href="#m-seg">Segmentation</a>
@@ -189,6 +192,98 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f
   <li><b>Goals</b>, each with a weight (0 switches it off) and a target: SWR above the target is penalised; jX is pushed toward zero; gain is rewarded (3 dB per unit of weight); F/B is rewarded up to the target; elevation pulls the main lobe toward a target angle. Several frequencies (comma separated) are averaged, which is how you optimise for a whole band.</li>
   <li><b>Start</b>, <b>Stop</b>, then <b>Apply best to model</b>. The graph shows the cost of the best design so far; the table compares start and best per frequency.</li>
   <li>Gain, F/B and elevation goals need a pattern search at every step, so they are slower.</li>
+</ul>
+
+<h2 id="h-mcp">Add MCP to your AI agent</h2>
+<p>Sommerwire comes with a small <a href="https://modelcontextprotocol.io" target="_blank" rel="noopener">Model Context Protocol</a> (MCP) server. With it, an AI agent can check and calculate Sommerwire models and give you links that open them in this app. The agent gets the same engine and the same examples as this page, so it gets the same figures.</p>
+<div class="box warn"><b>It runs on your own computer only.</b> The server is a local program that your agent starts and talks to over standard input and output (stdio). There is no hosted Sommerwire MCP service and no web address to type in anywhere. This website, <code>localhost</code> and a path on your disk are not MCP addresses either.</div>
+
+<h3 id="mcp-where">Where it works</h3>
+<div class="tbl"><table>
+  <tr><th>Agent</th><th>Can it use Sommerwire?</th></tr>
+  <tr><td>Claude Code (terminal, IDE)</td><td>Yes. It starts local stdio servers.</td></tr>
+  <tr><td>Claude Desktop app</td><td>Yes, through its local configuration file.</td></tr>
+  <tr><td>Claude on the web (claude.ai) and mobile</td><td>No. Custom connectors there need a remote MCP server that Anthropic's cloud can reach over the public internet with HTTPS. Servers set up in Claude Desktop's local configuration are not available in claude.ai.</td></tr>
+  <tr><td>OpenAI Codex (CLI, IDE extension)</td><td>Yes. Codex starts local stdio servers.</td></tr>
+  <tr><td>ChatGPT on the web</td><td>No. A custom MCP connection in ChatGPT needs a remote server on a public HTTPS endpoint (streamable HTTP) or OpenAI's Secure MCP Tunnel. ChatGPT does not connect to <code>localhost</code>. Sommerwire offers neither, so there is nothing to enter there. See <a href="#mcp-chatgpt">ChatGPT</a> for what you can do instead.</td></tr>
+</table></div>
+
+<h3 id="mcp-tools">What the agent can do</h3>
+<p>Four tools. All of them are read-only: they write no files, run no commands, publish nothing and open no network connections. Each takes one model: Sommerwire model JSON, a Sommerwire share link, the text of a <code>.maa</code> file, or a built-in example by its menu name.</p>
+<ul>
+  <li><code>validate_model</code> checks a model without calculating it.</li>
+  <li><code>solve</code> calculates feed impedance, SWR, gain, F/B, take-off angle, polarization and the angle summary at the calculation frequency and at each band of the model.</li>
+  <li><code>share_link</code> makes a <code>https://sommerwire.app/#sw=…</code> link that opens the model in this app. The link is made on your computer and holds the model, not the results.</li>
+  <li><code>export_maa</code> returns the <code>.maa</code> text that <b>Save .maa</b> would write, and says what the format does not keep.</li>
+</ul>
+<p>Every <code>solve</code> result is a <b>simulation, not a measurement</b>. It lists the model's assumptions, every solver warning and flags for uncertain figures. Ask your agent to pass these on with the numbers.</p>
+
+<h3 id="mcp-setup">What you need first</h3>
+<ol>
+  <li><a href="https://nodejs.org" target="_blank" rel="noopener">Node.js</a> 20 or newer, and git.</li>
+  <li>A copy of the repository and its pinned packages:
+<pre><code>git clone https://github.com/Guru-RF/sommerwire.git
+cd sommerwire/mcp
+npm ci</code></pre></li>
+  <li>The absolute path of <code>mcp/src/server.js</code> in that copy. Below, replace <code>/path/to/sommerwire</code> with the folder you cloned into. On Windows, write the path with forward slashes or doubled backslashes inside JSON.</li>
+</ol>
+<p>No account, key or other setting is needed. Full details, limits and a worked example are in the <a href="https://github.com/Guru-RF/sommerwire/blob/main/mcp/README.md" target="_blank" rel="noopener">MCP server README</a>.</p>
+
+<h3 id="mcp-claude-code">Claude Code</h3>
+<pre><code>claude mcp add --scope user sommerwire -- node /path/to/sommerwire/mcp/src/server.js</code></pre>
+<p><code>--scope user</code> makes it available in every project; leave it out to add it to the current project only. Check it with <code>claude mcp list</code> in the terminal or <code>/mcp</code> inside Claude Code. To share it with a project, put it in a <code>.mcp.json</code> at the project root:</p>
+<pre><code>{
+  "mcpServers": {
+    "sommerwire": { "command": "node", "args": ["/path/to/sommerwire/mcp/src/server.js"] }
+  }
+}</code></pre>
+
+<h3 id="mcp-claude-desktop">Claude Desktop</h3>
+<p>In Claude Desktop open <b>Settings</b>, then <b>Developer</b>, then <b>Edit Config</b>. That opens <code>claude_desktop_config.json</code> (on macOS in <code>~/Library/Application Support/Claude/</code>, on Windows in <code>%APPDATA%\Claude\</code>). Add:</p>
+<pre><code>{
+  "mcpServers": {
+    "sommerwire": { "command": "node", "args": ["/path/to/sommerwire/mcp/src/server.js"] }
+  }
+}</code></pre>
+<p>If the file already has an <code>mcpServers</code> section, add the <code>sommerwire</code> entry inside it. Save, quit Claude Desktop completely and start it again.</p>
+
+<h3 id="mcp-codex">OpenAI Codex</h3>
+<pre><code>codex mcp add sommerwire -- node /path/to/sommerwire/mcp/src/server.js</code></pre>
+<p>This writes the server into <code>~/.codex/config.toml</code>, which the Codex CLI and the Codex IDE extension share. You can also write it there yourself:</p>
+<pre><code>[mcp_servers.sommerwire]
+command = "node"
+args = ["/path/to/sommerwire/mcp/src/server.js"]</code></pre>
+<p>Check it with <code>codex mcp list</code>, or <code>/mcp</code> inside Codex.</p>
+
+<h3 id="mcp-chatgpt">ChatGPT</h3>
+<p>ChatGPT on the web cannot start a program on your computer, and Sommerwire has no public server for it to call. What works instead:</p>
+<ul>
+  <li><b>Use Codex.</b> Codex is OpenAI's coding agent and runs on your own computer; you can sign in with your ChatGPT account. Set it up as under <a href="#mcp-codex">OpenAI Codex</a> and ask your question there.</li>
+  <li><b>Bring the results to ChatGPT.</b> Run the question in Codex, Claude Code or Claude Desktop, then paste the figures, warnings and the generated links into a ChatGPT chat if you want to discuss them there.</li>
+  <li><b>Use this app directly.</b> Ask ChatGPT for wire coordinates, enter them on the Geometry tab, press <b>Calculate</b>, and copy your own link with <b>Share link</b>.</li>
+</ul>
+<p>A ChatGPT chat without the server cannot calculate Sommerwire figures or make working Sommerwire links. Do not use a <code>sommerwire.app/#sw=…</code> link that a chat wrote itself; only links from the <code>share_link</code> tool or the <b>Share link</b> button are generated from the model.</p>
+
+<h3 id="mcp-example">Example request</h3>
+<p>After setup, start a new conversation in your agent and paste:</p>
+<pre><code>Use the sommerwire MCP tools. Solve the built-in examples
+"RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, flat top" and
+"RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, sloper" on all their bands.
+Give the SWR per band for both, with the warnings, flags and assumptions,
+and say clearly that these are simulations, not measurements.
+For each model, call share_link and give me the exact url it returns,
+unchanged. Do not write, shorten or edit a Sommerwire link yourself; if
+share_link fails, tell me the error instead of giving a link.</code></pre>
+<p>Open each returned link to see the model here, and press <b>Calculate</b> to check the figures yourself.</p>
+
+<h3 id="mcp-sources">Sources</h3>
+<p>Checked on 2026-11-28. These products change; the official pages are authoritative.</p>
+<ul class="refs">
+  <li>Anthropic: <a href="https://code.claude.com/docs/en/mcp" target="_blank" rel="noopener">Connect Claude Code to tools via MCP</a></li>
+  <li>Model Context Protocol: <a href="https://modelcontextprotocol.io/docs/develop/connect-local-servers" target="_blank" rel="noopener">Connect to local MCP servers</a> (Claude Desktop)</li>
+  <li>Anthropic: <a href="https://support.claude.com/en/articles/11175166-getting-started-with-custom-connectors-using-remote-mcp" target="_blank" rel="noopener">Getting started with custom connectors using remote MCP</a> (claude.ai)</li>
+  <li>OpenAI: <a href="https://developers.openai.com/codex/mcp" target="_blank" rel="noopener">Codex: Model Context Protocol</a></li>
+  <li>OpenAI: <a href="https://developers.openai.com/apps-sdk/deploy/connect-chatgpt" target="_blank" rel="noopener">Connect and test your plugin in ChatGPT</a> and <a href="https://help.openai.com/en/articles/12584461" target="_blank" rel="noopener">Help Center: MCP in ChatGPT</a></li>
 </ul>
 
 <h2 id="h-models">The models inside</h2>
@@ -420,6 +515,11 @@ Two workable stand-ins: leave the radials out, put the vertical on the ground an
 
 <h2 id="h-changes">What changed</h2>
 <p>Changes in the RF.Guru edition, newest first, with the date they reached this edition. The <a href="CONTRIBUTION-HISTORY.md" target="_blank" rel="noopener">contribution history</a> lists who did what. The edition has no version numbers; the newest entry describes what you are running.</p>
+<h3>2026-11-28 · Add MCP to your AI agent</h3>
+<ul>
+  <li>A new <b>Add MCP to your AI agent</b> link at the top of the app opens <a href="#h-mcp">setup instructions</a> for the local, read-only Sommerwire MCP server in Help. They cover Claude Code, Claude Desktop and OpenAI Codex, which start it on your own computer, and explain why claude.ai and ChatGPT on the web cannot use it, with what to do instead and a ready-to-copy example request.</li>
+  <li>The server itself, its four tools and the app's calculations are unchanged. There is still no hosted Sommerwire MCP service. The link is hidden in <code>?embed=1</code> mode.</li>
+</ul>
 <h3>2026-11-28 · EFOC29 geometry, sloper and feed height</h3>
 <ul>
   <li>The <b>RF.Guru EFOC29</b> example now uses the maintainer's modelled geometry with literal endpoints: wire 1 from (0, 0, 8) to (29.7, 0, 8), radius 1 mm; wire 2, the coax shield return, from (0, 0, 8) to (0, −10.3923, 2), radius 3.6 mm; both with automatic segmentation (−1). The 29.7 m is the modelled radiator length; RF.Guru's nominal starting dimension stays 29 m. The eight bands, the 4:1 unun, the source at the start of wire 1, the soil and the opening <b>Horizontal + vertical</b> view are unchanged.</li>
