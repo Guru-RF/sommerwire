@@ -99,6 +99,11 @@ label.file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .bandres button { font-family: var(--f-mono); font-size: 12px; padding: 3px 9px; font-variant-numeric: tabular-nums; text-align: left; min-width: 0; overflow-wrap: anywhere; }
 .bandres button.on { border-color: var(--accent); }
 .bandres .good { color: var(--good); } .bandres .warn { color: var(--warn); } .bandres .bad { color: var(--bad); }
+/* on the Geometry tab the band strip stays pinned near the top of the window while the editor scrolls under it, so a
+   change to a wire shows its band results at once; at most 45% of the window (it scrolls inside itself beyond that),
+   and a focused field is kept clear of it. Other tabs and the presentation leave it in its place. */
+.wrap:has(> [data-panel="geometry"]:not([hidden])) > #bandRes { position: sticky; top: 10px; z-index: 4; background: var(--bg); box-shadow: 0 0 0 10px var(--bg); max-height: 45vh; overflow-y: auto; overscroll-behavior-y: contain; }
+html:has(.wrap > [data-panel="geometry"]:not([hidden])) { scroll-padding-top: calc(var(--tabs-pin, 0px) + var(--bands-h, 0px) + 28px); }
 .status { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); min-height: 20px; flex-wrap: wrap; }
 .pill { display: inline-block; padding: 1px 9px; border-radius: 99px; font-size: 11.5px; font-weight: 600; letter-spacing: 0.03em; border: 1px solid currentColor; }
 .pill.ok { color: var(--good); } .pill.stale { color: var(--warn); } .pill.err { color: var(--bad); } .pill.busy { color: var(--accent); }
@@ -202,7 +207,8 @@ footer { width: min(1088px, calc(100% - 16px)); margin: 16px auto 0; padding-blo
 footer p { margin: 0; }
 footer .footer-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; }
 footer .footer-brand { display: flex; align-items: center; gap: 12px; }
-footer .footer-brand img { flex: none; }
+footer .footer-brand img, footer .footer-logo { flex: none; }
+footer .footer-logo { display: block; line-height: 0; border-radius: 4px; }
 footer .footer-name { color: var(--ink); font-weight: 600; }
 footer .footer-name b { color: var(--accent); }
 footer .footer-links { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 24px; }
@@ -210,7 +216,7 @@ footer .footer-links a { display: inline-flex; align-items: center; color: #94a3
 footer .footer-links a:hover { color: #fff; }
 footer .footer-links .coffee-link { color: var(--accent); }
 footer .footer-links .coffee-link:hover { color: #fde68a; }
-footer .footer-credits { margin-top: 32px; display: grid; gap: 8px; text-align: center; font-size: 12px; line-height: 1.625; overflow-wrap: anywhere; }
+footer .footer-credits { margin-bottom: 32px; display: grid; gap: 8px; text-align: start; font-size: 12px; line-height: 1.625; overflow-wrap: anywhere; }
 footer a { color: var(--accent); }
 @media (width < 640px) {
   footer .footer-top { flex-direction: column; align-items: center; text-align: center; }
@@ -325,6 +331,12 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
   html:not(.embed) .ro:nth-child(3) { order: -1; }
   html:not(.embed) .ro:nth-child(1) .v, html:not(.embed) .ro:nth-child(3) .v, html:not(.embed) .ro:nth-child(4) .v { font-size: 19px; }
   html:not(.embed) .bandres button { min-height: 44px; padding: 7px 10px; font-size: 12.5px; line-height: 1.5; }
+  /* pinned on the Geometry tab: under the pinned tab bar, the bands in one row that scrolls sideways (same buttons, same
+     order), so the strip stays short and the wire table keeps most of the screen */
+  html:not(.embed) .wrap:has(> [data-panel="geometry"]:not([hidden])) > #bandRes { top: var(--tabs-h, 48px); max-height: 34dvh; box-shadow: 0 0 0 6px var(--bg); }
+  html:not(.embed) .wrap:has(> [data-panel="geometry"]:not([hidden])) > #bandRes .bandgrid { display: flex; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: thin; }
+  html:not(.embed) .wrap:has(> [data-panel="geometry"]:not([hidden])) > #bandRes .bandgrid > button { flex: 0 0 min(86%, 24em); scroll-snap-align: start; }
+  html:not(.embed) { --tabs-pin: var(--tabs-h, 48px); }
   /* tabs: always within reach, one strip that scrolls inside itself */
   html:not(.embed) nav.tabs { position: sticky; top: 0; bottom: 0; z-index: 5; background: var(--bg); border-top: 1px solid var(--line); margin-left: calc(-1 * var(--gl)); margin-right: calc(-1 * var(--gr)); padding-left: var(--gl); padding-right: var(--gr); scroll-padding-inline: 12px; overscroll-behavior-x: contain; scrollbar-width: none; }
   html:not(.embed) nav.tabs::-webkit-scrollbar { display: none; }
@@ -659,24 +671,6 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
   </section>
 
   <footer>
-    <div class="footer-top">
-      <div class="footer-brand">
-        <img src="brand/icon-rfguru.svg" alt="" width="36" height="36">
-        <div>
-          <p class="footer-name">Sommer<b>wire</b></p>
-          <p>Model wire antennas over real ground.</p>
-        </div>
-      </div>
-      <nav class="footer-links" aria-label="Footer">
-        <a href="help.html">Help</a>
-        <a href="help.html#h-changes" class="changeslink">What changed</a>
-        <a href="https://github.com/Guru-RF/sommerwire/issues">Issues</a>
-        <a href="https://rfguru.app/">RF.Guru apps</a>
-        <a href="https://shop.rf.guru/">Shop</a>
-        <a href="https://shop.rf.guru/pages/contact">Support</a>
-        <a class="coffee-link" href="https://buymeacoffee.com/on6ure" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13v7a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM17 9h2a2 2 0 0 1 0 4h-2M3 22h16M8 2v3m5-3v3"/></svg>Buy me a coffee</a>
-      </nav>
-    </div>
     <div class="footer-credits">
     <p class="author">This RF.Guru edition of Sommerwire was made by <b><a href="https://www.qrz.com/db/ON9PK" target="_blank" rel="noopener">ON9PK Koen Van den Heuvel</a></b> and
       <b><a href="https://on6ure.be/" target="_blank" rel="noopener">ON6URE Joeri Van Dooren</a></b>
@@ -770,6 +764,23 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
     </details>
     <p><a href="CONTRIBUTION-HISTORY.md" target="_blank" rel="noopener">Detailed contribution history</a> · <a href="https://github.com/Guru-RF/sommerwire/pulls?q=is%3Apr+is%3Amerged+base%3Amain" target="_blank" rel="noopener">Live history of merged RF.Guru pull requests</a></p>
     <p>Sommerwire is an independent thin-wire moment-method solver in the MININEC style (pulse currents at nodes, reduced kernel, image ground). It reads and writes the plain-text .maa layout used by MMANA-GAL so you can bring models across, but it is not MMANA-GAL and its numbers can differ slightly. The optimizer is a bounded Nelder–Mead search, restarted with smaller steps.</p>
+    </div>
+    <div class="footer-top">
+      <div class="footer-brand">
+        <a class="footer-logo" href="https://rf.guru"><img src="brand/rfguru-logo-gold.svg" alt="RF.Guru" width="36" height="36"></a>
+        <div>
+          <p class="footer-name">Sommer<b>wire</b></p>
+          <p>Model wire antennas over real ground.</p>
+        </div>
+      </div>
+      <nav class="footer-links" aria-label="Footer">
+        <a href="help.html">Help</a>
+        <a href="help.html#h-changes" class="changeslink">What changed</a>
+        <a href="https://github.com/Guru-RF/sommerwire/issues">Issues</a>
+        <a href="https://shop.rf.guru/">Shop</a>
+        <a href="https://shop.rf.guru/pages/contact">Support</a>
+        <a class="coffee-link" href="https://buymeacoffee.com/on6ure" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13v7a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM17 9h2a2 2 0 0 1 0 4h-2M3 22h16M8 2v3m5-3v3"/></svg>Buy me a coffee</a>
+      </nav>
     </div>
   </footer>
 </div>
@@ -1590,12 +1601,23 @@ function renderBands() {
   // F/B and RDF per band, each toward that band's own total-field maximum; RDF needs the angle summary (n/a without one)
   const rdf = r => { const s = r.sum, v = s && s.rdf && s.rdf.sky ? s.rdf.sky.rdf : null; return 'RDF ' + (v == null ? 'n/a' : (s.uncertain ? '≈ ' : '') + fmt(v, 2) + ' dB'); };
   const pat = r => (Number.isFinite(r.fb) ? ' · F/B ' + fmt(r.fb, 1) + ' dB · ' + rdf(r) : '');
+  // a redraw keeps keyboard focus on the same band and the sideways position of the pinned phone row
+  const grid0 = box.querySelector && box.querySelector('.bandgrid'), left = grid0 ? grid0.scrollLeft : 0;
+  const act = typeof document !== 'undefined' && document.activeElement, focusF = act && box.contains && box.contains(act) && act.dataset ? act.dataset.band : null;
   // the label on its own row, the band buttons in a grid of equal columns below it, the note on a row of its own
   box.innerHTML = '<span class="k" id="bandsK">Bands</span><div class="bandgrid" role="group" aria-labelledby="bandsK">' + fl.map((f, i) => {
     const r = rows && rows[i];
     return '<button type="button"' + (on(f) ? ' class="on"' : '') + ' aria-pressed="' + on(f) + '" data-band="' + f + '" title="Use ' + f + ' MHz as the calculation frequency">' + f + ' MHz' +
       (r ? ' · SWR <span class="' + swrClass(r.swr) + '">' + (Number.isFinite(r.swr) && r.swr < 100 ? fmt(r.swr, 2) : '> 99') + '</span> · ' + z(r) + pat(r) : ' · –') + '</button>';
   }).join('') + '</div>' + (rows ? (rows.some(r => r && Number.isFinite(r.fb)) ? '<span class="note" title="RDF assumes the wanted signal arrives from the total-field maximum of that band and noise from the whole visible sky, even per solid angle, unpolarized. ≈: approximate pattern; n/a: no figure. F/B compares that maximum with the opposite azimuth at the same elevation.">RDF: all-sky noise, toward each band’s own maximum</span>' : '') : '<span class="note">Not calculated for the current model yet.</span>');
+  const grid = box.querySelector && box.querySelector('.bandgrid');
+  if (grid) {
+    grid.scrollLeft = left;
+    const sel = grid.querySelector('.on');
+    const x = sel ? sel.offsetLeft - grid.offsetLeft : 0;
+    if (sel && grid.scrollWidth > grid.clientWidth && (x < grid.scrollLeft || x + sel.offsetWidth > grid.scrollLeft + grid.clientWidth)) grid.scrollLeft = x;
+    if (focusF != null) { const f = grid.querySelector('[data-band="' + focusF + '"]'); if (f) f.focus({ preventScroll: true }); }
+  }
 }
 /* The embeddable presentation (index.html?embed=1, see README "Embedding"): the class is set in <head> before the
    page draws. It shows only the band pickers and the turning 3D view of the same model and solver. */
@@ -1622,6 +1644,15 @@ $('#bandRes').onclick = e => {
   } else renderBands();
   if (!$('#autoCalc').checked) calculate();
 };
+// the heights the pinned band strip and tab bar take, for the CSS that keeps a focused field clear of them
+if (typeof ResizeObserver !== 'undefined') {
+  const pinH = new ResizeObserver(() => {
+    const st = document.documentElement.style;
+    st.setProperty('--bands-h', $('#bandRes').offsetHeight + 'px');
+    st.setProperty('--tabs-h', $('nav.tabs').offsetHeight + 'px');
+  });
+  pinH.observe($('#bandRes')); pinH.observe($('nav.tabs'));
+}
 const GNAME = ['Free', 'Perfect', 'Real'];
 function renderResults() {
   $('#resTbl tbody').innerHTML = S.history.map((r, i) => '<tr class="' + (i === 0 ? 'latest' : '') + '"><td>' + (S.history.length - i) + '</td><td class="nm"></td><td>' + fmt(r.f, 3) + '</td><td>' + fmt(r.R, 2) + '</td><td>' + fmt(r.X, 2) + '</td><td>' + (r.swr < 100 ? fmt(r.swr, 2) : '> 99') +

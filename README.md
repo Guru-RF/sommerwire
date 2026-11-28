@@ -68,7 +68,8 @@ Original RF.Guru fork contributions are offered under [Apache-2.0](LICENSES/Apac
   guessed 0. The EFOC29 flat top shows 8 m, the sloper 10 m. It arrives with the impedance, before the far field.
 - **Band strip**: under the readout, the antenna name, then **Bands** on its own row, then one button per band
   (SWR, impedance, F/B and RDF) in equal columns that start at the same place on every row and stack into one
-  column on a narrow screen. A button makes that band the calculation frequency.
+  column on a narrow screen. A button makes that band the calculation frequency. On the Geometry tab the strip
+  stays pinned at the top while the tables scroll (on a phone under the tab bar, as one sideways-scrolling row).
 - **Embeddable 3D view**: `?embed=1` turns the app into a read-only presentation for another site: the band pickers
   in one row and the turning 3D view, nothing else. See [Embedding](#embedding).
 - **Phone layout**: up to 640 px wide the same app is laid out in one column: Examples, the file and share buttons
@@ -80,9 +81,10 @@ Original RF.Guru fork contributions are offered under [Apache-2.0](LICENSES/Apac
 - **Callsign plates**: two Belgian-style callsign plates sit immediately to the left of GitHub in the header. They are
   drawn locally in HTML, CSS and inline SVG. ON9PK Koen Van den Heuvel links to his [QRZ.com page](https://www.qrz.com/db/ON9PK),
   and ON6URE Joeri Van Dooren links to [on6ure.be](https://on6ure.be/).
-- **App footer**: the Sommerwire mark, navigation and credits share the OpenX6X00 footer width and gutters.
-  Below 640 px, the links wrap in centred rows beneath the mark. The credits link both contributors' full names
-  and callsigns and include their roles and the licence terms.
+- **App footer**: the credits come first, left-aligned, and link both contributors' full names and callsigns with
+  their roles and the licence terms. Below them, the RF.Guru logo (a link to https://rf.guru) with the Sommerwire
+  name sits beside the navigation; all share the OpenX6X00 footer width and gutters. Below 640 px, the links wrap
+  in centred rows beneath the logo.
 - **Buy me a coffee** appears after GitHub in the header and in the footer navigation. Both links go to the
   [ON6URE support page](https://buymeacoffee.com/on6ure). The header and footer are hidden in `?embed=1` mode.
 - **Add MCP to your AI agent**: a link at the top of the app, after Buy me a coffee, opens the
