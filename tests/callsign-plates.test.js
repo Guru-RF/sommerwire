@@ -24,7 +24,6 @@ const expected = [
 
 test('header links place Koen and Joeri immediately before GitHub', () => {
   const headerLinks = links(headnav);
-  assert.equal(headerLinks.length, 3);
   assert.match(headerLinks[2][1], /class="ghlink"/);
   expected.forEach(([call, name, href, site], i) => {
     const [, attrs, body] = headerLinks[i];
@@ -48,7 +47,7 @@ test('footer byline links each complete callsign and name to its plate URL', () 
 });
 
 test('plates are drawn locally: no remote images or copied raster assets, no inferred personal domain', () => {
-  assert.doesNotMatch(headnav, /<img\b|url\(|https?:\/\/(?!www\.qrz\.com\/db\/ON9PK"|on6ure\.be\/"|github\.com\/Guru-RF\/sommerwire")/);
+  assert.doesNotMatch(headnav, /<img\b|url\(|https?:\/\/(?!www\.qrz\.com\/db\/ON9PK"|on6ure\.be\/"|github\.com\/Guru-RF\/sommerwire"|buymeacoffee\.com\/on6ure")/);
   assert.match(headnav, /<path id="euStar"/);
   assert.equal((headnav.match(/<use href="#euStar"/g) || []).length, 12);
   assert.equal((headnav.match(/<use href="#euStars"\/>/g) || []).length, 2);

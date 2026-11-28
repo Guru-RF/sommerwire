@@ -80,9 +80,11 @@ Original RF.Guru fork contributions are offered under [Apache-2.0](LICENSES/Apac
 - **Callsign plates**: two Belgian-style callsign plates sit immediately to the left of GitHub in the header. They are
   drawn locally in HTML, CSS and inline SVG. ON9PK Koen Van den Heuvel links to his [QRZ.com page](https://www.qrz.com/db/ON9PK),
   and ON6URE Joeri Van Dooren links to [on6ure.be](https://on6ure.be/).
-- **App footer**: the Sommerwire mark sits beside links to Help, What changed, fork issues, RF.Guru apps, Shop and
-  Support. The links wrap on narrow screens and sit below the mark on phones. Credits below give both full linked
-  names and callsigns, their roles and the licence terms. The footer is hidden in `?embed=1` mode.
+- **App footer**: the Sommerwire mark, navigation and credits share the OpenX6X00 footer width and gutters.
+  Below 640 px, the links wrap in centred rows beneath the mark. The credits link both contributors' full names
+  and callsigns and include their roles and the licence terms.
+- **Buy me a coffee** appears after GitHub in the header and in the footer navigation. Both links go to the
+  [ON6URE support page](https://buymeacoffee.com/on6ure). The header and footer are hidden in `?embed=1` mode.
 - **What changed**: dated change notes in Help (linked under the name and from the footer). The edition carries no
   version number.
 
