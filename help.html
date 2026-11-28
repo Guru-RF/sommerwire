@@ -133,7 +133,7 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f
 
 <h3 id="h-geometry">Geometry tab</h3>
 <p>The top section holds the antenna name, the design frequency and an editable <b>comment</b>: the comment section of a <code>.maa</code> file is shown there when you open it, and whatever you type is written back on <b>Save .maa</b>.</p>
-<p>The <b>Bands</b> row of a multiband model stays pinned at the top of the window while you scroll through the tables or the 3D editor. Updated band results appear there when a wire edit is recalculated. On a phone, Bands pins under the tab bar as one row that scrolls sideways. In the other tabs it scrolls with the page. In <code>?embed=1</code>, the pickers sit above the 3D view.</p>
+<p>The <b>Bands</b> row of a multiband model stays pinned at the top of the window while you scroll through the tables or the 3D editor. Updated band results appear there when a wire edit is recalculated. On a phone, Bands pins under the tab bar as one row that scrolls sideways. In the other tabs it scrolls with the page. In <code>?embed=1</code>, the pickers and the selected band's result sit above the 3D view.</p>
 <p>The model as tables. Every cell accepts an expression with <code>+ − * / ( )</code> and the constants <code>R</code> (one wavelength at the design frequency), <code>I</code> (inch) and <code>F</code> (foot), for example <code>R/4</code> or <code>33*F</code>.</p>
 <ul>
   <li><b>Wires</b>: begin point X1 Y1 Z1, end point X2 Y2 Z2, radius in mm, and Seg (segmentation, see <a href="#m-seg">Segmentation</a>). Wires are connected only where end points coincide (within 0.01 mm). A wire end at Z = 0 over ground is connected to the ground.</li>
@@ -569,7 +569,8 @@ Two workable stand-ins: leave the radials out, put the vertical on the ground an
 <h3>2026-11-28 · Embeddable 3D view, tidier band strip</h3>
 <ul>
   <li>Under the readout, <b>Bands</b> now sits on its own row below the antenna name, and the band buttons line up in equal columns below it, one column on a narrow screen. Each button still shows SWR, impedance, F/B and RDF and still makes its band the calculation frequency.</li>
-  <li>Adding <code>?embed=1</code> to the address gives a read-only presentation for another web page, such as a product page: the <b>Bands</b> label, one row of short band pickers (the frequency is in each picker's tooltip) and the turning 3D view. A picker calculates that band and updates the view. It opens the RF.Guru EFOC29, or the model of a share link when <code>?embed=1</code> is put before its <code>#sw=…</code>. It uses no browser storage and exchanges no messages with the page around it. The README describes a ready-to-use iframe.</li>
+  <li>Adding <code>?embed=1</code> gives another web page a read-only view with one row of <b>Bands</b> pickers, the selected band's frequency, colour-coded SWR, impedance, F/B and RDF, and the turning 3D view. It opens the RF.Guru EFOC29 or the shared model when <code>?embed=1</code> precedes <code>#sw=…</code>. The view uses no browser storage and exchanges no messages with the host page.</li>
+  <li><b>Expand</b> takes the widget fullscreen in iframes that permit it. Use <b>Exit fullscreen</b> or Escape to return. Without fullscreen permission, <b>Expand</b> opens the same model and band in a new tab if the host allows it. The README includes an iframe snippet with <code>allowfullscreen</code>.</li>
   <li>Share links, their format and the full app are unchanged.</li>
 </ul>
 <h3>2026-11-28 · One theme, EFOC29 first</h3>

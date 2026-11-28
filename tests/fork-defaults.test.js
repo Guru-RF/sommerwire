@@ -48,7 +48,8 @@ test('a stored legacy theme choice is cleared and nothing reads a theme from sto
   assert.match(boot, /if \(!EMBED\) try \{ localStorage\.removeItem\('sw-skin'\); \} catch \(e\) \{/);
   assert.equal((html.match(/sw-skin/g) || []).length, 1, 'only the removal');
   // the only query parameter read is the presentation flag (?embed=1), never a theme
-  assert.equal((html.match(/location\.search|URLSearchParams|searchParams/g) || []).length, 2);
+  const params = [...html.matchAll(/(?:URLSearchParams\(location\.search\)|\.searchParams)\.(?:get|set)\('([^']+)'/g)];
+  assert.deepEqual(params.map(m => m[1]), ['embed', 'band', 'band']);
   assert.match(html, /if \(new URLSearchParams\(location\.search\)\.get\('embed'\) === '1'\) document\.documentElement\.classList\.add\('embed'\);/);
   assert.doesNotMatch(html, /dataset\.skin|setAttribute\('data-skin'|\.skin\s*=/);
   // removing the key works where storage is allowed and is silent where it is blocked
@@ -104,7 +105,7 @@ test('Buy me a coffee is a plain, focusable link in the header and footer', () =
   assert.match(html, /\.footer-links \.coffee-link \{ color: var\(--accent\);/);
   assert.match(html, /\.coffee-link:focus-visible,[^{]+\{ outline: 2px solid var\(--accent\); outline-offset: 2px;/);
   assert.match(html, /<div class="wrap">\s*<header class="top">/);
-  assert.match(html, /html\.embed \.wrap > :not\(#bandRes\):not\(#shareNote\):not\(\[data-panel="view"\]\) \{ display: none !important; \}/);
+  assert.match(html, /html\.embed \.wrap > :not\(#bandRes\)[^{]*:not\(#shareNote\):not\(\[data-panel="view"\]\) \{ display: none !important; \}/);
   assert.match(readme, /\[ON6URE support page\]\(https:\/\/buymeacoffee\.com\/on6ure\)/);
   assert.match(section('<h3>2026-11-28 · RF.Guru app footer', '<h3>2026-11-28 · Callsign plates', help),
     /<a href="https:\/\/buymeacoffee\.com\/on6ure">Buy me a coffee<\/a>/);
