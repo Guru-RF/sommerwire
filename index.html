@@ -99,11 +99,10 @@ label.file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .bandres button { font-family: var(--f-mono); font-size: 12px; padding: 3px 9px; font-variant-numeric: tabular-nums; text-align: left; min-width: 0; overflow-wrap: anywhere; }
 .bandres button.on { border-color: var(--accent); }
 .bandres .good { color: var(--good); } .bandres .warn { color: var(--warn); } .bandres .bad { color: var(--bad); }
-/* on the Geometry tab the band strip stays pinned near the top of the window while the editor scrolls under it, so a
-   change to a wire shows its band results at once; at most 45% of the window (it scrolls inside itself beyond that),
-   and a focused field is kept clear of it. Other tabs and the presentation leave it in its place. */
-.wrap:has(> [data-panel="geometry"]:not([hidden])) > #bandRes { position: sticky; top: 10px; z-index: 4; background: var(--bg); box-shadow: 0 0 0 10px var(--bg); max-height: 45vh; overflow-y: auto; overscroll-behavior-y: contain; }
-html:has(.wrap > [data-panel="geometry"]:not([hidden])) { scroll-padding-top: calc(var(--tabs-pin, 0px) + var(--bands-h, 0px) + 28px); }
+/* Keep band results in view while editing wires in 3D or Geometry. The strip scrolls internally above the height
+   cap, and the page reserves room above a focused field. */
+html:not(.embed) .wrap:has(> [data-editor]:not([hidden])) > #bandRes { position: sticky; top: 10px; z-index: 4; background: var(--bg); box-shadow: 0 0 0 10px var(--bg); max-height: 45vh; overflow-y: auto; overscroll-behavior-y: contain; }
+html:not(.embed):has(.wrap > [data-editor]:not([hidden])) { scroll-padding-top: calc(var(--tabs-pin, 0px) + var(--bands-h, 0px) + 28px); }
 .status { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); min-height: 20px; flex-wrap: wrap; }
 .pill { display: inline-block; padding: 1px 9px; border-radius: 99px; font-size: 11.5px; font-weight: 600; letter-spacing: 0.03em; border: 1px solid currentColor; }
 .pill.ok { color: var(--good); } .pill.stale { color: var(--warn); } .pill.err { color: var(--bad); } .pill.busy { color: var(--accent); }
@@ -331,11 +330,10 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
   html:not(.embed) .ro:nth-child(3) { order: -1; }
   html:not(.embed) .ro:nth-child(1) .v, html:not(.embed) .ro:nth-child(3) .v, html:not(.embed) .ro:nth-child(4) .v { font-size: 19px; }
   html:not(.embed) .bandres button { min-height: 44px; padding: 7px 10px; font-size: 12.5px; line-height: 1.5; }
-  /* pinned on the Geometry tab: under the pinned tab bar, the bands in one row that scrolls sideways (same buttons, same
-     order), so the strip stays short and the wire table keeps most of the screen */
-  html:not(.embed) .wrap:has(> [data-panel="geometry"]:not([hidden])) > #bandRes { top: var(--tabs-h, 48px); max-height: 34dvh; box-shadow: 0 0 0 6px var(--bg); }
-  html:not(.embed) .wrap:has(> [data-panel="geometry"]:not([hidden])) > #bandRes .bandgrid { display: flex; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: thin; }
-  html:not(.embed) .wrap:has(> [data-panel="geometry"]:not([hidden])) > #bandRes .bandgrid > button { flex: 0 0 min(86%, 24em); scroll-snap-align: start; }
+  /* A single sideways-scrolling row keeps the strip short under the pinned tab bar. */
+  html:not(.embed) .wrap:has(> [data-editor]:not([hidden])) > #bandRes { top: var(--tabs-h, 48px); max-height: 34dvh; box-shadow: 0 0 0 6px var(--bg); }
+  html:not(.embed) .wrap:has(> [data-editor]:not([hidden])) > #bandRes .bandgrid { display: flex; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: thin; }
+  html:not(.embed) .wrap:has(> [data-editor]:not([hidden])) > #bandRes .bandgrid > button { flex: 0 0 min(86%, 24em); scroll-snap-align: start; }
   html:not(.embed) { --tabs-pin: var(--tabs-h, 48px); }
   /* tabs: always within reach, one strip that scrolls inside itself */
   html:not(.embed) nav.tabs { position: sticky; top: 0; bottom: 0; z-index: 5; background: var(--bg); border-top: 1px solid var(--line); margin-left: calc(-1 * var(--gl)); margin-right: calc(-1 * var(--gr)); padding-left: var(--gl); padding-right: var(--gr); scroll-padding-inline: 12px; overscroll-behavior-x: contain; scrollbar-width: none; }
@@ -429,7 +427,7 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
   </nav>
 
   <!-- GEOMETRY -->
-  <section class="panel" data-panel="geometry">
+  <section class="panel" data-panel="geometry" data-editor>
     <div class="card">
       <div class="row">
         <label class="fld"><span>Antenna name</span><input id="mName" class="wide"></label>
@@ -478,7 +476,7 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
   </section>
 
   <!-- VIEW -->
-  <section class="panel" data-panel="view" hidden>
+  <section class="panel" data-panel="view" data-editor hidden>
     <div class="card">
       <div class="row" style="justify-content:space-between;align-items:center">
         <h2>3D editor</h2>
@@ -3080,7 +3078,13 @@ function panelToTabs(name) {
   if (!nav || !p || getComputedStyle(nav).position !== 'sticky') return;
   const gap = parseFloat(getComputedStyle(nav.parentElement).rowGap) || 0;
   const top = p.getBoundingClientRect().top;
-  if (Math.abs(top - nav.getBoundingClientRect().bottom - gap) > 2) window.scrollBy(0, top - nav.offsetHeight - gap);
+  const bands = $('#bandRes');
+  const pinned = bands && !bands.hidden && getComputedStyle(bands).position === 'sticky';
+  const barBottom = nav.getBoundingClientRect().bottom;
+  const visibleTop = pinned ? Math.max(barBottom, bands.getBoundingClientRect().bottom) : barBottom;
+  if (Math.abs(top - visibleTop - gap) > 2) {
+    window.scrollBy(0, top - nav.offsetHeight - (pinned ? bands.offsetHeight : 0) - gap);
+  }
 }
 $$('.tab').forEach(t => t.onclick = () => { showTab(t.dataset.tab); panelToTabs(t.dataset.tab); });
 // each tab names its panel; the arrow keys, Home and End move between tabs (Tab still reaches every tab, as before)

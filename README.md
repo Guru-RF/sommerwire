@@ -66,10 +66,10 @@ Original RF.Guru fork contributions are offered under [Apache-2.0](LICENSES/Apac
   the solved mesh via `MM.portPoint`), plus the ground height offset. It works for imported and shared models and after
   edits, names the source when there are several, and shows n/a in free space or with no placeable source, never a
   guessed 0. The EFOC29 flat top shows 8 m, the sloper 10 m. It arrives with the impedance, before the far field.
-- **Band strip**: under the readout, the antenna name, then **Bands** on its own row, then one button per band
-  (SWR, impedance, F/B and RDF) in equal columns that start at the same place on every row and stack into one
-  column on a narrow screen. A button makes that band the calculation frequency. On the Geometry tab the strip
-  stays pinned at the top while the tables scroll (on a phone under the tab bar, as one sideways-scrolling row).
+- **Band strip**: under the readout, the antenna name, then **Bands** and one button per band with SWR, impedance,
+  F/B and RDF. A button makes that band the calculation frequency. In the 3D editor and on the Geometry tab, the
+  strip stays pinned while you scroll through the model and wire controls. On a phone it pins under the tab bar
+  as a single row that scrolls sideways. In the other tabs it scrolls with the page.
 - **Embeddable 3D view**: `?embed=1` turns the app into a read-only presentation for another site: the band pickers
   in one row and the turning 3D view, nothing else. See [Embedding](#embedding).
 - **Phone layout**: up to 640 px wide the same app is laid out in one column: Examples, the file and share buttons
