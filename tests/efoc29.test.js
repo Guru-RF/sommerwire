@@ -97,8 +97,9 @@ for (const f of BANDS) {
   });
 }
 
-test('EFOC29 in the built-in examples: the RF.Guru flat top and sloper only; the separate non-RF.Guru flat top is gone', () => {
+test('EFOC29 in the built-in examples: the RF.Guru flat top, sloper, far-end inverted L and inverted U only; the separate non-RF.Guru flat top is gone', () => {
   assert.deepEqual(JSON.parse(JSON.stringify(EXAMPLES.filter(e => /EFOC29/.test(e.name)).map(e => e.name))),
-    ['RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, flat top', 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, sloper']);
+    ['RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, flat top', 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, sloper',
+      'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, inverted L, far-end drop', 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, inverted U']);
   assert.ok(!EXAMPLES.some(e => e.name === 'EFOC29 end-fed, flat top at 8 m'));
 });

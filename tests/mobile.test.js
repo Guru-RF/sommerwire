@@ -65,14 +65,16 @@ test('phone flow: examples and Calculate at the top, frequency and SWR lead the 
   assert.match(decl('html:not(.embed) header.top > .toolbar > #exampleSel'), /grid-column: 1 \/ -1;/);
   assert.match(decl('html:not(.embed) header.top > .toolbar > #calcBtn'), /grid-column: span 3;/);
   assert.match(decl('html:not(.embed) .readout'), /grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/);
-  // the tiles the order rules name: 1 Frequency, 3 Impedance, 4 SWR; the Feed height (2) pairs with Max gain after the
-  // impedance row, so no single tile is left without a partner and no tile needs a span rule
+  // the tiles the order rules name: 1 Frequency, 4 Impedance, 5 SWR; the Feed height (2) pairs with the Top height (3)
+  // after the impedance row and Polarization (10) takes a full row, so no single tile is left without a partner
   const tiles = [...section('<section class="readout"', '</section>').matchAll(/<div class="ro[^"]*"><div class="k"[^>]*>([^<]*)</g)].map(m => m[1]);
-  assert.equal(tiles.length, 13, 'every readout tile is still in the page, plus Feed height');
-  assert.deepEqual([tiles[0], tiles[1], tiles[2], tiles[3]], ['Frequency', 'Feed height', 'Impedance (Ω)', 'SWR 50 Ω']);
+  assert.equal(tiles.length, 14, 'every readout tile is still in the page, plus Feed height and Top height');
+  assert.deepEqual(tiles.slice(0, 5), ['Frequency', 'Feed height', 'Top height', 'Impedance (Ω)', 'SWR 50 Ω']);
+  assert.equal(tiles[9], 'Polarization');
   assert.match(decl('html:not(.embed) .ro:nth-child(1)'), /order: -3;/);
-  assert.match(decl('html:not(.embed) .ro:nth-child(4)'), /order: -2;/);
-  assert.match(decl('html:not(.embed) .ro:nth-child(3)'), /order: -1;/);
+  assert.match(decl('html:not(.embed) .ro:nth-child(5)'), /order: -2;/);
+  assert.match(decl('html:not(.embed) .ro:nth-child(4)'), /order: -1;/);
+  assert.match(decl('html:not(.embed) .ro:nth-child(10)'), /grid-column: span 2;/);
   const nav = decl('html:not(.embed) nav.tabs');
   assert.match(nav, /position: sticky; top: 0; bottom: 0;/);
   assert.match(nav, /background: var\(--bg\);/);

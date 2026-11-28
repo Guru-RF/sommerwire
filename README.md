@@ -49,8 +49,9 @@ Original RF.Guru fork contributions are offered under [Apache-2.0](LICENSES/Apac
   elevation goals over several frequencies.
 - **Examples**: Yagi, a 20 m Yagi of telescoping tubes on a metal boom, dipoles, inverted V, ground plane, quad loop, loaded dipole, 80/40 m trap dipole, fan dipole, OCF dipole, G5RV, ZS6BKW, delta loop, horizontal loop, Moxon,
   two-element quad, spiderbeam-style tri-band wire Yagi, 14–30 MHz LPDA, 160 m inverted-L, 40 m 4-square, 20 m magnetic loop, 40/20 m trap vertical, 160 m Beverage, a G3TXQ 5-band hexbeam tuned per band,
-  an EFHW-8010 end-fed half-wave for 80–10 m, RF.Guru EFHW16080 (160/80 m, 68:1) and EFHW8040 (80/40 m, 70:1) end-fed inverted-Ls, an RF.Guru EFOC29 (80–10 m, 4:1) flat top with its coax return section and the same EFOC29 as a sloper (10 m feed, 4 m far end), the DX Commander vertical with 16 radials, and a dual-band 2 m/70 cm Yagi pair
-  on a mast.
+  an EFHW-8010 end-fed half-wave for 80–10 m, RF.Guru EFHW16080 (160/80 m, 68:1) and EFHW8040 (80/40 m, 70:1) end-fed inverted-Ls, an RF.Guru EFOC29 (80–10 m, 4:1) flat top with its coax return section and the same EFOC29 as a sloper (10 m feed, 4 m far end), as an inverted L with the drop at the far end and as an inverted U, the DX Commander vertical with 16 radials, and a dual-band 2 m/70 cm Yagi pair
+  on a mast. In the menu, the RF.Guru presets sit in one **RF.Guru** group, shown without the leading brand; their model
+  names (used by share links, `.maa` files and the MCP tools) and the menu's option values are unchanged.
 - **Share link**: copies a link with the editable model in its `#` fragment (no server, no upload): opening it in any
   browser loads the same model and calculates it again; results are not stored in it. Anyone with the link can read the
   model. Links are validated and bounded before anything loads; models too large for a link go through **Save .maa**.
@@ -66,6 +67,13 @@ Original RF.Guru fork contributions are offered under [Apache-2.0](LICENSES/Apac
   the solved mesh via `MM.portPoint`), plus the ground height offset. It works for imported and shared models and after
   edits, names the source when there are several, and shows n/a in free space or with no placeable source, never a
   guessed 0. The EFOC29 flat top shows 8 m, the sloper 10 m. It arrives with the impedance, before the far field.
+- **Top height** tile beside Feed height: metres above the ground of the highest point of the modelled wires, the
+  largest wire-end z of the solved mesh of the result on show (`topOf` in the worker payload), with the same ground
+  height offset as Feed height, and the wire that reaches it named under it. It is not the feed height, a preset's
+  nominal height or an elevation angle; free space, no placeable wire point or a non-finite value show n/a, no result
+  shows the dash. The EFOC29 inverted U shows a 6 m feed and a 12 m top. On a phone, Feed and Top height share a row.
+  The MCP `solve` results carry the same `top` object as `feed`. Checked by
+  [tests/top-height.test.js](tests/top-height.test.js) and, in Chromium, [tests/top-height-browser.test.js](tests/top-height-browser.test.js).
 - **Band strip**: under the readout, the antenna name, then **Bands** and one button per band with SWR, impedance,
   F/B and RDF. A button makes that band the calculation frequency. In the 3D editor and on the Geometry tab, the
   strip stays pinned while you scroll through the model and wire controls. On a phone it pins under the tab bar
@@ -282,6 +290,30 @@ and eight bands. Modelled SWR: 2.80 (3.6 MHz), 2.60 (7.1), 14.20 (10.125), 3.01 
 13.67 (24.94) and 1.23 (28.5), all on Sommerfeld ground without fallback, within 3 % at doubled segment density; model
 figures, not measurements.
 
+**RF.Guru EFOC29 inverted L, far-end drop** (`rfGuruEfoc29.farEndL()`, checked by
+[tests/efoc29-far-end-l.test.js](tests/efoc29-far-end-l.test.js)): a separate example after the sloper. RF.Guru's
+[installation guide](https://shop.rf.guru/pages/efoc29-antenna-installation-guide) gives the inverted L as a 26–28 m
+radiator, about 7–12 m vertical and 15–20 m horizontal, with the bottom roughly 3–5 m up. The model takes one explicit
+point in that range, as a **model assumption, not optimized and not measured installation guidance**: feedpoint and
+horizontal wire at 10 m, 20 m horizontal (0, 0, 10) → (20, 0, 10), then the 7 m vertical **at the far end**, not the
+feed end, down to (20, 0, 3): 27 m of 1 mm wire. The return is the sloper's 12 m shield, (0, 0, 10) → (0, −8.944272, 2),
+3.6 mm. The source (w1b) sits at the feedpoint where the radiator meets the return, not at the bend. Same 4:1, soil,
+*Horizontal + vertical* view and eight bands. Modelled SWR: 3.66 (3.6 MHz), 9.47 (7.1), 22.94 (10.125), 7.37 (14.175),
+5.81 (18.118), 7.47 (21.225), 8.06 (24.94) and 8.08 (28.5). All are on Sommerfeld ground without fallback or warnings,
+within 1 % at doubled segment density. These are model figures, not measurements, and the poor match on most bands is
+what this untrimmed geometry gives. No length was tuned.
+
+**RF.Guru EFOC29 inverted U** (`rfGuruEfoc29.invertedU()`, checked by
+[tests/efoc29-inverted-u.test.js](tests/efoc29-inverted-u.test.js)): a separate example after the far-end L. The guide
+gives the inverted U as a 25–28 m radiator, about 6–10 m on each vertical side, 10–16 m across the top, with the
+feedpoint about 5–7 m up. Explicit starting model, **not optimized and not measured installation guidance**: (0, 0, 6) →
+(0, 0, 12) → (14, 0, 12) → (14, 0, 6), 6 + 14 + 6 = 26 m of 1 mm wire, fed at the bottom of the first leg (w1b). The
+12 m shield return runs perpendicular to the span (−Y) from the 6 m feedpoint down to the ideal choke boundary at 2 m,
+(0, 0, 6) → (0, −11.313708, 2), where 11.313708 = √(12² − 4²) to six decimals, 3.6 mm. Same 4:1, soil, view and eight
+bands. Modelled SWR: 6.60 (3.6 MHz), 9.87 (7.1), 17.71 (10.125), 12.29 (14.175), 8.55 (18.118), 4.59 (21.225), 10.14
+(24.94) and 3.41 (28.5). All are on Sommerfeld ground without fallback or warnings, within 1.1 % at doubled segment
+density. These are model figures, not measurements.
+
 **10 m mast with a buried coax return: study, no preset.** A separate study,
 [validation/efoc29-mast](validation/efoc29-mast/README.md), asks for the feed height that minimises the worst SWR at these
 eight frequencies with a 29 m wire (the earlier nominal length, not the 29.7 m preset) rising from the feedpoint to a 10 m mast top and then running horizontally (an
@@ -341,7 +373,7 @@ index.html           the application, with engine.js, structgen.js, hexgen.js, e
 brand/               logo and icon (light, dark and auto-switching SVG)
 tools/               make_logo.py, which generates the logo files
 models/              example model files (.maa)
-tests/               node --test regression tests (embedded presentation and band strip layout, RF.Guru EFHW inverted-L, EFOC29 flat top and sloper examples, feed height tile, band strip, H + V pattern view, angle summary and RDF, polarization label and editor far-field views, H / V peak readout, low- and high-angle window tiles and the NVIS naming rule)
+tests/               node --test regression tests (embedded presentation and band strip layout, RF.Guru EFHW inverted-L, EFOC29 flat top, sloper, far-end inverted L and inverted U examples, the RF.Guru Examples menu group, feed and top height tiles, band strip, H + V pattern view, angle summary and RDF, polarization label and editor far-field views, H / V peak readout, low- and high-angle window tiles and the NVIS naming rule)
 mcp/                 local read-only MCP server (stdio) over the same engine and model code, with its own node --test tests
 validation/nec2c/    comparison with NEC-2: decks, outputs, scripts
 validation/efoc29-mast/  EFOC29 on a 10 m mast with a buried return: feed-height study on above-soil proxies, with a nec2c check

@@ -325,13 +325,15 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
   html:not(.embed) header.top > .toolbar > #swrTuner, html:not(.embed) header.top > .toolbar > #calcBtn { grid-column: span 3; width: 100%; }
   html:not(.embed) header.top > .toolbar button { width: 100%; padding-inline: 6px; }
   /* readout: two columns; frequency and SWR lead, the impedance has the full row under them, then the feed height
-     pairs with max gain, so every single tile has a partner and no row is left half empty */
+     pairs with the top height and polarization takes a full row, so every single tile has a partner and no row is left
+     half empty */
   html:not(.embed) .readout { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   html:not(.embed) .ro { padding: 8px 12px; }
   html:not(.embed) .ro:nth-child(1) { order: -3; }
-  html:not(.embed) .ro:nth-child(4) { order: -2; }
-  html:not(.embed) .ro:nth-child(3) { order: -1; }
-  html:not(.embed) .ro:nth-child(1) .v, html:not(.embed) .ro:nth-child(3) .v, html:not(.embed) .ro:nth-child(4) .v { font-size: 19px; }
+  html:not(.embed) .ro:nth-child(5) { order: -2; }
+  html:not(.embed) .ro:nth-child(4) { order: -1; }
+  html:not(.embed) .ro:nth-child(10) { grid-column: span 2; }
+  html:not(.embed) .ro:nth-child(1) .v, html:not(.embed) .ro:nth-child(4) .v, html:not(.embed) .ro:nth-child(5) .v { font-size: 19px; }
   html:not(.embed) .bandres button { min-height: 44px; padding: 7px 10px; font-size: 12.5px; line-height: 1.5; }
   /* A single sideways-scrolling row keeps the strip short under the pinned tab bar. */
   html:not(.embed) .wrap:has(> [data-editor]:not([hidden])) > #bandRes { top: var(--tabs-h, 48px); max-height: 34dvh; box-shadow: 0 0 0 6px var(--bg); }
@@ -402,6 +404,7 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
   <section class="readout" aria-label="Latest result">
     <div class="ro"><div class="k">Frequency</div><div class="v" id="roF">–</div></div>
     <div class="ro"><div class="k" title="Height above the ground of the feedpoint the impedance and SWR come from: the first source the solve used, at its position on its wire (begin, end or centre, on a sloping wire too), including the ground height offset. With several sources only that first one is shown; the line below names it.">Feed height</div><div class="v" id="roFH">–</div><div class="s" id="roFHS"></div></div>
+    <div class="ro"><div class="k" title="Height above the ground of the highest point of the modelled wires: the largest wire-end z of the solved model shown, including the ground height offset. It is not the feed height, a preset's nominal height or an elevation angle. The line below names the wire.">Top height</div><div class="v" id="roTH">–</div><div class="s" id="roTHS"></div></div>
     <div class="ro wide"><div class="k">Impedance (Ω)</div><div class="v" id="roZ">–</div></div>
     <div class="ro"><div class="k" id="roSwrK" title="SWR at the feedpoint, from the feed impedance beside it: one coupled solution of every modelled wire (vertical and horizontal legs and the return path alike), not from the far field. No polarization or pattern view changes it.">SWR 50 Ω</div><div class="v" id="roSWR">–</div></div>
     <div class="ro"><div class="k" title="Largest total-field gain (H and V power together) over all directions, in dBi relative to the power accepted by the sources. Its direction is under Elevation and on the Far field tab.">Max gain</div><div class="v" id="roG">–</div><div class="s" id="roGS"></div></div>
@@ -1032,6 +1035,8 @@ const EXAMPLES = [
   Object.assign(rfGuruEfhwInvL('8040'), { pol: 'hv' }),
   Object.assign(rfGuruEfoc29(), { pol: 'hv' }),
   Object.assign(rfGuruEfoc29.sloper(), { pol: 'hv' }),
+  Object.assign(rfGuruEfoc29.farEndL(), { pol: 'hv' }),
+  Object.assign(rfGuruEfoc29.invertedU(), { pol: 'hv' }),
   { name: 'DX Commander vertical, fed against the ground', maa: "DX Commander, fed against the ground\n*\n7.15\n***Wires***\n19\n-0.06,\t0.1,\t0.01,\t0.06,\t0.1,\t0.00995,\t8.000e-04,\t-1\n0.06,\t0.1,\t0.00995,\t0.11,\t0.0,\t0.01,\t8.000e-04,\t-1\n0.11,\t0.0,\t0.01,\t0.06,\t-0.1,\t0.01,\t8.000e-04,\t-1\n0.06,\t-0.1,\t0.01,\t-0.06,\t-0.1,\t0.01,\t8.000e-04,\t-1\n-0.06,\t-0.1,\t0.01,\t-0.11,\t0.0,\t0.01,\t8.000e-04,\t-1\n-0.11,\t0.0,\t0.01,\t-0.06,\t0.1,\t0.01,\t8.000e-04,\t-1\n-0.06,\t0.1,\t0.01,\t0.0,\t0.0,\t0.01,\t8.000e-04,\t-1\n0.06,\t0.1,\t0.00995,\t0.0,\t0.0,\t0.01,\t8.000e-04,\t-1\n0.11,\t0.0,\t0.01,\t0.0,\t0.0,\t0.01,\t8.000e-04,\t-1\n-0.11,\t0.0,\t0.01,\t-0.11,\t0.0,\t10.36,\t8.000e-04,\t-1\n-0.06,\t0.1,\t0.01,\t-0.06,\t0.1,\t3.83,\t8.000e-04,\t-1\n0.06,\t0.1,\t0.01,\t0.06,\t0.1,\t2.5,\t8.000e-04,\t-1\n0.11,\t0.0,\t0.01,\t0.11,\t0.0,\t7.34,\t8.000e-04,\t-1\n0.06,\t-0.1,\t0.01,\t0.06,\t-0.1,\t5.24,\t8.000e-04,\t-1\n-0.06,\t-0.1,\t0.01,\t-0.06,\t-0.1,\t3.0,\t8.000e-04,\t-1\n0.06,\t-0.1,\t0.01,\t0.0,\t0.0,\t0.01,\t8.000e-04,\t-1\n-0.06,\t-0.1,\t0.01,\t0.0,\t0.0,\t0.01,\t8.000e-04,\t-1\n-0.11,\t0.0,\t0.01,\t0.0,\t0.0,\t0.01,\t8.000e-04,\t-1\n0.0,\t0.0,\t0.01,\t0.0,\t0.0,\t0.0,\t8.000e-04,\t-1\n***Source***\n1,\t0\nw19e,\t0.0,\t1.0\n***Load***\n0,\t0\n***Segmentation***\n800,\t80,\t2.0,\t2\n***G/H/M/R/AzEl/X***\n2,\t0.0,\t1,\t50.0,\t120,\t60,\t0.0" },
   { name: 'DX Commander vertical, 16 × 5 m radials', maa: "DX Commander, 16 x 5 m radials\n*\n7.150\n***Wires***\n35\n-0.06,\t0.1,\t0.11,\t0.06,\t0.1,\t0.11,\t8.000e-4,\t-1\n0.06,\t0.1,\t0.11,\t0.11,\t0.0,\t0.11,\t8.000e-4,\t-1\n0.11,\t0.0,\t0.11,\t0.06,\t-0.1,\t0.11,\t8.000e-4,\t-1\n0.06,\t-0.1,\t0.11,\t-0.06,\t-0.1,\t0.11,\t8.000e-4,\t-1\n-0.06,\t-0.1,\t0.11,\t-0.11,\t0.0,\t0.11,\t8.000e-4,\t-1\n-0.11,\t0.0,\t0.11,\t-0.06,\t0.1,\t0.11,\t8.000e-4,\t-1\n-0.06,\t0.1,\t0.11,\t0.0,\t0.0,\t0.11,\t8.000e-4,\t-1\n0.06,\t0.1,\t0.11,\t0.0,\t0.0,\t0.11,\t8.000e-4,\t-1\n0.11,\t0.0,\t0.11,\t0.0,\t0.0,\t0.11,\t8.000e-4,\t-1\n-0.11,\t0.0,\t0.11,\t-0.11,\t0.0,\t10.46,\t8.000e-4,\t-1\n-0.06,\t0.1,\t0.11,\t-0.06,\t0.1,\t3.93,\t8.000e-4,\t-1\n0.06,\t0.1,\t0.11,\t0.06,\t0.1,\t2.6,\t8.000e-4,\t-1\n0.11,\t0.0,\t0.11,\t0.11,\t0.0,\t7.44,\t8.000e-4,\t-1\n0.06,\t-0.1,\t0.11,\t0.06,\t-0.1,\t5.34,\t8.000e-4,\t-1\n-0.06,\t-0.1,\t0.11,\t-0.06,\t-0.1,\t3.1,\t8.000e-4,\t-1\n0.06,\t-0.1,\t0.11,\t0.0,\t0.0,\t0.11,\t8.000e-4,\t-1\n-0.06,\t-0.1,\t0.11,\t0.0,\t0.0,\t0.11,\t8.000e-4,\t-1\n-0.11,\t0.0,\t0.11,\t0.0,\t0.0,\t0.11,\t8.000e-4,\t-1\n0,\t0,\t0.11,\t0,\t0,\t0.05,\t8.000e-4,\t-1\n0,\t0,\t0.05,\t5,\t0,\t0.05,\t8.000e-4,\t-1\n0,\t0,\t0.05,\t4.6194,\t1.9134,\t0.05,\t8.000e-4,\t-1\n0,\t0,\t0.05,\t3.5355,\t3.5355,\t0.05,\t8.000e-4,\t-1\n0,\t0,\t0.05,\t1.9134,\t4.6194,\t0.05,\t8.000e-4,\t-1\n0,\t0,\t0.05,\t0,\t5,\t0.05,\t8.000e-4,\t-1\n0,\t0,\t0.05,\t-1.9134,\t4.6194,\t0.05,\t8.000e-4,\t-1\n0,\t0,\t0.05,\t-3.5355,\t3.5355,\t0.05,\t8.000e-4,\t-1\n0,\t0,\t0.05,\t-4.6194,\t1.9134,\t0.05,\t8.000e-4,\t-1\n0,\t0,\t0.05,\t-5,\t0,\t0.05,\t8.000e-4,\t-1\n0,\t0,\t0.05,\t-4.6194,\t-1.9134,\t0.05,\t8.000e-4,\t-1\n0,\t0,\t0.05,\t-3.5355,\t-3.5355,\t0.05,\t8.000e-4,\t-1\n0,\t0,\t0.05,\t-1.9134,\t-4.6194,\t0.05,\t8.000e-4,\t-1\n0,\t0,\t0.05,\t0,\t-5,\t0.05,\t8.000e-4,\t-1\n0,\t0,\t0.05,\t1.9134,\t-4.6194,\t0.05,\t8.000e-4,\t-1\n0,\t0,\t0.05,\t3.5355,\t-3.5355,\t0.05,\t8.000e-4,\t-1\n0,\t0,\t0.05,\t4.6194,\t-1.9134,\t0.05,\t8.000e-4,\t-1\n*** Source ***\n1,\t1\nw19b,\t0.0,\t1.0\n*** Load ***\n0,\t1\n*** Segmentation ***\n800,\t80,\t2,\t2\n*** G/H/M/R/AzEl/X ***\n2,\t0.00,\t1,\t50.0,\t120,\t60,\t0\n### Comment ###\nRadiator raised 10 cm; feed wire w19 runs from the radiator hub down to the radial hub. 16 radials of 5 m, 5 cm above the ground." },
   { name: 'Dual-band Yagi pair, 2 m and 70 cm, on a mast', maa: "Yagi total 9 elements dual band\n*\n435.0\n***Wires***\n22\n0.0,\t0.0,\t0.5065,\t0.0,\t0.0,\t-0.5065,\t0.004,\t-1\n0.11,\t0.0,\t0.1715,\t0.11,\t0.0,\t-0.1715,\t0.004,\t-1\n0.26,\t0.01,\t0.4865,\t0.26,\t0.01,\t-0.4865,\t0.006,\t-1\n0.308,\t0.0,\t0.1595,\t0.308,\t0.0,\t-0.1595,\t0.004,\t-1\n0.44,\t0.0,\t0.156,\t0.44,\t0.0,\t-0.156,\t0.004,\t-1\n0.465,\t0.0,\t0.4595,\t0.465,\t0.0,\t-0.4595,\t0.004,\t-1\n0.75,\t0.0,\t0.1335,\t0.75,\t0.0,\t-0.1335,\t0.004,\t-1\n0.965,\t0.0,\t0.1415,\t0.965,\t0.0,\t-0.1415,\t0.004,\t-1\n0.985,\t0.0,\t0.4395,\t0.985,\t0.0,\t-0.4395,\t0.004,\t-1\n1.0,\t0.0,\t0.0,\t-0.5,\t0.0,\t0.0,\t0.02,\t-1\n-0.5,\t0.0,\t0.0,\t-0.5,\t0.0,\t3.0,\t0.02,\t-1\n-0.5,\t0.0,\t0.0,\t-0.5,\t0.0,\t-15.0,\t0.02,\t-1\n-0.5,\t0.0,\t0.0,\t-0.5,\t1.5,\t0.0,\t0.004,\t-1\n-0.5,\t0.5,\t0.5068,\t-0.5,\t0.5,\t-0.5068,\t0.004,\t-1\n-0.5,\t0.61,\t0.1715,\t-0.5,\t0.61,\t-0.1715,\t0.004,\t-1\n-0.51,\t0.76,\t0.4865,\t-0.51,\t0.76,\t-0.4865,\t0.006,\t-1\n-0.5,\t0.808,\t0.1595,\t-0.5,\t0.808,\t-0.1595,\t0.004,\t-1\n-0.5,\t0.94,\t0.156,\t-0.5,\t0.94,\t-0.156,\t0.004,\t-1\n-0.5,\t0.965,\t0.4595,\t-0.5,\t0.965,\t-0.4595,\t0.004,\t-1\n-0.5,\t1.25,\t0.1335,\t-0.5,\t1.25,\t-0.1335,\t0.004,\t-1\n-0.5,\t1.465,\t0.1415,\t-0.5,\t1.465,\t-0.1415,\t0.004,\t-1\n-0.5,\t1.485,\t0.4395,\t-0.5,\t1.485,\t-0.4395,\t0.004,\t-1\n***Source***\n2,\t0\nw3c,\t0.0,\t1.0\nw16c,\t0.0,\t1.0\n***Load***\n0,\t1\n***Segmentation***\n800,\t80,\t2.0,\t2\n***G/H/M/R/AzEl/X***\n2,\t15.0,\t4,\t50.0,\t120,\t60,\t0.0" },
@@ -1142,7 +1147,17 @@ function packZ(res, model, f) {
   const fp = MM.feedpoint(res, model), g = model.ground.type;
   const segs = res.mesh.segs.map((s, i) => [s.p0[0], s.p0[1], s.p0[2], s.p1[0], s.p1[1], s.p1[2], res.segCur[i].mag]);
   return { stage: 'z', f, R: fp.R, X: fp.X, swr: fp.swr, z0: fp.z0, N: res.N, nseg: res.mesh.segs.length, sources: res.sources, Pin: res.Pin, segs,
-    warnings: res.warnings.slice(), earthed: res.earthed, ground: g, height: model.ground.height, feed: feedOf(res, model) };
+    warnings: res.warnings.slice(), earthed: res.earthed, ground: g, height: model.ground.height, feed: feedOf(res, model), top: topOf(res) };
+}
+// Top height: the highest point of the modelled wires, the largest endpoint z over every straight wire, from the solved
+// mesh of this same result (segment ends include each wire's ends; mesh z already includes the ground height offset, as
+// for the feed). wire: index of the first wire that reaches it. No mesh or a non-finite point gives h: null, never 0.
+function topOf(res) {
+  const mesh = res && res.mesh;
+  if (!mesh || !mesh.segs || !mesh.segs.length) return { h: null, wire: null, ground: false };
+  let h = -Infinity, wire = null;
+  for (const sg of mesh.segs) for (const p of [sg.p0, sg.p1]) if (p && p[2] > h) { h = p[2]; wire = sg.wire; }
+  return { h: Number.isFinite(h) ? h : null, wire: Number.isFinite(h) ? wire : null, ground: !!mesh.hasGround };
 }
 // Feedpoint height: the first source the solve used (the one the impedance and SWR come from), at the point of its wire
 // where the solver put the gap (MM.portPoint on the solved mesh: begin, end or the centre node, on any slope). Mesh z
@@ -1284,6 +1299,14 @@ function feedReadout(r) {
   if (!fd.ground) return { v: 'n/a', s: which + ' · free space', title: 'Free space: no ground to measure a height from (z = ' + fmt(fd.h, 2) + ' m).' };
   return { v: fmt(fd.h, 2) + ' <small>m</small>', s: which, title: 'Feedpoint ' + fd.spec + (fd.n > 1 ? ', the first of ' + fd.n + ' sources the solve used; the impedance and SWR are its figures' : '') + ': ' + fmt(fd.h, 3) + ' m above the ground.' };
 }
+// the Top height tile, from r.top (packZ): metres above the ground of the highest modelled wire point, never a guessed 0
+function topReadout(r) {
+  const t = r && r.top;
+  if (!t || !Number.isFinite(t.h)) return { v: 'n/a', s: '', title: 'No top height: the solved model has no placeable wire point.' };
+  const w = 'w' + (t.wire + 1);
+  if (!t.ground) return { v: 'n/a', s: w + ' · free space', title: 'Free space: no ground to measure a height from (highest z = ' + fmt(t.h, 2) + ' m).' };
+  return { v: fmt(t.h, 2) + ' <small>m</small>', s: w, title: 'Highest point of the modelled wires, on ' + w + ': ' + fmt(t.h, 3) + ' m above the ground (wire ends, ground height offset included).' };
+}
 function renderReadout() {
   const r = S.last;
   const set = (id, html, cls) => { const el = $(id); el.innerHTML = html; el.className = 'v' + (cls ? ' ' + cls : ''); };
@@ -1293,9 +1316,10 @@ function renderReadout() {
   // also while its far field is still pending, so the name never lags behind the Frequency tile
   const keys = angleKeys(r);
   $('#roLoK').textContent = keys.lo; $('#roHiK').textContent = keys.hi;
-  if (!r) { set('#roFH', '–'); sub('#roFH', { title: '', s: '' }); ['#roF', '#roZ', '#roSWR', '#roG', '#roFB', '#roRdf', '#roEl', '#roPol'].concat(PK).forEach(i => set(i, '–')); ['#roRdf', '#roPol'].concat(PK).forEach(i => sub(i, { title: '', s: '' })); $('#roGS').textContent = ''; return; }
+  if (!r) { set('#roFH', '–'); sub('#roFH', { title: '', s: '' }); set('#roTH', '–'); sub('#roTH', { title: '', s: '' }); ['#roF', '#roZ', '#roSWR', '#roG', '#roFB', '#roRdf', '#roEl', '#roPol'].concat(PK).forEach(i => set(i, '–')); ['#roRdf', '#roPol'].concat(PK).forEach(i => sub(i, { title: '', s: '' })); $('#roGS').textContent = ''; return; }
   set('#roF', fmt(r.f, 3) + ' <small>MHz</small>');
   const fh = feedReadout(r); set('#roFH', fh.v); sub('#roFH', fh);
+  const th = topReadout(r); set('#roTH', th.v); sub('#roTH', th);
   set('#roZ', fmt(r.R, 1) + (r.X >= 0 ? ' + j' : ' − j') + fmt(Math.abs(r.X), 1));
   $('#roSwrK').textContent = 'SWR ' + (+r.z0).toFixed(0) + ' Ω';
   set('#roSWR', Number.isFinite(r.swr) && r.swr < 100 ? fmt(r.swr, 2) : '> 99', swrClass(r.swr));
@@ -3297,9 +3321,12 @@ $('#optApply').onclick = () => {
 };
 
 /* ---------------- files ---------------- */
-// the Examples menu, grouped by band (the option value stays the index into EXAMPLES)
-const EX_BANDS = ['160 m', '80 m', '40 m', '20 m', 'Multi-band HF', 'VHF / UHF'];
+// the Examples menu, grouped by band (the option value stays the index into EXAMPLES); every RF.Guru preset sits in one
+// RF.Guru group, its visible label without the leading brand (the model name itself, used by MCP and links, keeps it)
+const EX_BANDS = ['RF.Guru', '160 m', '80 m', '40 m', '20 m', 'Multi-band HF', 'VHF / UHF'];
+const exampleLabel = n => n.replace(/^RF\.Guru /, '');
 function exampleBand(n) {
+  if (/^RF\.Guru /.test(n)) return 'RF.Guru';
   if (/^(Inverted-L|Beverage)/.test(n)) return '160 m';
   if (/^Horizontal loop/.test(n)) return '80 m';
   if (/^(Inverted V|Elevated ground plane|Coil-loaded|Delta loop|4-square)/.test(n)) return '40 m';
@@ -3309,7 +3336,7 @@ function exampleBand(n) {
 }
 EX_BANDS.forEach(band => {
   const g = document.createElement('optgroup'); g.label = band;
-  EXAMPLES.forEach((ex, i) => { if (exampleBand(ex.name) !== band) return; const o = document.createElement('option'); o.value = i; o.textContent = ex.name; g.appendChild(o); });
+  EXAMPLES.forEach((ex, i) => { if (exampleBand(ex.name) !== band) return; const o = document.createElement('option'); o.value = i; o.textContent = exampleLabel(ex.name); g.appendChild(o); });
   if (g.children.length) $('#exampleSel').appendChild(g);
 });
 // G3TXQ dimension table (driver half-length A, reflector length B, tip gap g, height above the 10 m band)
