@@ -57,7 +57,7 @@ html:root[data-skin="rfguru"] {
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 14px; line-height: 1.45; }
-.wrap { max-width: 1180px; margin: 0 auto; padding-block: 14px 40px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 14px; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-top: 14px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 14px; }
 header.top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
 .tube { margin: 4px 0 10px; }
 .tube summary { cursor: pointer; color: var(--accent); font-size: 13px; padding: 4px 0; }
@@ -197,21 +197,30 @@ kbd { font-family: var(--f-mono); font-size: 10.5px; padding: 0 4px; border: 1px
 #polDetail:empty { display: none; }
 #patSum h3, #polDetail h3, .bandsum h3 { margin: 0; font-family: var(--f-display); font-size: 14px; font-weight: 600; }
 table.results td.good { color: var(--good); } table.results td.warn { color: var(--warn); } table.results td.bad { color: var(--bad); }
-footer { color: var(--muted); font-size: 13px; min-width: 0; margin-top: 16px; padding-top: 20px; border-top: 1px solid var(--line); display: grid; gap: 20px; }
+/* The app already provides 24px desktop and 12px phone gutters. Add 8px per side for the footer. */
+footer { width: min(1088px, calc(100% - 16px)); margin: 16px auto 0; padding-block: 40px; border-top: 1px solid rgb(255 255 255 / 0.1); color: var(--muted); font-size: 14px; }
 footer p { margin: 0; }
-footer .footer-top { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; }
-footer .footer-brand { display: flex; align-items: center; gap: 10px; }
+footer .footer-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; }
+footer .footer-brand { display: flex; align-items: center; gap: 12px; }
 footer .footer-brand img { flex: none; }
-footer .footer-name { color: var(--ink); font: 600 18px var(--f-display); }
+footer .footer-name { color: var(--ink); font-weight: 600; }
 footer .footer-name b { color: var(--accent); }
-footer .footer-links { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 16px; }
-footer .footer-links a { display: inline-flex; align-items: center; min-height: 44px; }
-footer .footer-credits { width: min(100%, 80ch); justify-self: center; display: grid; gap: 8px; text-align: center; overflow-wrap: anywhere; }
-footer .author { color: var(--ink); font-size: 14px; }
+footer .footer-links { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 24px; }
+footer .footer-links a { display: inline-flex; align-items: center; color: #94a3b8; text-decoration: none; }
+footer .footer-links a:hover { color: #fff; }
+footer .footer-links .coffee-link { color: var(--accent); }
+footer .footer-links .coffee-link:hover { color: #fde68a; }
+footer .footer-credits { margin-top: 32px; display: grid; gap: 8px; text-align: center; font-size: 12px; line-height: 1.625; overflow-wrap: anywhere; }
 footer a { color: var(--accent); }
+@media (width < 640px) {
+  footer .footer-top { flex-direction: column; align-items: center; text-align: center; }
+  footer .footer-links a { min-height: 44px; }
+}
+/* The app still uses phone gutters at 640px, where the reference switches to 32px. */
+@media (width = 640px) { footer { width: calc(100% - 40px); } }
 footer details { color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 0 12px; font-size: 14px; line-height: 1.5; text-align: start; }
 footer summary { padding: 9px 0; color: var(--accent); font-weight: 600; cursor: pointer; }
-footer summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.coffee-link:focus-visible, footer a:focus-visible, footer summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 footer details h2 { font: 600 15px var(--f-display); margin: 10px 0 4px; }
 footer details ul { margin: 0 0 12px; padding-inline-start: 1.5em; }
 footer details li + li { margin-top: 6px; }
@@ -242,6 +251,10 @@ footer details p { margin-bottom: 12px; }
 .brand-rf .rf-sub a:hover { color: #fff; }
 :root[data-skin="rfguru"] .ghlink { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); text-decoration: none; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; }
 :root[data-skin="rfguru"] .ghlink:hover { border-color: rgb(236 195 74 / 0.5); color: #fff; }
+.coffee-link { display: inline-flex; align-items: center; gap: 6px; }
+.coffee-link svg { flex: none; width: 16px; height: 16px; color: var(--accent); }
+.headnav .coffee-link { justify-content: center; padding: 8px 14px; color: var(--ink); background: var(--panel); border: 1px solid rgb(255 255 255 / 0.2); border-radius: 8px; font-weight: 600; text-decoration: none; }
+.headnav .coffee-link:hover { color: #fff; background: var(--grid); border-color: var(--accent); }
 .ghlink svg { width: 16px; height: 16px; fill: currentColor; }
 :root[data-skin="rfguru"] button, :root[data-skin="rfguru"] select { border-radius: 8px; }
 :root[data-skin="rfguru"] button:hover, :root[data-skin="rfguru"] select:hover { border-color: rgb(236 195 74 / 0.5); }
@@ -282,7 +295,7 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
   html:not(.embed) .card { padding: 12px; }
   html:not(.embed) .tscroll { overscroll-behavior-x: contain; }
   /* touch targets */
-  html:not(.embed) button, html:not(.embed) select, html:not(.embed) .ghlink, html:not(.embed) .headnav .plate-link { min-height: 44px; }
+  html:not(.embed) button, html:not(.embed) select, html:not(.embed) .ghlink, html:not(.embed) .headnav .coffee-link, html:not(.embed) .headnav .plate-link { min-height: 44px; }
   html:not(.embed) select, html:not(.embed) textarea, html:not(.embed) input:not([type="checkbox"]):not([type="file"]) { font-size: 16px; min-height: 44px; }
   html:not(.embed) input[type="checkbox"] { width: 20px !important; height: 20px; flex: none; }
   html:not(.embed) label.fld:has(> input[type="checkbox"]) { min-height: 44px; justify-content: start; }
@@ -330,8 +343,6 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
   html:not(.embed) dialog { width: calc(100vw - 24px); max-width: none; max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); overflow: auto; padding: 14px; }
   html:not(.embed) dialog textarea { height: min(320px, 38vh); }
   html:not(.embed) dialog .row > button { flex: 1 1 auto; }
-  html:not(.embed) footer .footer-top { flex-direction: column; align-items: flex-start; }
-  html:not(.embed) footer .footer-links { justify-content: flex-start; }
 }
 </style>
 
@@ -350,6 +361,7 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
       <a class="plate-link" href="https://www.qrz.com/db/ON9PK" target="_blank" rel="noopener" aria-label="ON9PK Koen Van den Heuvel (QRZ.com, opens in a new tab)"><span class="plate" aria-hidden="true"><span class="plate-eu"><svg viewBox="-10 -10 20 20"><use href="#euStars"/></svg>B</span><span class="plate-call">ON9PK</span></span></a>
       <a class="plate-link" href="https://on6ure.be/" target="_blank" rel="noopener" aria-label="ON6URE Joeri Van Dooren (on6ure.be, opens in a new tab)"><span class="plate" aria-hidden="true"><span class="plate-eu"><svg viewBox="-10 -10 20 20"><use href="#euStars"/></svg>B</span><span class="plate-call">ON6URE</span></span></a>
       <a class="ghlink" href="https://github.com/Guru-RF/sommerwire" target="_blank" rel="noopener" aria-label="Sommerwire RF.Guru edition on GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>GitHub</a>
+      <a class="coffee-link" href="https://buymeacoffee.com/on6ure" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13v7a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM17 9h2a2 2 0 0 1 0 4h-2M3 22h16M8 2v3m5-3v3"/></svg>Buy me a coffee</a>
     </div>
     <div class="toolbar">
       <select id="exampleSel" aria-label="Load an example antenna">
@@ -642,7 +654,7 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
   <footer>
     <div class="footer-top">
       <div class="footer-brand">
-        <img src="brand/icon-rfguru.svg" alt="" width="40" height="40">
+        <img src="brand/icon-rfguru.svg" alt="" width="36" height="36">
         <div>
           <p class="footer-name">Sommer<b>wire</b></p>
           <p>Model wire antennas over real ground.</p>
@@ -655,6 +667,7 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
         <a href="https://rfguru.app/">RF.Guru apps</a>
         <a href="https://shop.rf.guru/">Shop</a>
         <a href="https://shop.rf.guru/pages/contact">Support</a>
+        <a class="coffee-link" href="https://buymeacoffee.com/on6ure" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13v7a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM17 9h2a2 2 0 0 1 0 4h-2M3 22h16M8 2v3m5-3v3"/></svg>Buy me a coffee</a>
       </nav>
     </div>
     <div class="footer-credits">

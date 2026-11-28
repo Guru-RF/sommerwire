@@ -64,7 +64,8 @@ test('a stored legacy theme choice is cleared and nothing reads a theme from sto
 test('main app footer uses the local RF.Guru mark and app navigation', () => {
   assert.match(footer, /<img src="brand\/icon-rfguru\.svg" alt=""/);
   const nav = section('<nav class="footer-links" aria-label="Footer">', '</nav>', footer);
-  const links = [...nav.matchAll(/<a href="([^"]+)"[^>]*>([^<]+)<\/a>/g)].map(([, href, label]) => [label, href]);
+  const links = [...nav.matchAll(/<a\b[^>]*\bhref="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)]
+    .map(([, href, body]) => [body.replace(/<[^>]+>/g, '').trim(), href]);
   assert.deepEqual(links, [
     ['Help', 'help.html'],
     ['What changed', 'help.html#h-changes'],
@@ -72,20 +73,42 @@ test('main app footer uses the local RF.Guru mark and app navigation', () => {
     ['RF.Guru apps', 'https://rfguru.app/'],
     ['Shop', 'https://shop.rf.guru/'],
     ['Support', 'https://shop.rf.guru/pages/contact'],
+    ['Buy me a coffee', 'https://buymeacoffee.com/on6ure'],
   ]);
   assert.match(footer, /href="https:\/\/rf\.guru\/"[^>]*>RF\.Guru<\/a>/);
   const credits = section('<div class="footer-credits">', '</footer>', html);
   for (const href of ['LICENSES/Apache-2.0.txt', 'https://unlicense.org', 'LICENSE']) {
     assert.ok(credits.includes(`href="${href}"`));
   }
-  assert.match(html, /footer \{[^}]*border-top: 1px solid var\(--line\)/);
-  assert.match(html, /\.footer-links \{[^}]*flex-wrap: wrap/);
-  assert.match(html, /\.footer-credits \{[^}]*text-align: center/);
-  assert.match(html, /@media \(max-width: 640px\) \{[\s\S]*?\.footer-top \{ flex-direction: column/);
+  assert.match(html, /footer \{[^}]*width: min\(1088px, calc\(100% - 16px\)\);[^}]*margin: 16px auto 0;[^}]*padding-block: 40px;[^}]*border-top:/);
+  assert.match(html, /\.footer-top \{[^}]*justify-content: space-between; gap: 24px;/);
+  assert.match(html, /\.footer-links \{[^}]*flex-wrap: wrap;[^}]*justify-content: center; gap: 8px 24px;/);
+  assert.match(html, /\.footer-links a \{[^}]*color: #94a3b8;/);
+  const creditsStyle = section('footer .footer-credits {', '}', html);
+  assert.match(creditsStyle, /margin-top: 32px;[^}]*text-align: center; font-size: 12px;/);
+  assert.doesNotMatch(creditsStyle, /\b(?:max-)?width:/);
+  assert.match(html, /@media \(width < 640px\) \{\s*footer \.footer-top \{ flex-direction: column; align-items: center; text-align: center;/);
   // The footer remains a direct child of .wrap, whose embed rule hides non-view children.
   assert.match(html, /<\/footer>\s*<\/div>\s*<dialog id="saveDlg">/);
   assert.doesNotMatch(help, /class="footer-links"/);
   assert.match(readme, /\*\*App footer\*\*/);
+});
+
+test('Buy me a coffee is a plain, focusable link in the header and footer', () => {
+  const coffee = /<a class="coffee-link" href="https:\/\/buymeacoffee\.com\/on6ure" target="_blank" rel="noopener noreferrer">(?:<svg[^>]*aria-hidden="true">.*?<\/svg>)?Buy me a coffee<\/a>/;
+  assert.match(header, coffee);
+  assert.match(footer, coffee);
+  assert.equal((html.match(/buymeacoffee\.com/g) || []).length, 2);
+  assert.doesNotMatch(header + footer, /<(?:script|iframe)\b/);
+  assert.match(html, /\.headnav \{[^}]*flex-wrap: wrap;/);
+  assert.match(html, /\.headnav \.coffee-link \{[^}]*background: var\(--panel\); border: 1px solid/);
+  assert.match(html, /\.footer-links \.coffee-link \{ color: var\(--accent\);/);
+  assert.match(html, /\.coffee-link:focus-visible,[^{]+\{ outline: 2px solid var\(--accent\); outline-offset: 2px;/);
+  assert.match(html, /<div class="wrap">\s*<header class="top">/);
+  assert.match(html, /html\.embed \.wrap > :not\(#bandRes\):not\(#shareNote\):not\(\[data-panel="view"\]\) \{ display: none !important; \}/);
+  assert.match(readme, /\[ON6URE support page\]\(https:\/\/buymeacoffee\.com\/on6ure\)/);
+  assert.match(section('<h3>2026-11-28 · RF.Guru app footer', '<h3>2026-11-28 · Callsign plates', help),
+    /<a href="https:\/\/buymeacoffee\.com\/on6ure">Buy me a coffee<\/a>/);
 });
 
 test('no edition version: no badge, constant or footer version; What changed keeps its dated history', () => {
