@@ -52,8 +52,9 @@ async function launch() {
   const send = (method, params = {}, sessionId) => new Promise((ok, fail) => { const i = ++id; wait.set(i, { ok, fail }); sock.send(JSON.stringify({ id: i, method, params, sessionId })); });
   const srv = await serve(), base = 'http://127.0.0.1:' + srv.address().port + '/';
 
-  async function page({ width, height, mobile = false, url = '' }) {
-    const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
+  async function page({ width, height, mobile = false, url = '', fresh = false }) {
+    const { browserContextId } = fresh ? await send('Target.createBrowserContext') : {};
+    const { targetId } = await send('Target.createTarget', { url: 'about:blank', browserContextId });
     const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
     const s = (m, p) => send(m, p, sessionId);
     await s('Runtime.enable'); await s('Page.enable');
@@ -75,7 +76,7 @@ async function launch() {
       await s('Input.dispatchKeyEvent', { type: 'keyUp', key: k, code, windowsVirtualKeyCode: keyCode, nativeVirtualKeyCode: keyCode });
     };
     const type = async text => s('Input.insertText', { text });
-    const close = () => send('Target.closeTarget', { targetId });
+    const close = () => fresh ? send('Target.disposeBrowserContext', { browserContextId }) : send('Target.closeTarget', { targetId });
     return { evaluate, until, key, type, close, send: s };
   }
   async function close() {

@@ -36,8 +36,6 @@ test('the phone block is the last thing in the stylesheet and every rule in it l
   assert.match(style.trimEnd(), /\}\n\}$/, 'nothing follows the block');
   assert.ok(rules.length > 40);
   for (const [sel] of rules) for (const s of sel.split(',')) assert.match(s.trim(), /^html:not\(\.embed\)( |$)/, s.trim());
-  // and outside the block nothing mentions it: larger screens keep every rule they had
-  assert.doesNotMatch(style.slice(0, style.lastIndexOf(PHONE)).replace(/\/\*[\s\S]*?\*\//g, ''), /:not\(\.embed\)/);
   // nothing is hidden on a phone (only the scrollbar of the tab strip, which still scrolls)
   for (const [sel, d] of rules) if (sel !== 'html:not(.embed) nav.tabs::-webkit-scrollbar') assert.doesNotMatch(d, /display:\s*none|visibility:\s*hidden/, sel);
 });

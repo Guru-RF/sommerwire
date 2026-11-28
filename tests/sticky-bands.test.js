@@ -1,4 +1,4 @@
-// The Bands strip stays on screen while the Geometry tab is scrolled, so a wire can be changed with its band results in
+// The Bands strip stays on screen while either editor is scrolled, so a wire can be changed with its band results in
 // view; checked in a real headless Chromium (desktop, two phones, a short window, the ?embed=1 presentation).
 // Run from the repository root:  node --test tests/   (skips without Chromium; see tests/chromium.js)
 'use strict';
@@ -11,10 +11,10 @@ test.before(async () => { if (!skip()) browser = await launch(); });
 test.after(async () => { if (browser) await browser.close(); });
 
 const READY = `(() => { const b = document.querySelector('#bandRes'); return !!b && !b.hidden && !!b.querySelector('[data-band]') && !/Not calculated/.test(b.textContent) && /SWR/.test(b.textContent); })()`;
-async function open(o) {
+async function open(o, tab) {
   const p = await browser.page(o);
   await p.until(READY, 90000);
-  await p.evaluate(`document.querySelector('.tab[data-tab="geometry"]').click()`);
+  if (tab) await p.evaluate(`document.querySelector('.tab[data-tab="${tab}"]').click()`);
   return p;
 }
 // where the strip is, whether its first and selected buttons are really on top at their centre (not covered), and the tabs
@@ -23,27 +23,34 @@ const MEASURE = `(() => {
   const onTop = el => { if (!el) return false; const q = el.getBoundingClientRect(); const x = Math.min(Math.max(q.left + Math.min(q.width / 2, 40), 1), innerWidth - 1), y = (q.top + q.bottom) / 2;
     if (y < 0 || y > innerHeight || x < 0 || x > innerWidth) return false; const hit = document.elementFromPoint(x, y); return !!hit && el.contains(hit); };
   return { y: scrollY, top: r.top, bottom: r.bottom, h: r.height, vh: innerHeight, vw: innerWidth, sw: document.documentElement.scrollWidth,
+    position: getComputedStyle(b).position,
     first: onTop(b.querySelector('[data-band]')), on: onTop(b.querySelector('[data-band].on')), navTop: n.top, navBottom: n.bottom,
     navOnTop: (() => { const h = document.elementFromPoint(n.left + 20, (n.top + n.bottom) / 2); return !!h && !!h.closest('nav.tabs'); })() };
 })()`;
 const GEO = `(() => { const g = document.querySelector('[data-panel="geometry"]').getBoundingClientRect(); return { top: g.top + scrollY, bottom: g.bottom + scrollY }; })()`;
+const scrollTo = (p, y) => p.evaluate(`(window.scrollTo(0, ${y}), new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))))`);
 
-// scroll through the geometry editor and assert the strip is fully in the window and its buttons are not covered
+function checkPinned(m, label, phone) {
+  const at = label + ' at scrollY ' + m.y + ': ' + JSON.stringify(m);
+  const expectedTop = phone ? m.navBottom : 10;
+  assert.ok(Math.abs(m.top - expectedTop) <= 1 && m.bottom <= m.vh, 'the Bands strip stays at its pinned offset: ' + at);
+  assert.ok(m.first && m.on, 'the first and the selected band button are visible and on top: ' + at);
+  assert.ok(m.h <= m.vh * (phone ? 0.36 : 0.45), 'the pinned strip leaves most of the window to the editor: ' + at);
+  assert.ok(m.sw <= m.vw, 'no sideways page scroll: ' + at);
+  if (phone) {
+    assert.ok(m.navOnTop && Math.abs(m.navTop) <= 1, 'the pinned tab bar stays above the strip, uncovered: ' + at);
+  }
+}
+
 async function scrollCheck(p, label, phone) {
   const g = await p.evaluate(GEO), vh = await p.evaluate('innerHeight');
-  const ys = [g.top + 100, (g.top + g.bottom) / 2, g.bottom - vh * 0.6].map(Math.round);
+  const end = await p.evaluate('document.documentElement.scrollHeight - innerHeight');
+  const ys = [g.top + 100, (g.top + g.bottom) / 2, g.bottom - vh * 0.6, end].map(Math.round);
   for (const y of ys) {
-    await p.evaluate(`(scrollTo(0, ${y}), new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))))`);
+    await scrollTo(p, y);
     const m = await p.evaluate(MEASURE);
-    const at = label + ' at scrollY ' + m.y + ': ' + JSON.stringify(m);
-    assert.ok(m.y > 300, 'the page really scrolled: ' + at);
-    assert.ok(m.top >= 0 && m.bottom <= m.vh, 'the Bands strip is inside the window: ' + at);
-    assert.ok(m.first && m.on, 'the first and the selected band button are visible and on top: ' + at);
-    assert.ok(m.h <= m.vh * (phone ? 0.36 : 0.45), 'the pinned strip leaves most of the window to the geometry: ' + at);
-    assert.ok(m.sw <= m.vw, 'no sideways page scroll: ' + at);
-    if (phone) {
-      assert.ok(m.navOnTop && m.navTop >= -0.5 && m.navBottom <= m.top + 0.5, 'the pinned tab bar stays above the strip, uncovered: ' + at);
-    }
+    assert.ok(m.y > 300, 'the page really scrolled: ' + JSON.stringify(m));
+    checkPinned(m, label, phone);
   }
 }
 
@@ -68,6 +75,58 @@ async function editCheck(p, label) {
   assert.ok(f.top >= m.bottom - 0.5 && f.bottom <= m.vh, label + ': the focused field is not covered: ' + JSON.stringify({ f, m }));
 }
 
+async function editorEditCheck(p, label, phone) {
+  for (const selector of ['#edFit', '#edPlane', '#view3d', '[data-vp="side"]']) {
+    const control = await p.evaluate(`(() => {
+      const el = document.querySelector('${selector}');
+      el.scrollIntoView({ block: 'start' });
+      const r = el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + Math.min(r.height / 2, 80)));
+    })()`);
+    assert.ok(control, label + ': can reach ' + selector);
+  }
+  // Select an actual wire end on the canvas and edit it through the inspector.
+  const point = await p.evaluate(`(() => {
+    const canvas = document.querySelector('#view3d');
+    const spin = document.querySelector('#edSpin');
+    if (spin.checked) spin.click();
+    canvas.scrollIntoView({ block: 'center' });
+    const r = canvas.getBoundingClientRect(), ctx = canvas.getContext('2d');
+    const ends = [], strokeRect = ctx.strokeRect;
+    ctx.strokeRect = function(x, y, w, h) {
+      // The editor draws a 7 px square around each wire end.
+      if (w === 7 && h === 7) ends.push({ x: r.left + x + w / 2, y: r.top + y + h / 2 });
+      return strokeRect.call(this, x, y, w, h);
+    };
+    try { document.querySelector('[data-vp="front"]').click(); }
+    finally { delete ctx.strokeRect; }
+    return ends.find(({ x, y }) => document.elementFromPoint(x, y) === canvas);
+  })()`);
+  assert.ok(point, label + ': a wire end is reachable on the canvas');
+  for (const type of ['mousePressed', 'mouseReleased']) {
+    await p.send('Input.dispatchMouseEvent', { type, ...point, button: 'left', clickCount: 1 });
+  }
+  await p.until(`!!document.querySelector('#insE2')`);
+  const before = await p.evaluate(`document.querySelector('#bandRes .bandgrid').textContent`);
+  const old = await p.evaluate(`(() => {
+    const el = document.querySelector('#insE2');
+    el.scrollIntoView({ block: 'center' });
+    el.focus(); el.select();
+    return el.value;
+  })()`);
+  await p.type(String(Number(old) + 1.5));
+  await p.key('Tab', 'Tab', 9);
+  await p.until(`(${READY}) && document.querySelector('#bandRes .bandgrid').textContent !== ${JSON.stringify(before)}`, 90000);
+  const m = await p.evaluate(MEASURE);
+  checkPinned(m, label + ' after the inspector edit', phone);
+  const focus = await p.evaluate(`(() => {
+    const el = document.activeElement, r = el.getBoundingClientRect();
+    return { action: el.dataset.ia, top: r.top, bottom: r.bottom };
+  })()`);
+  assert.equal(focus.action, 'selwire');
+  assert.ok(focus.top >= m.bottom && focus.bottom <= m.vh, label + ': the next inspector control is visible after Tab');
+}
+
 const VIEWPORTS = [
   { name: 'desktop 1280×800', width: 1280, height: 800, phone: false },
   { name: 'desktop short 1024×560', width: 1024, height: 560, phone: false },
@@ -75,8 +134,35 @@ const VIEWPORTS = [
   { name: 'phone 320×568', width: 320, height: 568, phone: true, mobile: true },
 ];
 for (const v of VIEWPORTS) {
+  test('Bands stays pinned on a fresh load in the default 3D editor: ' + v.name, { skip: skip(), timeout: 240000 }, async () => {
+    const p = await open({ ...v, fresh: true });
+    try {
+      const range = await p.evaluate(`(() => {
+        const selected = document.querySelector('.tab[aria-selected="true"]').dataset.tab;
+        const canvas = document.querySelector('#view3d').getBoundingClientRect();
+        return { selected, canvasTop: canvas.top + scrollY, canvasHeight: canvas.height,
+          end: document.documentElement.scrollHeight - innerHeight };
+      })()`);
+      assert.equal(range.selected, 'view');
+      assert.ok(range.canvasHeight > 0);
+      const start = Math.min(range.canvasTop, range.end - 100);
+      const offsets = [start, (start + range.end) / 2, range.end].map(Math.round);
+      const samples = [];
+      for (const y of offsets) {
+        await scrollTo(p, y);
+        samples.push(await p.evaluate(MEASURE));
+      }
+      assert.deepEqual(samples.map(m => m.y), offsets);
+      assert.ok(offsets[0] > 300 && new Set(offsets).size === 3);
+      for (const m of samples) checkPinned(m, v.name + ' ' + JSON.stringify(samples.map(s => [s.y, s.top, s.position])), v.phone);
+      await editorEditCheck(p, v.name, v.phone);
+    } finally { await p.close(); }
+  });
+}
+
+for (const v of VIEWPORTS) {
   test('Bands stays in view while the geometry editor scrolls, and follows an edit: ' + v.name, { skip: skip(), timeout: 240000 }, async () => {
-    const p = await open(v);
+    const p = await open(v, 'geometry');
     try {
       await scrollCheck(p, v.name, v.phone);
       await editCheck(p, v.name);
@@ -85,12 +171,11 @@ for (const v of VIEWPORTS) {
   });
 }
 
-test('the pinned strip still works from the keyboard: Enter on a band keeps focus on that band and selects it', { skip: skip(), timeout: 240000 }, async () => {
-  for (const v of [VIEWPORTS[0], VIEWPORTS[3]]) {
-    const p = await open(v);
+test('Enter on a band keeps keyboard focus on that band and selects it', { skip: skip(), timeout: 240000 }, async () => {
+  for (const [v, tab] of [[VIEWPORTS[0], 'geometry'], [VIEWPORTS[3], 'view']]) {
+    const p = await open(v, tab);
     try {
-      const g = await p.evaluate(GEO);
-      await p.evaluate(`scrollTo(0, ${Math.round((g.top + g.bottom) / 2)})`);
+      await scrollTo(p, 'document.documentElement.scrollHeight');
       const f = await p.evaluate(`(() => { const bs = [...document.querySelectorAll('#bandRes [data-band]')]; const t = bs.find(b => !b.classList.contains('on')); t.focus(); return t.dataset.band; })()`);
       await p.key('Enter', 'Enter', 13);
       await p.until(`document.querySelector('#bandRes [data-band="${f}"]').getAttribute('aria-pressed') === 'true'`);
@@ -104,10 +189,27 @@ test('the pinned strip still works from the keyboard: Enter on a band keeps focu
   }
 });
 
-test('other tabs keep the strip in its place in the page', { skip: skip(), timeout: 240000 }, async () => {
-  const p = await open(VIEWPORTS[0]);
+test('switching tabs on a scrolled phone reveals the start of both editors', { skip: skip(), timeout: 240000 }, async () => {
+  const p = await open(VIEWPORTS[3], 'view');
   try {
-    for (const t of ['calc', 'pattern', 'sweep', 'opt', 'help', 'view']) {
+    for (const tab of ['geometry', 'view', 'calc']) {
+      await scrollTo(p, 'document.documentElement.scrollHeight');
+      await p.evaluate(`document.querySelector('.tab[data-tab="${tab}"]').click()`);
+      const m = await p.evaluate(`(() => {
+        const panel = document.querySelector('[data-panel="${tab}"]'), tabs = document.querySelector('nav.tabs');
+        const bands = document.querySelector('#bandRes');
+        return { top: panel.getBoundingClientRect().top, navBottom: tabs.getBoundingClientRect().bottom,
+          bandsBottom: bands.getBoundingClientRect().bottom, height: innerHeight, selected: !panel.hidden };
+      })()`);
+      assert.ok(m.selected && m.top >= Math.max(m.navBottom, m.bandsBottom) && m.top < m.height / 2, tab + ': ' + JSON.stringify(m));
+    }
+  } finally { await p.close(); }
+});
+
+test('other tabs keep the strip in its place in the page', { skip: skip(), timeout: 240000 }, async () => {
+  const p = await open(VIEWPORTS[0], 'geometry');
+  try {
+    for (const t of ['calc', 'pattern', 'sweep', 'opt', 'help']) {
       await p.evaluate(`document.querySelector('.tab[data-tab="${t}"]').click()`);
       assert.notEqual(await p.evaluate(`getComputedStyle(document.querySelector('#bandRes')).position`), 'sticky', t);
     }
@@ -140,7 +242,9 @@ test('the ?embed=1 presentation at 247 px is unchanged: no pinned overlay, no pa
 test('docs: Help describes the pinned Bands row and What changed has a dated entry', () => {
   const help = require('fs').readFileSync(require('path').join(__dirname, '..', 'help.html'), 'utf8');
   const geo = help.slice(help.indexOf('<h3 id="h-geometry">'), help.indexOf('<h3 id="h-editor">'));
-  assert.match(geo, /<b>Bands<\/b> row of a multiband model stays pinned at the top of the window/);
+  assert.match(geo, /<b>Bands<\/b> row of a multiband model stays pinned.*tables or the 3D editor/);
+  const editor = help.slice(help.indexOf('<h3 id="h-editor">'));
+  assert.match(editor, /<b>Bands<\/b> stays pinned while you scroll through the 3D editor and its wire inspector/);
   const changes = help.slice(help.indexOf('<h2 id="h-changes">'));
   assert.match(changes, /<h3>\d{4}-\d{2}-\d{2} · Bands stay in view while editing geometry<\/h3>/);
 });
