@@ -31,8 +31,8 @@ test('the flag is read from the query only, before the page draws, and only ?emb
   assert.match(read('share.js'), /const VERSION = 1, PREFIX = '#sw=';/);
 });
 
-test('the presentation CSS shows only the band pickers, a share-link error and the 3D view', () => {
-  assert.match(style, /html\.embed \.wrap > :not\(#bandRes\):not\(#shareNote\):not\(\[data-panel="view"\]\) \{ display: none !important; \}/);
+test('the presentation CSS shows the band pickers, selected result, Expand, a share-link error and the 3D view', () => {
+  assert.match(style, /html\.embed \.wrap > :not\(#bandRes\):not\(#embedBandResult\):not\(#embedExpand\):not\(#shareNote\):not\(\[data-panel="view"\]\) \{ display: none !important; \}/);
   assert.match(style, /html\.embed \[data-panel="view"\] \.card > :not\(\.edgrid\), html\.embed \.edside, html\.embed #edCoord \{ display: none !important; \}/);
   // one row of pickers that scrolls inside itself; the page never scrolls sideways
   assert.match(style, /html\.embed, html\.embed body \{ height: 100%; margin: 0; overflow: hidden; \}/);
@@ -65,7 +65,7 @@ function strip({ embed = false, bands = EFOC, calcFreq = 3.6, rows = null, f0 } 
 }
 const buttons = h => [...h.matchAll(/<button([^>]*)>(.*?)<\/button>/g)].map(m => ({ attrs: m[1], text: m[2] }));
 
-test('presentation pickers: all eight EFOC29 bands as short names, frequency in the title and accessible name, no results', () => {
+test('presentation pickers: all eight EFOC29 bands as short names, frequency in the title and accessible name', () => {
   const { box, title } = strip({ embed: true, f0: 3.6, rows: EFOC.map(f => ({ f, swr: 2, R: 50, X: 0, fb: 1 })) });
   assert.equal(box.hidden, false);
   assert.equal(title.hidden, true, 'no antenna name in the presentation');
@@ -111,15 +111,17 @@ test('normal band strip markup: name, label, grid of detailed buttons, note', ()
 function ui(embed) {
   const nodes = {}, jobs = [];
   const $ = id => nodes[id] ||= { contains: () => false, innerHTML: '', hidden: false, value: '', checked: true };
+  Object.defineProperty($('#embedBandResult'), 'textContent', { set(value) { this.innerHTML = value; } });
   const S = { model: { name: 'm', v: 1, bands: [3.6, 7.1] }, calcFreq: 3.6, history: [], dirty: true, embedF0: 3.6 };
   const ctx = { $, $$: () => [], S, fmt: (x, d = 2) => x.toFixed(d), swrClass: () => 'good', bandsFor: () => HAM,
-    numericModel: () => ({ v: S.model.v }), invalidateSweep() {}, validateCells() {}, drawView() {}, renderVars() {}, setStatus() {},
+    numericModel: () => ({ v: S.model.v }), invalidateSweep() {}, validateCells() {}, drawView() {}, renderVars() {}, setStatus() {}, updateEmbedExpandLink() {},
     renderResults() {}, renderReadout() {}, drawPatterns() {}, drawSmith() {}, drawEdPolar() {}, setSweepDefaults() {}, showWarnings() {},
     performance: { now: () => 0 }, setTimeout: () => 0, clearTimeout() {},
     document: { documentElement: { classList: { contains: c => embed && c === 'embed' } } },
-    job: msg => new Promise(resolve => jobs.push({ msg, resolve })) };
+    job: msg => new Promise((resolve, reject) => jobs.push({ msg, resolve, reject })) };
   vm.runInNewContext(section('let calcTimer', "document.addEventListener('input'") + section('async function calculate', 'const GNAME'), ctx);
-  const answer = i => jobs[i].resolve({ f: jobs[i].msg.f, R: 50, X: 1, swr: 1.2, z0: 50, warnings: [], sources: [] });
+  const answer = i => jobs[i].resolve({ f: jobs[i].msg.f, R: 50, X: 1, swr: 1.2, z0: 50, fb: 2.5,
+    sum: { rdf: { sky: { rdf: 7 } } }, warnings: [], sources: [] });
   return { ctx, S, $, jobs, answer, flush: () => new Promise(setImmediate) };
 }
 
@@ -140,6 +142,36 @@ test('presentation: a calculation solves only the frequency on show; a picker cl
   // the normal app still solves the other bands after the main result
   const n = ui(false); run = n.ctx.calculate(); n.answer(0); await n.flush();
   assert.equal(n.jobs.length, 2); n.answer(1); await run;
+});
+
+test('selected embed result uses the Bands formatting and clears while a new band or model is pending', async () => {
+  const { ctx, S, $, jobs, answer } = ui(true);
+  const result = $('#embedBandResult');
+  let run = ctx.calculate();
+  answer(0); await run;
+  const rows = [{ f: 3.6, swr: 1.2, R: 50, X: 1, fb: 2.5, sum: { rdf: { sky: { rdf: 7 } } } }];
+  assert.equal(result.innerHTML, buttons(strip({ rows }).box.innerHTML)[0].text);
+
+  run = ctx.calculate();
+  const picker = { dataset: { band: '7.1' } };
+  $('#bandRes').onclick({ target: { closest: () => picker } });
+  assert.match(result.innerHTML, /7\.1 MHz · Calculating/);
+  answer(1); await run;
+  assert.match(result.innerHTML, /7\.1 MHz · Calculating/, 'ignore the previous band result');
+  run = ctx.calculate();
+  jobs[2].reject(new Error('cannot solve'));
+  await run;
+  assert.match(result.innerHTML, /7\.1 MHz · Calculation failed/);
+  assert.doesNotMatch(result.innerHTML, /SWR|RDF/);
+
+  run = ctx.calculate();
+  S.model = { ...S.model, v: 2 };
+  ctx.changed(true);
+  answer(3); await run;
+  assert.match(result.innerHTML, /7\.1 MHz · Calculating/, 'ignore the previous model even at the same frequency');
+  run = ctx.calculate();
+  answer(4); await run;
+  assert.match(result.innerHTML, /^7\.1 MHz · SWR/);
 });
 
 test('presentation is read-only and quiet: rotate only, no edit keys, no wheel capture, no storage', () => {
@@ -166,14 +198,16 @@ test('presentation boot: the default EFOC29 or the shared model, a picker for it
     const log = [], nodes = new Map();
     const $ = id => { if (!nodes.has(id)) nodes.set(id, { value: '', hidden: true, textContent: '', click() { log.push(['click', id]); } }); return nodes.get(id); };
     const S = { model: null, calcFreq: 14.15 };
-    const ctx = { $, S, log, EMBED: embed, DEFAULT_EXAMPLE: 0, location: { hash },
+    const ctx = { $, S, log, EMBED: embed, DEFAULT_EXAMPLE: 0, location: { hash, search: '' }, URLSearchParams,
       SWShare: { isShareHash: h => h.startsWith('#sw='), decode: async () => ({ model: { name: 'Shared', freq: 7 }, calcFreq: 7.05, view: {} }) },
       openShared: async () => { S.calcFreq = 7.05; log.push(['load', 'Shared']); return true; },
       loadExample: () => { S.calcFreq = 3.6; log.push(['load', 'EFOC29']); },
       localStorage: { getItem() { throw new Error('storage touched'); } },
       showTab: t => log.push(['tab', t]), renderBands: () => log.push(['bands', S.embedF0]),
+      bandFreqs: () => [S.calcFreq], updateEmbedExpandLink() {},
       startWorker: () => Promise.resolve(), window: { addEventListener() {} } };
-    vm.runInNewContext('globalThis.ready = ' + section('startWorker().finally(', '})();\n</script>').replace(/;\s*$/, '') + ';', ctx);
+    vm.runInNewContext(section('function loadEmbedBands', 'function setupEmbedExpand') +
+      'globalThis.ready = ' + section('startWorker().finally(', '})();\n</script>').replace(/;\s*$/, '') + ';', ctx);
     return ctx;
   };
   let c = ctxFor('', true); await c.ready;
@@ -186,6 +220,8 @@ test('docs: README embedding section, dated What changed entry, footer credit; n
   const emb = section('## Embedding', '\n## ', readme);
   assert.match(emb, /https:\/\/sommerwire\.app\/\?embed=1/);
   assert.match(emb, /<iframe[^>]*src="https:\/\/sommerwire\.app\/\?embed=1"[^>]*title="[^"]+"[^>]*loading="lazy"/);
+  assert.match(emb, /<iframe[^>]*\ballowfullscreen\b/);
+  assert.match(emb, /new tab/);
   assert.match(emb, /#sw=/); assert.match(emb, /\?embed=1#sw=/);
   assert.match(emb, /postMessage/); assert.match(emb, /storage/i);
   const sec = section('<h2 id="h-changes">', '<h2 id="h-licence">', help);

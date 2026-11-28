@@ -36,7 +36,7 @@ test('the header has one plain, labelled link to the MCP section of Help, after 
 test('the link is focusable, touch-sized on phones, hidden in ?embed=1, and opens Help in the app', () => {
   assert.match(html, /\.headnav \.mcp-link:focus-visible \{ outline: 2px solid var\(--accent\)/);
   assert.match(html, /html:not\(\.embed\) \.headnav \.mcp-link,[^{]*\{ min-height: 44px; \}/);
-  assert.match(html, /html\.embed \.wrap > :not\(#bandRes\):not\(#shareNote\):not\(\[data-panel="view"\]\) \{ display: none !important; \}/);
+  assert.match(html, /html\.embed \.wrap > :not\(#bandRes\)[^{]*:not\(#shareNote\):not\(\[data-panel="view"\]\) \{ display: none !important; \}/);
   assert.match(html, /<div class="wrap">\s*<header class="top">/);
   const fn = section('async function showMcpHelp(e) {', '\n}\n');
   assert.match(fn, /if \(e\.button \|\| e\.ctrlKey \|\| e\.metaKey \|\| e\.shiftKey \|\| e\.altKey\) return;/);

@@ -70,8 +70,8 @@ Original RF.Guru fork contributions are offered under [Apache-2.0](LICENSES/Apac
   F/B and RDF. A button makes that band the calculation frequency. In the 3D editor and on the Geometry tab, the
   strip stays pinned while you scroll through the model and wire controls. On a phone it pins under the tab bar
   as a single row that scrolls sideways. In the other tabs it scrolls with the page.
-- **Embeddable 3D view**: `?embed=1` turns the app into a read-only presentation for another site: the band pickers
-  in one row and the turning 3D view, nothing else. See [Embedding](#embedding).
+- **Embeddable 3D view**: `?embed=1` shows the band pickers, the selected band's results and a turning 3D view
+  with an **Expand** control. See [Embedding](#embedding).
 - **Phone layout**: up to 640 px wide the same app is laid out in one column: Examples, the file and share buttons
   and **Calculate** at the top, a two-column readout led by frequency and SWR, a tab bar that stays on screen (the
   arrow keys, Home and End also move between tabs), a larger 3D view placed straight after the mode buttons, and
@@ -120,23 +120,26 @@ Pages serving the repository root.
 Add `?embed=1` to the address and Sommerwire shows a read-only presentation for another web page: a **Bands** label,
 one row of compact band pickers (`80m`, `40m` …; the frequency is in each picker's tooltip and accessible name, for
 example "80 m, 3.6 MHz") and the existing 3D view of the antenna with its currents and far field, turning slowly.
-Choosing a picker calculates that frequency and updates the view. There is no header, readout, editor, table, chart or
-footer, and nothing can be edited: a drag turns the view, the mouse wheel and vertical swipes scroll the page around
-it, and a pointer over the view pauses the turning for a few seconds, as in the 3D editor. With *reduce motion* set in
-the visitor's system the view stands still.
+Choosing a picker calculates that frequency and updates the 3D view and the result row below the pickers. The row
+shows the frequency, colour-coded SWR, impedance, F/B and RDF, as in the app's Bands strip. Drag to turn the view.
+The mouse wheel and vertical swipes scroll the host page. A pointer over the view pauses the turning for a few seconds.
+With *reduce motion* set in the visitor's system the view stands still.
 
 Without a share link it opens the eight-band **RF.Guru EFOC29**, the same model as the app's default. This responsive
 iframe fits a product page's side column (about 250 px wide and up; all eight pickers fit at 250 px):
 
 ```html
 <iframe src="https://sommerwire.app/?embed=1"
-        title="RF.Guru EFOC29 antenna in 3D, Sommerwire" loading="lazy"
+        title="RF.Guru EFOC29 antenna in 3D, Sommerwire" loading="lazy" allowfullscreen
         style="display:block;width:100%;aspect-ratio:1/1;min-height:280px;border:0"></iframe>
 ```
 
-The frame fills whatever width the page gives it; the 3D view takes the height below the picker row, so change
-`aspect-ratio` (for example `4/5` for a taller view) to suit the column. When there are more pickers than fit, or the
-frame is narrower, the picker row scrolls sideways inside itself; the page does not.
+The frame fills the column, with the 3D view taking the space below the bands. Use an `aspect-ratio` of `4/5` for a
+taller view. In narrow frames the result can wrap and the pickers can scroll sideways within their row.
+
+**Expand** opens the read-only widget fullscreen when the browser and host permit it. Use **Exit fullscreen** or
+Escape to return. In an iframe without fullscreen permission, including existing snippets without `allowfullscreen`,
+**Expand** opens the same model and selected band in a new tab if the host allows new tabs.
 
 **Any model**: make a share link in the app (**Share link**) and put `?embed=1` in front of its `#`:
 
