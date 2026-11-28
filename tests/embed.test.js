@@ -31,8 +31,8 @@ test('the flag is read from the query only, before the page draws, and only ?emb
   assert.match(read('share.js'), /const VERSION = 1, PREFIX = '#sw=';/);
 });
 
-test('the presentation CSS shows the band pickers, selected result, Expand, a share-link error and the 3D view', () => {
-  assert.match(style, /html\.embed \.wrap > :not\(#bandRes\):not\(#embedBandResult\):not\(#embedExpand\):not\(#shareNote\):not\(\[data-panel="view"\]\) \{ display: none !important; \}/);
+test('the presentation CSS shows the band pickers, selected result, full-app link, a share-link error and the 3D view', () => {
+  assert.match(style, /html\.embed \.wrap > :not\(#bandRes\):not\(#embedBandResult\):not\(#embedOpenApp\):not\(#shareNote\):not\(\[data-panel="view"\]\) \{ display: none !important; \}/);
   assert.match(style, /html\.embed \[data-panel="view"\] \.card > :not\(\.edgrid\), html\.embed \.edside, html\.embed #edCoord \{ display: none !important; \}/);
   // one row of pickers that scrolls inside itself; the page never scrolls sideways
   assert.match(style, /html\.embed, html\.embed body \{ height: 100%; margin: 0; overflow: hidden; \}/);
@@ -114,7 +114,7 @@ function ui(embed) {
   Object.defineProperty($('#embedBandResult'), 'textContent', { set(value) { this.innerHTML = value; } });
   const S = { model: { name: 'm', v: 1, bands: [3.6, 7.1] }, calcFreq: 3.6, history: [], dirty: true, embedF0: 3.6 };
   const ctx = { $, $$: () => [], S, fmt: (x, d = 2) => x.toFixed(d), swrClass: () => 'good', bandsFor: () => HAM,
-    numericModel: () => ({ v: S.model.v }), invalidateSweep() {}, validateCells() {}, drawView() {}, renderVars() {}, setStatus() {}, updateEmbedExpandLink() {},
+    numericModel: () => ({ v: S.model.v }), invalidateSweep() {}, validateCells() {}, drawView() {}, renderVars() {}, setStatus() {},
     renderResults() {}, renderReadout() {}, drawPatterns() {}, drawSmith() {}, drawEdPolar() {}, setSweepDefaults() {}, showWarnings() {},
     performance: { now: () => 0 }, setTimeout: () => 0, clearTimeout() {},
     document: { documentElement: { classList: { contains: c => embed && c === 'embed' } } },
@@ -198,20 +198,20 @@ test('presentation boot: the default EFOC29 or the shared model, a picker for it
     const log = [], nodes = new Map();
     const $ = id => { if (!nodes.has(id)) nodes.set(id, { value: '', hidden: true, textContent: '', click() { log.push(['click', id]); } }); return nodes.get(id); };
     const S = { model: null, calcFreq: 14.15 };
-    const ctx = { $, S, log, EMBED: embed, DEFAULT_EXAMPLE: 0, location: { hash, search: '' }, URLSearchParams,
+    const ctx = { $, S, log, EMBED: embed, DEFAULT_EXAMPLE: 0, location: { hash },
       SWShare: { isShareHash: h => h.startsWith('#sw='), decode: async () => ({ model: { name: 'Shared', freq: 7 }, calcFreq: 7.05, view: {} }) },
       openShared: async () => { S.calcFreq = 7.05; log.push(['load', 'Shared']); return true; },
       loadExample: () => { S.calcFreq = 3.6; log.push(['load', 'EFOC29']); },
       localStorage: { getItem() { throw new Error('storage touched'); } },
       showTab: t => log.push(['tab', t]), renderBands: () => log.push(['bands', S.embedF0]),
-      bandFreqs: () => [S.calcFreq], updateEmbedExpandLink() {},
       startWorker: () => Promise.resolve(), window: { addEventListener() {} } };
-    vm.runInNewContext(section('function loadEmbedBands', 'function setupEmbedExpand') +
+    vm.runInNewContext(section('function loadEmbedBands', '/* ---------------- boot') +
       'globalThis.ready = ' + section('startWorker().finally(', '})();\n</script>').replace(/;\s*$/, '') + ';', ctx);
     return ctx;
   };
   let c = ctxFor('', true); await c.ready;
   assert.deepEqual(c.log, [['load', 'EFOC29'], ['bands', 3.6], ['tab', 'view'], ['click', '#calcBtn']]);
+  assert.equal(new URL(c.$('#embedOpenApp').href, 'https://sommerwire.app/?embed=1').href, 'https://sommerwire.app/');
   c = ctxFor('#sw=1.d.x', true); await c.ready;
   assert.deepEqual(c.log, [['load', 'Shared'], ['bands', 7.05], ['tab', 'view'], ['click', '#calcBtn']]);
 });
@@ -220,13 +220,14 @@ test('docs: README embedding section, dated What changed entry, footer credit; n
   const emb = section('## Embedding', '\n## ', readme);
   assert.match(emb, /https:\/\/sommerwire\.app\/\?embed=1/);
   assert.match(emb, /<iframe[^>]*src="https:\/\/sommerwire\.app\/\?embed=1"[^>]*title="[^"]+"[^>]*loading="lazy"/);
-  assert.match(emb, /<iframe[^>]*\ballowfullscreen\b/);
-  assert.match(emb, /new tab/);
+  assert.match(emb, /\*\*Sommerwire\*\* link.*full app in a new tab/);
+  assert.doesNotMatch(emb, /fullscreen/i);
   assert.match(emb, /#sw=/); assert.match(emb, /\?embed=1#sw=/);
   assert.match(emb, /postMessage/); assert.match(emb, /storage/i);
   const sec = section('<h2 id="h-changes">', '<h2 id="h-licence">', help);
   const first = section('<h3>2026-11-28 · Embeddable 3D view', '<h3>2026-11-28 · One theme', sec);
   assert.match(first, /\?embed=1/); assert.match(first, /Bands/);
+  assert.match(first, /<b>Sommerwire<\/b> link.*full app in a new tab/);
   assert.doesNotMatch(first, /pull\/\d+/, 'no PR number before there is one');
   assert.match(section('<footer>', '</footer>'), /embeddable 3D view/i);
 });

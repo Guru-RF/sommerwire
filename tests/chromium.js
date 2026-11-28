@@ -55,12 +55,16 @@ async function launch() {
   async function page({ width, height, mobile = false, url = '', fresh = false }) {
     const { browserContextId } = fresh ? await send('Target.createBrowserContext') : {};
     const { targetId } = await send('Target.createTarget', { url: 'about:blank', browserContextId });
+    const p = await attach(targetId, browserContextId);
+    await p.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile });
+    if (mobile) await p.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+    await p.send('Page.navigate', { url: base + url });
+    return p;
+  }
+  async function attach(targetId, browserContextId) {
     const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
     const s = (m, p) => send(m, p, sessionId);
     await s('Runtime.enable'); await s('Page.enable');
-    await s('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile });
-    if (mobile) await s('Emulation.setTouchEmulationEnabled', { enabled: true });
-    await s('Page.navigate', { url: base + url });
     const evaluate = async (expr) => {
       const r = await s('Runtime.evaluate', { expression: '(async () => (' + expr + '))()', awaitPromise: true, returnByValue: true });
       if (r.exceptionDetails) throw new Error('page: ' + (r.exceptionDetails.exception && r.exceptionDetails.exception.description || r.exceptionDetails.text));
@@ -76,7 +80,7 @@ async function launch() {
       await s('Input.dispatchKeyEvent', { type: 'keyUp', key: k, code, windowsVirtualKeyCode: keyCode, nativeVirtualKeyCode: keyCode });
     };
     const type = async text => s('Input.insertText', { text });
-    const close = () => fresh ? send('Target.disposeBrowserContext', { browserContextId }) : send('Target.closeTarget', { targetId });
+    const close = () => browserContextId ? send('Target.disposeBrowserContext', { browserContextId }) : send('Target.closeTarget', { targetId });
     return { evaluate, until, key, type, close, send: s };
   }
   async function close() {
@@ -84,7 +88,7 @@ async function launch() {
     proc.kill('SIGKILL'); srv.close();
     try { fs.rmSync(dir, { recursive: true, force: true }); } catch (e) {}
   }
-  return { page, close };
+  return { page, attach, close };
 }
 
 module.exports = { launch, skip, findChromium };

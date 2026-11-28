@@ -50,7 +50,7 @@ Original RF.Guru fork contributions are offered under [Apache-2.0](LICENSES/Apac
 - **Examples**: Yagi, a 20 m Yagi of telescoping tubes on a metal boom, dipoles, inverted V, ground plane, quad loop, loaded dipole, 80/40 m trap dipole, fan dipole, OCF dipole, G5RV, ZS6BKW, delta loop, horizontal loop, Moxon,
   two-element quad, spiderbeam-style tri-band wire Yagi, 14–30 MHz LPDA, 160 m inverted-L, 40 m 4-square, 20 m magnetic loop, 40/20 m trap vertical, 160 m Beverage, a G3TXQ 5-band hexbeam tuned per band,
   an EFHW-8010 end-fed half-wave for 80–10 m, RF.Guru EFHW16080 (160/80 m, 68:1) and EFHW8040 (80/40 m, 70:1) end-fed inverted-Ls, an RF.Guru EFOC29 (80–10 m, 4:1) flat top with its coax return section and the same EFOC29 as a sloper (10 m feed, 4 m far end), as an inverted L with the drop at the far end and as an inverted U, the DX Commander vertical with 16 radials, and a dual-band 2 m/70 cm Yagi pair
-  on a mast. In the menu, the RF.Guru presets sit in one **RF.Guru** group, shown without the leading brand; their model
+  on a mast. In the **Antennas** menu, the RF.Guru presets sit in one **RF.Guru** group, shown without the leading brand; their model
   names (used by share links, `.maa` files and the MCP tools) and the menu's option values are unchanged.
 - **Share link**: copies a link with the editable model in its `#` fragment (no server, no upload): opening it in any
   browser loads the same model and calculates it again; results are not stored in it. Anyone with the link can read the
@@ -61,7 +61,7 @@ Original RF.Guru fork contributions are offered under [Apache-2.0](LICENSES/Apac
 - **RF.Guru theme**: the only look of this edition, in the app and the standalone Help page: dark, RF.Guru gold
   actions and links, the Sommerwire mark in RF.Guru colours and a GitHub link in the header. There is no theme switch.
 - **Opens on the RF.Guru EFOC29**: an ordinary visit loads and calculates the eight-band RF.Guru EFOC29 example, the
-  same model as in the Examples menu. A share link, an opened `.maa` file or another example replaces it.
+  same model as in the **Antennas** menu. A share link, an opened `.maa` file or another example replaces it.
 - **Feed height** tile beside Frequency in the readout: metres above the ground of the first source the solve used (the
   one the impedance and SWR come from), at its position on its wire (begin, end or centre, sloping wires included, from
   the solved mesh via `MM.portPoint`), plus the ground height offset. It works for imported and shared models and after
@@ -79,8 +79,8 @@ Original RF.Guru fork contributions are offered under [Apache-2.0](LICENSES/Apac
   strip stays pinned while you scroll through the model and wire controls. On a phone it pins under the tab bar
   as a single row that scrolls sideways. In the other tabs it scrolls with the page.
 - **Embeddable 3D view**: `?embed=1` shows the band pickers, the selected band's results and a turning 3D view
-  with an **Expand** control. See [Embedding](#embedding).
-- **Phone layout**: up to 640 px wide the same app is laid out in one column: Examples, the file and share buttons
+  with a **Sommerwire** link to the full app. See [Embedding](#embedding).
+- **Phone layout**: up to 640 px wide the same app is laid out in one column: **Antennas**, the file and share buttons
   and **Calculate** at the top, a two-column readout led by frequency and SWR, a tab bar that stays on screen (the
   arrow keys, Home and End also move between tabs), a larger 3D view placed straight after the mode buttons, and
   touch-sized controls. A finger on empty space turns the 3D view in Select mode; two fingers zoom. Wide tables
@@ -138,16 +138,15 @@ iframe fits a product page's side column (about 250 px wide and up; all eight pi
 
 ```html
 <iframe src="https://sommerwire.app/?embed=1"
-        title="RF.Guru EFOC29 antenna in 3D, Sommerwire" loading="lazy" allowfullscreen
+        title="RF.Guru EFOC29 antenna in 3D, Sommerwire" loading="lazy"
         style="display:block;width:100%;aspect-ratio:1/1;min-height:280px;border:0"></iframe>
 ```
 
 The frame fills the column, with the 3D view taking the space below the bands. Use an `aspect-ratio` of `4/5` for a
 taller view. In narrow frames the result can wrap and the pickers can scroll sideways within their row.
 
-**Expand** opens the read-only widget fullscreen when the browser and host permit it. Use **Exit fullscreen** or
-Escape to return. In an iframe without fullscreen permission, including existing snippets without `allowfullscreen`,
-**Expand** opens the same model and selected band in a new tab if the host allows new tabs.
+The **Sommerwire** link in the upper right opens the full app in a new tab on the site serving the widget.
+A shared antenna opens with the model and calculation frequency saved in the share link.
 
 **Any model**: make a share link in the app (**Share link**) and put `?embed=1` in front of its `#`:
 
@@ -248,8 +247,8 @@ These are model results, not measurements; no SWR, loss or gain figure from RF.G
 
 Built by `rfGuruEfoc29()` in [efhwgen.js](efhwgen.js); checked by `node --test tests/` ([tests/efoc29.test.js](tests/efoc29.test.js)).
 Sources (RF.Guru, retrieved 2026-11-27): [EFOC29 product page](https://shop.rf.guru/products/efoc29),
-[EFOC29 installation guide](https://shop.rf.guru/pages/efoc29-antenna-installation-guide). It is the only EFOC29 in the
-Examples menu: the separate, non-RF.Guru *EFOC29 end-fed, flat top at 8 m* example was removed on 2026-11-28 (share links
+[EFOC29 installation guide](https://shop.rf.guru/pages/efoc29-antenna-installation-guide). The separate, non-RF.Guru
+*EFOC29 end-fed, flat top at 8 m* example was removed from the **Antennas** menu on 2026-11-28 (share links
 and `.maa` files made from it carry their own model and still open).
 
 Modelled geometry (literal endpoints, as the wire editor shows them): wire 1 (0, 0, 8) → (29.7, 0, 8), radius 1 mm,
@@ -373,7 +372,7 @@ index.html           the application, with engine.js, structgen.js, hexgen.js, e
 brand/               logo and icon (light, dark and auto-switching SVG)
 tools/               make_logo.py, which generates the logo files
 models/              example model files (.maa)
-tests/               node --test regression tests (embedded presentation and band strip layout, RF.Guru EFHW inverted-L, EFOC29 flat top, sloper, far-end inverted L and inverted U examples, the RF.Guru Examples menu group, feed and top height tiles, band strip, H + V pattern view, angle summary and RDF, polarization label and editor far-field views, H / V peak readout, low- and high-angle window tiles and the NVIS naming rule)
+tests/               node --test regression tests (embedded presentation and band strip layout, RF.Guru EFHW inverted-L, EFOC29 flat top, sloper, far-end inverted L and inverted U examples, the RF.Guru group in the Antennas menu, feed and top height tiles, band strip, H + V pattern view, angle summary and RDF, polarization label and editor far-field views, H / V peak readout, low- and high-angle window tiles and the NVIS naming rule)
 mcp/                 local read-only MCP server (stdio) over the same engine and model code, with its own node --test tests
 validation/nec2c/    comparison with NEC-2: decks, outputs, scripts
 validation/efoc29-mast/  EFOC29 on a 10 m mast with a buried return: feed-height study on above-soil proxies, with a nec2c check

@@ -1,4 +1,4 @@
-// The Examples menu (#exampleSel): every RF.Guru preset sits in ONE native <optgroup label="RF.Guru">, shown without the
+// The Antennas menu (#exampleSel): every RF.Guru preset sits in ONE native <optgroup label="RF.Guru">, shown without the
 // leading "RF.Guru " brand; everything else keeps its band groups. Only the visible label changes: the option value stays
 // the index into EXAMPLES, and the model name (canonical, used by MCP, share links and .maa files) keeps the brand.
 // Static checks plus a real headless Chromium DOM check (skips without Chromium; see tests/chromium.js).
@@ -44,7 +44,8 @@ test('DOM: one RF.Guru optgroup with all six presets, brand-free labels, other g
   const p = await browser.page({ width: 1280, height: 900 });
   await p.until(READY, 60000);
   const menu = await p.evaluate(MENU);
-  assert.deepEqual(menu[0], { option: 'Examples…', value: '' });
+  assert.deepEqual(menu[0], { option: 'Antennas…', value: '' });
+  assert.equal(await p.evaluate(`document.querySelector('#exampleSel').getAttribute('aria-label')`), 'Antennas');
   const groups = menu.slice(1);
   for (const g of groups) for (const o of g.options) o.name = EXAMPLES[+o.value].name;
   assert.deepEqual(groups.map(g => g.group), ['RF.Guru', '160 m', '80 m', '40 m', '20 m', 'Multi-band HF', 'VHF / UHF']);
@@ -68,7 +69,7 @@ test('DOM: one RF.Guru optgroup with all six presets, brand-free labels, other g
   for (const o of guru[0].options) {
     const reset = await p.evaluate(`(() => { const s = document.querySelector('#exampleSel'); s.value = '${o.value}';
       s.dispatchEvent(new Event('change', { bubbles: true })); return s.value; })()`);
-    assert.equal(reset, '', 'the menu returns to Examples…');
+    assert.equal(reset, '', 'the menu returns to Antennas…');
     const got = await p.evaluate(LOADED), ex = EXAMPLES[+o.value];
     assert.equal(got.name, o.name, 'canonical, branded model name: ' + o.text);
     assert.deepEqual(got.wires, ex.wires.map(w => WC.map(c => String(w[c]))), 'wires of ' + o.text);
