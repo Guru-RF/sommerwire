@@ -85,6 +85,10 @@ Original RF.Guru fork contributions are offered under [Apache-2.0](LICENSES/Apac
   and callsigns and include their roles and the licence terms.
 - **Buy me a coffee** appears after GitHub in the header and in the footer navigation. Both links go to the
   [ON6URE support page](https://buymeacoffee.com/on6ure). The header and footer are hidden in `?embed=1` mode.
+- **Add MCP to your AI agent**: a link at the top of the app, after Buy me a coffee, opens the
+  [MCP setup section of Help](https://sommerwire.app/help.html#h-mcp) (`help.html#h-mcp`) in the Help tab. It explains
+  how to add the local MCP server to Claude Code, Claude Desktop and OpenAI Codex, why claude.ai and ChatGPT on the web
+  cannot use it, and what to do instead. It is hidden in `?embed=1` mode.
 - **What changed**: dated change notes in Help (linked under the name and from the footer). The edition carries no
   version number.
 
@@ -162,8 +166,27 @@ dependencies. Install, client configuration, limits and a worked example: [mcp/R
 
 ```bash
 cd mcp && npm ci && npm test
-claude mcp add sommerwire -- node /path/to/sommerwire/mcp/src/server.js
+claude mcp add sommerwire -- node /path/to/sommerwire/mcp/src/server.js   # Claude Code
+codex mcp add sommerwire -- node /path/to/sommerwire/mcp/src/server.js    # OpenAI Codex
 ```
+
+Which agents can use it (the same text, for people rather than developers, is in
+[Help: Add MCP to your AI agent](https://sommerwire.app/help.html#h-mcp)):
+
+| agent | |
+|---|---|
+| Claude Code, Claude Desktop | yes: they start local stdio servers (`claude mcp add`, or `mcpServers` in `.mcp.json` / `claude_desktop_config.json`) |
+| OpenAI Codex CLI and IDE extension | yes: `codex mcp add`, or `[mcp_servers.sommerwire]` with `command`/`args` in `~/.codex/config.toml` |
+| claude.ai (web, mobile) | no: custom connectors need a remote MCP server reachable from Anthropic's cloud over public HTTPS, and Claude Desktop's local servers are not available there |
+| ChatGPT (web) | no: custom MCP connections need a public HTTPS endpoint (streamable HTTP) or OpenAI's Secure MCP Tunnel, and ChatGPT does not connect to `localhost`. Use Codex locally, or bring the figures and generated links into a chat |
+
+There is no hosted Sommerwire MCP service, and `sommerwire.app` itself is not an MCP endpoint. Sources, checked
+2026-11-28: [Claude Code MCP](https://code.claude.com/docs/en/mcp),
+[connect local servers (Claude Desktop)](https://modelcontextprotocol.io/docs/develop/connect-local-servers),
+[claude.ai custom connectors](https://support.claude.com/en/articles/11175166-getting-started-with-custom-connectors-using-remote-mcp),
+[Codex MCP](https://developers.openai.com/codex/mcp),
+[ChatGPT: connect a plugin](https://developers.openai.com/apps-sdk/deploy/connect-chatgpt),
+[ChatGPT Help: MCP](https://help.openai.com/en/articles/12584461).
 
 ## RF.Guru EFHW inverted-L examples: provenance and assumptions
 

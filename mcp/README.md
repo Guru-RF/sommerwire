@@ -146,6 +146,25 @@ or a `.mcp.json` in your project:
 }
 ```
 
+**OpenAI Codex** (CLI and IDE extension, which share `~/.codex/config.toml`):
+
+```bash
+codex mcp add sommerwire -- node /path/to/sommerwire/mcp/src/server.js
+```
+
+which writes:
+
+```toml
+[mcp_servers.sommerwire]
+command = "node"
+args = ["/path/to/sommerwire/mcp/src/server.js"]
+```
+
+**Not claude.ai or ChatGPT on the web.** Their custom connectors reach a remote MCP server over public HTTPS from
+the provider's cloud; they cannot start a local stdio process, and this server has no HTTP transport. There is no
+hosted Sommerwire MCP service to enter there. The [Help page](https://sommerwire.app/help.html#h-mcp) explains the
+alternatives.
+
 **Optional hardening** with Node's permission model (Node 25 or newer also restricts the network): the server needs
 read access to the repository and worker threads, nothing else.
 

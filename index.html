@@ -255,6 +255,12 @@ footer details p { margin-bottom: 12px; }
 .coffee-link svg { flex: none; width: 16px; height: 16px; color: var(--accent); }
 .headnav .coffee-link { justify-content: center; padding: 8px 14px; color: var(--ink); background: var(--panel); border: 1px solid rgb(255 255 255 / 0.2); border-radius: 8px; font-weight: 600; text-decoration: none; }
 .headnav .coffee-link:hover { color: #fff; background: var(--grid); border-color: var(--accent); }
+/* "Add MCP to your AI agent": a plain link to the MCP setup section of Help (help.html#h-mcp), opened in the Help tab */
+.headnav .mcp-link { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; color: #08090c; background: var(--accent); border: 1px solid var(--accent); border-radius: 8px; font-weight: 600; text-decoration: none; }
+.headnav .mcp-link svg { flex: none; width: 16px; height: 16px; }
+.headnav .mcp-link:hover { background: #fde68a; border-color: #fde68a; }
+.headnav .mcp-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (forced-colors: active) { .headnav .mcp-link { border-color: LinkText; } }
 .ghlink svg { width: 16px; height: 16px; fill: currentColor; }
 :root[data-skin="rfguru"] button, :root[data-skin="rfguru"] select { border-radius: 8px; }
 :root[data-skin="rfguru"] button:hover, :root[data-skin="rfguru"] select:hover { border-color: rgb(236 195 74 / 0.5); }
@@ -295,7 +301,7 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
   html:not(.embed) .card { padding: 12px; }
   html:not(.embed) .tscroll { overscroll-behavior-x: contain; }
   /* touch targets */
-  html:not(.embed) button, html:not(.embed) select, html:not(.embed) .ghlink, html:not(.embed) .headnav .coffee-link, html:not(.embed) .headnav .plate-link { min-height: 44px; }
+  html:not(.embed) button, html:not(.embed) select, html:not(.embed) .ghlink, html:not(.embed) .headnav .coffee-link, html:not(.embed) .headnav .mcp-link, html:not(.embed) .headnav .plate-link { min-height: 44px; }
   html:not(.embed) select, html:not(.embed) textarea, html:not(.embed) input:not([type="checkbox"]):not([type="file"]) { font-size: 16px; min-height: 44px; }
   html:not(.embed) input[type="checkbox"] { width: 20px !important; height: 20px; flex: none; }
   html:not(.embed) label.fld:has(> input[type="checkbox"]) { min-height: 44px; justify-content: start; }
@@ -362,6 +368,7 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
       <a class="plate-link" href="https://on6ure.be/" target="_blank" rel="noopener" aria-label="ON6URE Joeri Van Dooren (on6ure.be, opens in a new tab)"><span class="plate" aria-hidden="true"><span class="plate-eu"><svg viewBox="-10 -10 20 20"><use href="#euStars"/></svg>B</span><span class="plate-call">ON6URE</span></span></a>
       <a class="ghlink" href="https://github.com/Guru-RF/sommerwire" target="_blank" rel="noopener" aria-label="Sommerwire RF.Guru edition on GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>GitHub</a>
       <a class="coffee-link" href="https://buymeacoffee.com/on6ure" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13v7a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM17 9h2a2 2 0 0 1 0 4h-2M3 22h16M8 2v3m5-3v3"/></svg>Buy me a coffee</a>
+      <a class="mcp-link" href="help.html#h-mcp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 7V3m6 4V3M7 7h10v4a5 5 0 0 1-10 0zM12 16v5"/></svg>Add MCP to your AI agent</a>
     </div>
     <div class="toolbar">
       <select id="exampleSel" aria-label="Load an example antenna">
@@ -3068,6 +3075,15 @@ async function showChanges(e) {
   const t = $('#helpBox #h-changes'); if (t) t.scrollIntoView({ block: 'start' });
 }
 $$('.changeslink').forEach(a => a.addEventListener('click', showChanges));
+// "Add MCP to your AI agent" (header): the MCP setup section of Help, in the Help tab, so the open model stays as it is;
+// opened in a new tab or without scripts the link is help.html#h-mcp, the same section on its own page
+async function showMcpHelp(e) {
+  if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  showTab('help'); await loadHelp();
+  const t = $('#helpBox #h-mcp'); if (t) t.scrollIntoView({ block: 'start' });
+}
+$$('.mcp-link').forEach(a => a.addEventListener('click', showMcpHelp));
 
 /* ---------------- optimizer ---------------- */
 const VTYPES = [['len-c', 'Length, centre fixed'], ['len-b', 'Length, begin fixed'], ['pos', 'Move wire'], ['end', 'Move wire end'], ['load', 'Load value']];
