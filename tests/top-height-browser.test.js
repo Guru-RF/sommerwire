@@ -37,10 +37,28 @@ test('desktop: Top height right after Feed height; the default flat top reads 8.
   assert.deepEqual(await p.evaluate(`[...document.querySelectorAll('#bandRes [data-band]')].map(b => [+b.dataset.band, b.querySelector('span').textContent])`),
     [[3.6, '3.44'], [7.1, '2.12'], [10.125, '32.83'], [14.175, '1.85'], [18.118, '1.11'], [21.225, '6.38'], [24.94, '2.88'], [28.5, '1.48']]);
   // the feed-end inverted L: the vertical rises from the 4 m feedpoint to the 12 m horizontal
-  await p.evaluate(choose('EFOC29 end-fed off-centre, 80–10 m, 4:1, inverted L, feed-end vertical'));
+  await p.evaluate(choose('EFOC29 end-fed off-centre, 80–10 m, 4:1, inverted L'));
   await p.until(`(() => /12\\.00/.test(document.querySelector('#roTH').textContent) && /4\\.00/.test(document.querySelector('#roFH').textContent))()`, 90000);
   t = await p.evaluate(TILES);
   assert.equal(t[2].v.replace(/\s+/g, ' ').trim(), '12.00 m'); assert.equal(t[1].v.replace(/\s+/g, ' ').trim(), '4.00 m');
+  await p.close();
+});
+
+test('desktop: EFHW16080 shows its 26 m mast, 3.70 m feed and both solved SWRs', { skip: skip(), timeout: 180000 }, async () => {
+  const p = await browser.page({ width: 1440, height: 900 });
+  await p.until(READY, 90000);
+  await p.evaluate(choose('EFHW16080 inverted-L, 160/80 m, 68:1'));
+  const bandRows = `Array.from(document.querySelectorAll('#bandRes [data-band]'), b => b.textContent)`;
+  await p.until(`${bandRows}.length === 2 && ${bandRows}.every(t => t.includes('SWR'))`, 90000);
+  assert.deepEqual(await p.evaluate(`${bandRows}.map(t => t.split(' · ').slice(0, 2))`), [
+    ['1.85 MHz', 'SWR 3.87'], ['3.65 MHz', 'SWR 1.47']
+  ]);
+  const readout = `['#roF', '#roFH', '#roTH', '#roSWR'].map(id => document.querySelector(id).textContent.trim())`;
+  assert.deepEqual(await p.evaluate(readout), ['1.850 MHz', '3.70 m', '26.00 m', '3.87']);
+  assert.equal(await p.evaluate(`document.querySelector('#polSel').value`), 'hv');
+  await p.evaluate(`document.querySelector('#bandRes [data-band="3.65"]').click()`);
+  await p.until(`document.querySelector('#roF').textContent.startsWith('3.650')`, 90000);
+  assert.deepEqual(await p.evaluate(readout), ['3.650 MHz', '3.70 m', '26.00 m', '1.47']);
   await p.close();
 });
 

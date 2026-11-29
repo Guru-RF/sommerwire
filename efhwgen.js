@@ -13,12 +13,14 @@
  *   1 m and 70:1 fixed, length alone cannot centre both SWR dips (the 40 m dip sits at about 2.06 times the 80 m dip).
  *   28.36 m minimises the larger SWR at 3.65 and 7.1 MHz at 1 cm steps (2.45 / 2.45; dips 3.522 and 7.260 MHz on
  *   a 1 kHz scan). The supplied 41 m (28.5 m horizontal) gives 2.66 / 2.22.
- * EFHW16080 heights (feed, bend): 82 m total, 8 m shield ending at 0.5 m and 68:1 fixed; engine grid search of
+ * EFHW16080 current layout: user-selected 26.00 m mast, with a 3.70 m feedpoint, 22.30 m vertical and
+ *   59.70 m horizontal. The feedpoint and full 82 m radiator are retained from the previous layout.
+ * EFHW16080 historical height study: 82 m total, 8 m shield ending at 0.5 m and 68:1 fixed; engine grid search of
  *   feedpoint 1–4 m and bend 10–16 m (0.5 m coarse, then 0.1 m fine around the best) for the lowest larger SWR at
  *   1.85 and 3.65 MHz: feedpoint 3.7 m, bend 16 m gives 4.43 / 1.87 (dips 1.740 and 3.594 MHz). The bend is on the
  *   16 m cap; the 1.85 MHz SWR spans only 4.43–4.53 over the grid, so the fixed length dominates. The former
  *   feedpoint 1 m, bend 17 m gave 4.44 / 1.87 on this soil and 6.02 / 2.26 on average soil (εr 13, 5 mS/m).
- * Representative (chosen inside the sourced ranges, adjustable): feedpoint height, bend height, the
+ * Representative and adjustable: feedpoint height, bend height, the
  * coax route, the shield radius and the soil. Not modelled: XLPE insulation (thickness not published),
  * transformer loss and parasitics (ideal n:1 impedance transformer), the optional ground stake (a wire
  * into the soil would switch the impedance solve to the perfect mirror), the choke's finite impedance
@@ -39,10 +41,10 @@
   // total: sourced radiator wire length; horiz: modelled horizontal length when trimmed (else total minus the vertical);
   // feed/bend: heights (m); choke: shield length to the choke; chokeZ: its height; bands: default calculation frequencies (MHz)
   const RFGURU_EFHW = {
-    '16080': { name: 'RF.Guru EFHW16080 inverted-L, 160/80 m, 68:1', freq: 1.85, bands: [1.85, 3.65], ratio: 68, total: 82, feed: 3.7, bend: 16, choke: 8, chokeZ: 0.5, eps: 5, sigma: 0.001,
+    '16080': { name: 'RF.Guru EFHW16080 inverted-L, 160/80 m, 68:1', freq: 1.85, bands: [1.85, 3.65], ratio: 68, total: 82, feed: 3.7, bend: 26, choke: 8, chokeZ: 0.5, eps: 5, sigma: 0.001,
       sourced: '68:1 unun, ~82 m 2 mm wire, ~18–20 m vertical with the remainder horizontal and high (horizontal at least 15 m), feedpoint at least 1 m, coax shield as the counterpoise with a high-CMR choke about 8 m from the feedpoint (' + SRC.p16080 + ', ' + SRC.o16080 + ')',
-      chosen: 'feedpoint 3.7 m and bend 16 m (12.3 m vertical, 69.7 m horizontal at 16 m, the mast height cap); this custom vertical length is below the published ~18–20 m range',
-      trim: 'the full supplied 82 m is kept. The feedpoint (1–4 m) and bend (10–16 m) heights were searched on this soil for the lowest larger SWR at 1.85 and 3.65 MHz: 3.7 m and 16 m give 4.43 at 1.85 and 1.87 at 3.65 MHz (dips near 1.740 and 3.594 MHz). The bend sits on the 16 m cap and the 160 m SWR hardly moves with height (4.43–4.53 over the searched range), so the wire length, not the heights, keeps the 160 m dip below the band' },
+      chosen: 'user-selected 26.00 m mast with the bend and horizontal wire at 26.00 m above ground, feedpoint at 3.70 m, and 22.30 m vertical plus 59.70 m horizontal. The vertical exceeds the published ~18–20 m range',
+      trim: 'the full supplied 82 m is kept. For this fixed layout the model gives SWR 3.87 at 1.85 MHz and 1.47 at 3.65 MHz' },
     '8040': { name: 'RF.Guru EFHW8040 inverted-L, 80/40 m, 70:1', freq: 3.65, bands: [3.65, 7.1], ratio: 70, total: 41, horiz: 28.36, feed: 1, bend: 13.5, choke: 4, chokeZ: 1, eps: 5, sigma: 0.001,
       sourced: '70:1 unun, 41 m 2 mm wire, horizontal 10–15 m above ground, feedpoint at least 1 m and best 2–5 m, common-mode choke about 4 m from the feedpoint (' + SRC.p8040 + ')',
       chosen: 'feedpoint 1 m and bend 13.5 m (12.5 m vertical, 28.36 m horizontal at 13.5 m, inside the published 10–15 m range)',
@@ -157,7 +159,7 @@
    * (0,0,4) to (0,-12.48,1), 3.3 mm, about 12.84 m, ending at an ideal choke
    * boundary 1 m up. Source w1b: the 4 m feedpoint, the radiator/return junction. Same 4:1, soil (type 2, εr 5,
    * 1 mS/m), copper, 50 Ω, H + V view and eight bands as the flat top; no loads, lines, objects, insulation or boom. */
-  const RFGURU_EFOC29_FEED_END_L = { name: 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, inverted L, feed-end vertical', feed: 4, top: 12, horiz: 21, vert: 8, total: 29,
+  const RFGURU_EFOC29_FEED_END_L = { name: 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, inverted L', feed: 4, top: 12, horiz: 21, vert: 8, total: 29,
     dy: '12.48', chokeZ: 1, rShield: '3.3' };
   function rfGuruEfoc29FeedEndL() {
     const d = RFGURU_EFOC29, L = RFGURU_EFOC29_FEED_END_L, f = String(L.feed), t = String(L.top), h = String(L.horiz), z = String(L.chokeZ);

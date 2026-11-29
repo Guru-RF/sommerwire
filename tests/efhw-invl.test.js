@@ -29,8 +29,8 @@ const len = w => Math.hypot(w.x2 - w.x1, w.y2 - w.y1, w.z2 - w.z1);
 
 const CASES = [
   // product page: EFHW16080 has an integrated 68:1, ~82 m wire, choke ~8 m from the feedpoint
-  // (feedpoint 3.7 m, bend 16 m: 12.3 m vertical, from the height search in efhwgen.js)
-  { key: '16080', ratio: 68, radiator: 82, feed: 3.7, vertical: 12.3, shield: 8, chokeZ: 0.5, bands: [1.85, 3.65] },
+  // (user-selected 26 m mast, feedpoint 3.7 m, 22.3 m vertical)
+  { key: '16080', ratio: 68, radiator: 82, feed: 3.7, vertical: 22.3, shield: 8, chokeZ: 0.5, bands: [1.85, 3.65] },
   // product page: EFHW8040 has an integrated 70:1, 41 m wire, choke ~4 m from the feedpoint; modelled 40.86 m
   // (feedpoint 1 m, 12.5 m vertical + horizontal 28.36 m, the SWR balance at 3.65 and 7.1 MHz, see tests/multiband-defaults.test.js)
   { key: '8040', ratio: 70, sourced: 41, radiator: 40.86, feed: 1, vertical: 12.5, shield: 4, chokeZ: 1, bands: [3.65, 7.1] }

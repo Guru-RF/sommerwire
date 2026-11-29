@@ -22,7 +22,7 @@ function section(start, end) {
 const app = vm.createContext({ MM, WMStruct: globalThis.WMStruct, rfGuruEfhwInvL: globalThis.rfGuruEfhwInvL, rfGuruEfoc29, clone: o => JSON.parse(JSON.stringify(o)) });
 vm.runInContext(section('const NF_MODES', '/* ---------------- worker'), app);
 const EXAMPLES = vm.runInContext('EXAMPLES', app);
-const NAME = 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, inverted L, feed-end vertical';
+const NAME = 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, inverted L';
 const at = name => EXAMPLES.findIndex(e => e.name === name);
 const idx = at(NAME), flat = at(RFGURU_EFOC29.name);
 const appModel = i => vm.runInContext('S.model = normalize(clone(EXAMPLES[' + i + '])); numericModel()', app);

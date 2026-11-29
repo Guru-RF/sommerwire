@@ -81,8 +81,8 @@ const swrOf = (s, z0 = 50) => { const g = Math.hypot(s.R - z0, s.X) / Math.hypot
 const CASES = [
   { ex: 'RF.Guru EFHW8040', f: 3.65, el: 85.5, legacy: 'Vertical', hPct: 61.2, vH: -1.97, pkV: 3.57, pkH: -10.43, zen: true, swr: 2.4507, sky: 7.12, low: 8.73 },
   { ex: 'RF.Guru EFHW8040', f: 7.1, el: 34.75, legacy: 'Horizontal', hPct: 62.9, vH: -2.29, pkV: -3.98, pkH: 1.89, zen: false, swr: 2.4536, sky: 6.64, low: 4.78 },
-  { ex: 'RF.Guru EFHW16080', f: 1.85, el: 90, legacy: 'Vertical', hPct: 61.3, vH: -1.99, pkV: 3.92, pkH: -39.97, zen: true, swr: 4.4343, sky: 7.90, low: 10.49 },
-  { ex: 'RF.Guru EFHW16080', f: 3.65, el: 53.5, legacy: 'Vertical', hPct: 51.6, vH: -0.28, pkV: 4.07, pkH: -21.86, zen: false, swr: 1.8687, sky: 7.41, low: 7.26 }
+  { ex: 'RF.Guru EFHW16080', f: 1.85, el: 87, legacy: 'Horizontal', hPct: 62.2, vH: -2.17, pkV: 1.26, pkH: 2.19, zen: true, swr: 3.8682, sky: 7.42, low: 9.50 },
+  { ex: 'RF.Guru EFHW16080', f: 3.65, el: 35.5, legacy: 'Horizontal', hPct: 62.2, vH: -2.16, pkV: -10.03, pkH: 3.06, zen: false, swr: 1.4679, sky: 6.43, low: 4.89 }
 ];
 const packed = {};
 for (const c of CASES) {

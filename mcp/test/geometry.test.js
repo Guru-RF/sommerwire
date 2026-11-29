@@ -32,7 +32,7 @@ test('the 4 m feed model: 8 m, 21 m and the measured 5 m return; no sides claime
 });
 
 test('feed-end L roles survive a renamed, reordered v1 share link with the source remapped', async () => {
-  const example = P.EXAMPLES.find(e => e.name.endsWith('inverted L, feed-end vertical'));
+  const example = P.EXAMPLES.find(e => e.name === 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, inverted L');
   const model = P.build(example);
   model.name = 'Renamed share';
   model.comment = '';

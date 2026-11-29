@@ -162,8 +162,8 @@ const pack = new Function('self', 'MM', section('const WORKER_SRC = `', '`;\nlet
 /* Engine figures (dB), soil er 5, 1 mS/m, as the examples ship. vH: low-angle mean V minus mean H; hl: high minus low mean total.
  * dom / fav: the verdict, null where the difference is under the 3 dB margin. No case is V-dominant at low angles. */
 const CASES = [
-  { ex: 'RF.Guru EFHW16080', f: 1.85, lowV: -11.02, lowH: -7.31, vH: -3.71, dom: 'H', high: 3.22, hl: 8.99, fav: 'high', sky: 7.90, low: 10.49, el: 90 },
-  { ex: 'RF.Guru EFHW16080', f: 3.65, lowV: -6.83, lowH: -4.32, vH: -2.51, dom: null, high: -0.29, hl: 2.10, fav: null, sky: 7.41, low: 7.26, el: 53.5 },
+  { ex: 'RF.Guru EFHW16080', f: 1.85, lowV: -9.36, lowH: -5.41, vH: -3.95, dom: 'H', high: 4.20, hl: 8.14, fav: 'high', sky: 7.42, low: 9.50, el: 87 },
+  { ex: 'RF.Guru EFHW16080', f: 3.65, lowV: -5.12, lowH: -2.88, vH: -2.24, dom: null, high: -0.40, hl: 0.45, fav: null, sky: 6.43, low: 4.89, el: 35.5 },
   { ex: 'RF.Guru EFHW8040', f: 3.65, lowV: -9.08, lowH: -5.91, vH: -3.17, dom: 'H', high: 3.21, hl: 7.41, fav: 'high', sky: 7.12, low: 8.73, el: 85.5 },
   { ex: 'RF.Guru EFHW8040', f: 7.1, lowV: -4.49, lowH: -3.81, vH: -0.68, dom: null, high: -0.37, hl: 0.76, fav: null, sky: 6.64, low: 4.78, el: 34.75 }
 ];
