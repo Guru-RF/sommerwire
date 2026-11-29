@@ -33,6 +33,8 @@ const EFOC30 = 'EFOC30 end-fed off-centre, 30 m, 4:1, flat top';
 const EFOC1712 = 'EFOC1712 end-fed off-centre, 17/12 m, 4:1, flat top, 2.5 m stub';
 
 const EFOC1712_SLOPER = 'EFOC1712 end-fed off-centre, 17/12 m, 4:1, sloper, 2.62 m stub';
+// monoband variants of the two EFHW inverted-Ls (IDs 46 to 48), each at its own modelled dip
+const EFHW_MONO = ['EFHW16080 monoband inverted-L, 160 m, 68:1', 'EFHW8040 monoband inverted-L, 80 m, 70:1', 'EFHW8040 monoband inverted-L, 40 m, 70:1'];
 
 const GURU = ['RF.Guru EFHW16080 inverted-L, 160/80 m, 68:1', 'RF.Guru EFHW8040 inverted-L, 80/40 m, 70:1',
   'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, flat top', 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, sloper',
@@ -43,10 +45,11 @@ const FLAT = GURU[2];
 const EFOC29_BANDS = [3.6, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5];
 const GURU_BANDS = { 25: [1.85, 3.65], 26: [3.65, 7.1], 27: EFOC29_BANDS, 28: EFOC29_BANDS, 30: EFOC29_BANDS, 34: EFOC29_BANDS,
   35: EFOC17_BANDS, 36: [14.175, 28.5], 38: TERMILOOP_BANDS, 39: TERMILOOP_BANDS,
-  40: EFOC17_LAYOUT_BANDS, 41: EFOC17_LAYOUT_BANDS, 42: CENTRE_STUB_BANDS, 43: [10.125], 44: [18.118, 24.94], 45: [18.118, 24.94] };
+  40: EFOC17_LAYOUT_BANDS, 41: EFOC17_LAYOUT_BANDS, 42: CENTRE_STUB_BANDS, 43: [10.125], 44: [18.118, 24.94], 45: [18.118, 24.94],
+  46: [1.932], 47: [3.681], 48: [7.102] };
 const GURU_GROUPS = ['RF.Guru Monoband', 'RF.Guru Dualband', 'RF.Guru Multiband'];
 const GROUP_IDS = [
-  [GURU_GROUPS[0], [43]],
+  [GURU_GROUPS[0], [43, 46, 47, 48]],
   [GURU_GROUPS[1], [25, 26, 36, 42, 44, 45]],
   [GURU_GROUPS[2], [34, 27, 28, 30, 35, 40, 41, 38, 39]],
   ['160 m', [18, 22]],
@@ -101,7 +104,7 @@ test('DOM: native RF.Guru groups, stable option IDs, other groups and EFOC29 fla
   for (const g of groups) for (const o of g.options) o.name = byId(o.value).name;
   const guru = groups.slice(0, 3).flatMap(g => g.options);
   assert.deepEqual(guru.map(o => o.name), [
-    'RF.Guru ' + EFOC30, ...GURU.slice(0, 2), EFOC8, CENTRE_STUB, 'RF.Guru ' + EFOC1712, 'RF.Guru ' + EFOC1712_SLOPER,
+    'RF.Guru ' + EFOC30, ...EFHW_MONO.map(n => 'RF.Guru ' + n), ...GURU.slice(0, 2), EFOC8, CENTRE_STUB, 'RF.Guru ' + EFOC1712, 'RF.Guru ' + EFOC1712_SLOPER,
     GURU[5], ...GURU.slice(2, 5), ...GURU.slice(6, 9), TERMILOOP_12M, TERMILOOP_12M_FEED_END
   ]);
   for (const o of guru) {
@@ -115,7 +118,7 @@ test('DOM: native RF.Guru groups, stable option IDs, other groups and EFOC29 fla
     assert.equal(o.text, o.name, 'other labels unchanged');
   }
   const options = groups.flatMap(g => g.options).sort((a, b) => +a.value - +b.value);
-  assert.deepEqual(options.map(o => +o.value), Array.from({ length: 46 }, (_, i) => i).filter(i => i !== 29 && i !== 37));
+  assert.deepEqual(options.map(o => +o.value), Array.from({ length: 49 }, (_, i) => i).filter(i => i !== 29 && i !== 37));
   assert.deepEqual(options.filter(o => +o.value >= 30).map(o => o.text), [
     GURU[4].replace(/^RF\.Guru /, ''), 'DX Commander vertical, fed against the ground',
     'DX Commander vertical, 16 × 5 m radials', 'Dual-band Yagi pair, 2 m and 70 cm, on a mast',
@@ -123,10 +126,10 @@ test('DOM: native RF.Guru groups, stable option IDs, other groups and EFOC29 fla
     EFOC8.replace(/^RF\.Guru /, ''), TERMILOOP_12M.replace(/^RF\.Guru /, ''),
     TERMILOOP_12M_FEED_END.replace(/^RF\.Guru /, ''),
     EFOC17_SLOPER.replace(/^RF\.Guru /, ''), EFOC17_INVERTED_L.replace(/^RF\.Guru /, ''),
-    'EFOC8040 sloper, 80/40 m, 4:1, centre stub', EFOC30, EFOC1712, EFOC1712_SLOPER
+    'EFOC8040 sloper, 80/40 m, 4:1, centre stub', EFOC30, EFOC1712, EFOC1712_SLOPER, ...EFHW_MONO
   ]);
   await p.key('Escape', 'Escape', 27);
-  for (const [steps, name] of [[1, 'RF.Guru ' + EFOC30], [2, GURU[0]], [4, EFOC8], [7, 'RF.Guru ' + EFOC1712_SLOPER], [8, GURU[5]], [9, FLAT]]) {
+  for (const [steps, name] of [[1, 'RF.Guru ' + EFOC30], [2, 'RF.Guru ' + EFHW_MONO[0]], [4, 'RF.Guru ' + EFHW_MONO[2]], [5, GURU[0]], [7, EFOC8], [10, 'RF.Guru ' + EFOC1712_SLOPER], [11, GURU[5]], [12, FLAT]]) {
     await openPicker();
     for (let i = 0; i < steps; i++) await p.key('ArrowDown', 'ArrowDown', 40);
     await p.key('Enter', 'Enter', 13);

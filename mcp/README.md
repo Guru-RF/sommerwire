@@ -249,6 +249,18 @@ or `solve`. It opens at 18.118 MHz and also solves 24.94 MHz, with simulated 50 
 The feed and top heights are both 8 m, and `validate_model` returns an empty `view` object.
 [Original share and geometry](../README.md#rfguru-efoc1712-sloper)
 
+For the monoband EFHW inverted-Ls, pass one of these names as the `example` for `validate_model` or `solve`.
+Each opens and solves at one frequency, its simulated SWR dip, and returns `{ "pol": "hv" }` as its `view`.
+
+- `RF.Guru EFHW16080 monoband inverted-L, 160 m, 68:1` (menu ID 46): 1.932 MHz, simulated 50 Ω SWR 1.3204,
+  feed 3.70 m and top 26.00 m.
+- `RF.Guru EFHW8040 monoband inverted-L, 80 m, 70:1` (menu ID 47): 3.681 MHz, SWR 1.0846, feed 1.00 m and top 13.50 m.
+- `RF.Guru EFHW8040 monoband inverted-L, 40 m, 70:1` (menu ID 48): 7.102 MHz, SWR 1.0631, feed 1.00 m and top 13.50 m.
+
+They are the `RF.Guru EFHW16080 inverted-L, 160/80 m, 68:1` and `RF.Guru EFHW8040 inverted-L, 80/40 m, 70:1` examples
+with only the horizontal wire shortened. Those two names are unchanged and still solve both of their bands.
+[Band edges, SWR windows and limits](../README.md#rfguru-monoband-efhw-inverted-ls)
+
 For the 80/40 m centre-stub sloper, pass `RF.Guru EFOC8040 sloper, 80/40 m, 4:1, centre stub` as the `example`.
 Its former name, `RF.Guru EFOC sloper, 80/40 m, 4:1, centre stub`, remains an alias.
 It starts at 3.6 MHz and solves 3.6 and 7.1 MHz with simulated 50 Ω SWRs of 1.46 and 1.64. Feed and top height

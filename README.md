@@ -52,7 +52,8 @@ Original RF.Guru fork contributions are offered under [Apache-2.0](LICENSES/Apac
   an EFHW-8010 end-fed half-wave for 80–10 m, RF.Guru EFHW16080 (160/80 m, 68:1) and EFHW8040 (80/40 m, 70:1) end-fed inverted-Ls, an RF.Guru EFOC29 (80–10 m, 4:1) flat top with its coax return section and the same EFOC29 as a sloper (10 m feed, 4 m far end), as an inverted U and as an inverted L with the vertical at the feed end (4 m feed, 12 m top), the DX Commander vertical with 16 radials, and a dual-band 2 m/70 cm Yagi pair
   on a mast. The [RF.Guru EFOC17 flat top](#rfguru-efoc17-flat-top) covers 40, 20, 17, 15 and 10 m. The supplied
   [EFOC17 sloper and inverted L](#rfguru-efoc17-sloper-and-inverted-l) each have seven. The **Antennas** menu lists
-  **RF.Guru Monoband**, **RF.Guru Dualband** and **RF.Guru Multiband** in that order. Monoband contains EFOC30.
+  **RF.Guru Monoband**, **RF.Guru Dualband** and **RF.Guru Multiband** in that order. Monoband contains EFOC30 and
+  the three [monoband EFHW inverted-Ls](#rfguru-monoband-efhw-inverted-ls) for 160, 80 and 40 m.
   Dualband contains the two EFHW inverted-L presets, the [EFOC8 flat top](#rfguru-efoc8-flat-top), the
   [EFOC8040 centre-stub sloper](#rfguru-80-and-40-m-centre-stub-sloper), the EFOC1712 flat top and the
   [EFOC1712 sloper](#rfguru-efoc1712-sloper).
@@ -283,6 +284,76 @@ neither holds (high minus low 0.4 and 0.8 dB, V minus H −2.2 and −0.7 dB). T
 example V-dominant at low angles on this soil. Max gain and F/B keep their meaning (total-field maximum, and that maximum
 against the opposite azimuth at the same elevation) and are now labelled as such.
 These are model results, not measurements; no SWR, loss or gain figure from RF.Guru is reproduced.
+
+## RF.Guru monoband EFHW inverted-Ls
+
+Three presets in **Antennas → RF.Guru Monoband**, below EFOC30. Each is one of the two EFHW inverted-L presets above
+with **only the horizontal wire shortened**, so that one band gets the widest SWR window the length alone can give.
+They are model variants, not separate RF.Guru products, and every figure is simulated.
+
+| Preset (menu label) | ID | From | Horizontal | Radiator | Opens at (dip) | SWR at the dip |
+|---|---:|---|---:|---:|---:|---:|
+| EFHW16080 monoband inverted-L, 160 m, 68:1 | 46 | EFHW16080, 59.70 m horizontal | 52.13 m | 74.43 m | 1.932 MHz | 1.32 |
+| EFHW8040 monoband inverted-L, 80 m, 70:1 | 47 | EFHW8040, 28.36 m horizontal | 26.66 m | 39.16 m | 3.681 MHz | 1.08 |
+| EFHW8040 monoband inverted-L, 40 m, 70:1 | 48 | EFHW8040, 28.36 m horizontal | 8.13 m | 20.63 m | 7.102 MHz | 1.06 |
+
+Each preset opens at its own modelled SWR dip and lists only that one frequency, so the band strip shows one band.
+The ideal 68:1 or 70:1 unun, the feed and bend heights, the inverted-L shape, the coax-shield return to the ideal
+choke, the wire radii, copper and the soil (εr 5, 1 mS/m, Sommerfeld) are the parent's. Both dual-band parents keep
+their IDs (25 and 26), names, lengths and bands.
+
+**Band edges.** The objective uses the Belgian allocation edges from the
+[BIPT Council decision of 24 May 2019](https://www.bipt.be/gebruikers/publicatie/besluit-van-24-mei-2019-betreffende-de-frequenties-vermogens-en-transmissiemodi-die-mogen-worden-gebruikt-door-de-radioamateurs)
+(annex 2, class A table, read 2026-11-29): 1.81–2.00, 3.5–3.8 and 7.0–7.2 MHz. They equal the app's IARU Region 1
+edges. These are allocation edges. The IARU Region 1 band plan's mode segments are recommendations inside the
+allocation and play no part in the objective. Later amendments to the decision were not checked.
+
+**Objective.** Maximise the widest contiguous part of the band with SWR 2 or less at 50 Ω. Among lengths within
+1 kHz of that maximum, take the lowest worst in-band SWR, then the smallest change from the parent.
+
+| | 160 m (ID 46) | 80 m (ID 47) | 40 m (ID 48) |
+|---|---:|---:|---:|
+| SWR ≤ 2 inside the band | 103.9 kHz, 1.8800–1.9839 MHz | 204.7 kHz, 3.5776–3.7823 MHz | 200.0 kHz, the whole band |
+| SWR ≤ 2 window, not clipped to the band | the same | the same | 411.0 kHz, 6.8915–7.3025 MHz |
+| SWR ≤ 3 inside the band | 158.1 kHz, 1.8419–2.0000 MHz | 289.2 kHz, 3.5108–3.8000 MHz | 200.0 kHz, the whole band |
+| SWR ≤ 3 window, not clipped to the band | 179.9 kHz, 1.8419–2.0218 MHz | 336.8 kHz, 3.5108–3.8476 MHz | 673.8 kHz, 6.7521–7.4259 MHz |
+| SWR at the lower / upper band edge | 4.11 / 2.38 | 3.19 / 2.24 | 1.42 / 1.41 |
+| Worst SWR inside the band | 4.11 at 1.81 MHz | 3.19 at 3.5 MHz | 1.42 at 7.0 MHz |
+| Dip | 1.9320 MHz, SWR 1.32 | 3.6806 MHz, SWR 1.08 | 7.1018 MHz, SWR 1.06 |
+| Unchanged parent, SWR ≤ 2 inside the band | none (dip at 1.7477 MHz) | 119.5 kHz (dip at 3.5223 MHz) | 49.8 kHz (dip at 7.2597 MHz) |
+
+The 160 and 80 m bands are wider than the SWR 2 window this antenna can give, so part of each band stays above 2.
+On 160 m the window covers 1.880–1.984 MHz and leaves 1.81–1.84 MHz above SWR 3. On 80 m it covers
+3.578–3.782 MHz and leaves 3.5 MHz at 3.19. The window width changes little with length (about 100–105 kHz on
+160 m between 51.5 and 54.5 m, about 200–206 kHz on 80 m between 26.5 and 27.5 m), so a longer wire moves the window
+down the band at a small cost in width: about 2.7 kHz per 10 cm on 160 m and 9.8 kHz per 10 cm on 80 m.
+
+**40 m: fundamental half-wave against the harmonic-size wire.** The 40 m preset is a different operating mode from
+the 80/40 m parent. The parent works 40 m on the second harmonic of its 41 m wire. The preset cuts the horizontal to
+8.13 m, so the 20.63 m radiator is a fundamental half-wave (0.98 half-waves at the dip) and most of it is the 12.5 m
+vertical. The harmonic-size wire was kept as a comparator under the same objective, limited to the supplied 41 m:
+28.5 m horizontal gives 74.9 kHz of SWR 2 inside the band, 7.1251–7.2 MHz, with the dip above the band at 7.234 MHz
+(SWR 1.49) and SWR 3.33 at 7.0 MHz. Only a wire longer than supplied brings the harmonic dip into the band: 29.25 m
+horizontal (41.75 m) keeps the whole band at 1.95 or less. That case is a comparator and not a preset.
+
+**Sensitivity of the winners** (same length, one thing changed):
+
+| | 160 m | 80 m | 40 m |
+|---|---|---|---|
+| Segmentation ×2 / ×4: dip | 1.9313 / 1.9308 MHz | 3.6788 / 3.6775 MHz | 7.0973 / 7.0930 MHz |
+| Segmentation ×2 / ×4: SWR ≤ 2 inside the band | 104.0 / 104.0 kHz | 204.6 / 204.3 kHz | whole band / whole band |
+| Average soil (εr 13, 5 mS/m): dip, SWR ≤ 2 inside the band, worst | 1.9250 MHz (1.54), 81.7 kHz, 4.48 | 3.6575 MHz (1.24), 185.2 kHz, 3.05 | 7.0817 MHz (1.012), whole band, 1.47 |
+| Good soil (εr 20, 30 mS/m): dip, SWR ≤ 2 inside the band, worst | 1.9226 MHz (1.75), 58.5 kHz, 4.96 | 3.6485 MHz (1.44), 154.4 kHz, 3.24 | 7.0648 MHz (1.005), whole band, 1.54 |
+
+The soil moves the dip by 7 to 37 kHz and changes the 160 and 80 m window by up to half, far more than the 1 cm
+length step resolves. The lengths are a starting point for trimming on site, not a guarantee. Not modelled: transformer
+loss, bandwidth and parasitics, the choke's finite impedance, the coax beyond the choke, insulation, sag and
+surroundings. The method, bounds, sampling limits and the full data are in
+[validation/efhw-monoband](validation/efhw-monoband/README.md).
+
+Saved share models, one per preset:
+[160 m](tests/fixtures/efhw-monoband-160.share), [80 m](tests/fixtures/efhw-monoband-80.share),
+[40 m](tests/fixtures/efhw-monoband-40.share).
 
 ## RF.Guru EFOC17 flat top
 
@@ -556,6 +627,7 @@ tests/               node --test regression tests (embedded presentation and ban
 mcp/                 local read-only MCP server (stdio) over the same engine and model code, with its own node --test tests
 validation/nec2c/    comparison with NEC-2: decks, outputs, scripts
 validation/efoc29-mast/  EFOC29 on a 10 m mast with a buried return: feed-height study on above-soil proxies, with a nec2c check
+validation/efhw-monoband/  monoband EFHW inverted-Ls for 160, 80 and 40 m: horizontal-length sweep for the widest in-band SWR 2 window
 ```
 
 ## Acknowledgements
