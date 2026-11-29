@@ -238,7 +238,7 @@ Built by [efhwgen.js](efhwgen.js); checked by `node --test tests/`. Sources (RF.
 | Wire (sourced) | ~82 m, 2 mm | 41 m, 2 mm |
 | Layout (sourced) | ~18–20 m vertical, rest horizontal, horizontal ≥ 15 m, feed ≥ 1 m | horizontal 10–15 m, feed ≥ 1 m (best 2–5 m) |
 | Return (sourced) | coax shield as counterpoise, choke ~8 m from the feed | choke ~4 m from the feed |
-| Modelled (representative) | feed 3.7 m, bend 16 m (mast cap): 12.3 m vertical + 69.7 m horizontal (custom vertical length below the published ~18–20 m range) | feed 1 m, bend 13.5 m: 12.5 m vertical + 28.36 m horizontal (horizontal inside the published 10–15 m range) |
+| Modelled (representative) | user-selected 26.00 m mast, with the bend and horizontal wire 26.00 m above ground and the feed at 3.70 m. The 82 m radiator has a 22.30 m vertical (above the published ~18–20 m range) and a 59.70 m horizontal | feed 1 m, bend 13.5 m: 12.5 m vertical + 28.36 m horizontal (horizontal inside the published 10–15 m range) |
 | Return wire (representative) | 8 m shield exterior, feed down to 0.5 m, 5 mm radius | 4 m shield exterior, feed down to 1 m, 5 mm radius |
 
 The 68:1 and 70:1 values are impedance ratios, entered as the source's ideal *Balun n:1* (the ideal turns ratios,
@@ -248,11 +248,15 @@ triggered, which is why the optional ground stake is left out. Not modelled: XLP
 transformer loss and parasitics, choke impedance, sag and surroundings. The EFHW8040 uses 40.86 m total as a modelled
 compromise: with the rest of the geometry fixed, the horizontal length alone does not align both SWR dips, so 28.36 m
 minimises the larger SWR at the two band frequencies (2.45 at 3.65 MHz and 2.45 at 7.10 MHz; a 1 kHz scan places the
-dips at 3.522 and 7.260 MHz, SWR 1.08 and 1.50). The EFHW16080 keeps the full 82 m; its feed and bend heights come from an
-engine grid search (feed 1–4 m, bend 10–16 m, 0.5 m then 0.1 m steps) for the lowest larger SWR at 1.85 and 3.65 MHz:
-4.43 and 1.87 (dips at 1.740 and 3.594 MHz). The bend lands on the 16 m cap, and the 1.85 MHz SWR only spans 4.43–4.53
-over the whole searched range: the fixed length, not the heights, keeps the 160 m dip below the band. RF.Guru advises
-fine-tuning on site. The examples calculate both listed band frequencies by default (the strip under the readout shows SWR and
+dips at 3.522 and 7.260 MHz, SWR 1.08 and 1.50). With the heights fixed for the user-selected EFHW16080 layout, the
+50 Ω side SWR is 3.87 at 1.85 MHz and 1.47 at 3.65 MHz. RF.Guru advises fine-tuning on site.
+
+In the earlier EFHW16080 height study, an engine grid search (feed 1–4 m, bend 10–16 m, 0.5 m then 0.1 m steps)
+minimised the larger SWR at 1.85 and 3.65 MHz. The 3.7 m feed and 16 m bend gave SWRs of 4.43 and 1.87, with dips at
+1.740 and 3.594 MHz. The bend reached the search cap and the 1.85 MHz SWR spanned only 4.43–4.53 across the grid,
+indicating that the fixed length dominated the position of the 160 m dip over the heights studied.
+
+The examples calculate both listed band frequencies by default (the strip under the readout shows SWR and
 impedance at each), and open the Pattern tab in *Horizontal + vertical*: the H and V polarization components of
 the same azimuth and elevation cuts, against one 0 dB reference (the total-field maximum).
 
@@ -261,8 +265,8 @@ mean and peak total gain at high angles (60–90°; a figure for how much goes u
 NVIS candidate only for frequencies inside the amateur bands 160, 80, 60, 40 and 30 m of the chosen band plan), and RDF toward the total-field maximum for two stated noise assumptions (whole visible sky with the published
 4π convention, and 0–30° elevation only). Means are linear power weighted by solid angle. “Dominant” or “favoured” is
 printed only for a difference of 3 dB or more. In the model, on the lower band of each example the high angles are
-favoured (by 9.0 dB at 1.85 MHz and 7.4 dB at 3.65 MHz) and low-angle H exceeds V by 3.7 and 3.2 dB; on the upper band
-neither holds (high minus low 2.1 and 0.8 dB, V minus H −2.5 and −0.7 dB). The vertical section does not make either
+favoured (by 8.1 dB at 1.85 MHz and 7.4 dB at 3.65 MHz) and low-angle H exceeds V by 4.0 and 3.2 dB; on the upper band
+neither holds (high minus low 0.4 and 0.8 dB, V minus H −2.2 and −0.7 dB). The vertical section does not make either
 example V-dominant at low angles on this soil. Max gain and F/B keep their meaning (total-field maximum, and that maximum
 against the opposite azimuth at the same elevation) and are now labelled as such.
 These are model results, not measurements; no SWR, loss or gain figure from RF.Guru is reproduced.

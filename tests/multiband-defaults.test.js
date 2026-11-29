@@ -90,21 +90,22 @@ test('EFHW8040 horizontal trim minimises the larger SWR at 3.65 and 7.1 MHz', ()
   assert.ok(d40[1] < 1.55 && d40[0] > 7.23 && d40[0] < 7.29, '40 m dip ' + d40.map(v => v.toFixed(3)));
 });
 
-// EFHW16080: 82 m kept; feedpoint 3.7 m and bend 16 m (the cap) from an engine grid search of feed 1–4 m, bend 10–16 m
-// for the lowest larger SWR at 1.85 and 3.65 MHz on soil εr 5, 1 mS/m (see efhwgen.js)
-test('EFHW16080 keeps its sourced length, lists its two bands and uses the searched heights', () => {
+test('EFHW16080 uses the user-selected 26 m mast and keeps its 82 m radiator and both bands', () => {
   const d = globalThis.RFGURU_EFHW['16080'];
   const m = globalThis.rfGuruEfhwInvL('16080');
   assert.deepEqual(m.bands, [1.85, 3.65]);
   assert.equal(d.horiz, undefined);
-  assert.deepEqual([d.total, d.feed, d.bend, d.choke, d.chokeZ, d.ratio, d.eps, d.sigma], [82, 3.7, 16, 8, 0.5, 68, 5, 0.001]);
+  assert.deepEqual([d.total, d.feed, d.bend, d.choke, d.chokeZ, d.ratio, d.eps, d.sigma], [82, 3.7, 26, 8, 0.5, 68, 5, 0.001]);
+  assert.match(m.comment, /user-selected 26\.00 m mast/);
   const n = appModel(byName('RF.Guru EFHW16080'));
+  assert.deepEqual(plain(n.wires.map(w => [w.x1, w.y1, w.z1, w.x2, w.y2, w.z2])), [
+    [0, 0, 3.7, 0, 0, 26], [0, 0, 26, 59.7, 0, 26], [0, 0, 3.7, 0, -7.3321, 0.5]
+  ]);
+  assert.deepEqual(plain(n.sources), [{ pos: 'w1b', phase: 0, mag: 1, ratio: 68 }]);
   const s160 = MM.analyze(n, 1.85).swr, s80 = MM.analyze(n, 3.65).swr;
-  assert.ok(Math.abs(s160 - 4.434) < 0.01 && Math.abs(s80 - 1.869) < 0.01, 'SWR ' + s160.toFixed(3) + ' / ' + s80.toFixed(3));
-  // 0.1 m away from the chosen feedpoint (bend on the 16 m cap) the larger SWR is not lower
-  const worst = f => { d.feed = f; const v = vm.runInContext('S.model = normalize(clone(' + JSON.stringify(globalThis.rfGuruEfhwInvL('16080')) + ')); numericModel()', app);
-    return Math.max(MM.analyze(v, 1.85).swr, MM.analyze(v, 3.65).swr); };
-  try { assert.ok(worst(3.6) >= s160 - 1e-6 && worst(3.8) >= s160 - 1e-6, 'best sampled feedpoint'); } finally { d.feed = 3.7; }
+  assert.equal(s160.toFixed(4), '3.8682');
+  assert.equal(s80.toFixed(4), '1.4679');
+  assert.match(m.comment, new RegExp('SWR ' + s160.toFixed(2).replace('.', '\\.') + ' at 1\\.85 MHz and ' + s80.toFixed(2).replace('.', '\\.') + ' at 3\\.65 MHz'));
 });
 
 /* ---------- UI flow ---------- */

@@ -44,6 +44,24 @@ test('desktop: Top height right after Feed height; the default flat top reads 8.
   await p.close();
 });
 
+test('desktop: EFHW16080 shows its 26 m mast, 3.70 m feed and both solved SWRs', { skip: skip(), timeout: 180000 }, async () => {
+  const p = await browser.page({ width: 1440, height: 900 });
+  await p.until(READY, 90000);
+  await p.evaluate(choose('EFHW16080 inverted-L, 160/80 m, 68:1'));
+  const bandRows = `Array.from(document.querySelectorAll('#bandRes [data-band]'), b => b.textContent)`;
+  await p.until(`${bandRows}.length === 2 && ${bandRows}.every(t => t.includes('SWR'))`, 90000);
+  assert.deepEqual(await p.evaluate(`${bandRows}.map(t => t.split(' · ').slice(0, 2))`), [
+    ['1.85 MHz', 'SWR 3.87'], ['3.65 MHz', 'SWR 1.47']
+  ]);
+  const readout = `['#roF', '#roFH', '#roTH', '#roSWR'].map(id => document.querySelector(id).textContent.trim())`;
+  assert.deepEqual(await p.evaluate(readout), ['1.850 MHz', '3.70 m', '26.00 m', '3.87']);
+  assert.equal(await p.evaluate(`document.querySelector('#polSel').value`), 'hv');
+  await p.evaluate(`document.querySelector('#bandRes [data-band="3.65"]').click()`);
+  await p.until(`document.querySelector('#roF').textContent.startsWith('3.650')`, 90000);
+  assert.deepEqual(await p.evaluate(readout), ['3.650 MHz', '3.70 m', '26.00 m', '1.47']);
+  await p.close();
+});
+
 test('phone: Feed and Top height share a row under the impedance; every row full; no sideways scroll', { skip: skip(), timeout: 180000 }, async () => {
   const p = await browser.page({ width: 390, height: 844, mobile: true });
   await p.until(READY, 90000);

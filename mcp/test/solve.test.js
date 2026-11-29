@@ -92,6 +92,22 @@ test('EFOC29 feed-end inverted L: found by its canonical name, eight bands match
   assert.match(data.model_comment, /No measured SWR or match is implied/);
 });
 
+test('EFHW16080: the named example solves both bands for the user-selected 26 m mast', async () => {
+  const example = 'RF.Guru EFHW16080 inverted-L, 160/80 m, 68:1';
+  const { isError, data } = await call(S.client, 'solve', { example });
+  assert.equal(isError, false, JSON.stringify(data));
+  assert.deepEqual(data.frequencies, [1.85, 3.65]);
+  assert.deepEqual(data.geometry.wires.map(w => [w.id, w.len.toFixed(2)]), [
+    ['w1', '22.30'], ['w2', '59.70'], ['w3', '8.00']
+  ]);
+  assert.deepEqual(data.results.map(r => [r.f, r.swr.toFixed(4), r.flags.perfect_mirror_fallback]), [
+    [1.85, '3.8682', false], [3.65, '1.4679', false]
+  ]);
+  const model = P.numeric(P.build(P.EXAMPLES.find(e => e.name === example)));
+  for (const r of data.results) close(r.swr, P.MM.analyze(model, r.f).swr, r.f + ' MHz SWR');
+  assert.match(data.model_comment, /user-selected 26\.00 m mast/);
+});
+
 test('ground contact: the perfect-mirror fallback is flagged and its warnings are kept verbatim', async () => {
   const { data } = await call(S.client, 'solve', { example: 'Beverage receive antenna, 150 m' });
   const r = data.results[0];
