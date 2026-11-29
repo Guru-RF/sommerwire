@@ -47,6 +47,15 @@ test('far-end L is retired from the example lookup and still solves from a pre-r
   assert.ok(Math.abs(data.results[0].swr - 3.657) < 0.01);
 });
 
+test('a saved inverted-U link with the canonical preset name still solves its original geometry', async () => {
+  const share_link = readFileSync(new URL('../../tests/fixtures/efoc29-original-u.share', import.meta.url), 'utf8').trim();
+  const { isError, data } = await call(S.client, 'solve', { share_link, include_bands: false });
+  assert.equal(isError, false, JSON.stringify(data));
+  assert.equal(data.name, 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, inverted U');
+  assert.deepEqual(data.geometry.wires.map(w => [w.id, +w.len.toFixed(2)]), [['w1', 6], ['w2', 14], ['w3', 6], ['w4', 12]]);
+  assert.ok(Math.abs(data.results[0].swr - 6.604) < 0.01);
+});
+
 test('export_maa: the app\'s own .maa text; reopened it gives the same solver input', async () => {
   for (const f of ['Dual-band Yagi pair 2 m 70 cm.maa', 'DX Commander 16 radials.maa', 'EFHW-8010.maa']) {
     const text = (await import('node:fs')).readFileSync(new URL('../../models/' + f, import.meta.url), 'utf8');

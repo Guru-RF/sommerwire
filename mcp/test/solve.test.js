@@ -36,6 +36,40 @@ test('EFOC29 (the app\'s default example): eight bands match the pinned SWRs and
   assert.match(data.model_comment, /No measured SWR or match is implied/);
 });
 
+test('EFOC29 inverted U: the canonical preset validates and solves all eight bands with the linked geometry', async () => {
+  const example = 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, inverted U';
+  const swr = { 3.6: 3.439, 7.1: 2.119, 10.125: 32.831, 14.175: 1.850, 18.118: 1.111, 21.225: 6.375, 24.94: 2.882, 28.5: 1.479 };
+  const frequencies = Object.keys(swr).map(Number);
+  const validation = await call(S.client, 'validate_model', { example });
+  assert.equal(validation.isError, false, JSON.stringify(validation.data));
+  assert.equal(validation.data.calc_frequency, 3.6);
+  assert.deepEqual(validation.data.view, { pol: 'hv' });
+  assert.deepEqual(validation.data.bands, frequencies);
+  const num = P.numeric(validation.data.model);
+  assert.deepEqual(num.wires.map(w => [w.x1, w.y1, w.z1, w.x2, w.y2, w.z2, w.r, w.seg]), [
+    [0, 0, 6, 0, 0, 12, 0.001, -1], [0, 0, 12, 16, 0, 12, 0.001, -1],
+    [16, 0, 12, 16, 0, 5, 0.001, -1], [0, 0, 6, 0, -12, 1, 0.0036, -1]
+  ]);
+  assert.equal(Math.max(...num.wires.flatMap(w => [w.z1, w.z2])) + num.ground.height, 12);
+
+  const { isError, data } = await call(S.client, 'solve', { example });
+  assert.equal(isError, false, JSON.stringify(data));
+  assert.deepEqual(data.frequencies, frequencies);
+  assert.deepEqual(data.results.map(r => r.f), frequencies);
+  assert.deepEqual(data.geometry.wires.map(w => [w.id, w.len]), [['w1', 6], ['w2', 16], ['w3', 7], ['w4', 13]]);
+  assert.equal(data.geometry.total, 42);
+  assert.deepEqual(data.geometry.ports.map(p => [p.spec, p.height]), [['w1b', 6]]);
+  for (const r of data.results) {
+    assert.ok(Math.abs(r.swr - swr[r.f]) < 0.0005, r.f + ' MHz SWR ' + r.swr);
+    assert.equal(r.flags.perfect_mirror_fallback, false);
+    assert.equal(r.approx, false);
+    assert.deepEqual(r.warnings, []);
+    const a = P.MM.analyze(num, r.f);
+    for (const k of ['R', 'X', 'swr']) close(r[k], a[k], r.f + ' ' + k);
+  }
+  assert.match(data.notice, /^Simulation, not measurement/);
+});
+
 // tests/efoc29-feed-end-l.test.js: the feed-end inverted L (8 m vertical from the 4 m feedpoint to a 21 m top at
 // 12 m), modelled SWR on the 50 ohm side of the ideal 4:1 (model figures, not measurements)
 const FEED_END_L = 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, inverted L, feed-end vertical';
