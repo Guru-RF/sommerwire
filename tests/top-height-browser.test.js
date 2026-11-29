@@ -33,9 +33,9 @@ test('desktop: Top height right after Feed height; the default flat top reads 8.
   assert.deepEqual(await p.evaluate(`[...document.querySelector('#geomSum .gl').querySelectorAll('.n')].map(n => n.textContent)`),
     ['w1 6.00', 'w2 16.00', 'w3 7.00', 'w4 13.00']);
   assert.match(await p.evaluate(`document.querySelector('#geomSum').textContent`), /Total of 4 modelled wires 42\.00 m/);
-  await p.until(`document.querySelectorAll('#bandRes [data-band] span').length === 8`, 90000);
+  await p.until(`document.querySelectorAll('#bandRes [data-band] span').length === 7`, 90000);
   assert.deepEqual(await p.evaluate(`[...document.querySelectorAll('#bandRes [data-band]')].map(b => [+b.dataset.band, b.querySelector('span').textContent])`),
-    [[3.6, '3.44'], [7.1, '2.12'], [10.125, '32.83'], [14.175, '1.85'], [18.118, '1.11'], [21.225, '6.38'], [24.94, '2.88'], [28.5, '1.48']]);
+    [[3.6, '3.44'], [7.1, '2.12'], [14.175, '1.85'], [18.118, '1.11'], [21.225, '6.38'], [24.94, '2.88'], [28.5, '1.48']]);
   // the feed-end inverted L: the vertical rises from the 4 m feedpoint to the 12 m horizontal
   await p.evaluate(choose('EFOC29 end-fed off-centre, 80–10 m, 4:1, inverted L'));
   await p.until(`(() => /12\\.00/.test(document.querySelector('#roTH').textContent) && /4\\.00/.test(document.querySelector('#roFH').textContent))()`, 90000);

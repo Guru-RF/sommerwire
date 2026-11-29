@@ -1,5 +1,5 @@
 /* Regression test for the RF.Guru EFOC29 sloper example (rfGuruEfoc29.sloper in efhwgen.js). Run: node --test tests/
- * A 29.0 m X-run and 6 m drop give a 29.61 m radiator. The flat top's 4:1, soil, view and eight bands
+ * A 29.0 m X-run and 6 m drop give a 29.61 m radiator. The flat top's 4:1, soil, view and six bands
  * are shared. The 12 m shield return drops from the 10 m feed to the ideal choke boundary at 2 m. */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -25,7 +25,7 @@ const at = name => EXAMPLES.findIndex(e => e.name === name);
 const idx = at(RFGURU_EFOC29_SLOPER.name), flat = at(RFGURU_EFOC29.name);
 const appModel = i => vm.runInContext('S.model = normalize(clone(EXAMPLES[' + i + '])); numericModel()', app);
 const len = w => Math.hypot(w.x2 - w.x1, w.y2 - w.y1, w.z2 - w.z1);
-const BANDS = [3.6, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5];
+const BANDS = [3.6, 7.1, 14.175, 18.118, 21.225, 28.5];
 // modelled SWR (50 Ω side of the ideal 4:1) for the assumed sloper geometry
 const SWR = { 3.6: 2.754, 7.1: 2.648, 10.125: 14.733, 14.175: 2.967, 18.118: 1.517, 21.225: 2.933, 24.94: 12.812, 28.5: 1.347 };
 
@@ -49,7 +49,7 @@ test('sloper: literal endpoints, 29.0 m X-run and 29.61 m radiator, 12 m return 
   assert.deepEqual([rad.r, sh.r], [0.001, 0.0036]);
 });
 
-test('sloper: the same 4:1, source, soil, view and bands as the flat top', () => {
+test('sloper: the same six configured bands, 4:1, source, soil and view as the flat top', () => {
   const s = EXAMPLES[idx], f = EXAMPLES[flat], j = o => JSON.parse(JSON.stringify(o));
   for (const k of ['sources', 'loads', 'ground', 'material', 'z0', 'bands', 'freq', 'pol']) assert.deepEqual(j(s[k]), j(f[k]), k);
   assert.deepEqual(j(s.bands), BANDS);
@@ -63,7 +63,7 @@ test('sloper: documented as modelling assumptions, not an installation prescript
   assert.match(c, /https:\/\/shop\.rf\.guru\/products\/efoc29/);
 });
 
-for (const f of BANDS) {
+for (const f of Object.keys(SWR).map(Number)) {
   test('sloper at ' + f + ' MHz: Sommerfeld (no fallback), ideal 4:1, SWR ' + SWR[f], () => {
     const n = appModel(idx), res = MM.solve(n, f), s = res.sources[0];
     assert.equal(res.mirrorMix, false);

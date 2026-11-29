@@ -33,10 +33,16 @@ const plain = v => JSON.parse(JSON.stringify(v)); // vm arrays have another real
 const byName = n => { const i = EXAMPLES.findIndex(e => e.name.startsWith(n)); assert.ok(i >= 0, n); return i; };
 
 // examples that state their operating frequencies; everything else stays single-band
+const EFOC_NAME = 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, ';
+const SIX_BANDS = [3.6, 7.1, 14.175, 18.118, 21.225, 28.5];
+const SEVEN_BANDS = [3.6, 7.1, 14.175, 18.118, 21.225, 24.94, 28.5];
 const EXPECTED = {
   'RF.Guru EFHW16080': [1.85, 3.65],
   'RF.Guru EFHW8040': [3.65, 7.1],
-  'RF.Guru EFOC29': [3.6, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5]
+  [EFOC_NAME + 'flat top']: SIX_BANDS,
+  [EFOC_NAME + 'sloper']: SIX_BANDS,
+  [EFOC_NAME + 'inverted U']: SEVEN_BANDS,
+  [EFOC_NAME + 'inverted L']: SEVEN_BANDS
 };
 
 test('band frequencies only on the examples that state them', () => {

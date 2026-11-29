@@ -1,6 +1,6 @@
 /* Regression test for the RF.Guru EFOC29 inverted-L with the vertical at the FEED end (rfGuruEfoc29.feedEndL in
  * efhwgen.js). Run: node --test tests/
- * Literal radiator endpoints and coax-shield return, 4:1, real Sommerfeld soil, H + V view and eight bands.
+ * Literal radiator endpoints and coax-shield return, 4:1, real Sommerfeld soil, H + V view and seven default bands.
  * The pinned SWRs are from the solver. */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -28,7 +28,7 @@ const idx = at(NAME), flat = at(RFGURU_EFOC29.name);
 const appModel = i => vm.runInContext('S.model = normalize(clone(EXAMPLES[' + i + '])); numericModel()', app);
 const len = w => Math.hypot(w.x2 - w.x1, w.y2 - w.y1, w.z2 - w.z1);
 const j = o => JSON.parse(JSON.stringify(o));
-const BANDS = [3.6, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5];
+const BANDS = [3.6, 7.1, 14.175, 18.118, 21.225, 24.94, 28.5];
 // modelled SWR (50 Ω side of the ideal 4:1) of the feed-end inverted-L geometry, from the actual solve; model
 // figures, not measurements
 const SWR = { 3.6: 2.995, 7.1: 1.624, 10.125: 25.178, 14.175: 1.875, 18.118: 1.351, 21.225: 5.874, 24.94: 2.990, 28.5: 1.566 };
@@ -70,13 +70,13 @@ test('feed-end L: source at the 4 m feedpoint (bottom of the vertical); the mode
   assert.ok(Math.abs(z.top.h - 12) < 1e-9, 'Top height ' + z.top.h);
 });
 
-test('feed-end L: the model settings, matching the flat top: 4:1, real Sommerfeld soil, copper, 50 Ω, H + V, eight bands', () => {
+test('feed-end L: matching model settings and its own seven default bands', () => {
   const s = EXAMPLES[idx], f = EXAMPLES[flat];
   assert.deepEqual(j(s.ground), { type: 2, height: 0, eps: 5, sigma: 0.001 });
   assert.equal(s.material, 1); assert.equal(s.z0, 50); assert.equal(s.freq, 3.6); assert.equal(s.pol, 'hv');
   assert.deepEqual(j(s.loads), []);
   for (const k of ['tls', 'houses', 'objects', 'ins', 'boom']) assert.ok(s[k] == null || (Array.isArray(s[k]) && !s[k].length), k);
-  for (const k of ['sources', 'loads', 'ground', 'material', 'z0', 'bands', 'freq', 'pol']) assert.deepEqual(j(s[k]), j(f[k]), k);
+  for (const k of ['sources', 'loads', 'ground', 'material', 'z0', 'freq', 'pol']) assert.deepEqual(j(s[k]), j(f[k]), k);
   assert.deepEqual(j(s.bands), BANDS);
 });
 
@@ -89,12 +89,7 @@ test('feed-end L: documents the model assumptions', () => {
   assert.match(c, /No measured SWR or match is implied/);
 });
 
-test('feed-end L: one pinned SWR per band, from the actual solve', () => {
-  assert.deepEqual(Object.keys(SWR).map(Number), BANDS);
-  for (const f of BANDS) assert.ok(Number.isFinite(SWR[f]) && SWR[f] >= 1, f + ' MHz pinned');
-});
-
-for (const f of BANDS) {
+for (const f of Object.keys(SWR).map(Number)) {
   test('feed-end L at ' + f + ' MHz: Sommerfeld (no fallback), ideal 4:1, SWR as solved', () => {
     const n = appModel(idx), res = MM.solve(n, f), s = res.sources[0];
     assert.equal(res.mirrorMix, false);

@@ -65,7 +65,7 @@ function strip({ embed = false, bands = EFOC, calcFreq = 3.6, rows = null, f0 } 
 }
 const buttons = h => [...h.matchAll(/<button([^>]*)>(.*?)<\/button>/g)].map(m => ({ attrs: m[1], text: m[2] }));
 
-test('presentation pickers: all eight EFOC29 bands as short names, frequency in the title and accessible name', () => {
+test('presentation pickers: a saved eight-band list uses short names, with frequency in the title and accessible name', () => {
   const { box, title } = strip({ embed: true, f0: 3.6, rows: EFOC.map(f => ({ f, swr: 2, R: 50, X: 0, fb: 1 })) });
   assert.equal(box.hidden, false);
   assert.equal(title.hidden, true, 'no antenna name in the presentation');

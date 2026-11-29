@@ -216,9 +216,11 @@ model in the app. `export_maa` returns `20 m dipole.maa` and reports one loss:
 ```
 
 The default example, `solve` with `{ "example": "RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, flat top" }`,
-solves all eight bands (about 10 s here) with the SWRs pinned in `tests/efoc29.test.js`: 2.87, 2.39, 13.62, 2.89, 1.61,
-2.78, 14.05 and 1.21, none with the perfect-mirror fallback. Like the app, it reports them as the model's figures for
+solves the six default bands at 3.6, 7.1, 14.175, 18.118, 21.225 and 28.5 MHz. The SWRs pinned in `tests/efoc29.test.js`
+are 2.87, 2.39, 2.89, 1.61, 2.78 and 1.21, all using Sommerfeld ground. Like the app, it reports them as the model's figures for
 the stated assumptions (ideal unun and choke, the 29.7 m modelled radiator against RF.Guru's nominal 29 m), not as measurements.
+The sloper defaults to the same six frequencies, and the inverted U and inverted L also include 24.94 MHz.
+Set `frequency` to solve at 10.125 MHz or any other supported frequency. Set `include_bands` to `false` to solve only that frequency.
 
 ## Tests
 
@@ -229,7 +231,7 @@ npm test            # node --test test/
 
 The tests start the real server over stdio with the official SDK client: initialize, tools/list and tools/call of all
 four tools; an older client's raw JSON-RPC handshake; unknown tools, methods and arguments, malformed and oversized
-messages; the server under Node's permission model; EFOC29's eight bands against the pinned SWRs and against the
+messages; the server under Node's permission model; the EFOC29 default bands against the pinned SWRs and against the
 engine and page code loaded independently (as `tests/` loads them); ground-contact and complex-image warnings and
 flags; the time budget (the worker is killed and the next call works) and the concurrency limit; strict-schema, share-bound and
 ill-formed-model refusals; share links of every example decoded by `share.js` to the same solver input; `.maa` export

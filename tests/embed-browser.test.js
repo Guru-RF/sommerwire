@@ -2,7 +2,9 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const http = require('node:http');
+const path = require('node:path');
 const { launch, skip } = require('./chromium');
 require('../engine');
 require('../efhwgen');
@@ -13,6 +15,10 @@ const result = "document.querySelector('#embedBandResult')";
 const appLink = "document.querySelector('.wrap > a[target=\"_blank\"]')";
 const bandButton = f => `document.querySelector('#bandRes [data-band="${f}"]')`;
 const ready = f => `${result}?.textContent.startsWith('${f} MHz · SWR ')`;
+const pickers = `[...document.querySelectorAll('#bandRes [data-band]')].map(b => Number(b.dataset.band))`;
+const selectedBand = `Number(document.querySelector('#bandRes [data-band][aria-pressed="true"]').dataset.band)`;
+const SIX_BANDS = [3.6, 7.1, 14.175, 18.118, 21.225, 28.5];
+const EIGHT_BANDS = [3.6, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5];
 const tuner = "document.querySelector('#swrTuner')";
 const readSWR = selector => `(() => {
   const el = ${selector};
@@ -29,23 +35,67 @@ let browser;
 test.before(async () => { if (!skip()) browser = await launch(); });
 test.after(async () => { if (browser) await browser.close(); });
 
+test('default EFOC29 flat top has six pickers and selects 80 m in the app and embed', options, async () => {
+  for (const url of ['', '?embed=1']) {
+    const p = await browser.page({ width: 720, height: 600, url, fresh: true });
+    try {
+      await p.until(`${bandButton(3.6)}?.getAttribute('aria-pressed') === 'true'`);
+      assert.equal(await p.evaluate(`document.querySelector('#mName').value`), 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, flat top');
+      assert.equal(await p.evaluate(selectedBand), 3.6);
+      assert.deepEqual(await p.evaluate(pickers), SIX_BANDS);
+    } finally { await p.close(); }
+  }
+});
+
+test('the full app still solves 30 and 12 m entered manually for the flat top', options, async () => {
+  const p = await browser.page({ width: 720, height: 600, fresh: true });
+  try {
+    await p.until(`/SWR/.test(${bandButton(3.6)}?.textContent)`);
+    for (const [f, swr] of [[10.125, 13.624], [24.94, 14.052]]) {
+      await p.evaluate(`(() => {
+        const input = document.querySelector('#cFreq');
+        input.value = '${f}';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        document.querySelector('#calcBtn').click();
+      })()`);
+      const ratio = `Number(document.querySelector('#roSWR').textContent)`;
+      await p.until(`Math.abs(${ratio} - ${swr}) < 0.02`);
+      assert.deepEqual(await p.evaluate(pickers), SIX_BANDS);
+    }
+  } finally { await p.close(); }
+});
+
+test('saved EFOC29 shares retain their eight pickers and saved frequency', options, async () => {
+  for (const [fixture, f] of [['eight-band-flat', 24.94], ['eight-band-sloper', 10.125], ['original-u', 3.6], ['far-end-l', 3.6]]) {
+    const saved = fs.readFileSync(path.join(__dirname, 'fixtures', `efoc29-${fixture}.share`), 'utf8').trim();
+    const { hash } = new URL(saved, 'https://sommerwire.rf.guru/');
+    const { model } = await SWShare.decode(hash);
+    for (const query of ['', '?embed=1']) {
+      const p = await browser.page({ width: 720, height: 600, url: query + hash, fresh: true });
+      try {
+        await p.until(query ? ready(f) : `/SWR/.test(${bandButton(f)}?.textContent)`);
+        assert.equal(await p.evaluate(`document.querySelector('#mName').value`), model.name);
+        assert.equal(await p.evaluate(selectedBand), f);
+        assert.deepEqual(await p.evaluate(pickers), EIGHT_BANDS);
+      } finally { await p.close(); }
+    }
+  }
+});
+
 test('default embed at 247px and 720px matches the full app’s Internal tuner colors and band results', options, async () => {
   const normal = await browser.page({ width: 720, height: 600, url: '?band=7.1' });
   const expected = {};
-  const high = 10.125, headline = "document.querySelector('#roSWR')";
+  const other = 7.1, headline = "document.querySelector('#roSWR')";
   try {
-    await normal.until(`/SWR/.test(${bandButton(high)}?.textContent) && !${appLink}.getClientRects().length`);
+    await normal.until(`/SWR/.test(${bandButton(other)}?.textContent) && !${appLink}.getClientRects().length`);
     assert.equal(await normal.evaluate(`getComputedStyle(document.querySelector('nav.tabs')).display`), 'flex');
     assert.equal(await normal.evaluate(`${result}.getClientRects().length`), 0);
     assert.equal(await normal.evaluate(`document.querySelector('#cFreq').value`), '3.6');
     const lowSWR = await normal.evaluate(readSWR(headline));
-    const highSWR = await normal.evaluate(readSWR(`${bandButton(high)}.querySelector('span')`));
     assert.ok(lowSWR.ratio > 2.5 && lowSWR.ratio < 3);
-    assert.ok(highSWR.ratio > 3);
     assert.equal(lowSWR.color, green);
-    assert.equal(highSWR.color, red);
     assert.equal(await normal.evaluate(`${tuner}.value`), 'internal');
-    for (const f of [3.6, high]) {
+    for (const f of [3.6, other]) {
       expected[f] = await normal.evaluate(`[${bandButton(f)}.innerHTML, getComputedStyle(${bandButton(f)}.querySelector('span')).color]`);
     }
     assert.equal(expected[3.6][1], green);
@@ -80,7 +130,7 @@ test('default embed at 247px and 720px matches the full app’s Internal tuner c
       assert.equal(layout.overflow, false);
       assert.equal(layout.pageHeight, 280);
       assert.equal(layout.pickerWrap, 'nowrap');
-      assert.equal(layout.pickers, 8);
+      assert.equal(layout.pickers, SIX_BANDS.length);
       assert.ok(layout.canvasHeight > 150 && layout.canvasTop >= layout.resultBottom && layout.canvasBottom <= 280);
       assert.equal(layout.resultHeight > 30, width === 247);
       assert.ok(layout.controlRight > width - 10 && layout.controlRight <= width && layout.controlTop < 8);
@@ -98,11 +148,11 @@ test('default embed at 247px and 720px matches the full app’s Internal tuner c
         const before = await p.evaluate(canvas);
         await p.until(`${canvas} !== ${JSON.stringify(before)}`, 12000);
       }
-      await p.evaluate(`${bandButton(high)}.focus()`);
+      await p.evaluate(`${bandButton(other)}.focus()`);
       await p.key('Enter', 'Enter', 13);
-      await p.until(ready(high));
-      assert.deepEqual(await p.evaluate(`[${result}.innerHTML, getComputedStyle(${result}.querySelector('span')).color]`), expected[high]);
-      assert.equal(await p.evaluate(`document.activeElement === ${bandButton(high)} && ${bandButton(high)}.getAttribute('aria-pressed')`), 'true');
+      await p.until(ready(other));
+      assert.deepEqual(await p.evaluate(`[${result}.innerHTML, getComputedStyle(${result}.querySelector('span')).color]`), expected[other]);
+      assert.equal(await p.evaluate(`document.activeElement === ${bandButton(other)} && ${bandButton(other)}.getAttribute('aria-pressed')`), 'true');
     } finally { await p.close(); }
   }
 });

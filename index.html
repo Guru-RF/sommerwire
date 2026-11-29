@@ -3471,7 +3471,7 @@ function loadExample(i) {
   S.history = []; loadModel(ex.build === 'hextable' ? hexTableModel(ex.centre, ex.tuned) : ex.maa ? modelFromMAA(ex.maa) : clone(ex));
   drawPatterns();
 }
-// the model an ordinary visit opens with: the RF.Guru EFOC29 eight-band flat top (not the sloper)
+// An ordinary visit opens the six-band RF.Guru EFOC29 flat top.
 const DEFAULT_EXAMPLE = EXAMPLES.findIndex(ex => ex.name.startsWith('RF.Guru EFOC29') && ex.name.endsWith('flat top'));
 $('#exampleSel').onchange = e => {
   if (e.target.value === '') return;
