@@ -42,17 +42,16 @@ const EFOC_NAME = 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, ';
 const CENTRE_STUB = 'RF.Guru EFOC8040 sloper, 80/40 m, 4:1, centre stub';
 const EFOC30 = 'RF.Guru EFOC30 end-fed off-centre, 30 m, 4:1, flat top';
 const EFOC1712 = 'RF.Guru EFOC1712 end-fed off-centre, 17/12 m, 4:1, flat top, 2.5 m stub';
-const SIX_BANDS = [3.6, 7.1, 14.175, 18.118, 21.225, 28.5];
-const SEVEN_BANDS = [3.6, 7.1, 14.175, 18.118, 21.225, 24.94, 28.5];
+const EFOC29_BANDS = [3.6, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5];
 const EFOC17_LAYOUT_BANDS = [7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5];
 const TERMILOOP_BANDS = [1.85, 3.6, 5.36, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5, 50.15];
 const EXPECTED = {
   'RF.Guru EFHW16080': [1.85, 3.65],
   'RF.Guru EFHW8040': [3.65, 7.1],
-  [EFOC_NAME + 'flat top']: SIX_BANDS,
-  [EFOC_NAME + 'sloper']: SIX_BANDS,
-  [EFOC_NAME + 'inverted U']: SEVEN_BANDS,
-  [EFOC_NAME + 'inverted L']: SEVEN_BANDS,
+  [EFOC_NAME + 'flat top']: EFOC29_BANDS,
+  [EFOC_NAME + 'sloper']: EFOC29_BANDS,
+  [EFOC_NAME + 'inverted U']: EFOC29_BANDS,
+  [EFOC_NAME + 'inverted L']: EFOC29_BANDS,
   'RF.Guru EFOC17 end-fed off-centre, 40/20/17/15/10 m, 4:1, flat top': [7.1, 14.175, 18.118, 21.225, 28.5],
   'RF.Guru EFOC17 end-fed off-center, 40/20/15/10 m, 4:1, sloper': EFOC17_LAYOUT_BANDS,
   'RF.Guru EFOC17 end-fed off-center, 40/20/15/10 m, 4:1, inverted L': EFOC17_LAYOUT_BANDS,

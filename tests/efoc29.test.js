@@ -3,7 +3,7 @@
  * Checks the nominal product figures (29 m radiator, 4:1, ~12 m coax return ended by the choke), the modelled geometry
  * (literal endpoints: wire 1 (0,0,8)-(29.7,0,8) r 1 mm, wire 2 (0,0,8)-(0,-10.3923,2) r 3.6 mm), that the assumed geometry
  * and the limitations are labelled in the comment, that no wire touches the soil (Sommerfeld, no perfect-mirror
- * fallback), the ideal 4:1 ratio, and pins the modelled SWR at the six default band frequencies plus manual solves on 30 and 12 m. These SWRs are the
+ * fallback), the ideal 4:1 ratio, and pins the modelled SWR at the eight default band frequencies. These SWRs are the
  * model's figures for the stated assumptions (ideal unun and choke, the 29.7 m modelled radiator); they are not measurements. */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -29,11 +29,11 @@ const idx = EXAMPLES.findIndex(e => e.name === RFGURU_EFOC29.name);
 const appModel = () => vm.runInContext('S.model = normalize(clone(EXAMPLES[' + idx + '])); numericModel()', app);
 const len = w => Math.hypot(w.x2 - w.x1, w.y2 - w.y1, w.z2 - w.z1);
 
-const BANDS = [3.6, 7.1, 14.175, 18.118, 21.225, 28.5];
+const BANDS = [3.6, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5];
 // modelled SWR (50 Ω side of the ideal 4:1) for the assumed geometry; see efhwgen.js
 const SWR = { 3.6: 2.871, 7.1: 2.395, 10.125: 13.624, 14.175: 2.888, 18.118: 1.614, 21.225: 2.775, 24.94: 14.052, 28.5: 1.213 };
 
-test('EFOC29 flat top: six configured bands, opens on 80 m in H + V', () => {
+test('EFOC29 flat top: eight configured bands, opens on 80 m in H + V', () => {
   assert.ok(idx >= 0);
   assert.match(html, /Object\.assign\(rfGuruEfoc29\(\), \{ pol: 'hv' \}\)/);
   assert.equal(EXAMPLES[idx].pol, 'hv');
@@ -84,7 +84,7 @@ test('EFOC29: provenance, assumptions and limitations are in the comment; no mea
   for (const f of BANDS) assert.ok(c.includes(String(f)), f + ' MHz stated');
 });
 
-for (const f of Object.keys(SWR).map(Number)) {
+for (const f of BANDS) {
   test('EFOC29 at ' + f + ' MHz: Sommerfeld (no fallback), Z primary = Z antenna / 4, SWR ' + SWR[f], () => {
     const n = appModel(), res = MM.solve(n, f), s = res.sources[0];
     assert.equal(res.mirrorMix, false, 'no perfect-mirror fallback');

@@ -149,19 +149,32 @@ function appSandbox() {
   return { ctx, nodes, log, run: c => vm.runInContext(c, ctx) };
 }
 
-test('an ordinary visit opens the six-band RF.Guru EFOC29 flat top, exactly as the Examples menu does', () => {
+test('Dualband includes EFOC8 and Multiband starts with EFOC29 in display order', () => {
+  const { ctx, nodes, run } = appSandbox();
+  const makeElement = () => ({ children: [], appendChild(child) { this.children.push(child); } });
+  ctx.document = { createElement: makeElement };
+  nodes['#exampleSel'] = makeElement();
+  run(section('const RETIRED_EXAMPLE_ID', '// G3TXQ dimension table'));
+  const menuIds = label => nodes['#exampleSel'].children.find(g => g.label === label).children.map(o => o.value);
+  assert.deepEqual(menuIds('RF.Guru Dualband'), [25, 26, 36, 42, 44]);
+  assert.deepEqual(menuIds('RF.Guru Multiband'), [34, 27, 28, 30, 35, 40, 41, 38, 39]);
+  assert.deepEqual(Array.from(run(`[...EXAMPLE_INDEX_BY_ID].filter(([, i]) => EXAMPLES[i].name.startsWith('RF.Guru EFOC29 ')).map(([id]) => id)`)), [27, 28, 30, 34]);
+  assert.equal(run('EXAMPLE_INDEX_BY_ID.has(29)'), false);
+});
+
+test('an ordinary visit opens the eight-band RF.Guru EFOC29 flat top, exactly as the Examples menu does', () => {
   const { nodes, log, run } = appSandbox();
   const i = run('DEFAULT_EXAMPLE');
   assert.match(run('EXAMPLES[' + i + '].name'), /^RF\.Guru EFOC29 /);
   run('loadExample(DEFAULT_EXAMPLE)');
   const m = JSON.parse(JSON.stringify(log[0]));
   assert.deepEqual(m, JSON.parse(JSON.stringify(Object.assign(globalThis.rfGuruEfoc29(), { pol: 'hv' }))), 'the preset from efhwgen.js, not a copy');
-  assert.deepEqual(m.bands, [3.6, 7.1, 14.175, 18.118, 21.225, 28.5]);
+  assert.deepEqual(m.bands, [3.6, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5]);
   assert.equal(nodes['#polSel'].value, 'hv');
   // the menu and the start use the same loader; the geometry exists once, in efhwgen.js
   const handler = section("$('#exampleSel').onchange", "$('#openBtn').onclick");
   run(section('const RETIRED_EXAMPLE_ID', '// RF.Guru menu labels omit') + handler);
-  const target = { value: String(i) };
+  const target = { value: '27' };
   nodes['#exampleSel'].onchange({ target });
   assert.deepEqual(JSON.parse(JSON.stringify(log[1])), m);
   assert.equal(target.value, '');

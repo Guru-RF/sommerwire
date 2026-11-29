@@ -17,7 +17,6 @@ const bandButton = f => `document.querySelector('#bandRes [data-band="${f}"]')`;
 const ready = f => `${result}?.textContent.startsWith('${f} MHz · SWR ')`;
 const pickers = `[...document.querySelectorAll('#bandRes [data-band]')].map(b => Number(b.dataset.band))`;
 const selectedBand = `Number(document.querySelector('#bandRes [data-band][aria-pressed="true"]').dataset.band)`;
-const SIX_BANDS = [3.6, 7.1, 14.175, 18.118, 21.225, 28.5];
 const EIGHT_BANDS = [3.6, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5];
 const EFOC17_LAYOUT_BANDS = [7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5];
 const tuner = "document.querySelector('#swrTuner')";
@@ -32,14 +31,21 @@ let browser;
 test.before(async () => { if (!skip()) browser = await launch(); });
 test.after(async () => { if (browser) await browser.close(); });
 
-test('default EFOC29 flat top has six pickers and selects 80 m in the app and embed', options, async () => {
+test('default EFOC29 flat top has eight pickers and selects 80 m in the app and embed', options, async () => {
   for (const url of ['', '?embed=1']) {
     const p = await browser.page({ width: 720, height: 600, url, fresh: true });
     try {
       await p.until(`${bandButton(3.6)}?.getAttribute('aria-pressed') === 'true'`);
       assert.equal(await p.evaluate(`document.querySelector('#mName').value`), 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, flat top');
       assert.equal(await p.evaluate(selectedBand), 3.6);
-      assert.deepEqual(await p.evaluate(pickers), SIX_BANDS);
+      assert.deepEqual(await p.evaluate(pickers), EIGHT_BANDS);
+      await p.until(url ? ready(3.6) : `[...document.querySelectorAll('#bandRes [data-band]')].every(b => /SWR/.test(b.textContent))`);
+      for (const [f, swr] of [[10.125, '13.62'], [24.94, '14.05']]) {
+        await p.evaluate(`${bandButton(f)}.click()`);
+        assert.equal(await p.evaluate(selectedBand), f);
+        await p.until(url ? `${result}?.textContent.startsWith('${f} MHz · SWR ${swr}')` :
+          `document.querySelector('#roSWR').textContent === '${swr}'`);
+      }
     } finally { await p.close(); }
   }
 });
@@ -57,7 +63,7 @@ test('the full app still solves 30 and 12 m entered manually for the flat top', 
       })()`);
       const ratio = `Number(document.querySelector('#roSWR').textContent)`;
       await p.until(`Math.abs(${ratio} - ${swr}) < 0.02`);
-      assert.deepEqual(await p.evaluate(pickers), SIX_BANDS);
+      assert.deepEqual(await p.evaluate(pickers), EIGHT_BANDS);
     }
   } finally { await p.close(); }
 });
@@ -232,7 +238,7 @@ test('default embed at 247px, 390px and 720px shows both heights and matches the
       assert.ok(layout.controlWidth >= 90 && layout.controlHeight >= 21);
       assert.equal(layout.pageHeight, 280);
       assert.equal(layout.pickerWrap, 'nowrap');
-      assert.equal(layout.pickers, SIX_BANDS.length);
+      assert.equal(layout.pickers, EIGHT_BANDS.length);
       assert.ok(layout.canvasHeight > (width === 247 ? 130 : 150) && layout.canvasTop >= layout.resultBottom && layout.canvasBottom <= 280,
         JSON.stringify({ width, ...layout }));
       if (width === 247) assert.ok(layout.resultHeight > 30);

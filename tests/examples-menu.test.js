@@ -38,16 +38,15 @@ const GURU = ['RF.Guru EFHW16080 inverted-L, 160/80 m, 68:1', 'RF.Guru EFHW8040 
   'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, inverted L', EFOC17, EFOC17_SLOPER, EFOC17_INVERTED_L,
   EFOC8, TERMILOOP_12M, TERMILOOP_12M_FEED_END];
 const FLAT = GURU[2];
-const SIX_BANDS = [3.6, 7.1, 14.175, 18.118, 21.225, 28.5];
-const SEVEN_BANDS = [3.6, 7.1, 14.175, 18.118, 21.225, 24.94, 28.5];
-const GURU_BANDS = { 25: [1.85, 3.65], 26: [3.65, 7.1], 27: SIX_BANDS, 28: SIX_BANDS, 30: SEVEN_BANDS, 34: SEVEN_BANDS,
+const EFOC29_BANDS = [3.6, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5];
+const GURU_BANDS = { 25: [1.85, 3.65], 26: [3.65, 7.1], 27: EFOC29_BANDS, 28: EFOC29_BANDS, 30: EFOC29_BANDS, 34: EFOC29_BANDS,
   35: EFOC17_BANDS, 36: [14.175, 28.5], 38: TERMILOOP_BANDS, 39: TERMILOOP_BANDS,
   40: EFOC17_LAYOUT_BANDS, 41: EFOC17_LAYOUT_BANDS, 42: CENTRE_STUB_BANDS, 43: [10.125], 44: [18.118, 24.94] };
 const GURU_GROUPS = ['RF.Guru Monoband', 'RF.Guru Dualband', 'RF.Guru Multiband'];
 const GROUP_IDS = [
   [GURU_GROUPS[0], [43]],
-  [GURU_GROUPS[1], [25, 26, 42, 44]],
-  [GURU_GROUPS[2], [27, 28, 30, 34, 35, 40, 41, 36, 38, 39]],
+  [GURU_GROUPS[1], [25, 26, 36, 42, 44]],
+  [GURU_GROUPS[2], [34, 27, 28, 30, 35, 40, 41, 38, 39]],
   ['160 m', [18, 22]],
   ['80 m', [13]],
   ['40 m', [3, 4, 6, 12, 19]],
@@ -99,7 +98,10 @@ test('DOM: native RF.Guru groups, stable option IDs, other groups and EFOC29 fla
   for (const g of groups.slice(0, 3)) for (const o of g.options) assert.ok(accessibleOptions.has(o.text), o.text);
   for (const g of groups) for (const o of g.options) o.name = byId(o.value).name;
   const guru = groups.slice(0, 3).flatMap(g => g.options);
-  assert.deepEqual(guru.map(o => o.name), ['RF.Guru ' + EFOC30, ...GURU.slice(0, 2), CENTRE_STUB, 'RF.Guru ' + EFOC1712, ...GURU.slice(2)]);
+  assert.deepEqual(guru.map(o => o.name), [
+    'RF.Guru ' + EFOC30, ...GURU.slice(0, 2), EFOC8, CENTRE_STUB, 'RF.Guru ' + EFOC1712,
+    GURU[5], ...GURU.slice(2, 5), ...GURU.slice(6, 9), TERMILOOP_12M, TERMILOOP_12M_FEED_END
+  ]);
   for (const o of guru) {
     assert.equal(o.tag, 'OPTION');
     assert.equal(o.text, o.name.replace(/^RF\.Guru /, ''), 'label without the brand');
@@ -122,7 +124,7 @@ test('DOM: native RF.Guru groups, stable option IDs, other groups and EFOC29 fla
     'EFOC8040 sloper, 80/40 m, 4:1, centre stub', EFOC30, EFOC1712
   ]);
   await p.key('Escape', 'Escape', 27);
-  for (const [steps, name] of [[1, 'RF.Guru ' + EFOC30], [2, GURU[0]], [6, FLAT]]) {
+  for (const [steps, name] of [[1, 'RF.Guru ' + EFOC30], [2, GURU[0]], [4, EFOC8], [7, GURU[5]], [8, FLAT]]) {
     await openPicker();
     for (let i = 0; i < steps; i++) await p.key('ArrowDown', 'ArrowDown', 40);
     await p.key('Enter', 'Enter', 13);

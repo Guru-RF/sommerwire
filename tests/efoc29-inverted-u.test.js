@@ -24,7 +24,7 @@ const at = name => EXAMPLES.findIndex(e => e.name === name);
 const idx = at(NAME), flat = at(RFGURU_EFOC29.name);
 const appModel = i => vm.runInContext('S.model = normalize(clone(EXAMPLES[' + i + '])); numericModel()', app);
 const len = w => Math.hypot(w.x2 - w.x1, w.y2 - w.y1, w.z2 - w.z1);
-const BANDS = [3.6, 7.1, 14.175, 18.118, 21.225, 24.94, 28.5];
+const BANDS = [3.6, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5];
 // modelled SWR (50 Ω side of the ideal 4:1) for the assumed inverted-U geometry; model figures, not measurements
 const SWR = { 3.6: 3.439, 7.1: 2.119, 10.125: 32.831, 14.175: 1.850, 18.118: 1.111, 21.225: 6.375, 24.94: 2.882, 28.5: 1.479 };
 
@@ -75,7 +75,7 @@ test('inverted U: the comment records the supplied share geometry and labels the
   assert.match(c, /No measured SWR or match is implied/);
 });
 
-for (const f of Object.keys(SWR).map(Number)) {
+for (const f of BANDS) {
   test('inverted U at ' + f + ' MHz: Sommerfeld (no fallback), ideal 4:1, SWR ' + SWR[f], () => {
     const n = appModel(idx), res = MM.solve(n, f), s = res.sources[0];
     assert.equal(res.mirrorMix, false);

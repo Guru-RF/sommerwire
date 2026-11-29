@@ -53,9 +53,10 @@ Original RF.Guru fork contributions are offered under [Apache-2.0](LICENSES/Apac
   on a mast. The [RF.Guru EFOC17 flat top](#rfguru-efoc17-flat-top) covers 40, 20, 17, 15 and 10 m. The supplied
   [EFOC17 sloper and inverted L](#rfguru-efoc17-sloper-and-inverted-l) each have seven. The **Antennas** menu lists
   **RF.Guru Monoband**, **RF.Guru Dualband** and **RF.Guru Multiband** in that order. Monoband contains EFOC30.
-  Dualband contains the two EFHW inverted-L presets, the [EFOC8040 centre-stub sloper](#rfguru-80-and-40-m-centre-stub-sloper)
-  and EFOC1712. [EFOC30 and EFOC1712 model notes](#rfguru-efoc30-and-efoc1712-flat-tops)
-  Multiband contains the rest of the RF.Guru catalog, including EFOC8. Menu labels omit the leading brand.
+  Dualband contains the two EFHW inverted-L presets, the [EFOC8 flat top](#rfguru-efoc8-flat-top), the
+  [EFOC8040 centre-stub sloper](#rfguru-80-and-40-m-centre-stub-sloper) and EFOC1712.
+  [EFOC30 and EFOC1712 model notes](#rfguru-efoc30-and-efoc1712-flat-tops)
+  Multiband contains the rest of the RF.Guru catalog. Menu labels omit the leading brand.
   Share links, `.maa` files and MCP use the full model names.
 - **Share link**: copies a link with the editable model in its `#` fragment (no server, no upload): opening it in any
   browser loads the same model and calculates it again; results are not stored in it. Anyone with the link can read the
@@ -65,7 +66,7 @@ Original RF.Guru fork contributions are offered under [Apache-2.0](LICENSES/Apac
 
 - **RF.Guru theme**: the only look of this edition, in the app and the standalone Help page: dark, RF.Guru gold
   actions and links, the Sommerwire mark in RF.Guru colours and a GitHub link in the header. There is no theme switch.
-- **Opens on the RF.Guru EFOC29**: an ordinary visit loads and calculates the six-band RF.Guru EFOC29 flat top at 3.6 MHz (80 m), the
+- **Opens on the RF.Guru EFOC29**: an ordinary visit loads and calculates the eight-band RF.Guru EFOC29 flat top at 3.6 MHz (80 m), the
   same model as in the **Antennas** menu. A share link, an opened `.maa` file or another example replaces it.
 - **Feed height** tile beside Frequency in the readout: metres above the ground of the first source the solve used (the
   one the impedance and SWR come from), at its position on its wire (begin, end or centre, sloping wires included, from
@@ -168,7 +169,7 @@ The default EFOC29 flat top shows 8 m for both heights. A shared EFOC29 inverted
 The embed uses the **Internal tuner** SWR colours for all antennas, including shared models. SWR below 3:1 is green
 and SWR at or above 3:1 is red. The full app starts with the same colour profile and lets you switch profiles.
 
-Without a share link it opens the six-band **RF.Guru EFOC29 flat top** at 3.6 MHz (80 m), the same model as the app's default. This responsive
+Without a share link it opens the eight-band **RF.Guru EFOC29 flat top** at 3.6 MHz (80 m), the same model as the app's default. This responsive
 iframe fits a product page's side column (about 250 px wide and up; all six default pickers fit at 250 px):
 
 ```html
@@ -330,7 +331,7 @@ SWR is simulated on the 50 Ω side of the ideal unun. [Original sloper share](te
 
 ## RF.Guru EFOC8 flat top
 
-In **Antennas → RF.Guru Multiband**, choose **EFOC8 end-fed off-centre, 20/10 m, 4:1, flat top**. MCP uses the full name
+In **Antennas → RF.Guru Dualband**, choose **EFOC8 end-fed off-centre, 20/10 m, 4:1, flat top** (ID 36). MCP uses the full name
 `RF.Guru EFOC8 end-fed off-centre, 20/10 m, 4:1, flat top`. The preset opens at 14.175 MHz in Horizontal + vertical
 and calculates 14.175 and 28.5 MHz. The simulated 50 Ω SWRs are 1.65 and 2.74, respectively.
 
@@ -429,13 +430,21 @@ ideal 4:1. The **29.7 m** radiator is the modelled length; the **29 m** in the t
 | Choke | six turns through the supplied ferrite core | ideal boundary: open end of the shield wire, no coax beyond it |
 | Ground | — | Sommerfeld, lower-conductivity soil εr 5, 1 mS/m (assumed, as the EFHW examples) |
 
-The flat top calculates six frequencies by default. It opens at 3.6 MHz (80 m, the guide's tuning target). The other
-pickers are 7.1, 14.175, 18.118 and 21.225 MHz (Region 1 band centres) and 28.5 MHz (10 m, the lower part where the guide
-places the resonance). The modelled SWR on the 50 Ω side is 2.87, 2.39, 2.89, 1.61, 2.78 and 1.21, respectively.
-In the full app, enter 10.125 MHz (30 m) or 24.94 MHz (12 m) in the calculation frequency field for a manual solve.
-The model gives SWR 13.62 and 14.05, respectively. On 30 m the 29.7 m wire presents about 1815 − j1280 Ω at the feedpoint,
-or 454 − j320 Ω on the 50 Ω side of the 4:1. Doubling the segment density moves the SWRs by 3 % or less.
-Existing share links keep their saved bands and calculation frequency.
+All four layouts calculate the same eight frequencies in order, from 80 m to 10 m. The **RF.Guru Multiband** menu
+starts with inverted L, flat top, sloper and inverted U. The app and embed open the flat top at 3.6 MHz (80 m, the
+guide's tuning target). The SWRs below use the 50 Ω side of the ideal 4:1 unun.
+
+| Band | 80 m | 40 m | 30 m | 20 m | 17 m | 15 m | 12 m | 10 m |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Frequency (MHz) | 3.6 | 7.1 | 10.125 | 14.175 | 18.118 | 21.225 | 24.94 | 28.5 |
+| Flat top SWR | 2.87 | 2.39 | 13.62 | 2.89 | 1.61 | 2.78 | 14.05 | 1.21 |
+| Sloper SWR | 2.75 | 2.65 | 14.73 | 2.97 | 1.52 | 2.93 | 12.81 | 1.35 |
+| Inverted U SWR | 3.44 | 2.12 | 32.83 | 1.85 | 1.11 | 6.38 | 2.88 | 1.48 |
+| Inverted L SWR | 3.00 | 1.62 | 25.18 | 1.87 | 1.35 | 5.87 | 2.99 | 1.57 |
+
+On 30 m the flat top presents about 1815 − j1280 Ω at the feedpoint, or 454 − j320 Ω on the 50 Ω side of the 4:1.
+Doubling the segment density moves the flat-top SWRs by 3 % or less.
+Existing share links keep their saved bands, calculation frequency and geometry.
 (Before 2026-11-28 the preset used a 29 m radiator and a computed shield end, with SWRs 2.58, 2.86, 17.50, 3.13, 1.53, 5.88,
 8.94 and 2.84; those figures are historical.) These are model figures for the stated assumptions. They are not
 measurements and are not compared with RF.Guru's typical installed VSWR (below 2.5:1, below about 3:1 on 80 m), which
@@ -448,9 +457,7 @@ Like the EFHW examples, it opens the Pattern tab in *Horizontal + vertical*.
 **RF.Guru EFOC29 sloper** (`rfGuruEfoc29.sloper()`, checked by [tests/efoc29-sloper.test.js](tests/efoc29-sloper.test.js))
 runs from the 10 m feedpoint to a 4 m far end, (0, 0, 10) → (29.0, 0, 4), with a 1 mm radius. The 29.0 m X-run and
 6 m drop give a physical radiator length of 29.61 m. The 12 m coax shield return runs from (0, 0, 10) to the ideal choke
-boundary at (0, −8.944272, 2), with a 3.6 mm radius. It uses the flat top's 4:1, soil, *Horizontal + vertical* view and
-six bands. Modeled SWR is 2.75 (3.6 MHz), 2.65 (7.1), 2.97 (14.175), 1.52 (18.118), 2.93 (21.225) and 1.35 (28.5),
-all on Sommerfeld ground without fallback or warnings. Manual solves give 14.73 at 10.125 MHz and 12.81 at 24.94 MHz.
+boundary at (0, −8.944272, 2), with a 3.6 mm radius. It uses the flat top's 4:1, soil and *Horizontal + vertical* view.
 
 **RF.Guru EFOC29 inverted U** (`rfGuruEfoc29.invertedU()`) uses the supplied Sommerwire share geometry.
 The three 1 mm radius radiator wires run (0, 0, 6) → (0, 0, 12) → (16, 0, 12) → (16, 0, 5), for 6 + 16 + 7 = 29 m.
@@ -459,23 +466,13 @@ The 3.6 mm radius coax shield counterpoise runs (0, 0, 6) → (0, −12, 1), giv
 copper, 50 Ω, Sommerfeld soil (εr 5, 1 mS/m) and automatic segmentation. It opens at 3.6 MHz in *Horizontal + vertical*.
 Existing links open their saved geometry.
 
-| Default frequency (MHz) | 3.6 | 7.1 | 14.175 | 18.118 | 21.225 | 24.94 | 28.5 |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Simulated 50 Ω SWR | 3.44 | 2.12 | 1.85 | 1.11 | 6.38 | 2.88 | 1.48 |
-
-The seven default solves and the manual 10.125 MHz solve (SWR 32.83) completed on Sommerfeld ground without fallback
-or solver warnings. [Inverted-U regression test](tests/efoc29-inverted-u.test.js)
-
 **RF.Guru EFOC29 inverted L** (`rfGuruEfoc29.feedEndL()`, checked by
 [tests/efoc29-feed-end-l.test.js](tests/efoc29-feed-end-l.test.js)) models an 8 m vertical from the 4 m feedpoint,
 (0, 0, 4) → (0, 0, 12), and a 21 m horizontal, (0, 0, 12) → (21, 0, 12), both with 1 mm radius. The modeled coax
 shield counterpoise runs (0, 0, 4) → (0, −12.48, 1), with 3.3 mm radius and an ideal choke boundary 1 m up. The
 Geometry box measures 12.84 m for the counterpoise, 29.00 m for the radiator and 41.84 m across all three wires.
 The source at w1b uses the same ideal 4:1, real Sommerfeld soil (εr 5, 1 mS/m), copper, 50 Ω, *Horizontal + vertical*
-view as the flat top. The readout shows a 4 m feed and 12 m top. It uses the same seven default frequencies as the
-inverted U. Modeled SWR is 3.00 (3.6 MHz), 1.62 (7.1), 1.87 (14.175), 1.35 (18.118), 5.87 (21.225), 2.99 (24.94)
-and 1.57 (28.5). A manual solve gives 25.18 at 10.125 MHz.
-These figures describe the model. Existing links for the retired far-end drop example still open their saved models.
+view as the flat top. The readout shows a 4 m feed and 12 m top. Existing links for the retired far-end drop still open their saved models.
 
 **10 m mast with a buried coax return: study, no preset.** A separate study,
 [validation/efoc29-mast](validation/efoc29-mast/README.md), asks for the feed height that minimises the worst SWR across
