@@ -60,8 +60,8 @@ test('feed below the top: a vertical fed at its 1 m base reaches 11 m', () => {
   assert.equal(n['#roFH'].innerHTML, '1.00 <small>m</small>', 'Feed height unchanged beside it');
 });
 
-test('RF.Guru EFOC29 presets: flat top 8 m, sloper 10 m (its high end), far-end L 10 m, inverted U 12 m with the feed at 6 m, feed-end L 12 m with the feed at 4 m', () => {
-  for (const [end, top, feed, w] of [['flat top', 8, 8, 0], ['sloper', 10, 10, 0], ['far-end drop', 10, 10, 0], ['inverted U', 12, 6, 0], ['feed-end vertical', 12, 4, 0]]) {
+test('RF.Guru EFOC29 presets: flat top 8 m, sloper 10 m (its high end), inverted U 12 m with the feed at 6 m, feed-end L 12 m with the feed at 4 m', () => {
+  for (const [end, top, feed, w] of [['flat top', 8, 8, 0], ['sloper', 10, 10, 0], ['inverted U', 12, 6, 0], ['feed-end vertical', 12, 4, 0]]) {
     const p = payload(efoc(end), 7.1);
     near(p.top.h, top, 1e-9, end + ' top'); near(p.feed.h, feed, 1e-9, end + ' feed'); assert.equal(p.top.wire, w, end);
   }

@@ -5,11 +5,13 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const path = require('path');
 const { launch, skip } = require('./chromium.js');
 require(path.join(__dirname, '..', 'engine.js'));
+require(path.join(__dirname, '..', 'efhwgen.js'));
 require(path.join(__dirname, '..', 'share.js'));
-const { SWShare } = globalThis;
+const { SWShare, rfGuruEfoc29 } = globalThis;
 
 let browser;
 test.before(async () => { if (!skip()) browser = await launch(); });
@@ -40,6 +42,40 @@ test('desktop: the box is directly under the readout, full width, on the default
   await p.close();
 });
 
+test('feed-end L example on a phone: roles and totals stay with the solved geometry after an edit', { skip: skip(), timeout: 180000 }, async () => {
+  const p = await browser.page({ width: 360, height: 780, mobile: true });
+  await p.until(READY, 90000);
+  const label = rfGuruEfoc29.feedEndL().name.replace(/^RF\.Guru /, '');
+  assert.equal(await p.evaluate(`(() => {
+    const select = document.querySelector('#exampleSel');
+    select.value = [...select.options].find(o => o.textContent === ${JSON.stringify(label)}).value;
+    select.dispatchEvent(new Event('change'));
+    return true;
+  })()`), true);
+  const boxText = "document.querySelector('#geomSum').textContent";
+  await p.until(`${boxText}.includes('Counterpoise')`, 90000);
+  const b = await p.evaluate(BOX);
+  assert.match(b.text, /w1 8\.00 m Vertical radiator/);
+  assert.match(b.text, /w2 21\.00 m Horizontal radiator/);
+  assert.match(b.text, /w3 12\.84 m Counterpoise \(modeled coax shield return\)/);
+  assert.match(b.text, /Modeled radiator length 29\.00 m/);
+  assert.match(b.text, /Total of 3 modelled wires 41\.84 m/);
+  assert.ok(b.sw <= b.vw && b.gsw <= b.gcw, 'no overflow');
+
+  await p.evaluate(`(() => {
+    document.querySelector('#autoCalc').checked = false;
+    const c = document.querySelector('#w2y2');
+    c.value = '-12.65'; c.dispatchEvent(new Event('input', { bubbles: true }));
+    return true;
+  })()`);
+  await p.until(`document.querySelector('#geomSum').classList.contains('stale')`, 10000);
+  assert.equal((await p.evaluate(BOX)).text, b.text);
+  await p.evaluate(`document.querySelector('#calcBtn').click() || true`);
+  await p.until(`${boxText}.includes('w3 13.00') && !document.querySelector('#geomSum').classList.contains('stale')`, 90000);
+  assert.doesNotMatch((await p.evaluate(BOX)).text, /radiator|counterpoise/i);
+  await p.close();
+});
+
 test('share link, 4 m feed: 8.00, 21.00 and the measured 5.00 m return by ID, no sides, never 13.00', { skip: skip(), timeout: 180000 }, async () => {
   const p = await browser.page({ width: 1440, height: 900, url: await link(FEED4, 3.6) });
   await p.until(`/w3 5\\.00/.test(document.querySelector('#geomSum').textContent) && /4\\.00/.test(document.querySelector('#roFH').textContent)`, 90000);
@@ -66,6 +102,18 @@ test('share link, array: line length from its entry, ports and spacing; an edit 
   assert.match(b.text, /w2 10\.00/, 'still the solved geometry');
   await p.evaluate(`document.querySelector('#calcBtn').click() || true`);
   await p.until(`/w2 12\\.00/.test(document.querySelector('#geomSum').textContent) && !document.querySelector('#geomSum').classList.contains('stale')`, 90000);
+  await p.close();
+});
+
+test('a pre-removal far-end L share link still opens and solves its own geometry', { skip: skip(), timeout: 180000 }, async () => {
+  const url = fs.readFileSync(path.join(__dirname, 'fixtures', 'efoc29-far-end-l.share'), 'utf8').trim();
+  const p = await browser.page({ width: 1440, height: 900, url });
+  await p.until(READY, 90000);
+  assert.match(await p.evaluate(`document.querySelector('#mName').value`), /far-end drop$/);
+  const { text } = await p.evaluate(BOX);
+  assert.match(text, /w1 20\.00 · w2 7\.00 · w3 12\.00/);
+  assert.match(text, /Total of 3 modelled wires 39\.00 m/);
+  assert.doesNotMatch(text, /radiator|counterpoise/i);
   await p.close();
 });
 

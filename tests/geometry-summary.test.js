@@ -201,6 +201,56 @@ test('unrecognized line endpoint text is not rendered as markup', () => {
 });
 const text = h => h.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
 
+const preset = globalThis.rfGuruEfoc29.feedEndL;
+function presetGeometry(edit = () => {}) {
+  const model = preset();
+  edit(model);
+  app.model = model;
+  return vm.runInContext('S.model = normalize(model); geometryOf(numericModel(), S.model.freq, S.model.wires.length)', app);
+}
+
+test('feed-end L uses preset roles and sums only the solved radiator wires for radiator length', () => {
+  const g = presetGeometry(m => {
+    m.name = 'Renamed model'; m.comment = 'Wire 3 is the radiator';
+    [m.wires[0].r, m.wires[2].r] = [m.wires[2].r, m.wires[0].r];
+  });
+  assert.deepEqual(Array.from(g.wires, w => w.role), preset.ROLES);
+  assert.equal(g.radiatorLength, 29);
+  near(g.total, 29 + Math.hypot(12.48, 3), 1e-9);
+  const t = text(geomHtml(g));
+  assert.match(t, /w1 8\.00 m Vertical radiator/);
+  assert.match(t, /w2 21\.00 m Horizontal radiator/);
+  assert.match(t, /w3 12\.84 m Counterpoise \(modeled coax shield return\)/);
+  assert.match(t, /Modeled radiator length 29\.00 m/);
+  assert.match(t, /Total of 3 modelled wires 41\.84 m/);
+});
+
+test('wire roles follow matching endpoints through row reordering when the source is remapped', () => {
+  const g = presetGeometry(m => {
+    m.wires.unshift(m.wires.pop());
+    m.sources[0].pos = 'w2b';
+  });
+  assert.deepEqual(Array.from(g.wires, w => [w.id, w.role, w.orientation]), [
+    ['w1', 'return', undefined], ['w2', 'radiator', 'vertical'], ['w3', 'radiator', 'horizontal']
+  ]);
+  assert.equal(g.radiatorLength, 29);
+});
+
+test('preset text and similar lengths do not identify a changed geometry or feed', () => {
+  for (const edit of [
+    m => { m.wires[2].y2 = '12.48'; m.roles = preset.ROLES; }, // same length, different endpoint
+    m => { m.wires[2].y2 = '-12.65'; m.wires[2].r = '3.6'; }, // previous shared geometry
+    m => m.wires.unshift(m.wires.pop()), // original source ID now points to the return
+    m => { m.sources[0].pos = 'w1e'; },
+    m => { m.sources[0].ratio = 1; }
+  ]) {
+    const g = presetGeometry(edit);
+    assert.equal(g.radiatorLength, undefined);
+    assert.ok(g.wires.every(w => w.role === undefined));
+    assert.doesNotMatch(text(geomHtml(g)), /radiator|counterpoise|shield/i);
+  }
+});
+
 test('page: the box text for the 4 m feed model lists 8.00, 21.00 and the 5.00 m return by ID, a labelled total, and no sides', () => {
   const t = text(geomHtml(G(M([W(0, 0, 4, 0, 0, 12), W(0, 0, 4, 21, 0, 4), W(0, 0, 4, -3, 0, 0)], ['w1b']))));
   assert.match(t, /w1 8\.00/); assert.match(t, /w2 21\.00/); assert.match(t, /w3 5\.00/);
@@ -236,9 +286,9 @@ test('page: no summary prints the empty state; free space prints z, not h; house
 test('page: the box sits right after the readout, is hidden in the embed, and is built from the solved numeric model', () => {
   assert.match(html, /<\/section>\n  <section class="geomsum" id="geomSum" aria-label="Geometry of the calculated model">/);
   const calc = section('async function calculate(', 'function showWarnings');
-  assert.match(calc, /const geom = geometryOf\(model\);/);
+  assert.match(calc, /geom = geometryOf\(model, f, source\.wires\.length\);/);
   assert.match(calc, /z\.geom = geom;/); assert.match(calc, /r\.geom = geom;/);
-  assert.match(section('function geometryOf', '\n}\n'), /MM\.geometrySummary\(model, S\.calcFreq, \{ userWires: S\.model\.wires\.length \}\)/);
+  assert.match(section('function geometryOf', '\n}\n'), /MM\.geometrySummary\(model, f, \{ userWires \}\)/);
   // stale with the readout; drawn by renderReadout from S.last
   assert.match(section('function setStatus', 'function swrClass'), /#geomSum/);
   assert.match(section('function renderReadout', '/* ---------------- tables'), /\$\('#geomSum'\)\.innerHTML = geomHtml\(r && r\.geom\)/);

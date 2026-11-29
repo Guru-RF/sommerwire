@@ -38,7 +38,7 @@ export function loadApp() {
     section(html, 'function maaFile()', 'function downloadMaa') + `
 const PAY = new Function('self', 'MM', WORKER_SRC + '; return { packZ, finish };')({ postMessage() {} }, MM);
 globalThis.__sommerwire = {
-  EXAMPLES, DEFAULT_EXAMPLE, NF_MODES, clone, normalize, modelFromMAA, hexTableModel,
+  EXAMPLES, DEFAULT_EXAMPLE, NF_MODES, clone, normalize, modelFromMAA, hexTableModel, geometryOf,
   numericModel: m => { S.model = m; try { return numericModel(); } finally { S.model = null; } },
   maaFile: m => { S.model = m; try { return maaFile(); } finally { S.model = null; } },
   buildExample: ex => (ex.build === 'hextable' ? hexTableModel(ex.centre, ex.tuned) : ex.maa ? modelFromMAA(ex.maa) : clone(ex)),

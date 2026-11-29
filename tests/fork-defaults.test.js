@@ -159,7 +159,12 @@ test('an ordinary visit opens the existing RF.Guru EFOC29 eight-band example, ex
   assert.deepEqual(m.bands, [3.6, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5]);
   assert.equal(nodes['#polSel'].value, 'hv');
   // the menu and the start use the same loader; the geometry exists once, in efhwgen.js
-  assert.match(html, /\$\('#exampleSel'\)\.onchange = e => \{\n  if \(e\.target\.value === ''\) return;\n  loadExample\(\+e\.target\.value\); e\.target\.value = '';\n\};/);
+  const handler = section("$('#exampleSel').onchange", "$('#openBtn').onclick");
+  run(html.match(/^const RETIRED_EXAMPLE_ID = \d+;$/m)[0] + '\n' + handler);
+  const target = { value: String(i) };
+  nodes['#exampleSel'].onchange({ target });
+  assert.deepEqual(JSON.parse(JSON.stringify(log[1])), m);
+  assert.equal(target.value, '');
   assert.match(boot, /if \(!shared\) loadExample\(DEFAULT_EXAMPLE\);/);
   assert.equal((html.match(/rfGuruEfoc29\(\)/g) || []).length, 1);
 });

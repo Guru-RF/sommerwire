@@ -2,6 +2,7 @@
 // share_link -> validate_model(share_link), .maa text exactly as the app's Save .maa, and the format-loss report.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { connect, call, appForParity, dipole } from './helpers.js';
 
 const P = appForParity();
@@ -34,6 +35,16 @@ test('share_link: the pol view is set, a link from the app is read, and results 
   assert.equal(back.view.pol, 'hv'); assert.equal(back.calcFreq, 14.2);
   assert.doesNotMatch(JSON.stringify(back), /swr|gain/i);
   assert.ok(l.data.notes.some(n => /Anyone with the link can read the model/.test(n)));
+});
+
+test('far-end L is retired from the example lookup and still solves from a pre-removal share link', async () => {
+  const example = 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, inverted L, far-end drop';
+  assert.equal((await call(S.client, 'validate_model', { example })).isError, true);
+  const share_link = readFileSync(new URL('../../tests/fixtures/efoc29-far-end-l.share', import.meta.url), 'utf8').trim();
+  const { isError, data } = await call(S.client, 'solve', { share_link, include_bands: false });
+  assert.equal(isError, false, JSON.stringify(data));
+  assert.deepEqual(data.geometry.wires.map(w => [w.id, +w.len.toFixed(2)]), [['w1', 20], ['w2', 7], ['w3', 12]]);
+  assert.ok(Math.abs(data.results[0].swr - 3.657) < 0.01);
 });
 
 test('export_maa: the app\'s own .maa text; reopened it gives the same solver input', async () => {

@@ -1,6 +1,5 @@
 // The Antennas menu (#exampleSel): every RF.Guru preset sits in ONE native <optgroup label="RF.Guru">, shown without the
-// leading "RF.Guru " brand; everything else keeps its band groups. Only the visible label changes: the option value stays
-// the index into EXAMPLES, and the model name (canonical, used by MCP, share links and .maa files) keeps the brand.
+// leading "RF.Guru " brand; everything else keeps its band groups. The retired far-end L leaves its option ID reserved.
 // Static checks plus a real headless Chromium DOM check (skips without Chromium; see tests/chromium.js).
 'use strict';
 const test = require('node:test');
@@ -16,18 +15,19 @@ require(path.join(ROOT, 'engine.js')); require(path.join(ROOT, 'structgen.js'));
 const ctx = vm.createContext({ MM: globalThis.MM, WMStruct: globalThis.WMStruct, rfGuruEfhwInvL: globalThis.rfGuruEfhwInvL, rfGuruEfoc29: globalThis.rfGuruEfoc29, clone: o => JSON.parse(JSON.stringify(o)) });
 vm.runInContext(html.slice(html.indexOf('const NF_MODES'), html.indexOf('/* ---------------- worker')), ctx);
 const EXAMPLES = vm.runInContext('EXAMPLES', ctx);
+const byId = value => EXAMPLES[+value < 29 ? +value : +value - 1];
 const WC = ['x1', 'y1', 'z1', 'x2', 'y2', 'z2', 'r', 'seg'];
 
 const GURU = ['RF.Guru EFHW16080 inverted-L, 160/80 m, 68:1', 'RF.Guru EFHW8040 inverted-L, 80/40 m, 70:1',
   'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, flat top', 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, sloper',
-  'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, inverted L, far-end drop', 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, inverted U',
+  'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, inverted U',
   'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, inverted L, feed-end vertical'];
 const FLAT = GURU[2];
 
-test('menu code: an RF.Guru group, the brand stripped from the label only, the value still the EXAMPLES index', () => {
+test('menu code: an RF.Guru group, the brand stripped from the label only', () => {
   assert.match(html, /const EX_BANDS = \['RF\.Guru', '160 m', '80 m', '40 m', '20 m', 'Multi-band HF', 'VHF \/ UHF'\];/);
   assert.match(html, /if \(\/\^RF\\\.Guru \/\.test\(n\)\) return 'RF\.Guru';/);
-  assert.match(html, /o\.value = i; o\.textContent = exampleLabel\(ex\.name\);/);
+  assert.match(html, /o\.textContent = exampleLabel\(ex\.name\);/);
 });
 
 let browser;
@@ -41,14 +41,14 @@ const MENU = `(() => [...document.querySelectorAll('#exampleSel > *')].map(n => 
   ? { group: n.label, options: [...n.children].map(o => ({ tag: o.tagName, value: o.value, text: o.textContent })) }
   : { option: n.textContent, value: n.value }))()`;
 
-test('DOM: one RF.Guru optgroup with all seven presets, brand-free labels, other groups untouched, default flat top', { skip: skip(), timeout: 180000 }, async () => {
+test('DOM: six RF.Guru presets, stable option IDs, other groups and flat-top default', { skip: skip(), timeout: 180000 }, async () => {
   const p = await browser.page({ width: 1280, height: 900 });
   await p.until(READY, 60000);
   const menu = await p.evaluate(MENU);
   assert.deepEqual(menu[0], { option: 'Antennas…', value: '' });
   assert.equal(await p.evaluate(`document.querySelector('#exampleSel').getAttribute('aria-label')`), 'Antennas');
   const groups = menu.slice(1);
-  for (const g of groups) for (const o of g.options) o.name = EXAMPLES[+o.value].name;
+  for (const g of groups) for (const o of g.options) o.name = byId(o.value).name;
   assert.deepEqual(groups.map(g => g.group), ['RF.Guru', '160 m', '80 m', '40 m', '20 m', 'Multi-band HF', 'VHF / UHF']);
   const guru = groups.filter(g => g.group === 'RF.Guru');
   assert.equal(guru.length, 1, 'exactly one RF.Guru group');
@@ -62,16 +62,20 @@ test('DOM: one RF.Guru optgroup with all seven presets, brand-free labels, other
     assert.doesNotMatch(o.name, /^RF\.Guru/, g.group + ' holds no RF.Guru preset');
     assert.equal(o.text, o.name, 'other labels unchanged');
   }
-  // every option value is still its EXAMPLES index, each exactly once
-  const values = groups.flatMap(g => g.options.map(o => +o.value)).sort((a, b) => a - b);
-  assert.deepEqual(values, Array.from({ length: EXAMPLES.length }, (_, i) => i));
+  const options = groups.flatMap(g => g.options).sort((a, b) => +a.value - +b.value);
+  assert.deepEqual(options.map(o => +o.value), Array.from({ length: 35 }, (_, i) => i).filter(i => i !== 29));
+  assert.deepEqual(options.filter(o => +o.value >= 30).map(o => o.text), [
+    GURU[4].replace(/^RF\.Guru /, ''), 'DX Commander vertical, fed against the ground',
+    'DX Commander vertical, 16 × 5 m radials', 'Dual-band Yagi pair, 2 m and 70 cm, on a mast',
+    GURU[5].replace(/^RF\.Guru /, '')
+  ]);
   assert.equal((await p.evaluate(LOADED)).name, FLAT, 'an ordinary visit still opens the flat top');
   // choosing each RF.Guru option loads that preset under its canonical (branded) name, with its own wires
   for (const o of guru[0].options) {
     const reset = await p.evaluate(`(() => { const s = document.querySelector('#exampleSel'); s.value = '${o.value}';
       s.dispatchEvent(new Event('change', { bubbles: true })); return s.value; })()`);
     assert.equal(reset, '', 'the menu returns to Antennas…');
-    const got = await p.evaluate(LOADED), ex = EXAMPLES[+o.value];
+    const got = await p.evaluate(LOADED), ex = byId(o.value);
     assert.equal(got.name, o.name, 'canonical, branded model name: ' + o.text);
     assert.deepEqual(got.wires, ex.wires.map(w => WC.map(c => String(w[c]))), 'wires of ' + o.text);
   }
