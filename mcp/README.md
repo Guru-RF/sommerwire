@@ -226,6 +226,13 @@ For EFOC8, use `solve` with `{ "example": "RF.Guru EFOC8 end-fed off-centre, 20/
 It starts at 14.175 MHz and also solves 28.5 MHz, with simulated 50 Ω SWRs of 1.65 and 2.74. The preset uses the
 supplied share geometry with an ideal 4:1 unun and about 2.1 m of modeled coax shield ending at the ideal choke.
 
+For the TermiLoop approximation, use `solve` with `{ "example": "RF.Guru TermiLoop approximation" }`.
+The calculation frequency is 7.1 MHz in Horizontal + vertical, and the saved band list is
+1.85, 3.6, 5.36, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5 and 50.15 MHz.
+`solve` returns the 7.1 MHz result first, followed by the other ten bands in list order.
+The supplied share uses an ideal 4:1 unun at `w1b` and a 500 Ω load at `w5c` in an assumed loop layout.
+Results are simulated at a 50 Ω reference impedance.
+
 ## Tests
 
 ```bash

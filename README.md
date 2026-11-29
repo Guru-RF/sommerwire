@@ -307,6 +307,22 @@ an ideal 4:1 unun and Sommerfeld soil with relative permittivity 5 and conductiv
 The original link opens with all six saved frequencies (14.175, 18.118, 21.225, 24.94, 28.5 and 50.15 MHz).
 Use the calculation frequency field for manual solves with either model.
 
+## RF.Guru TermiLoop approximation
+
+Choose **TermiLoop approximation** under **Antennas → RF.Guru**. The canonical MCP example name is
+`RF.Guru TermiLoop approximation`. It opens at **7.1 MHz** in **Horizontal + vertical** and calculates all
+eleven saved band frequencies in the full app and MCP.
+
+The supplied model approximates the TermiLoop with five copper wires, including two 13.4 m runs spaced
+0.2 m apart at 8 m height. It uses an ideal 4:1 unun at `w1b`, a 500 Ω load at `w5c`, and Sommerfeld
+ground with relative permittivity 5 and conductivity 0.001 S/m. The layout and termination placement are
+model assumptions. The SWRs below are simulated at a 50 Ω reference impedance.
+[Original public share URL](tests/fixtures/termiloop-original.share)
+
+| Frequency (MHz) | 1.85 | 3.6 | 5.36 | 7.1 | 10.125 | 14.175 | 18.118 | 21.225 | 24.94 | 28.5 | 50.15 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| SWR | 2.88 | 3.59 | 3.98 | 1.17 | 2.43 | 2.27 | 3.47 | 2.33 | 2.88 | 1.85 | 2.64 |
+
 ## RF.Guru EFOC29 example: provenance and assumptions
 
 Built by `rfGuruEfoc29()` in [efhwgen.js](efhwgen.js); checked by `node --test tests/` ([tests/efoc29.test.js](tests/efoc29.test.js)).

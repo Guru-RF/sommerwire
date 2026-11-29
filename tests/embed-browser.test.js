@@ -170,6 +170,42 @@ test('default embed at 247px, 390px and 720px shows both heights and matches the
   }
 });
 
+test('shared TermiLoop embed at 247 px keeps its initial band, scrolls to 6 m and preserves heights and link', options, async () => {
+  const hash = new URL(fs.readFileSync(path.join(__dirname, 'fixtures', 'termiloop-original.share'), 'utf8').trim()).hash;
+  const p = await browser.page({ width: 247, height: 280, url: '?embed=1' + hash, fresh: true });
+  try {
+    await p.until(ready(7.1));
+    assert.deepEqual(await p.evaluate(pickers), [1.85, 3.6, 5.36, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5, 50.15]);
+    assert.equal(await p.evaluate(selectedBand), 7.1);
+    assert.equal(await p.evaluate("document.querySelector('#edPol').value"), 'hv');
+    assert.match(await p.evaluate(`${result}.textContent`), /^7\.1 MHz · SWR 1\.17/);
+    const checkHeader = async () => {
+      assert.deepEqual(await p.evaluate(heights), ['8.00 m', '8.00 m']);
+      assert.equal(await p.evaluate(`${appLink}.href`), await p.evaluate('location.origin') + '/' + hash);
+      assert.equal(await p.evaluate('location.hash'), hash);
+      assert.ok(await p.evaluate(`(() => {
+        const group = document.querySelector('.embedHeights');
+        const link = ${appLink}.getBoundingClientRect();
+        const canvas = document.querySelector('#view3d').getBoundingClientRect();
+        return group.scrollWidth <= group.clientWidth && group.getBoundingClientRect().right <= link.left &&
+          document.documentElement.scrollWidth <= innerWidth && canvas.bottom <= 280 && canvas.height > 130;
+      })()`));
+    };
+    await checkHeader();
+    const scrollLeft = `document.querySelector('#bandRes .bandgrid').scrollLeft`;
+    const before = await p.evaluate(scrollLeft);
+    await p.evaluate(`${bandButton(50.15)}.focus()`);
+    await p.until(`${scrollLeft} > ${before}`);
+    await p.key('Enter', 'Enter', 13);
+    await p.until(ready(50.15));
+    assert.equal(await p.evaluate(selectedBand), 50.15);
+    assert.equal(await p.evaluate(`document.activeElement === ${bandButton(50.15)}`), true);
+    assert.ok(await p.evaluate(`${scrollLeft} > ${before}`));
+    assert.match(await p.evaluate(`${result}.textContent`), /^50\.15 MHz · SWR 2\.64/);
+    await checkHeader();
+  } finally { await p.close(); }
+});
+
 test('shared embed with no band list shows its own frequency and respects reduced motion', options, async () => {
   const model = { ...rfGuruEfoc29(), name: 'Shared EFOC29', bands: [] };
   const hash = await SWShare.encode({ model, calcFreq: 3.6, view: {} });

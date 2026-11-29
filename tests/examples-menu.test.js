@@ -19,16 +19,18 @@ const byId = value => EXAMPLES[+value < 29 ? +value : +value - 1];
 const WC = ['x1', 'y1', 'z1', 'x2', 'y2', 'z2', 'r', 'seg'];
 const EFOC17 = 'RF.Guru EFOC17 end-fed off-centre, 40/20/17/15/10 m, 4:1, flat top';
 const EFOC17_BANDS = [7.1, 14.175, 18.118, 21.225, 28.5];
+const TERMILOOP = 'RF.Guru TermiLoop approximation';
+const TERMILOOP_BANDS = [1.85, 3.6, 5.36, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5, 50.15];
 
 const GURU = ['RF.Guru EFHW16080 inverted-L, 160/80 m, 68:1', 'RF.Guru EFHW8040 inverted-L, 80/40 m, 70:1',
   'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, flat top', 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, sloper',
   'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, inverted U',
   'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, inverted L', EFOC17,
-  'RF.Guru EFOC8 end-fed off-centre, 20/10 m, 4:1, flat top'];
+  'RF.Guru EFOC8 end-fed off-centre, 20/10 m, 4:1, flat top', TERMILOOP];
 const FLAT = GURU[2];
 const SIX_BANDS = [3.6, 7.1, 14.175, 18.118, 21.225, 28.5];
 const SEVEN_BANDS = [3.6, 7.1, 14.175, 18.118, 21.225, 24.94, 28.5];
-const GURU_BANDS = { 25: [1.85, 3.65], 26: [3.65, 7.1], 27: SIX_BANDS, 28: SIX_BANDS, 30: SEVEN_BANDS, 34: SEVEN_BANDS, 35: EFOC17_BANDS, 36: [14.175, 28.5] };
+const GURU_BANDS = { 25: [1.85, 3.65], 26: [3.65, 7.1], 27: SIX_BANDS, 28: SIX_BANDS, 30: SEVEN_BANDS, 34: SEVEN_BANDS, 35: EFOC17_BANDS, 36: [14.175, 28.5], 37: TERMILOOP_BANDS };
 
 test('menu code: an RF.Guru group, the brand stripped from the label only', () => {
   assert.match(html, /const EX_BANDS = \['RF\.Guru', '160 m', '80 m', '40 m', '20 m', 'Multi-band HF', 'VHF \/ UHF'\];/);
@@ -47,7 +49,7 @@ const MENU = `(() => [...document.querySelectorAll('#exampleSel > *')].map(n => 
   ? { group: n.label, options: [...n.children].map(o => ({ tag: o.tagName, value: o.value, text: o.textContent })) }
   : { option: n.textContent, value: n.value }))()`;
 
-test('DOM: eight RF.Guru presets, stable option IDs, other groups and EFOC29 flat-top default', { skip: skip(), timeout: 180000 }, async () => {
+test('DOM: nine RF.Guru presets, stable option IDs, other groups and EFOC29 flat-top default', { skip: skip(), timeout: 180000 }, async () => {
   const p = await browser.page({ width: 1280, height: 900 });
   await p.until(READY, 60000);
   const menu = await p.evaluate(MENU);
@@ -59,7 +61,7 @@ test('DOM: eight RF.Guru presets, stable option IDs, other groups and EFOC29 fla
   const guru = groups.filter(g => g.group === 'RF.Guru');
   assert.equal(guru.length, 1, 'exactly one RF.Guru group');
   assert.deepEqual(guru[0].options.map(o => o.name), GURU, 'membership: every RF.Guru preset, in EXAMPLES order');
-  assert.deepEqual(guru[0].options.map(o => +o.value), [25, 26, 27, 28, 30, 34, 35, 36]);
+  assert.deepEqual(guru[0].options.map(o => +o.value), [25, 26, 27, 28, 30, 34, 35, 36, 37]);
   for (const o of guru[0].options) {
     assert.equal(o.tag, 'OPTION');
     assert.equal(o.text, o.name.replace(/^RF\.Guru /, ''), 'label without the brand');
@@ -70,12 +72,12 @@ test('DOM: eight RF.Guru presets, stable option IDs, other groups and EFOC29 fla
     assert.equal(o.text, o.name, 'other labels unchanged');
   }
   const options = groups.flatMap(g => g.options).sort((a, b) => +a.value - +b.value);
-  assert.deepEqual(options.map(o => +o.value), Array.from({ length: 37 }, (_, i) => i).filter(i => i !== 29));
+  assert.deepEqual(options.map(o => +o.value), Array.from({ length: 38 }, (_, i) => i).filter(i => i !== 29));
   assert.deepEqual(options.filter(o => +o.value >= 30).map(o => o.text), [
     GURU[4].replace(/^RF\.Guru /, ''), 'DX Commander vertical, fed against the ground',
     'DX Commander vertical, 16 × 5 m radials', 'Dual-band Yagi pair, 2 m and 70 cm, on a mast',
     GURU[5].replace(/^RF\.Guru /, ''), EFOC17.replace(/^RF\.Guru /, ''),
-    GURU[7].replace(/^RF\.Guru /, '')
+    GURU[7].replace(/^RF\.Guru /, ''), 'TermiLoop approximation'
   ]);
   assert.equal((await p.evaluate(LOADED)).name, FLAT, 'an ordinary visit still opens the flat top');
   // choosing each RF.Guru option loads that preset under its canonical (branded) name, with its own wires
@@ -88,7 +90,7 @@ test('DOM: eight RF.Guru presets, stable option IDs, other groups and EFOC29 fla
     assert.deepEqual(got.wires, Array.from(ex.wires, w => WC.map(c => String(w[c]))), 'wires of ' + o.text);
     assert.deepEqual(await p.evaluate(`[...document.querySelectorAll('#bandRes [data-band]')].map(b => Number(b.dataset.band))`), GURU_BANDS[o.value], 'band pickers of ' + o.text);
   }
-  // EFOC8 (36) is the last option; reopen EFOC17 (35) to check its defaults and solve
+  // Reopen EFOC17 (35) to check its defaults and solve.
   await p.evaluate(`(() => { const s = document.querySelector('#exampleSel'); s.value = '35'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
   assert.equal((await p.evaluate(LOADED)).name, EFOC17);
   assert.equal(await p.evaluate(`document.querySelector('#cFreq').value`), '7.1');
@@ -136,6 +138,41 @@ const EFOC8_WIRES = [
 const EFOC8_HASH = new URL(fs.readFileSync(path.join(__dirname, 'fixtures', 'efoc8-original.share'), 'utf8').trim()).hash;
 const PICKER_BANDS = `[...document.querySelectorAll('#bandRes [data-band]')].map(b => Number(b.dataset.band))`;
 const SOLVED_BANDS = `[...document.querySelectorAll('#bandRes [data-band]')].filter(b => b.textContent.includes('SWR')).length`;
+
+test('DOM: TermiLoop preset and original share solve the same eleven bands and start at 7.1 MHz', { skip: skip(), timeout: 180000 }, async () => {
+  const hash = new URL(fs.readFileSync(path.join(__dirname, 'fixtures', 'termiloop-original.share'), 'utf8').trim()).hash;
+  const { model } = await globalThis.SWShare.decode(hash);
+  const rows = `[...document.querySelectorAll('#bandRes [data-band]')].map(b => b.textContent)`;
+  let sharedResults;
+  for (const url of [hash, '']) {
+    const p = await browser.page({ width: 1280, height: 900, url, fresh: true });
+    try {
+      await p.until(READY, 60000);
+      if (!url) {
+        await p.evaluate(`(() => {
+          const menu = document.querySelector('#exampleSel');
+          menu.value = '37';
+          menu.dispatchEvent(new Event('change', { bubbles: true }));
+          document.querySelector('#calcBtn').click();
+        })()`);
+      }
+      assert.deepEqual(await p.evaluate(LOADED), {
+        name: url ? model.name : TERMILOOP,
+        wires: model.wires.map(w => WC.map(k => String(w[k])))
+      });
+      assert.equal(await p.evaluate('location.hash'), url);
+      assert.equal(await p.evaluate("document.querySelector('#cFreq').value"), '7.1');
+      assert.equal(await p.evaluate("document.querySelector('#polSel').value"), 'hv');
+      assert.equal(await p.evaluate(`document.querySelector('#bandRes [aria-pressed="true"]').dataset.band`), '7.1');
+      assert.deepEqual(await p.evaluate(PICKER_BANDS), TERMILOOP_BANDS);
+      await p.until(`${SOLVED_BANDS} === 11`, 90000);
+      assert.equal(await p.evaluate("document.querySelector('#roSWR').textContent"), '1.17');
+      const results = await p.evaluate(rows);
+      if (url) sharedResults = results;
+      else assert.deepEqual(results, sharedResults);
+    } finally { await p.close(); }
+  }
+});
 
 test('EFOC8 uses the decoded share wires, source and normalized settings', async () => {
   const { model, calcFreq, view } = await globalThis.SWShare.decode(EFOC8_HASH);
