@@ -348,6 +348,27 @@ model assumptions. The SWRs below are simulated at a 50 Ω reference impedance.
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | SWR | 2.88 | 3.59 | 3.98 | 1.17 | 2.43 | 2.27 | 3.47 | 2.33 | 2.88 | 1.85 | 2.64 |
 
+### TermiLoop approximations at 12 m
+
+Choose **TermiLoop approximation, 12 m high** under **Antennas → RF.Guru** (preset ID 38).
+This model has two 13.4 m copper runs level at 12 m and a 500 Ω load at the far-end join (`w5c`).
+[Far-end termination share URL](tests/fixtures/termiloop-12m.share)
+
+Choose **TermiLoop approximation, 12 m high, feed-end termination** in the same menu (preset ID 39).
+This six-wire model has two 8.3 m copper runs level at 12 m, joined at the far end, with a 500 Ω load
+on the cold side near the feed (`w4c`). [Feed-end termination share URL](tests/fixtures/termiloop-12m-feed-end.share)
+
+For local MCP, prefix either menu label with `RF.Guru `. Both presets open at **7.1 MHz** in
+**Horizontal + vertical** and keep all eleven saved frequencies. Both use 0.2 m spacing between
+the runs, an ideal 4:1 unun at `w1b`, and a modeled coax shield ending at (0, −6.928, 8) m.
+The models use Sommerfeld ground with relative permittivity 5 and conductivity 0.001 S/m. The feed
+and top heights both read **12.00 m** across the bands. The table gives simulated SWRs at 50 Ω.
+
+| Termination / MHz | 1.85 | 3.6 | 5.36 | 7.1 | 10.125 | 14.175 | 18.118 | 21.225 | 24.94 | 28.5 | 50.15 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Far end | 2.882 | 3.593 | 3.978 | 1.078 | 2.419 | 2.196 | 3.506 | 2.338 | 2.869 | 1.900 | 2.621 |
+| Feed end | 2.702 | 3.324 | 4.272 | 4.507 | 4.180 | 3.204 | 2.163 | 2.672 | 4.268 | 4.363 | 2.168 |
+
 ## RF.Guru EFOC29 example: provenance and assumptions
 
 Built by `rfGuruEfoc29()` in [efhwgen.js](efhwgen.js); checked by `node --test tests/` ([tests/efoc29.test.js](tests/efoc29.test.js)).

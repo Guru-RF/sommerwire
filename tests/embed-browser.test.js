@@ -244,6 +244,33 @@ test('shared TermiLoop embed at 247 px keeps its initial band, scrolls to 6 m an
   } finally { await p.close(); }
 });
 
+for (const [termination, fixture, startSWR] of [
+  ['far-end', 'termiloop-12m.share', '1.08'],
+  ['feed-end', 'termiloop-12m-feed-end.share', '4.51']
+]) {
+  test('shared 12 m TermiLoop with ' + termination + ' termination preserves both heights and its link on all eleven bands', options, async () => {
+    const hash = new URL(fs.readFileSync(path.join(__dirname, 'fixtures', fixture), 'utf8').trim()).hash;
+    const bands = [1.85, 3.6, 5.36, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5, 50.15];
+    const p = await browser.page({ width: 247, height: 280, url: '?embed=1' + hash, fresh: true });
+    try {
+      await p.until(ready(7.1));
+      assert.deepEqual(await p.evaluate(pickers), bands);
+      assert.equal(await p.evaluate(selectedBand), 7.1);
+      assert.equal(await p.evaluate("document.querySelector('#edPol').value"), 'hv');
+      assert.ok((await p.evaluate(`${result}.textContent`)).startsWith('7.1 MHz · SWR ' + startSWR));
+      const href = await p.evaluate('location.origin') + '/' + hash;
+      for (const f of [7.1, ...bands.filter(f => f !== 7.1)]) {
+        if (f !== 7.1) await p.evaluate(`${bandButton(f)}.click()`);
+        await p.until(ready(f));
+        assert.equal(await p.evaluate(selectedBand), f);
+        assert.deepEqual(await p.evaluate(heights), ['12.00 m', '12.00 m'], f + ' MHz');
+        assert.equal(await p.evaluate('location.hash'), hash);
+        assert.equal(await p.evaluate(`${appLink}.href`), href);
+      }
+    } finally { await p.close(); }
+  });
+}
+
 test('shared embed with no band list shows its own frequency and respects reduced motion', options, async () => {
   const model = { ...rfGuruEfoc29(), name: 'Shared EFOC29', bands: [] };
   const hash = await SWShare.encode({ model, calcFreq: 3.6, view: {} });
