@@ -109,7 +109,8 @@ test('the original centre-stub sloper share embeds both bands with 10 m feed and
 
 for (const [id, fixture, label, bands, swrs] of [
   [43, 'efoc30-original.share', 'EFOC30 end-fed off-centre, 30 m, 4:1, flat top', [10.125], [1.04]],
-  [44, 'efoc1712-original.share', 'EFOC1712 end-fed off-centre, 17/12 m, 4:1, flat top, 2.5 m stub', [18.118, 24.94], [1.02, 1.24]]
+  [44, 'efoc1712-original.share', 'EFOC1712 end-fed off-centre, 17/12 m, 4:1, flat top, 2.5 m stub', [18.118, 24.94], [1.02, 1.24]],
+  [45, 'efoc1712-sloper-original.share', 'EFOC1712 end-fed off-centre, 17/12 m, 4:1, sloper, 2.62 m stub', [18.118, 24.94], [1.09, 1.18]]
 ]) {
   test(label + ' solves in the app and both shares embed the exact band list', options, async () => {
     const fixtureLink = fs.readFileSync(path.join(__dirname, 'fixtures', fixture), 'utf8').trim();

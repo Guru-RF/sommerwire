@@ -243,6 +243,12 @@ For EFOC30 and EFOC1712, pass one of these names as the `example` for `solve`.
 Both have 8 m feed and top heights and leave the polarization view unspecified.
 [Original share links and geometry](../README.md#rfguru-efoc30-and-efoc1712-flat-tops)
 
+For the EFOC1712 sloper (menu ID 45), pass
+`RF.Guru EFOC1712 end-fed off-centre, 17/12 m, 4:1, sloper, 2.62 m stub` as the `example` for `validate_model`
+or `solve`. It opens at 18.118 MHz and also solves 24.94 MHz, with simulated 50 Ω SWRs of 1.0871 and 1.1782.
+The feed and top heights are both 8 m, and `validate_model` returns an empty `view` object.
+[Original share and geometry](../README.md#rfguru-efoc1712-sloper)
+
 For the 80/40 m centre-stub sloper, pass `RF.Guru EFOC8040 sloper, 80/40 m, 4:1, centre stub` as the `example`.
 Its former name, `RF.Guru EFOC sloper, 80/40 m, 4:1, centre stub`, remains an alias.
 It starts at 3.6 MHz and solves 3.6 and 7.1 MHz with simulated 50 Ω SWRs of 1.46 and 1.64. Feed and top height

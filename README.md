@@ -54,7 +54,8 @@ Original RF.Guru fork contributions are offered under [Apache-2.0](LICENSES/Apac
   [EFOC17 sloper and inverted L](#rfguru-efoc17-sloper-and-inverted-l) each have seven. The **Antennas** menu lists
   **RF.Guru Monoband**, **RF.Guru Dualband** and **RF.Guru Multiband** in that order. Monoband contains EFOC30.
   Dualband contains the two EFHW inverted-L presets, the [EFOC8 flat top](#rfguru-efoc8-flat-top), the
-  [EFOC8040 centre-stub sloper](#rfguru-80-and-40-m-centre-stub-sloper) and EFOC1712.
+  [EFOC8040 centre-stub sloper](#rfguru-80-and-40-m-centre-stub-sloper), the EFOC1712 flat top and the
+  [EFOC1712 sloper](#rfguru-efoc1712-sloper).
   [EFOC30 and EFOC1712 model notes](#rfguru-efoc30-and-efoc1712-flat-tops)
   Multiband contains the rest of the RF.Guru catalog. Menu labels omit the leading brand.
   Share links, `.maa` files and MCP use the full model names.
@@ -359,6 +360,24 @@ Both show 8 m feed and top heights and keep the current polarization view. The s
 an ideal 4:1 unun at `w1b` and Sommerfeld soil with relative permittivity 5 and conductivity 0.001 S/m.
 The simulated SWRs on the 50 Ω side are 1.0352 at 10.125 MHz for EFOC30 and 1.0172 at 18.118 MHz and
 1.2435 at 24.94 MHz for EFOC1712. MCP uses the menu labels with the `RF.Guru ` prefix.
+
+## RF.Guru EFOC1712 sloper
+
+In **Antennas → RF.Guru Dualband**, **EFOC1712 end-fed off-centre, 17/12 m, 4:1, sloper, 2.62 m stub**
+(ID 45) sits immediately below the EFOC1712 flat top (ID 44). It opens at 18.118 MHz and also solves
+24.94 MHz. The simulated SWRs on the 50 Ω side of the ideal 4:1 unun are 1.0871 and 1.1782, respectively.
+
+| Wire | Endpoints (m) | Length (m) | Radius (mm) |
+| --- | --- | ---: | ---: |
+| Radiator from feed (`w1`) | (0, 0, 8) → (2.417, 0, 6.222) | 3.000529 | 1 |
+| Shield return to ideal choke (`w2`) | (0, 0, 8) → (0, −1.039, 7.4) | 1.199800 | 3.6 |
+| Radiator beyond stub (`w3`) | (2.417, 0, 6.222) → (5.437, 0, 4) | 3.749358 | 1 |
+| Vertical stub (`w4`) | (2.417, 0, 6.222) → (2.417, 0, 3.602) | 2.62 | 1 |
+
+The copper model has an 8 m feed and top, with 6.749887 m of radiator and 10.569687 m of total wire.
+The source is at `w1b`. Sommerfeld soil uses relative permittivity 5 and conductivity 0.001 S/m.
+The share leaves the polarization view unspecified, so picking the preset keeps the current view.
+[Original EFOC1712 sloper share](tests/fixtures/efoc1712-sloper-original.share)
 
 ## RF.Guru 80 and 40 m centre-stub sloper
 

@@ -952,6 +952,22 @@ const EFOC1712_FLAT_TOP = {
     'A 2.5 m vertical stub hangs from the radiator 3 m from the feedpoint. About 1.20 m of coax shield provides the return path to the ideal choke at 7.4 m. ' +
     'Simulated SWR on the 50 Ω side is 1.02 at 18.118 MHz and 1.24 at 24.94 MHz.'
 };
+const EFOC1712_SLOPER = {
+  name: 'RF.Guru EFOC1712 end-fed off-centre, 17/12 m, 4:1, sloper, 2.62 m stub',
+  freq: 18.118, bands: [18.118, 24.94],
+  wires: [
+    { x1: 0, y1: 0, z1: 8, x2: 2.417, y2: 0, z2: 6.222, r: 1, seg: -1 },
+    { x1: 0, y1: 0, z1: 8, x2: 0, y2: -1.039, z2: 7.4, r: 3.6, seg: -1 },
+    { x1: 2.417, y1: 0, z1: 6.222, x2: 5.437, y2: 0, z2: 4, r: 1, seg: -1 },
+    { x1: 2.417, y1: 0, z1: 6.222, x2: 2.417, y2: 0, z2: 3.602, r: 1, seg: -1 }
+  ],
+  sources: [{ pos: 'w1b', phase: 0, mag: 1, ratio: 4 }],
+  loads: [], tls: [], objects: [], seg: {}, ins: {}, boom: {},
+  ground: { type: 2, height: 0, eps: 5, sigma: 0.001, nf: 'sommerfeld' }, material: 1, z0: 50,
+  comment: 'From the supplied Sommerwire share model. The 6.75 m radiator slopes from an 8 m feed to a 4 m end. ' +
+    'A 2.62 m vertical stub hangs from the junction about 3.00 m from the feedpoint. About 1.20 m of coax shield ends at the ideal choke at 7.4 m. ' +
+    'Simulated SWR on the 50 Ω side of the ideal 4:1 unun is 1.09 at 18.118 MHz and 1.18 at 24.94 MHz.'
+};
 const EFOC_CENTRE_STUB_SLOPER = {
   name: 'RF.Guru EFOC8040 sloper, 80/40 m, 4:1, centre stub',
   freq: 3.6,
@@ -1225,6 +1241,7 @@ const EXAMPLES = [
   EFOC_CENTRE_STUB_SLOPER,
   EFOC30_FLAT_TOP,
   EFOC1712_FLAT_TOP,
+  EFOC1712_SLOPER,
 ];
 const clone = o => JSON.parse(JSON.stringify(o));
 function normalize(m) {
@@ -3599,7 +3616,7 @@ const RETIRED_EXAMPLE_IDS = new Set([29, 37]);
 const FIXED_EXAMPLE_IDS = new Map([
   [EFOC17_SLOPER, 40], [EFOC17_INVERTED_L, 41], [EFOC8_FLAT_TOP, 36],
   [TERMILOOP_APPROXIMATION_12M, 38], [TERMILOOP_APPROXIMATION_12M_FEED_END, 39], [EFOC_CENTRE_STUB_SLOPER, 42],
-  [EFOC30_FLAT_TOP, 43], [EFOC1712_FLAT_TOP, 44]
+  [EFOC30_FLAT_TOP, 43], [EFOC1712_FLAT_TOP, 44], [EFOC1712_SLOPER, 45]
 ]);
 const fixedExampleIds = new Set(FIXED_EXAMPLE_IDS.values());
 const EXAMPLE_INDEX_BY_ID = new Map();
@@ -3618,7 +3635,7 @@ const RF_GURU_MONOBAND = 'RF.Guru Monoband';
 const RF_GURU_DUALBAND = 'RF.Guru Dualband';
 const RF_GURU_MULTIBAND = 'RF.Guru Multiband';
 const RF_GURU_MONOBAND_IDS = new Set([43]);
-const RF_GURU_DUALBAND_IDS = new Set([25, 26, 36, 42, 44]);
+const RF_GURU_DUALBAND_IDS = new Set([25, 26, 36, 42, 44, 45]);
 const EX_GROUPS = [RF_GURU_MONOBAND, RF_GURU_DUALBAND, RF_GURU_MULTIBAND, '160 m', '80 m', '40 m', '20 m', 'Multi-band HF', 'VHF / UHF'];
 const exampleLabel = n => n.replace(/^RF\.Guru /, '');
 function exampleGroup(n, id) {
