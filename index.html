@@ -968,6 +968,11 @@ const EFOC1712_SLOPER = {
     'A 2.62 m vertical stub hangs from the junction about 3.00 m from the feedpoint. About 1.20 m of coax shield ends at the ideal choke at 7.4 m. ' +
     'Simulated SWR on the 50 Ω side of the ideal 4:1 unun is 1.09 at 18.118 MHz and 1.18 at 24.94 MHz.'
 };
+// Monoband variants of the two EFHW inverted-Ls (efhwgen.js): the parent with only the horizontal wire shortened.
+// Each opens at its own modelled SWR dip and lists only that frequency. Same horizontal + vertical view as the parents.
+const EFHW_MONOBAND_160 = Object.assign(rfGuruEfhwInvL('160'), { pol: 'hv' });
+const EFHW_MONOBAND_80 = Object.assign(rfGuruEfhwInvL('80'), { pol: 'hv' });
+const EFHW_MONOBAND_40 = Object.assign(rfGuruEfhwInvL('40'), { pol: 'hv' });
 const EFOC_CENTRE_STUB_SLOPER = {
   name: 'RF.Guru EFOC8040 sloper, 80/40 m, 4:1, centre stub',
   freq: 3.6,
@@ -1242,6 +1247,9 @@ const EXAMPLES = [
   EFOC30_FLAT_TOP,
   EFOC1712_FLAT_TOP,
   EFOC1712_SLOPER,
+  EFHW_MONOBAND_160,
+  EFHW_MONOBAND_80,
+  EFHW_MONOBAND_40,
 ];
 const clone = o => JSON.parse(JSON.stringify(o));
 function normalize(m) {
@@ -3616,7 +3624,8 @@ const RETIRED_EXAMPLE_IDS = new Set([29, 37]);
 const FIXED_EXAMPLE_IDS = new Map([
   [EFOC17_SLOPER, 40], [EFOC17_INVERTED_L, 41], [EFOC8_FLAT_TOP, 36],
   [TERMILOOP_APPROXIMATION_12M, 38], [TERMILOOP_APPROXIMATION_12M_FEED_END, 39], [EFOC_CENTRE_STUB_SLOPER, 42],
-  [EFOC30_FLAT_TOP, 43], [EFOC1712_FLAT_TOP, 44], [EFOC1712_SLOPER, 45]
+  [EFOC30_FLAT_TOP, 43], [EFOC1712_FLAT_TOP, 44], [EFOC1712_SLOPER, 45],
+  [EFHW_MONOBAND_160, 46], [EFHW_MONOBAND_80, 47], [EFHW_MONOBAND_40, 48]
 ]);
 const fixedExampleIds = new Set(FIXED_EXAMPLE_IDS.values());
 const EXAMPLE_INDEX_BY_ID = new Map();
@@ -3634,7 +3643,7 @@ EXAMPLES.forEach((ex, i) => {
 const RF_GURU_MONOBAND = 'RF.Guru Monoband';
 const RF_GURU_DUALBAND = 'RF.Guru Dualband';
 const RF_GURU_MULTIBAND = 'RF.Guru Multiband';
-const RF_GURU_MONOBAND_IDS = new Set([43]);
+const RF_GURU_MONOBAND_IDS = new Set([43, 46, 47, 48]);
 const RF_GURU_DUALBAND_IDS = new Set([25, 26, 36, 42, 44, 45]);
 const EX_GROUPS = [RF_GURU_MONOBAND, RF_GURU_DUALBAND, RF_GURU_MULTIBAND, '160 m', '80 m', '40 m', '20 m', 'Multi-band HF', 'VHF / UHF'];
 const exampleLabel = n => n.replace(/^RF\.Guru /, '');

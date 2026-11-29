@@ -61,6 +61,9 @@ const EXPECTED = {
   [EFOC30]: [10.125],
   [EFOC1712]: [18.118, 24.94],
   [EFOC1712_SLOPER]: [18.118, 24.94],
+  'RF.Guru EFHW16080 monoband inverted-L, 160 m, 68:1': [1.932],
+  'RF.Guru EFHW8040 monoband inverted-L, 80 m, 70:1': [3.681],
+  'RF.Guru EFHW8040 monoband inverted-L, 40 m, 70:1': [7.102],
   'RF.Guru TermiLoop far end terminated, allband, flat top loop': TERMILOOP_BANDS,
   'RF.Guru TermiLoop cold side terminated, allband, flat top loop': TERMILOOP_BANDS
 };

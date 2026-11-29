@@ -411,6 +411,48 @@ test('EFHW16080: the named example solves both bands for the user-selected 26 m 
   assert.match(data.model_comment, /user-selected 26\.00 m mast/);
 });
 
+// Monoband variants of the two EFHW inverted-Ls: the parent with only the horizontal wire shortened, opening at the
+// modelled dip and solving that one frequency (validation/efhw-monoband; simulated figures).
+for (const { key, example, parent, f, swr, wires, heights } of [
+  { key: '160', example: 'RF.Guru EFHW16080 monoband inverted-L, 160 m, 68:1', parent: 'RF.Guru EFHW16080 inverted-L, 160/80 m, 68:1',
+    f: 1.932, swr: '1.3204', wires: [['w1', '22.30'], ['w2', '52.13'], ['w3', '8.00']], heights: [3.7, 26] },
+  { key: '80', example: 'RF.Guru EFHW8040 monoband inverted-L, 80 m, 70:1', parent: 'RF.Guru EFHW8040 inverted-L, 80/40 m, 70:1',
+    f: 3.681, swr: '1.0846', wires: [['w1', '12.50'], ['w2', '26.66'], ['w3', '4.00']], heights: [1, 13.5] },
+  { key: '40', example: 'RF.Guru EFHW8040 monoband inverted-L, 40 m, 70:1', parent: 'RF.Guru EFHW8040 inverted-L, 80/40 m, 70:1',
+    f: 7.102, swr: '1.0631', wires: [['w1', '12.50'], ['w2', '8.13'], ['w3', '4.00']], heights: [1, 13.5] }
+]) {
+  test(example + ': the named example and its saved share solve one frequency, the dip', async () => {
+    const share_link = readFileSync(new URL('../../tests/fixtures/efhw-monoband-' + key + '.share', import.meta.url), 'utf8').trim();
+    const solutions = [];
+    for (const source of [{ example }, { share_link }]) {
+      const validation = await call(S.client, 'validate_model', source);
+      assert.equal(validation.isError, false, JSON.stringify(validation.data));
+      assert.equal(validation.data.calc_frequency, f);
+      assert.deepEqual(validation.data.bands, [f]);
+      assert.deepEqual(validation.data.view, { pol: 'hv' });
+      assert.equal(validation.data.model.name, example);
+      const { isError, data } = await call(S.client, 'solve', source);
+      assert.equal(isError, false, JSON.stringify(data));
+      assert.deepEqual(data.frequencies, [f], 'only its own band');
+      assert.deepEqual(data.geometry.wires.map(w => [w.id, w.len.toFixed(2)]), wires);
+      const [r] = data.results;
+      assert.deepEqual([r.f, r.swr.toFixed(4), r.flags.perfect_mirror_fallback, r.approx], [f, swr, false, false]);
+      assert.deepEqual([r.feed.h, r.top.h], heights);
+      assert.deepEqual(r.warnings, []);
+      solutions.push(data.results.map(({ ms, ...result }) => result));
+    }
+    assert.deepEqual(solutions[1], solutions[0], 'the share is the preset');
+    // the parent is still there, with both of its bands and its own wire 2
+    const ex = P.EXAMPLES.find(e => e.name === example), par = P.EXAMPLES.find(e => e.name === parent);
+    assert.ok(ex && par && ex !== par);
+    const model = P.numeric(P.build(ex)), parentModel = P.numeric(P.build(par));
+    close(solutions[0][0].swr, P.MM.analyze(model, f).swr, f + ' MHz standalone app SWR');
+    assert.equal(par.bands.length, 2);
+    assert.deepEqual(model.wires.map((w, i) => i === 1 ? { ...w, x2: parentModel.wires[1].x2 } : w), parentModel.wires, 'only the horizontal length differs');
+    assert.ok(model.wires[1].x2 < parentModel.wires[1].x2);
+  });
+}
+
 test('EFOC29 inverted L: the previous exact name resolves to the canonical preset', async () => {
   const canonical = await call(S.client, 'validate_model', { example: FEED_END_L });
   const legacy = await call(S.client, 'validate_model', { example: FEED_END_L + ', feed-end vertical' });

@@ -1,5 +1,6 @@
 /* Sommerwire — by ON9PK Koen Van den Heuvel. Upstream material: Unlicense. Original RF.Guru fork contributions: Apache-2.0. See repository LICENSE for scope and earlier grants. */
-/* RF.Guru low-band EFHW inverted-L examples (EFHW16080 and EFHW8040) and the EFOC29 flat top (further down).
+/* RF.Guru low-band EFHW inverted-L examples (EFHW16080 and EFHW8040), their monoband variants for 160, 80 and 40 m,
+ * and the EFOC29 flat top (further down).
  *
  * Sourced (RF.Guru pages, retrieved 2026-11-26):
  *   EFHW16080: integrated 68:1 unun, ~82 m 2 mm wire, "~18–20 m vertical + remainder horizontal",
@@ -48,7 +49,27 @@
     '8040': { name: 'RF.Guru EFHW8040 inverted-L, 80/40 m, 70:1', freq: 3.65, bands: [3.65, 7.1], ratio: 70, total: 41, horiz: 28.36, feed: 1, bend: 13.5, choke: 4, chokeZ: 1, eps: 5, sigma: 0.001,
       sourced: '70:1 unun, 41 m 2 mm wire, horizontal 10–15 m above ground, feedpoint at least 1 m and best 2–5 m, common-mode choke about 4 m from the feedpoint (' + SRC.p8040 + ')',
       chosen: 'feedpoint 1 m and bend 13.5 m (12.5 m vertical, 28.36 m horizontal at 13.5 m, inside the published 10–15 m range)',
-      trim: 'the horizontal wire is set to 28.36 m (40.86 m in all, 14 cm less than the supplied 41 m): the length alone cannot put both SWR dips on 3.65 and 7.1 MHz (the 40 m dip sits at about 2.06 times the 80 m dip), so 28.36 m is the compromise that minimises the larger SWR at both (about 2.45; dips near 3.522 and 7.260 MHz). With the supplied 41 m the SWR is 2.66 at 3.65 and 2.22 at 7.1 MHz. No reactive components were added' }
+      trim: 'the horizontal wire is set to 28.36 m (40.86 m in all, 14 cm less than the supplied 41 m): the length alone cannot put both SWR dips on 3.65 and 7.1 MHz (the 40 m dip sits at about 2.06 times the 80 m dip), so 28.36 m is the compromise that minimises the larger SWR at both (about 2.45; dips near 3.522 and 7.260 MHz). With the supplied 41 m the SWR is 2.66 at 3.65 and 2.22 at 7.1 MHz. No reactive components were added' },
+    /* Monoband variants (validation/efhw-monoband): each is one of the two presets above with ONLY the horizontal wire
+     * shortened, so that the widest contiguous part of the band has SWR <= 2 at 50 ohm (ties: the lower worst in-band
+     * SWR, then the smaller change). Band edges: the Belgian allocation (BIPT decision of 24 May 2019): 1.81-2.00,
+     * 3.5-3.8 and 7.0-7.2 MHz. freq and bands are the modelled SWR dip, to the kHz. These are model variants, not
+     * separate RF.Guru products, and the figures are simulated. */
+    '160': { name: 'RF.Guru EFHW16080 monoband inverted-L, 160 m, 68:1', freq: 1.932, bands: [1.932], ratio: 68, total: 82, horiz: 52.13, feed: 3.7, bend: 26, choke: 8, chokeZ: 0.5, eps: 5, sigma: 0.001,
+      derived: 'Monoband model variant of the RF.Guru EFHW16080 inverted-L preset, not a separate RF.Guru product: only the horizontal wire is shortened, for 160 m alone.',
+      sourced: '68:1 unun, ~82 m 2 mm wire, ~18–20 m vertical with the remainder horizontal and high (horizontal at least 15 m), feedpoint at least 1 m, coax shield as the counterpoise with a high-CMR choke about 8 m from the feedpoint (' + SRC.p16080 + ', ' + SRC.o16080 + ')',
+      chosen: 'the EFHW16080 preset layout, a 26.00 m mast with the bend and horizontal wire at 26.00 m, feedpoint at 3.70 m, 22.30 m vertical, and a 52.13 m horizontal (74.43 m in all, 7.57 m cut from the supplied 82 m)',
+      trim: 'the 52.13 m horizontal is the 1 cm step with the widest contiguous SWR 2 window inside the Belgian 160 m allocation, 1.81-2.00 MHz: about 104 kHz, 1.880 to 1.984 MHz, with the dip at 1.932 MHz (SWR 1.32). The band is wider than the window: the SWR is 4.11 at 1.81 and 2.38 at 2.00 MHz, and 3 or less from 1.842 MHz up. A longer wire moves the window down by about 2.7 kHz per 10 cm. The unchanged 82 m preset has no SWR 2 window in the band (dip at 1.748 MHz)' },
+    '80': { name: 'RF.Guru EFHW8040 monoband inverted-L, 80 m, 70:1', freq: 3.681, bands: [3.681], ratio: 70, total: 41, horiz: 26.66, feed: 1, bend: 13.5, choke: 4, chokeZ: 1, eps: 5, sigma: 0.001,
+      derived: 'Monoband model variant of the RF.Guru EFHW8040 inverted-L preset, not a separate RF.Guru product: only the horizontal wire is shortened, for 80 m alone.',
+      sourced: '70:1 unun, 41 m 2 mm wire, horizontal 10–15 m above ground, feedpoint at least 1 m and best 2–5 m, common-mode choke about 4 m from the feedpoint (' + SRC.p8040 + ')',
+      chosen: 'the EFHW8040 preset layout, feedpoint 1 m and bend 13.5 m (12.5 m vertical), and a 26.66 m horizontal at 13.5 m (39.16 m in all, 1.84 m cut from the supplied 41 m)',
+      trim: 'the 26.66 m horizontal is the 1 cm step with the widest contiguous SWR 2 window inside the Belgian 80 m allocation, 3.5-3.8 MHz: about 205 kHz, 3.578 to 3.782 MHz, with the dip at 3.681 MHz (SWR 1.08). The band is wider than the window: the SWR is 3.19 at 3.5 and 2.24 at 3.8 MHz, and 3 or less from 3.511 MHz up. A longer wire moves the window down by about 9.8 kHz per 10 cm. The 28.36 m of the 80/40 m preset gives about 119 kHz inside the band (dip at 3.522 MHz)' },
+    '40': { name: 'RF.Guru EFHW8040 monoband inverted-L, 40 m, 70:1', freq: 7.102, bands: [7.102], ratio: 70, total: 41, horiz: 8.13, feed: 1, bend: 13.5, choke: 4, chokeZ: 1, eps: 5, sigma: 0.001,
+      derived: 'Monoband model variant of the RF.Guru EFHW8040 inverted-L preset, not a separate RF.Guru product: the horizontal wire is cut to a fundamental half-wave for 40 m alone, so this is a different operating mode from the 80/40 m preset, where 40 m is the second harmonic of the 41 m wire.',
+      sourced: '70:1 unun, 41 m 2 mm wire, horizontal 10–15 m above ground, feedpoint at least 1 m and best 2–5 m, common-mode choke about 4 m from the feedpoint (' + SRC.p8040 + ')',
+      chosen: 'the EFHW8040 preset layout, feedpoint 1 m and bend 13.5 m (12.5 m vertical), and an 8.13 m horizontal at 13.5 m (20.63 m in all, about half a wavelength on 40 m; 20.37 m cut from the supplied 41 m, so most of this radiator is vertical)',
+      trim: 'the 8.13 m horizontal keeps the whole Belgian 40 m allocation, 7.0-7.2 MHz, at SWR 2 or less and is the 1 cm step with the lowest worst in-band SWR: 1.42 at 7.0 and 1.41 at 7.2 MHz, with the dip at 7.102 MHz (SWR 1.06). The SWR 2 window runs past the band, about 6.892 to 7.303 MHz. A longer wire moves the dip down by about 35 kHz per 10 cm. For comparison, the harmonic-size wire at the full supplied 41 m (28.5 m horizontal) has about 75 kHz of SWR 2 inside the band (dip at 7.234 MHz, above the band)' }
   };
   function rfGuruEfhwInvL(key) {
     const d = RFGURU_EFHW[key];
@@ -61,7 +82,7 @@
       wires: [w([0, 0, d.feed], [0, 0, d.bend], 1), w([0, 0, d.bend], [horiz, 0, d.bend], 1), w([0, 0, d.feed], [0, -dy, d.chokeZ], 5)],
       sources: [{ pos: 'w1b', phase: 0, mag: 1, ratio: d.ratio }], loads: [],
       ground: { type: 2, height: 0, eps: d.eps, sigma: d.sigma }, material: 1, z0: 50,
-      comment: 'Sourced from RF.Guru: ' + d.sourced + '. Background: ' + SRC.article + ' (ratio follows the installed load; ' + d.ratio + ':1 is an impedance ratio, ideal turns ratio about ' + Math.sqrt(d.ratio).toFixed(2) + ':1). ' +
+      comment: (d.derived ? d.derived + ' ' : '') + 'Sourced from RF.Guru: ' + d.sourced + '. Background: ' + SRC.article + ' (ratio follows the installed load; ' + d.ratio + ':1 is an impedance ratio, ideal turns ratio about ' + Math.sqrt(d.ratio).toFixed(2) + ':1). ' +
         'Representative, adjustable: ' + d.chosen + '; wire 3 is the outside of the coax shield, ' + d.choke + ' m from the feedpoint down to ' + d.chokeZ + ' m at the choke, which is modelled as an ideal choke (open end); shield radius 5 mm, lower-conductivity soil (εr ' + d.eps + ', ' + d.sigma * 1000 + ' mS/m). ' +
         'Balun ' + d.ratio + ':1 is an ideal lossless transformer: the SWR is the 50 Ω side, "At the antenna" is the wire end. Not modelled: XLPE insulation, transformer loss, choke impedance, the optional ground stake (it would touch the soil and switch the impedance to the perfect mirror), sag and nearby objects. RF.Guru advises measuring and fine-tuning on site (trim wire 2 to move the dips): ' + d.trim + '. Calculated by default at ' + d.bands.join(' and ') + ' MHz. No measured SWR or loss is implied.'
     };
