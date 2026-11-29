@@ -119,8 +119,8 @@ test('no edition version: no badge, constant or footer version; What changed kee
   assert.match(footer, /Koen’s v1\.1\.1 fix/);
   const sec = section('<h2 id="h-changes">', '<h2 id="h-licence">', help);
   assert.doesNotMatch(sec, /version \d/i);
-  const heads = [...sec.matchAll(/<h3>([^<]*)<\/h3>/g)].map(m => m[1]);
-  assert.deepEqual(heads, ['2026-11-29 · Geometry box under the readout', '2026-11-29 · EFOC29 inverted L with the vertical at the feed end', '2026-11-28 · EFOC29 inverted L and inverted U, RF.Guru menu group, top height', '2026-11-28 · RF.Guru logo in the footer', '2026-11-28 · Bands stay in view while editing geometry', '2026-11-28 · Add MCP to your AI agent', '2026-11-28 · EFOC29 geometry, sloper and feed height', '2026-11-28 · RF.Guru app footer', '2026-11-28 · Callsign plates in the header', '2026-11-28 · Phone layout', '2026-11-28 · Embeddable 3D view, tidier band strip', '2026-11-28 · One theme, EFOC29 first', '2026-11-28 · Themes', '2026-11-28 · Model sharing and staged results', '2026-11-27']);
+  const heads = [...sec.matchAll(/<h3\b[^>]*>([^<]*)<\/h3>/g)].map(m => m[1]);
+  assert.deepEqual(heads, ['2026-11-29 · EFOC29 inverted-U share geometry', '2026-11-29 · Geometry box under the readout', '2026-11-29 · EFOC29 inverted L with the vertical at the feed end', '2026-11-28 · EFOC29 inverted L and inverted U, RF.Guru menu group, top height', '2026-11-28 · RF.Guru logo in the footer', '2026-11-28 · Bands stay in view while editing geometry', '2026-11-28 · Add MCP to your AI agent', '2026-11-28 · EFOC29 geometry, sloper and feed height', '2026-11-28 · RF.Guru app footer', '2026-11-28 · Callsign plates in the header', '2026-11-28 · Phone layout', '2026-11-28 · Embeddable 3D view, tidier band strip', '2026-11-28 · One theme, EFOC29 first', '2026-11-28 · Themes', '2026-11-28 · Model sharing and staged results', '2026-11-27']);
   assert.match(sec, /<b>RF\.Guru<\/b> is the only theme/);
   assert.match(sec, /opens the <b>RF\.Guru EFOC29<\/b> example with its eight bands/);
   // the share-link format number is the model encoding, not an edition version, and stays

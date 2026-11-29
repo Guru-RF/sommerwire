@@ -310,16 +310,19 @@ boundary at (0, −8.944272, 2), with a 3.6 mm radius. It uses the flat top's 4:
 eight bands. Modeled SWR is 2.75 (3.6 MHz), 2.65 (7.1), 14.73 (10.125), 2.97 (14.175), 1.52 (18.118),
 2.93 (21.225), 12.81 (24.94) and 1.35 (28.5), all on Sommerfeld ground without fallback or warnings.
 
-**RF.Guru EFOC29 inverted U** (`rfGuruEfoc29.invertedU()`, checked by
-[tests/efoc29-inverted-u.test.js](tests/efoc29-inverted-u.test.js)): a separate example after the sloper. The guide
-gives the inverted U as a 25–28 m radiator, about 6–10 m on each vertical side, 10–16 m across the top, with the
-feedpoint about 5–7 m up. Explicit starting model, **not optimized and not measured installation guidance**: (0, 0, 6) →
-(0, 0, 12) → (14, 0, 12) → (14, 0, 6), 6 + 14 + 6 = 26 m of 1 mm wire, fed at the bottom of the first leg (w1b). The
-12 m shield return runs perpendicular to the span (−Y) from the 6 m feedpoint down to the ideal choke boundary at 2 m,
-(0, 0, 6) → (0, −11.313708, 2), where 11.313708 = √(12² − 4²) to six decimals, 3.6 mm. Same 4:1, soil, view and eight
-bands. Modelled SWR: 6.60 (3.6 MHz), 9.87 (7.1), 17.71 (10.125), 12.29 (14.175), 8.55 (18.118), 4.59 (21.225), 10.14
-(24.94) and 3.41 (28.5). All are on Sommerfeld ground without fallback or warnings, within 1.1 % at doubled segment
-density. These are model figures, not measurements.
+**RF.Guru EFOC29 inverted U** (`rfGuruEfoc29.invertedU()`) uses the supplied Sommerwire share geometry.
+The three 1 mm radius radiator wires run (0, 0, 6) → (0, 0, 12) → (16, 0, 12) → (16, 0, 5), for 6 + 16 + 7 = 29 m.
+The 3.6 mm radius coax shield counterpoise runs (0, 0, 6) → (0, −12, 1), giving 13 m to the ideal choke boundary and
+42 m across all four wires. The readout shows a 6 m feed at w1b and a 12 m top. The model uses an ideal 4:1 transformer,
+copper, 50 Ω, Sommerfeld soil (εr 5, 1 mS/m) and automatic segmentation. It opens at 3.6 MHz in *Horizontal + vertical*.
+Existing links open their saved geometry.
+
+| Frequency (MHz) | 3.6 | 7.1 | 10.125 | 14.175 | 18.118 | 21.225 | 24.94 | 28.5 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Simulated 50 Ω SWR | 3.44 | 2.12 | 32.83 | 1.85 | 1.11 | 6.38 | 2.88 | 1.48 |
+
+All eight Sommerfeld solves completed without fallback or solver warnings. The regression test pins the simulated
+results. [Inverted-U regression test](tests/efoc29-inverted-u.test.js)
 
 **RF.Guru EFOC29 inverted L, feed-end vertical** (`rfGuruEfoc29.feedEndL()`, checked by
 [tests/efoc29-feed-end-l.test.js](tests/efoc29-feed-end-l.test.js)) models an 8 m vertical from the 4 m feedpoint,

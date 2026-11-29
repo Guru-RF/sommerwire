@@ -89,3 +89,19 @@ test('DOM: ?embed=1 still opens the RF.Guru EFOC29 flat top', { skip: skip(), ti
   assert.equal(await p.evaluate(`document.querySelectorAll('#exampleSel optgroup[label="RF.Guru"]').length`), 1);
   await p.close();
 });
+
+test('DOM: a saved inverted-U link still opens its original wire table', { skip: skip(), timeout: 120000 }, async () => {
+  const url = fs.readFileSync(path.join(__dirname, 'fixtures', 'efoc29-original-u.share'), 'utf8').trim();
+  const p = await browser.page({ width: 1280, height: 900, url });
+  await p.until(READY, 60000);
+  assert.deepEqual(await p.evaluate(LOADED), {
+    name: GURU[4],
+    wires: [
+      ['0', '0', '6', '0', '0', '12', '1', '-1'],
+      ['0', '0', '12', '14', '0', '12', '1', '-1'],
+      ['14', '0', '12', '14', '0', '6', '1', '-1'],
+      ['0', '0', '6', '0', '-11.313708', '2', '3.6', '-1']
+    ]
+  });
+  await p.close();
+});

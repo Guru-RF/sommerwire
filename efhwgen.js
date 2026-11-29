@@ -129,24 +129,22 @@
     });
   }
   rfGuruEfoc29.ROLES = ['radiator', 'return'];
-  /* RF.Guru EFOC29 inverted U: a separate example beside the flat top and the sloper. Sourced
-   * (RF.Guru installation guide, retrieved 2026-11-28): inverted U with a 25-28 m radiator, about 6-10 m on each
-   * vertical side, 10-16 m across the top, feedpoint about 5-7 m up. Explicit starting model, not optimized and not
-   * measured installation guidance: (0,0,6) -> (0,0,12) -> (14,0,12) -> (14,0,6), 6 + 14 + 6 = 26 m, 1 mm; fed at the
-   * bottom of the first leg (w1b); the 12 m coax-shield return perpendicular to the span (-Y) from the 6 m feedpoint
-   * down to the ideal choke boundary at 2 m, horizontal run sqrt(12^2 - 4^2) = 11.313708 m, 3.6 mm. Same 4:1, soil,
-   * H + V view and eight bands as the flat top. Literal endpoints. */
-  const RFGURU_EFOC29_INV_U = { name: 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, inverted U', feed: 6, top: 12, span: 14, total: 26, dy: '11.313708' };
+  // RF.Guru EFOC29 inverted U from the supplied share model. Lengths are 6 + 16 + 7 m for the radiator
+  // and 13 m for the coax shield counterpoise, from the feedpoint to the ideal choke boundary.
+  const RFGURU_EFOC29_INV_U = { name: 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, inverted U', feed: 6, top: 12, span: 16, far: 5, total: 29,
+    dy: '12', choke: 13, chokeZ: 1 };
   function rfGuruEfoc29InvertedU() {
-    const d = RFGURU_EFOC29, U = RFGURU_EFOC29_INV_U, f = String(U.feed), t = String(U.top), x = String(U.span), z = String(d.chokeZ), leg = U.top - U.feed;
+    const d = RFGURU_EFOC29, U = RFGURU_EFOC29_INV_U, f = String(U.feed), t = String(U.top), x = String(U.span), z = String(U.chokeZ);
     const w = (x1, y1, z1, x2, y2, z2, r) => ({ x1, y1, z1, x2, y2, z2, r: String(r), seg: '-1' });
-    return Object.assign(rfGuruEfoc29(), {
+    const flat = rfGuruEfoc29();
+    return Object.assign(flat, {
       name: U.name,
-      wires: [w('0', '0', f, '0', '0', t, d.rWire), w('0', '0', t, x, '0', t, d.rWire), w(x, '0', t, x, '0', f, d.rWire), w('0', '0', f, '0', '-' + U.dy, z, d.rShield)],
-      comment: 'RF.Guru EFOC29 as an inverted U, sourced as the flat top (' + EFOC_SRC.product + ', ' + EFOC_SRC.guide + '): integrated 4:1 unun, about the first 12 m of coax exterior as the return path up to the first choke; the guide gives the inverted U as a 25-28 m radiator, about 6-10 m on each vertical side, 10-16 m across the top and the feedpoint about 5-7 m up. ' +
-        'Explicit starting model, not optimized and not measured installation guidance (adjustable): fed at the bottom of the first leg, ' + f + ' m up; wire 1 is the first leg, (0,0,' + f + ') to (0,0,' + t + '), ' + leg + ' m; wire 2 the ' + x + ' m top, (0,0,' + t + ') to (' + x + ',0,' + t + '); wire 3 the second leg, (' + x + ',0,' + t + ') to (' + x + ',0,' + f + '), ' + leg + ' m; so the radiator is ' + U.total + ' m, radius ' + d.rWire + ' mm; ' +
-        'wire 4 is the outside of the coax shield, ' + d.choke + ' m from the feedpoint, (0,0,' + f + ') to (0,-' + U.dy + ',' + z + '), perpendicular to the span and sloping down to ' + z + ' m at the choke (horizontal run √(12² − 4²)), which is an ideal boundary (open end of the shield wire), radius ' + d.rShield + ' mm; copper, lower-conductivity soil (εr ' + d.eps + ', ' + d.sigma * 1000 + ' mS/m). ' +
-        'Balun 4:1 is an ideal lossless transformer: the SWR is the 50 Ω side, "At the antenna" is the wire end. No length was trimmed or optimized. Not modelled: XLPE insulation, transformer loss and parasitics, the choke impedance, the station-side coax, the supports, sag and nearby objects. ' +
+      wires: [w('0', '0', f, '0', '0', t, d.rWire), w('0', '0', t, x, '0', t, d.rWire), w(x, '0', t, x, '0', String(U.far), d.rWire), w('0', '0', f, '0', '-' + U.dy, z, d.rShield)],
+      ground: { ...flat.ground, nf: 'sommerfeld' }, tls: [], objects: [],
+      comment: 'RF.Guru EFOC29 inverted U. Geometry follows the supplied Sommerwire share model. Product and layout background: ' + EFOC_SRC.product + ', ' + EFOC_SRC.guide + '. ' +
+        'The ' + U.total + ' m radiator uses three wires of ' + d.rWire + ' mm radius: a ' + (U.top - U.feed) + ' m rise from the ' + f + ' m feedpoint at w1b, a ' + x + ' m span at ' + t + ' m, and a ' + (U.top - U.far) + ' m drop to ' + U.far + ' m. ' +
+        'Wire 4 models ' + U.choke + ' m of coax shield as the counterpoise, (0,0,' + f + ') to (0,-' + U.dy + ',' + z + '), radius ' + d.rShield + ' mm. Its open end represents an ideal choke boundary at ' + z + ' m. The model uses copper and Sommerfeld soil (εr ' + d.eps + ', ' + d.sigma * 1000 + ' mS/m). ' +
+        'The ideal lossless 4:1 transformer refers SWR to its 50 Ω side. ' +
         'Calculated by default at the same eight frequencies as the flat top, ' + d.bands.join(', ').replace(/, (?=[^,]*$)/, ' and ') + ' MHz. No measured SWR or match is implied.'
     });
   }
