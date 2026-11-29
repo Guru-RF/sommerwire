@@ -150,8 +150,8 @@ export function prepare(r) {
   return { edit, num, freqs: uniq, userWires: user, houseWires: total - user };
 }
 
-// the page's geometry box (MM.geometrySummary on the same numeric model; house wires, appended after the user's, left out)
-export function geometry(p, f) { return plain(MM.geometrySummary(p.num, f, { userWires: p.userWires })); }
+// The page's geometry box on the same numeric model.
+export function geometry(p, f) { return plain(app.geometryOf(p.num, f, p.userWires)); }
 
 // the mesh the solver would build at each frequency (cheap: bounded by the share estimate), no matrix
 export function meshCheck(num, freqs) {

@@ -26,9 +26,13 @@ Every tool takes **exactly one model source**:
 | tool | does | extra arguments |
 |---|---|---|
 | `validate_model` | checks the model without solving: schema, share-link bounds, expressions, wire positions, ground, and the mesh the solver would build at each frequency (segments, unknowns, mesh warnings); returns the cleaned model and its assumptions | `frequency` |
-| `solve` | solves at the calculation frequency and, unless `include_bands: false`, at each of the model's bands: feed R + jX and SWR (first source), gain (total, H, V), F/B, take-off elevation and azimuth, polarization, the page's angle summary (RDF, low/high-angle windows, H/V peaks), every solver warning, and `flags`; once per call, `geometry`: the page's geometry box (wire lengths with IDs and their total, house wires left out; side lengths only for a feed point inside a wire; feed points; line lengths from the line entries; feed-point spacing), with no wire roles inferred | `frequency`, `include_bands` |
+| `solve` | solves at the calculation frequency and, unless `include_bands: false`, at each of the model's bands: feed R + jX and SWR (first source), gain (total, H, V), F/B, take-off elevation and azimuth, polarization, the page's angle summary (RDF, low/high-angle windows, H/V peaks), every solver warning, and `flags`; once per call, `geometry`: the page's geometry box (wire lengths with IDs and their total, house wires left out; side lengths only for a feed point inside a wire; feed points; line lengths from the line entries; feed-point spacing) | `frequency`, `include_bands` |
 | `share_link` | makes a `https://sommerwire.app/#sw=1.d.…` link that opens the model in the app (made locally; the link carries the model, the calculation frequency and the pattern view, never results) | `frequency`, `pol` (`tot`, `h`, `v`, `hv`, `all`) |
 | `export_maa` | returns the `.maa` text exactly as the app's **Save .maa** writes it, plus `format_loss`: what the file does not keep | `frequency` |
+
+When the numeric endpoints and source match the feed-end EFOC29 inverted L, `geometry.wires` includes each wire's
+`role` and each radiator's `orientation`. `geometry.radiatorLength` sums just the radiator wires, while `geometry.total`
+sums all three wires. The retired far-end drop is still accepted as a saved model or share link.
 
 The calculation frequency is `frequency` if given, else the share link's, else the model's design frequency.
 

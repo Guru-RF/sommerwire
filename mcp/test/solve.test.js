@@ -36,16 +36,16 @@ test('EFOC29 (the app\'s default example): eight bands match the pinned SWRs and
   assert.match(data.model_comment, /No measured SWR or match is implied/);
 });
 
-// tests/efoc29-feed-end-l.test.js: the linked feed-end inverted L (8 m vertical from the 4 m feedpoint to a 21 m top at
+// tests/efoc29-feed-end-l.test.js: the feed-end inverted L (8 m vertical from the 4 m feedpoint to a 21 m top at
 // 12 m), modelled SWR on the 50 ohm side of the ideal 4:1 (model figures, not measurements)
 const FEED_END_L = 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, inverted L, feed-end vertical';
-const FEL_SWR = { 3.6: 3.145, 7.1: 1.540, 10.125: 25.696, 14.175: 1.652, 18.118: 1.441, 21.225: 6.301, 24.94: 2.500, 28.5: 1.367 };
+const FEL_SWR = { 3.6: 2.995, 7.1: 1.624, 10.125: 25.178, 14.175: 1.875, 18.118: 1.351, 21.225: 5.874, 24.94: 2.990, 28.5: 1.566 };
 test('EFOC29 feed-end inverted L: found by its canonical name, eight bands match the pinned SWRs and the app pipeline exactly', async () => {
   const { isError, data } = await call(S.client, 'solve', { example: FEED_END_L });
   assert.equal(isError, false);
   assert.deepEqual(data.frequencies, Object.keys(FEL_SWR).map(Number));
   const ex = P.EXAMPLES.find(e => e.name === FEED_END_L), num = P.numeric(P.build(ex));
-  assert.deepEqual(num.wires.map(w => [w.x1, w.y1, w.z1, w.x2, w.y2, w.z2]), [[0, 0, 4, 0, 0, 12], [0, 0, 12, 21, 0, 12], [0, 0, 4, 0, -12.65, 1]]);
+  assert.deepEqual(num.wires.map(w => [w.x1, w.y1, w.z1, w.x2, w.y2, w.z2]), [[0, 0, 4, 0, 0, 12], [0, 0, 12, 21, 0, 12], [0, 0, 4, 0, -12.48, 1]]);
   for (const r of data.results) {
     assert.ok(Math.abs(r.swr - FEL_SWR[r.f]) < 0.01, r.f + ' MHz SWR ' + r.swr);
     assert.equal(r.flags.perfect_mirror_fallback, false); assert.equal(r.approx, false);

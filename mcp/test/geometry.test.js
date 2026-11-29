@@ -1,4 +1,4 @@
-// solve: the geometry summary is the page's own (engine.js geometrySummary on the same numeric model, house wires left out)
+// Solve returns the page's geometry summary on the same numeric model.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { connect, call, appForParity, dipole } from './helpers.js';
@@ -27,6 +27,26 @@ test('the 4 m feed model: 8 m, 21 m and the measured 5 m return; no sides claime
   const { data } = await call(S.client, 'solve', { model: FEED4, include_bands: false });
   assert.deepEqual(data.geometry.wires.map(w => [w.id, +w.len.toFixed(6)]), [['w1', 8], ['w2', 21], ['w3', 5]]);
   assert.deepEqual(data.geometry.sides, []);
+  assert.equal(data.geometry.radiatorLength, undefined);
+  assert.ok(data.geometry.wires.every(w => w.role === undefined));
+});
+
+test('feed-end L roles survive a renamed, reordered v1 share link with the source remapped', async () => {
+  const example = P.EXAMPLES.find(e => e.name.endsWith('inverted L, feed-end vertical'));
+  const model = P.build(example);
+  model.name = 'Renamed share';
+  model.comment = '';
+  model.wires.unshift(model.wires.pop());
+  model.sources[0].pos = 'w2b';
+  const share_link = await P.SWShare.encode({ model, calcFreq: model.freq, view: {} });
+  assert.match(share_link, /^#sw=1\./);
+  const { isError, data } = await call(S.client, 'solve', { share_link, include_bands: false });
+  assert.equal(isError, false, JSON.stringify(data));
+  assert.deepEqual(data.geometry.wires.map(w => [w.id, +w.len.toFixed(2), w.role, w.orientation]), [
+    ['w1', 12.84, 'return', undefined], ['w2', 8, 'radiator', 'vertical'], ['w3', 21, 'radiator', 'horizontal']
+  ]);
+  assert.equal(data.geometry.radiatorLength, 29);
+  assert.equal(+data.geometry.total.toFixed(2), 41.84);
 });
 
 test('a house: its wires are not in the geometry summary', async () => {
