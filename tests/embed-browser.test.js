@@ -20,6 +20,8 @@ const selectedBand = `Number(document.querySelector('#bandRes [data-band][aria-p
 const EIGHT_BANDS = [3.6, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5];
 const EFOC17_LAYOUT_BANDS = [7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5];
 const tuner = "document.querySelector('#swrTuner')";
+const tunerOptions = `[...${tuner}.options].map(o => [o.value, o.textContent.trim()])`;
+const displayProfiles = [['none', 'No tuner'], ['internal', 'Internal tuner']];
 const heights = "['#embedFeedHeight', '#embedTopHeight'].map(id => document.querySelector(id).textContent)";
 const readSWR = selector => `(() => {
   const el = ${selector};
@@ -93,14 +95,20 @@ test('the original centre-stub sloper share embeds both bands with 10 m feed and
   const p = await browser.page({ width: 247, height: 280, url: '?embed=1' + hash, fresh: true });
   try {
     await p.until(ready(3.6));
+    assert.equal(await p.evaluate(`${tuner}.getClientRects().length`), 0);
+    assert.deepEqual(await p.evaluate(tunerOptions), displayProfiles);
+    assert.equal(await p.evaluate(`${tuner}.value`), 'internal');
     assert.deepEqual(await p.evaluate(pickers), [3.6, 7.1]);
     assert.equal(await p.evaluate("document.querySelector('#mName').value"), model.name);
     assert.equal(await p.evaluate("document.querySelector('#edPol').value"), 'tot');
     for (const [band, swr] of [[3.6, 1.46], [7.1, 1.64]]) {
-      if (band !== 3.6) await p.evaluate(`${bandButton(band)}.click()`);
+      if (band !== 3.6) await p.evaluate(`(() => {
+        ${tuner}.value = 'none';
+        ${bandButton(band)}.click();
+      })()`);
       await p.until(ready(band));
       assert.equal(await p.evaluate(selectedBand), band);
-      assert.equal((await p.evaluate(readSWR(`${result}.querySelector('span')`))).ratio, swr);
+      assert.deepEqual(await p.evaluate(readSWR(`${result}.querySelector('span')`)), { ratio: swr, color: green });
       assert.deepEqual(await p.evaluate(heights), ['10.00 m', '10.00 m']);
       assert.equal(new URL(await p.evaluate(`${appLink}.href`)).hash, hash);
     }
@@ -177,15 +185,20 @@ for (const [id, fixture, label, bands, swrs] of [
 }
 
 test('default embed at 247px, 390px and 720px shows both heights and matches the full app’s band results', options, async () => {
-  const normal = await browser.page({ width: 720, height: 600, url: '?band=7.1' });
+  const other = 10.125, headline = "document.querySelector('#roSWR')";
+  const normal = await browser.page({ width: 390, height: 700, url: '?band=' + other, fresh: true });
   const expected = {};
-  const other = 7.1, headline = "document.querySelector('#roSWR')";
   try {
     await normal.until(`/SWR/.test(${bandButton(other)}?.textContent) && !${appLink}.getClientRects().length`);
     assert.equal(await normal.evaluate(`getComputedStyle(document.querySelector('nav.tabs')).display`), 'flex');
     assert.equal(await normal.evaluate(`${result}.getClientRects().length`), 0);
     assert.equal(await normal.evaluate(`document.querySelector('#embedHeader').getClientRects().length`), 0);
     assert.equal(await normal.evaluate(`document.querySelector('#cFreq').value`), '3.6');
+    assert.ok(await normal.evaluate(`(() => {
+      const rect = ${tuner}.getBoundingClientRect();
+      return rect.width > 0 && rect.left >= 0 && rect.right <= innerWidth;
+    })()`));
+    assert.deepEqual(await normal.evaluate(tunerOptions), displayProfiles);
     const lowSWR = await normal.evaluate(readSWR(headline));
     assert.ok(lowSWR.ratio > 2.5 && lowSWR.ratio < 3);
     assert.equal(lowSWR.color, green);
@@ -194,14 +207,30 @@ test('default embed at 247px, 390px and 720px shows both heights and matches the
       expected[f] = await normal.evaluate(`[${bandButton(f)}.innerHTML, getComputedStyle(${bandButton(f)}.querySelector('span')).color]`);
     }
     assert.equal(expected[3.6][1], green);
-    for (const [mode, color] of [['none', red], ['external', green], ['internal', green]]) {
+    assert.equal(expected[other][1], red);
+    const readout = `document.querySelector('.readout').textContent`;
+    const baseline = await normal.evaluate(readout);
+    const shareHash = async () => {
+      const link = "document.querySelector('#shareLink').value";
+      await normal.evaluate("document.querySelector('#shareBtn').click()");
+      await normal.until(`${link}.includes('#sw=')`);
+      const hash = await normal.evaluate(`new URL(${link}).hash`);
+      await normal.evaluate("document.querySelector('#shareDlg').close()");
+      return hash;
+    };
+    const hash = await shareHash();
+    assert.match(hash, /^#sw=/);
+    for (const [mode, selected, color] of [['none', 'none', red], ['external', 'internal', green], ['internal', 'internal', green]]) {
       await normal.evaluate(`(() => {
         const select = ${tuner};
         select.value = '${mode}';
         select.dispatchEvent(new Event('change', { bubbles: true }));
       })()`);
+      assert.equal(await normal.evaluate(`${tuner}.value`), selected);
       assert.deepEqual(await normal.evaluate(readSWR(headline)), { ratio: lowSWR.ratio, color });
       assert.deepEqual(await normal.evaluate(readSWR(`${bandButton(3.6)}.querySelector('span')`)), { ratio: lowSWR.ratio, color });
+      assert.equal(await normal.evaluate(readout), baseline);
+      assert.equal(await shareHash(), hash);
     }
   } finally { await normal.close(); }
 
@@ -252,6 +281,7 @@ test('default embed at 247px, 390px and 720px shows both heights and matches the
       assert.equal(layout.spin, true);
       assert.equal(layout.tabs, 'none');
       assert.equal(await p.evaluate(`${tuner}.getClientRects().length`), 0);
+      assert.equal(await p.evaluate(`${tuner}.value`), 'internal');
       assert.deepEqual(await p.evaluate(`[${result}.innerHTML, getComputedStyle(${result}.querySelector('span')).color]`), expected[3.6]);
       if (width === 720) {
         const canvas = "document.querySelector('#view3d').toDataURL()";

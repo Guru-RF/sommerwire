@@ -107,6 +107,9 @@ Original RF.Guru fork contributions are offered under [Apache-2.0](LICENSES/Apac
   F/B and RDF. A button makes that band the calculation frequency. In the 3D editor and on the Geometry tab, the
   strip stays pinned while you scroll through the model and wire controls. On a phone it pins under the tab bar
   as a single row that scrolls sideways. In the other tabs it scrolls with the page.
+- The **SWR tuner display** menu beside **Calculate** colours the readout, band buttons and sweep’s Best SWR column
+  using the unrounded SWR. **Internal tuner** is selected by default, with green below 3:1 and red from 3:1 up.
+  **No tuner** shows green through 1.5:1, yellow above 1.5:1 through 2.5:1, and red above 2.5:1.
 - **Embeddable 3D view**: `?embed=1` shows the solved feedpoint and top heights, band pickers, selected band result and a turning 3D view
   with a **Sommerwire** link to the full app. See [Embedding](#embedding).
 - **Phone layout**: up to 640 px wide the same app is laid out in one column: **Antennas**, the file and share buttons
@@ -169,8 +172,8 @@ source and the highest point of the modelled wires in metres above ground. A das
 pending or if the calculation fails. A solved height with no ground reference or no usable point reads **n/a**.
 The default EFOC29 flat top shows 8 m for both heights. A shared EFOC29 inverted U shows a 6 m feedpoint and a 12 m top.
 
-The embed uses the **Internal tuner** SWR colours for all antennas, including shared models. SWR below 3:1 is green
-and SWR at or above 3:1 is red. The full app starts with the same colour profile and lets you switch profiles.
+The embed always uses the **Internal tuner** SWR colours, including for shared models. SWR below 3:1 is green
+and SWR at or above 3:1 is red.
 
 Without a share link it opens the eight-band **RF.Guru EFOC29 flat top** at 3.6 MHz (80 m), the same model as the app's default. This responsive
 iframe fits a product page's side column (about 250 px wide and up; all six default pickers fit at 250 px):

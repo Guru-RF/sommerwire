@@ -28,7 +28,7 @@ function page(S = {}) {
     section('function swrClass', '/* ---------------- tables') +
     section('function renderBands', "$('#bandRes').onclick") +
     section('function renderBandTable', '// Range dropdown') +
-    html.match(/^\$\('#swrTuner'\)\.onchange = .*$/m)[0], ctx
+    section("$('#swrTuner').onchange", '// typing a range by hand'), ctx
   );
   return ctx;
 }
@@ -39,23 +39,25 @@ test('SWR tuner thresholds use the unrounded ratio with strict tuner cutoffs', (
   assert.deepEqual([2.9999, 3, 3.0001].map(swrClass), ['good', 'bad', 'bad']);
   $('#swrTuner').value = 'none';
   assert.deepEqual([1.5, 1.5001, 2.5, 2.5001].map(swrClass), ['good', 'warn', 'warn', 'bad']);
-  $('#swrTuner').value = 'external';
-  assert.deepEqual([4.9999, 5, 9.9999, 10, Infinity].map(swrClass), ['good', 'warn', 'warn', 'bad', 'bad']);
+  for (const mode of ['external', '']) {
+    $('#swrTuner').value = mode;
+    assert.deepEqual([2.9999, 3, 5, Infinity].map(swrClass), ['good', 'bad', 'bad', 'bad']);
+  }
 });
 
 test('changing tuner recolours cached headline, band and sweep results immediately', () => {
-  const r = Object.freeze({ stage: 'z', f: 3.6, R: 250, X: 0, z0: 50, swr: 5, gain: 2, fb: 0 });
+  const r = Object.freeze({ stage: 'z', f: 3.6, R: 100, X: 0, z0: 50, swr: 2, gain: 2, fb: 0 });
   const S = Object.freeze({
     last: r, calcFreq: r.f, model: { bands: [r.f], name: 'Antenna' },
     bandRes: { rows: [r] }, sweep: [r, { ...r, f: 3.7, swr: 10 }]
   });
   const { $ } = page(S);
-  for (const [mode, cls] of [['none', 'bad'], ['external', 'warn'], ['internal', 'bad'], ['none', 'bad']]) {
+  for (const [mode, cls] of [['internal', 'good'], ['none', 'warn'], ['internal', 'good']]) {
     $('#swrTuner').value = mode;
     $('#swrTuner').onchange();
     assert.equal($('#roSWR').className, 'v ' + cls);
-    assert.equal($('#roSWR').innerHTML, '5.00');
-    assert.ok($('#bandRes').innerHTML.includes('<span class="' + cls + '">5.00</span>'));
-    assert.ok($('#swBands').innerHTML.includes('<td class="' + cls + '">5.00 at 3.600</td>'));
+    assert.equal($('#roSWR').innerHTML, '2.00');
+    assert.ok($('#bandRes').innerHTML.includes('<span class="' + cls + '">2.00</span>'));
+    assert.ok($('#swBands').innerHTML.includes('<td class="' + cls + '">2.00 at 3.600</td>'));
   }
 });
