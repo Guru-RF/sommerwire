@@ -71,7 +71,7 @@ test('export_maa reports what .maa loses: soil, method, bands, calculation frequ
   const all = data.format_loss.join('\n');
   assert.equal(data.lossless, false);
   assert.match(all, /Soil: .maa stores no permittivity or conductivity; 5 \/ 0.001 S\/m are lost/);
-  assert.match(all, /Band list \(3.6, 7.1, 10.125/);
+  assert.match(all, /Band list \(3\.6, 7\.1, 14\.175, 18\.118, 21\.225, 28\.5 MHz\) is not stored\./);
   assert.match(all, /Calculation frequency 7.1 MHz is not stored/);
   assert.match(all, /Pattern view "hv" is not stored/);
   assert.match(all, /Balun|Transformer ratios/);

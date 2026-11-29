@@ -23,6 +23,9 @@ const GURU = ['RF.Guru EFHW16080 inverted-L, 160/80 m, 68:1', 'RF.Guru EFHW8040 
   'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, inverted U',
   'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, inverted L'];
 const FLAT = GURU[2];
+const SIX_BANDS = [3.6, 7.1, 14.175, 18.118, 21.225, 28.5];
+const SEVEN_BANDS = [3.6, 7.1, 14.175, 18.118, 21.225, 24.94, 28.5];
+const GURU_BANDS = { 25: [1.85, 3.65], 26: [3.65, 7.1], 27: SIX_BANDS, 28: SIX_BANDS, 30: SEVEN_BANDS, 34: SEVEN_BANDS };
 
 test('menu code: an RF.Guru group, the brand stripped from the label only', () => {
   assert.match(html, /const EX_BANDS = \['RF\.Guru', '160 m', '80 m', '40 m', '20 m', 'Multi-band HF', 'VHF \/ UHF'\];/);
@@ -53,6 +56,7 @@ test('DOM: six RF.Guru presets, stable option IDs, other groups and flat-top def
   const guru = groups.filter(g => g.group === 'RF.Guru');
   assert.equal(guru.length, 1, 'exactly one RF.Guru group');
   assert.deepEqual(guru[0].options.map(o => o.name), GURU, 'membership: every RF.Guru preset, in EXAMPLES order');
+  assert.deepEqual(guru[0].options.map(o => +o.value), [25, 26, 27, 28, 30, 34]);
   for (const o of guru[0].options) {
     assert.equal(o.tag, 'OPTION');
     assert.equal(o.text, o.name.replace(/^RF\.Guru /, ''), 'label without the brand');
@@ -78,6 +82,7 @@ test('DOM: six RF.Guru presets, stable option IDs, other groups and flat-top def
     const got = await p.evaluate(LOADED), ex = byId(o.value);
     assert.equal(got.name, o.name, 'canonical, branded model name: ' + o.text);
     assert.deepEqual(got.wires, ex.wires.map(w => WC.map(c => String(w[c]))), 'wires of ' + o.text);
+    assert.deepEqual(await p.evaluate(`[...document.querySelectorAll('#bandRes [data-band]')].map(b => Number(b.dataset.band))`), GURU_BANDS[o.value], 'band pickers of ' + o.text);
   }
   await p.close();
 });

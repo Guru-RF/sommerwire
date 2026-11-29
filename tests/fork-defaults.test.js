@@ -1,5 +1,5 @@
 // RF.Guru edition defaults: RF.Guru is the only theme (no switch, no stored or URL choice), the edition shows no
-// version number, and an ordinary visit opens the existing RF.Guru EFOC29 eight-band example; share links still win.
+// version number, and an ordinary visit opens the RF.Guru EFOC29 flat top; share links still win.
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -149,14 +149,14 @@ function appSandbox() {
   return { ctx, nodes, log, run: c => vm.runInContext(c, ctx) };
 }
 
-test('an ordinary visit opens the existing RF.Guru EFOC29 eight-band example, exactly as the Examples menu does', () => {
+test('an ordinary visit opens the six-band RF.Guru EFOC29 flat top, exactly as the Examples menu does', () => {
   const { nodes, log, run } = appSandbox();
   const i = run('DEFAULT_EXAMPLE');
   assert.match(run('EXAMPLES[' + i + '].name'), /^RF\.Guru EFOC29 /);
   run('loadExample(DEFAULT_EXAMPLE)');
   const m = JSON.parse(JSON.stringify(log[0]));
   assert.deepEqual(m, JSON.parse(JSON.stringify(Object.assign(globalThis.rfGuruEfoc29(), { pol: 'hv' }))), 'the preset from efhwgen.js, not a copy');
-  assert.deepEqual(m.bands, [3.6, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5]);
+  assert.deepEqual(m.bands, [3.6, 7.1, 14.175, 18.118, 21.225, 28.5]);
   assert.equal(nodes['#polSel'].value, 'hv');
   // the menu and the start use the same loader; the geometry exists once, in efhwgen.js
   const handler = section("$('#exampleSel').onchange", "$('#openBtn').onclick");
