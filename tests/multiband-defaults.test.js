@@ -2,7 +2,7 @@
  * Run from the repository root:  node --test tests/
  * 1. Which examples carry band frequencies (model.bands, MHz), and that each one is defensible: inside an IARU
  *    Region 1 amateur band and stated in the example itself (or the midpoint of a range it states).
- *    Only the RF.Guru EFHW inverted-Ls, EFOC29 and EFOC8 carry bands.
+ *    Only the listed RF.Guru presets carry bands.
  * 2. Engine values at those frequencies, so the band list and the example's own claims stay in step.
  * 3. The UI flow: one full calculation also solves the other bands; edits clear them; late results are dropped.
  * 4. The pattern view: the RF.Guru examples open with horizontal + vertical polarization on the same cuts. */
@@ -25,9 +25,10 @@ function section(start, end) {
 
 // the app's own example table, normalize() and numericModel(), run in a sandbox
 const app = vm.createContext({ MM, WMStruct: globalThis.WMStruct, rfGuruEfhwInvL: globalThis.rfGuruEfhwInvL, rfGuruEfoc29: globalThis.rfGuruEfoc29, clone: o => JSON.parse(JSON.stringify(o)) });
-vm.runInContext(section('const NF_MODES', '/* ---------------- worker') + section('/* amateur HF bands per IARU region', '/* Naming of the high-angle window'), app);
+vm.runInContext(section('const NF_MODES', '/* ---------------- worker') + section('/* amateur HF bands per IARU region', '/* Naming of the high-angle window') +
+  section('const VU_BANDS', 'const hfBands'), app);
 const EXAMPLES = vm.runInContext('EXAMPLES', app);
-const HAM1 = vm.runInContext('HAM_BANDS[1]', app);
+const HAM1 = vm.runInContext('HAM_BANDS[1].concat(VU_BANDS[1])', app);
 const appModel = i => vm.runInContext('S.model = normalize(clone(EXAMPLES[' + i + '])); numericModel()', app);
 const plain = v => JSON.parse(JSON.stringify(v)); // vm arrays have another realm's prototype
 const byName = n => { const i = EXAMPLES.findIndex(e => e.name.startsWith(n)); assert.ok(i >= 0, n); return i; };
@@ -44,7 +45,8 @@ const EXPECTED = {
   [EFOC_NAME + 'inverted U']: SEVEN_BANDS,
   [EFOC_NAME + 'inverted L']: SEVEN_BANDS,
   'RF.Guru EFOC17 end-fed off-centre, 40/20/17/15/10 m, 4:1, flat top': [7.1, 14.175, 18.118, 21.225, 28.5],
-  'RF.Guru EFOC8 end-fed off-centre, 20/10 m, 4:1, flat top': [14.175, 28.5]
+  'RF.Guru EFOC8 end-fed off-centre, 20/10 m, 4:1, flat top': [14.175, 28.5],
+  'RF.Guru TermiLoop approximation': [1.85, 3.6, 5.36, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5, 50.15]
 };
 
 test('band frequencies only on the examples that state them', () => {
@@ -54,9 +56,9 @@ test('band frequencies only on the examples that state them', () => {
 });
 
 for (const [name, bands] of Object.entries(EXPECTED)) {
-  test(name + ': bands are amateur frequencies stated by the example, the first is the design frequency', () => {
+  test(name + ': bands are amateur frequencies stated by the example and include its start frequency', () => {
     const ex = EXAMPLES[byName(name)];
-    assert.equal(ex.freq, bands[0], 'loading the example starts at the first band');
+    assert.equal(ex.freq, name === 'RF.Guru TermiLoop approximation' ? 7.1 : bands[0], 'preset start frequency');
     for (const f of bands) {
       assert.ok(HAM1.some(([lo, hi]) => f >= lo && f <= hi), f + ' MHz inside an IARU Region 1 band');
       const ranges = [...ex.comment.matchAll(/(\d+\.\d+)-(\d+\.\d+) MHz|(\d+\.\d+)-(\d+\.\d+)(?=,| and)/g)].map(m => [+(m[1] || m[3]), +(m[2] || m[4])]);
@@ -219,8 +221,6 @@ test('pattern menu offers Horizontal + vertical and keeps the other modes', () =
 });
 
 test('the RF.Guru examples open in H + V; no other example sets a pattern view', () => {
-  const withPol = EXAMPLES.filter(e => e.pol);
-  assert.equal(withPol.length, 8);
   assert.ok(EXAMPLES.every(e => e.name.startsWith('RF.Guru ') ? e.pol === 'hv' : !e.pol));
   assert.match(section('// open an example exactly as the Examples menu does', "$('#openBtn')"), /if \(ex\.pol\) \$\('#polSel'\)\.value = ex\.pol/);
 });

@@ -2,7 +2,9 @@
 // labels, the time budget (the worker is killed) and the concurrency limit.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { connect, call, appForParity, dipole } from './helpers.js';
+import { loadApp, plain } from '../src/app.js';
 
 const P = appForParity();
 const EFOC = 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, flat top';
@@ -99,6 +101,46 @@ test('EFOC8: canonical preset validates and solves the two default bands and a m
   assert.equal(manual.isError, false, JSON.stringify(manual.data));
   assert.deepEqual(manual.data.frequencies, [18.118]);
   close(manual.data.results[0].swr, 17.14922246067482, 'manual SWR');
+});
+
+test('TermiLoop approximation: the canonical preset matches the decoded share and all eleven real solves', async () => {
+  const example = 'RF.Guru TermiLoop approximation';
+  const share_link = readFileSync(new URL('../../tests/fixtures/termiloop-original.share', import.meta.url), 'utf8').trim();
+  const { app, SWShare } = loadApp();
+  const original = await SWShare.decode(new URL(share_link).hash);
+  const bands = [1.85, 3.6, 5.36, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5, 50.15];
+  const validation = await call(S.client, 'validate_model', { example });
+  assert.equal(validation.isError, false, JSON.stringify(validation.data));
+  assert.equal(validation.data.name, example);
+  assert.equal(validation.data.calc_frequency, 7.1);
+  assert.equal(validation.data.calc_frequency, original.calcFreq);
+  assert.deepEqual(validation.data.view, { pol: 'hv' });
+  assert.deepEqual(validation.data.view, plain(original.view));
+  assert.deepEqual(validation.data.bands, bands);
+
+  const normalized = model => {
+    const { name, comment, ...settings } = plain(app.normalize(app.clone(model)));
+    settings.wires = settings.wires.map(w => Object.fromEntries(Object.entries(w).map(([k, v]) => [k, String(v)])));
+    return settings;
+  };
+  assert.deepEqual(normalized(validation.data.model), normalized(original.model));
+
+  const frequencies = [7.1, ...bands.filter(f => f !== 7.1)];
+  const preset = await call(S.client, 'solve', { example });
+  const shared = await call(S.client, 'solve', { share_link });
+  for (const { isError, data } of [preset, shared]) {
+    assert.equal(isError, false, JSON.stringify(data));
+    assert.equal(data.calc_frequency, 7.1);
+    assert.deepEqual(data.frequencies, frequencies);
+    assert.deepEqual(data.results.map(r => r.f), frequencies);
+    assert.ok(data.results.every(r => r.stage === 'done' && !r.approx && !r.flags.perfect_mirror_fallback && !r.warnings.length));
+    assert.match(data.notice, /^Simulation, not measurement/);
+    assert.ok(data.geometry.wires.every(w => !Object.hasOwn(w, 'role')));
+  }
+  const results = data => data.results.map(({ ms, ...r }) => r);
+  assert.deepEqual(results(preset.data), results(shared.data));
+  assert.deepEqual(preset.data.results.map(r => +r.swr.toFixed(3)),
+    [1.170, 2.882, 3.591, 3.979, 2.426, 2.275, 3.469, 2.332, 2.880, 1.852, 2.638]);
 });
 
 test('EFOC29 inverted U: the canonical preset validates and solves seven bands with the linked geometry', async () => {
