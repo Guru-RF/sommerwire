@@ -50,7 +50,8 @@ Original RF.Guru fork contributions are offered under [Apache-2.0](LICENSES/Apac
 - **Examples**: Yagi, a 20 m Yagi of telescoping tubes on a metal boom, dipoles, inverted V, ground plane, quad loop, loaded dipole, 80/40 m trap dipole, fan dipole, OCF dipole, G5RV, ZS6BKW, delta loop, horizontal loop, Moxon,
   two-element quad, spiderbeam-style tri-band wire Yagi, 14–30 MHz LPDA, 160 m inverted-L, 40 m 4-square, 20 m magnetic loop, 40/20 m trap vertical, 160 m Beverage, a G3TXQ 5-band hexbeam tuned per band,
   an EFHW-8010 end-fed half-wave for 80–10 m, RF.Guru EFHW16080 (160/80 m, 68:1) and EFHW8040 (80/40 m, 70:1) end-fed inverted-Ls, an RF.Guru EFOC29 (80–10 m, 4:1) flat top with its coax return section and the same EFOC29 as a sloper (10 m feed, 4 m far end), as an inverted U and as an inverted L with the vertical at the feed end (4 m feed, 12 m top), the DX Commander vertical with 16 radials, and a dual-band 2 m/70 cm Yagi pair
-  on a mast. The [RF.Guru EFOC17 flat top](#rfguru-efoc17-flat-top) covers 40, 20, 17, 15 and 10 m. The **RF.Guru** group
+  on a mast. The [RF.Guru EFOC17 flat top](#rfguru-efoc17-flat-top) covers 40, 20, 17, 15 and 10 m. The supplied
+  [EFOC17 sloper and inverted L](#rfguru-efoc17-sloper-and-inverted-l) each have seven. The **RF.Guru** group
   in the **Antennas** menu shows preset labels without the leading brand. Share links, `.maa` files and MCP use the full model names.
 - **Share link**: copies a link with the editable model in its `#` fragment (no server, no upload): opening it in any
   browser loads the same model and calculates it again; results are not stored in it. Anyone with the link can read the
@@ -292,6 +293,30 @@ copper over Sommerfeld ground with relative permittivity 5 and conductivity 0.00
 | 17 m | 18.118 | 11.827 |
 | 15 m | 21.225 | 2.232 |
 | 10 m | 28.5 | 2.089 |
+
+## RF.Guru EFOC17 sloper and inverted L
+
+In **Antennas → RF.Guru**, choose **EFOC17 sloper** or **EFOC17 inverted L**. MCP uses the full names
+`RF.Guru EFOC17 sloper` and `RF.Guru EFOC17 inverted L`. Both open at 7.1 MHz in Horizontal + vertical.
+
+The sloper runs from (0, 0, 4) to (12.042, 0, 16) for about 17 m of radiator. Its coax shield runs from the feed
+to (0, −3.464, 2), about 4 m to the ideal choke. The inverted L rises 10 m from the 4 m feed and runs 8 m
+horizontally at 14 m. Its coax shield runs from the feed to (0, −2.598, 2.5), about 3 m to the ideal choke.
+Both models use copper, a 1 mm radiator radius, a 3.6 mm coax shield radius and an ideal 4:1 unun.
+The Sommerfeld ground has relative permittivity 5 and conductivity 0.001 S/m.
+
+| Default band | Frequency (MHz) | Sloper simulated SWR | Inverted L simulated SWR |
+|---|---:|---:|---:|
+| 40 m | 7.1 | 2.101 | 1.684 |
+| 30 m | 10.125 | 30.061 | 75.244 |
+| 20 m | 14.175 | 2.181 | 1.563 |
+| 17 m | 18.118 | 12.545 | 10.533 |
+| 15 m | 21.225 | 2.102 | 1.702 |
+| 12 m | 24.94 | 10.928 | 8.140 |
+| 10 m | 28.5 | 1.478 | 1.621 |
+
+SWR is simulated on the 50 Ω side of the ideal unun. [Original sloper share](tests/fixtures/efoc17-sloper-original.share)
+· [Original inverted L share](tests/fixtures/efoc17-inverted-l-original.share)
 
 ## RF.Guru EFOC8 flat top
 

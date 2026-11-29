@@ -103,6 +103,52 @@ test('EFOC8: canonical preset validates and solves the two default bands and a m
   close(manual.data.results[0].swr, 17.14922246067482, 'manual SWR');
 });
 
+const EFOC17_LAYOUT_BANDS = [7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5];
+for (const [layout, fixture, top, swrs] of [
+  ['sloper', 'efoc17-sloper-original.share', 16, [2.101, 30.061, 2.181, 12.545, 2.102, 10.928, 1.478]],
+  ['inverted L', 'efoc17-inverted-l-original.share', 14, [1.684, 75.244, 1.563, 10.533, 1.702, 8.140, 1.621]]
+]) {
+  test(`EFOC17 ${layout}: the built-in matches the decoded original and all seven solves`, async () => {
+    const example = 'RF.Guru EFOC17 ' + layout;
+    const share_link = readFileSync(new URL('../../tests/fixtures/' + fixture, import.meta.url), 'utf8').trim();
+    const { SWShare } = loadApp();
+    const original = plain(await SWShare.decode(new URL(share_link).hash));
+    const validation = await call(S.client, 'validate_model', { example });
+    assert.equal(validation.isError, false, JSON.stringify(validation.data));
+    assert.equal(validation.data.source, 'example');
+    assert.equal(validation.data.name, example);
+    assert.equal(validation.data.calc_frequency, 7.1);
+    assert.equal(validation.data.calc_frequency, original.calcFreq);
+    assert.deepEqual(validation.data.view, { pol: 'hv' });
+    assert.deepEqual(validation.data.view, original.view);
+    assert.deepEqual(validation.data.bands, EFOC17_LAYOUT_BANDS);
+    assert.match(validation.data.model.comment, /SWR on the 50 Ω side is simulated/);
+    assert.deepEqual(validation.data.model, {
+      ...original.model, name: example, comment: validation.data.model.comment
+    });
+
+    const preset = await call(S.client, 'solve', { example });
+    const shared = await call(S.client, 'solve', { share_link });
+    for (const { isError, data } of [preset, shared]) {
+      assert.equal(isError, false, JSON.stringify(data));
+      assert.equal(data.calc_frequency, 7.1);
+      assert.deepEqual(data.frequencies, EFOC17_LAYOUT_BANDS);
+      assert.deepEqual(data.results.map(r => r.f), EFOC17_LAYOUT_BANDS);
+      assert.match(data.notice, /^Simulation, not measurement/);
+      for (const r of data.results) {
+        assert.equal(r.stage, 'done');
+        assert.equal(r.approx, false);
+        assert.equal(r.flags.perfect_mirror_fallback, false);
+        assert.deepEqual(r.warnings, []);
+        assert.deepEqual([r.feed.h, r.top.h], [4, top]);
+      }
+    }
+    const results = data => data.results.map(({ ms, ...r }) => r);
+    assert.deepEqual(results(preset.data), results(shared.data));
+    assert.deepEqual(preset.data.results.map(r => +r.swr.toFixed(3)), swrs);
+  });
+}
+
 test('TermiLoop approximation: the canonical preset matches the decoded share and all eleven real solves', async () => {
   const example = 'RF.Guru TermiLoop approximation';
   const share_link = readFileSync(new URL('../../tests/fixtures/termiloop-original.share', import.meta.url), 'utf8').trim();
