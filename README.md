@@ -52,8 +52,9 @@ Original RF.Guru fork contributions are offered under [Apache-2.0](LICENSES/Apac
   an EFHW-8010 end-fed half-wave for 80–10 m, RF.Guru EFHW16080 (160/80 m, 68:1) and EFHW8040 (80/40 m, 70:1) end-fed inverted-Ls, an RF.Guru EFOC29 (80–10 m, 4:1) flat top with its coax return section and the same EFOC29 as a sloper (10 m feed, 4 m far end), as an inverted U and as an inverted L with the vertical at the feed end (4 m feed, 12 m top), the DX Commander vertical with 16 radials, and a dual-band 2 m/70 cm Yagi pair
   on a mast. The [RF.Guru EFOC17 flat top](#rfguru-efoc17-flat-top) covers 40, 20, 17, 15 and 10 m. The supplied
   [EFOC17 sloper and inverted L](#rfguru-efoc17-sloper-and-inverted-l) each have seven. The **Antennas** menu lists
-  **RF.Guru Monoband**, **RF.Guru Dualband** and **RF.Guru Multiband** in that order. Monoband is currently empty.
-  Dualband contains the two EFHW inverted-L presets and the [80/40 m centre-stub sloper](#rfguru-80-and-40-m-centre-stub-sloper).
+  **RF.Guru Monoband**, **RF.Guru Dualband** and **RF.Guru Multiband** in that order. Monoband contains EFOC30.
+  Dualband contains the two EFHW inverted-L presets, the [EFOC8040 centre-stub sloper](#rfguru-80-and-40-m-centre-stub-sloper)
+  and EFOC1712. [EFOC30 and EFOC1712 model notes](#rfguru-efoc30-and-efoc1712-flat-tops)
   Multiband contains the rest of the RF.Guru catalog, including EFOC8. Menu labels omit the leading brand.
   Share links, `.maa` files and MCP use the full model names.
 - **Share link**: copies a link with the editable model in its `#` fragment (no server, no upload): opening it in any
@@ -341,10 +342,27 @@ an ideal 4:1 unun and Sommerfeld soil with relative permittivity 5 and conductiv
 The original link opens with all six saved frequencies (14.175, 18.118, 21.225, 24.94, 28.5 and 50.15 MHz).
 Use the calculation frequency field for manual solves with either model.
 
+## RF.Guru EFOC30 and EFOC1712 flat tops
+
+- **RF.Guru Monoband** has **EFOC30 end-fed off-centre, 30 m, 4:1, flat top** (ID 43). It opens and solves at
+  10.125 MHz. The 11.7 m horizontal radiator (`w1`) runs from (0, 0, 8) to (11.7, 0, 8). The coax shield
+  return (`w2`) runs about 2.50 m from the feedpoint to the ideal choke at (0, −2.165, 6.75).
+  [Original EFOC30 share](tests/fixtures/efoc30-original.share)
+- **RF.Guru Dualband** has **EFOC1712 end-fed off-centre, 17/12 m, 4:1, flat top, 2.5 m stub** (ID 44). It opens
+  at 18.118 MHz and also solves at 24.94 MHz. Its 6.75 m horizontal radiator (`w1` and `w3`) runs from (0, 0, 8)
+  through (3, 0, 8) to (6.75, 0, 8). The 2.5 m vertical stub (`w4`) hangs from the junction 3 m from the
+  feedpoint and ends at (3, 0, 5.5). The coax shield return (`w2`) runs about 1.20 m from the feedpoint to the
+  ideal choke at (0, −1.039, 7.4). [Original EFOC1712 share](tests/fixtures/efoc1712-original.share)
+
+Both show 8 m feed and top heights and keep the current polarization view. The supplied copper models use
+an ideal 4:1 unun at `w1b` and Sommerfeld soil with relative permittivity 5 and conductivity 0.001 S/m.
+The simulated SWRs on the 50 Ω side are 1.0352 at 10.125 MHz for EFOC30 and 1.0172 at 18.118 MHz and
+1.2435 at 24.94 MHz for EFOC1712. MCP uses the menu labels with the `RF.Guru ` prefix.
+
 ## RF.Guru 80 and 40 m centre-stub sloper
 
-In **Antennas → RF.Guru Dualband**, choose **EFOC sloper, 80/40 m, 4:1, centre stub** (preset ID 42).
-MCP uses `RF.Guru EFOC sloper, 80/40 m, 4:1, centre stub`. The preset opens at 3.6 MHz, solves 3.6 and
+In **Antennas → RF.Guru Dualband**, choose **EFOC8040 sloper, 80/40 m, 4:1, centre stub** (preset ID 42).
+MCP uses `RF.Guru EFOC8040 sloper, 80/40 m, 4:1, centre stub`. The preset opens at 3.6 MHz, solves 3.6 and
 7.1 MHz, and keeps the current polarization view.
 
 The [original share](tests/fixtures/efoc-centre-stub-sloper-original.share) models a 34.6 m sloping radiator,

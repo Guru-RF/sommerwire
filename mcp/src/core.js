@@ -69,6 +69,7 @@ const EXAMPLE_ALIASES = new Map([
   ['RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, inverted L, feed-end vertical', app.RFGURU_EFOC29_FEED_END_L.name],
   ['RF.Guru EFOC17 sloper', app.EFOC17_SLOPER.name],
   ['RF.Guru EFOC17 inverted L', app.EFOC17_INVERTED_L.name],
+  ['RF.Guru EFOC sloper, 80/40 m, 4:1, centre stub', app.EFOC_CENTRE_STUB_SLOPER.name],
   ['RF.Guru TermiLoop approximation, 12 m high', app.TERMILOOP_APPROXIMATION_12M.name],
   ['RF.Guru TermiLoop approximation, 12 m high, feed-end termination', app.TERMILOOP_APPROXIMATION_12M_FEED_END.name]
 ]);
