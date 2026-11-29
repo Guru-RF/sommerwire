@@ -51,8 +51,11 @@ Original RF.Guru fork contributions are offered under [Apache-2.0](LICENSES/Apac
   two-element quad, spiderbeam-style tri-band wire Yagi, 14–30 MHz LPDA, 160 m inverted-L, 40 m 4-square, 20 m magnetic loop, 40/20 m trap vertical, 160 m Beverage, a G3TXQ 5-band hexbeam tuned per band,
   an EFHW-8010 end-fed half-wave for 80–10 m, RF.Guru EFHW16080 (160/80 m, 68:1) and EFHW8040 (80/40 m, 70:1) end-fed inverted-Ls, an RF.Guru EFOC29 (80–10 m, 4:1) flat top with its coax return section and the same EFOC29 as a sloper (10 m feed, 4 m far end), as an inverted U and as an inverted L with the vertical at the feed end (4 m feed, 12 m top), the DX Commander vertical with 16 radials, and a dual-band 2 m/70 cm Yagi pair
   on a mast. The [RF.Guru EFOC17 flat top](#rfguru-efoc17-flat-top) covers 40, 20, 17, 15 and 10 m. The supplied
-  [EFOC17 sloper and inverted L](#rfguru-efoc17-sloper-and-inverted-l) each have seven. The **RF.Guru** group
-  in the **Antennas** menu shows preset labels without the leading brand. Share links, `.maa` files and MCP use the full model names.
+  [EFOC17 sloper and inverted L](#rfguru-efoc17-sloper-and-inverted-l) each have seven. The **Antennas** menu lists
+  **RF.Guru Monoband**, **RF.Guru Dualband** and **RF.Guru Multiband** in that order. Monoband is currently empty.
+  Dualband contains the two EFHW inverted-L presets and the [80/40 m centre-stub sloper](#rfguru-80-and-40-m-centre-stub-sloper).
+  Multiband contains the rest of the RF.Guru catalog, including EFOC8. Menu labels omit the leading brand.
+  Share links, `.maa` files and MCP use the full model names.
 - **Share link**: copies a link with the editable model in its `#` fragment (no server, no upload): opening it in any
   browser loads the same model and calculates it again; results are not stored in it. Anyone with the link can read the
   model. Links are validated and bounded before anything loads; models too large for a link go through **Save .maa**.
@@ -296,7 +299,7 @@ copper over Sommerfeld ground with relative permittivity 5 and conductivity 0.00
 
 ## RF.Guru EFOC17 sloper and inverted L
 
-In **Antennas → RF.Guru**, choose **EFOC17 sloper** or **EFOC17 inverted L**. MCP uses the full names
+In **Antennas → RF.Guru Multiband**, choose **EFOC17 sloper** or **EFOC17 inverted L**. MCP uses the full names
 `RF.Guru EFOC17 sloper` and `RF.Guru EFOC17 inverted L`. Both open at 7.1 MHz in Horizontal + vertical.
 
 The sloper runs from (0, 0, 4) to (12.042, 0, 16) for about 17 m of radiator. Its coax shield runs from the feed
@@ -320,7 +323,7 @@ SWR is simulated on the 50 Ω side of the ideal unun. [Original sloper share](te
 
 ## RF.Guru EFOC8 flat top
 
-In **Antennas → RF.Guru**, choose **EFOC8 end-fed off-centre, 20/10 m, 4:1, flat top**. MCP uses the full name
+In **Antennas → RF.Guru Multiband**, choose **EFOC8 end-fed off-centre, 20/10 m, 4:1, flat top**. MCP uses the full name
 `RF.Guru EFOC8 end-fed off-centre, 20/10 m, 4:1, flat top`. The preset opens at 14.175 MHz in Horizontal + vertical
 and calculates 14.175 and 28.5 MHz. The simulated 50 Ω SWRs are 1.65 and 2.74, respectively.
 
@@ -332,9 +335,19 @@ an ideal 4:1 unun and Sommerfeld soil with relative permittivity 5 and conductiv
 The original link opens with all six saved frequencies (14.175, 18.118, 21.225, 24.94, 28.5 and 50.15 MHz).
 Use the calculation frequency field for manual solves with either model.
 
+## RF.Guru 80 and 40 m centre-stub sloper
+
+In **Antennas → RF.Guru Dualband**, choose **EFOC sloper, 80/40 m, 4:1, centre stub** (preset ID 42).
+MCP uses `RF.Guru EFOC sloper, 80/40 m, 4:1, centre stub`. The preset opens at 3.6 MHz, solves 3.6 and
+7.1 MHz, and keeps the current polarization view.
+
+The [original share](tests/fixtures/efoc-centre-stub-sloper-original.share) models a 34.6 m sloping radiator,
+a 2.5 m stub and about 5.4 m of coax shield return up to the ideal choke. Feed and top height are both 10 m.
+Simulated SWR on the 50 Ω side of the ideal 4:1 unun is 1.46 at 3.6 MHz and 1.64 at 7.1 MHz.
+
 ## RF.Guru TermiLoop approximation
 
-Choose **TermiLoop approximation** under **Antennas → RF.Guru**. The canonical MCP example name is
+Choose **TermiLoop approximation** under **Antennas → RF.Guru Multiband**. The canonical MCP example name is
 `RF.Guru TermiLoop approximation`. It opens at **7.1 MHz** in **Horizontal + vertical** and calculates all
 eleven saved band frequencies in the full app and MCP.
 
@@ -350,7 +363,7 @@ model assumptions. The SWRs below are simulated at a 50 Ω reference impedance.
 
 ### TermiLoop approximations at 12 m
 
-Choose **TermiLoop approximation, 12 m high** under **Antennas → RF.Guru** (preset ID 38).
+Choose **TermiLoop approximation, 12 m high** under **Antennas → RF.Guru Multiband** (preset ID 38).
 This model has two 13.4 m copper runs level at 12 m and a 500 Ω load at the far-end join (`w5c`).
 [Far-end termination share URL](tests/fixtures/termiloop-12m.share)
 
@@ -497,7 +510,7 @@ index.html           the application, with engine.js, structgen.js, hexgen.js, e
 brand/               logo and icon (light, dark and auto-switching SVG)
 tools/               make_logo.py, which generates the logo files
 models/              example model files (.maa)
-tests/               node --test regression tests (embedded presentation and band strip layout, RF.Guru EFHW and EFOC29 presets, the RF.Guru group in the Antennas menu, feed and top height tiles, geometry box, and far-field and polarization results)
+tests/               node --test regression tests (embedded presentation and band strip layout, RF.Guru presets and Antennas menu groups, feed and top height tiles, geometry box, and far-field and polarization results)
 mcp/                 local read-only MCP server (stdio) over the same engine and model code, with its own node --test tests
 validation/nec2c/    comparison with NEC-2: decks, outputs, scripts
 validation/efoc29-mast/  EFOC29 on a 10 m mast with a buried return: feed-height study on above-soil proxies, with a nec2c check

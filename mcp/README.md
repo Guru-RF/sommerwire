@@ -231,6 +231,10 @@ For EFOC8, use `solve` with `{ "example": "RF.Guru EFOC8 end-fed off-centre, 20/
 It starts at 14.175 MHz and also solves 28.5 MHz, with simulated 50 Ω SWRs of 1.65 and 2.74. The preset uses the
 supplied share geometry with an ideal 4:1 unun and about 2.1 m of modeled coax shield ending at the ideal choke.
 
+For the 80/40 m centre-stub sloper, pass `RF.Guru EFOC sloper, 80/40 m, 4:1, centre stub` as the `example`.
+It starts at 3.6 MHz and solves 3.6 and 7.1 MHz with simulated 50 Ω SWRs of 1.46 and 1.64. Feed and top height
+are both 10 m. The preset and its original share leave the polarization view unspecified.
+
 For the TermiLoop approximation, use `solve` with `{ "example": "RF.Guru TermiLoop approximation" }`.
 The calculation frequency is 7.1 MHz in Horizontal + vertical, and the saved band list is
 1.85, 3.6, 5.36, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5 and 50.15 MHz.

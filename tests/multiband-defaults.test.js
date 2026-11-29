@@ -39,6 +39,7 @@ const byName = n => {
 
 // examples that state their operating frequencies; everything else stays single-band
 const EFOC_NAME = 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, ';
+const CENTRE_STUB = 'RF.Guru EFOC sloper, 80/40 m, 4:1, centre stub';
 const SIX_BANDS = [3.6, 7.1, 14.175, 18.118, 21.225, 28.5];
 const SEVEN_BANDS = [3.6, 7.1, 14.175, 18.118, 21.225, 24.94, 28.5];
 const EFOC17_LAYOUT_BANDS = [7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5];
@@ -54,6 +55,7 @@ const EXPECTED = {
   'RF.Guru EFOC17 sloper': EFOC17_LAYOUT_BANDS,
   'RF.Guru EFOC17 inverted L': EFOC17_LAYOUT_BANDS,
   'RF.Guru EFOC8 end-fed off-centre, 20/10 m, 4:1, flat top': [14.175, 28.5],
+  [CENTRE_STUB]: [3.6, 7.1],
   'RF.Guru TermiLoop approximation': TERMILOOP_BANDS,
   'RF.Guru TermiLoop approximation, 12 m high': TERMILOOP_BANDS,
   'RF.Guru TermiLoop approximation, 12 m high, feed-end termination': TERMILOOP_BANDS
@@ -235,8 +237,11 @@ test('pattern menu offers Horizontal + vertical and keeps the other modes', () =
   assert.deepEqual([...sel.matchAll(/value="(\w+)"/g)].map(m => m[1]), ['tot', 'h', 'v', 'hv', 'all']);
 });
 
-test('the RF.Guru examples open in H + V; no other example sets a pattern view', () => {
-  assert.ok(EXAMPLES.every(e => e.name.startsWith('RF.Guru ') ? e.pol === 'hv' : !e.pol));
+test('RF.Guru examples with a saved view open in H + V, and the centre-stub sloper keeps the current view', () => {
+  for (const ex of EXAMPLES) {
+    const view = ex.name.startsWith('RF.Guru ') && ex.name !== CENTRE_STUB ? 'hv' : undefined;
+    assert.equal(ex.pol, view, ex.name);
+  }
   assert.match(section('// open an example exactly as the Examples menu does', "$('#openBtn')"), /if \(ex\.pol\) \$\('#polSel'\)\.value = ex\.pol/);
 });
 

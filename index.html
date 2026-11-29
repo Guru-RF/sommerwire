@@ -922,6 +922,25 @@ const EFOC8_FLAT_TOP = {
     'The coax shield runs about 2.1 m to the ideal choke at 6.95 m. The model uses copper and Sommerfeld ground (relative permittivity 5, conductivity 0.001 S/m). ' +
     'Simulated SWR on the 50 Ω side is 1.65 at 14.175 MHz and 2.74 at 28.5 MHz.'
 };
+const EFOC_CENTRE_STUB_SLOPER = {
+  name: 'RF.Guru EFOC sloper, 80/40 m, 4:1, centre stub',
+  freq: 3.6,
+  comment: '80/40 m optimised variant of the RF.Guru EFOC29 sloper model. Radiator 34.6 m from the feed point at 10 m down to 4 m (w1 + w3), 4:1 unun, ' +
+    '5.4 m of coax exterior as the return path up to the choke (w2). A 2.5 m stub (w4) hangs from the radiator 14.6 m from the feed point, ' +
+    'the midpoint of radiator plus coax return, to bring the 40 m resonance down without moving 80 m. Same ground, wire and ideal-transformer assumptions as the source model. ' +
+    'Only 3.6 and 7.1 MHz were optimised; other bands were not checked. Results are simulated.',
+  wires: [
+    { x1: 0, y1: 0, z1: 10, x2: 14.38, y2: 0, z2: 7.47, r: 1, seg: -1 },
+    { x1: 0, y1: 0, z1: 10, x2: 0, y2: -4.025, z2: 6.4, r: 3.6, seg: -1 },
+    { x1: 14.38, y1: 0, z1: 7.47, x2: 34.08, y2: 0, z2: 4, r: 1, seg: -1 },
+    { x1: 14.38, y1: 0, z1: 7.47, x2: 14.38, y2: 0, z2: 4.97, r: 1, seg: -1 }
+  ],
+  sources: [{ phase: 0, mag: 1, ratio: 4, pos: 'w1b' }],
+  loads: [], tls: [], objects: [], seg: {},
+  ground: { height: 0, eps: 5, sigma: 0.001, type: 2, nf: 'sommerfeld' },
+  material: 1, z0: 50, ins: {}, boom: {},
+  bands: [3.6, 7.1]
+};
 const TERMILOOP_APPROXIMATION = {
   name: 'RF.Guru TermiLoop approximation',
   freq: 7.1, bands: [1.85, 3.6, 5.36, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5, 50.15], pol: 'hv',
@@ -1182,7 +1201,7 @@ const EXAMPLES = [
   { name: 'DX Commander vertical, fed against the ground', maa: "DX Commander, fed against the ground\n*\n7.15\n***Wires***\n19\n-0.06,\t0.1,\t0.01,\t0.06,\t0.1,\t0.00995,\t8.000e-04,\t-1\n0.06,\t0.1,\t0.00995,\t0.11,\t0.0,\t0.01,\t8.000e-04,\t-1\n0.11,\t0.0,\t0.01,\t0.06,\t-0.1,\t0.01,\t8.000e-04,\t-1\n0.06,\t-0.1,\t0.01,\t-0.06,\t-0.1,\t0.01,\t8.000e-04,\t-1\n-0.06,\t-0.1,\t0.01,\t-0.11,\t0.0,\t0.01,\t8.000e-04,\t-1\n-0.11,\t0.0,\t0.01,\t-0.06,\t0.1,\t0.01,\t8.000e-04,\t-1\n-0.06,\t0.1,\t0.01,\t0.0,\t0.0,\t0.01,\t8.000e-04,\t-1\n0.06,\t0.1,\t0.00995,\t0.0,\t0.0,\t0.01,\t8.000e-04,\t-1\n0.11,\t0.0,\t0.01,\t0.0,\t0.0,\t0.01,\t8.000e-04,\t-1\n-0.11,\t0.0,\t0.01,\t-0.11,\t0.0,\t10.36,\t8.000e-04,\t-1\n-0.06,\t0.1,\t0.01,\t-0.06,\t0.1,\t3.83,\t8.000e-04,\t-1\n0.06,\t0.1,\t0.01,\t0.06,\t0.1,\t2.5,\t8.000e-04,\t-1\n0.11,\t0.0,\t0.01,\t0.11,\t0.0,\t7.34,\t8.000e-04,\t-1\n0.06,\t-0.1,\t0.01,\t0.06,\t-0.1,\t5.24,\t8.000e-04,\t-1\n-0.06,\t-0.1,\t0.01,\t-0.06,\t-0.1,\t3.0,\t8.000e-04,\t-1\n0.06,\t-0.1,\t0.01,\t0.0,\t0.0,\t0.01,\t8.000e-04,\t-1\n-0.06,\t-0.1,\t0.01,\t0.0,\t0.0,\t0.01,\t8.000e-04,\t-1\n-0.11,\t0.0,\t0.01,\t0.0,\t0.0,\t0.01,\t8.000e-04,\t-1\n0.0,\t0.0,\t0.01,\t0.0,\t0.0,\t0.0,\t8.000e-04,\t-1\n***Source***\n1,\t0\nw19e,\t0.0,\t1.0\n***Load***\n0,\t0\n***Segmentation***\n800,\t80,\t2.0,\t2\n***G/H/M/R/AzEl/X***\n2,\t0.0,\t1,\t50.0,\t120,\t60,\t0.0" },
   { name: 'DX Commander vertical, 16 × 5 m radials', maa: "DX Commander, 16 x 5 m radials\n*\n7.150\n***Wires***\n35\n-0.06,\t0.1,\t0.11,\t0.06,\t0.1,\t0.11,\t8.000e-4,\t-1\n0.06,\t0.1,\t0.11,\t0.11,\t0.0,\t0.11,\t8.000e-4,\t-1\n0.11,\t0.0,\t0.11,\t0.06,\t-0.1,\t0.11,\t8.000e-4,\t-1\n0.06,\t-0.1,\t0.11,\t-0.06,\t-0.1,\t0.11,\t8.000e-4,\t-1\n-0.06,\t-0.1,\t0.11,\t-0.11,\t0.0,\t0.11,\t8.000e-4,\t-1\n-0.11,\t0.0,\t0.11,\t-0.06,\t0.1,\t0.11,\t8.000e-4,\t-1\n-0.06,\t0.1,\t0.11,\t0.0,\t0.0,\t0.11,\t8.000e-4,\t-1\n0.06,\t0.1,\t0.11,\t0.0,\t0.0,\t0.11,\t8.000e-4,\t-1\n0.11,\t0.0,\t0.11,\t0.0,\t0.0,\t0.11,\t8.000e-4,\t-1\n-0.11,\t0.0,\t0.11,\t-0.11,\t0.0,\t10.46,\t8.000e-4,\t-1\n-0.06,\t0.1,\t0.11,\t-0.06,\t0.1,\t3.93,\t8.000e-4,\t-1\n0.06,\t0.1,\t0.11,\t0.06,\t0.1,\t2.6,\t8.000e-4,\t-1\n0.11,\t0.0,\t0.11,\t0.11,\t0.0,\t7.44,\t8.000e-4,\t-1\n0.06,\t-0.1,\t0.11,\t0.06,\t-0.1,\t5.34,\t8.000e-4,\t-1\n-0.06,\t-0.1,\t0.11,\t-0.06,\t-0.1,\t3.1,\t8.000e-4,\t-1\n0.06,\t-0.1,\t0.11,\t0.0,\t0.0,\t0.11,\t8.000e-4,\t-1\n-0.06,\t-0.1,\t0.11,\t0.0,\t0.0,\t0.11,\t8.000e-4,\t-1\n-0.11,\t0.0,\t0.11,\t0.0,\t0.0,\t0.11,\t8.000e-4,\t-1\n0,\t0,\t0.11,\t0,\t0,\t0.05,\t8.000e-4,\t-1\n0,\t0,\t0.05,\t5,\t0,\t0.05,\t8.000e-4,\t-1\n0,\t0,\t0.05,\t4.6194,\t1.9134,\t0.05,\t8.000e-4,\t-1\n0,\t0,\t0.05,\t3.5355,\t3.5355,\t0.05,\t8.000e-4,\t-1\n0,\t0,\t0.05,\t1.9134,\t4.6194,\t0.05,\t8.000e-4,\t-1\n0,\t0,\t0.05,\t0,\t5,\t0.05,\t8.000e-4,\t-1\n0,\t0,\t0.05,\t-1.9134,\t4.6194,\t0.05,\t8.000e-4,\t-1\n0,\t0,\t0.05,\t-3.5355,\t3.5355,\t0.05,\t8.000e-4,\t-1\n0,\t0,\t0.05,\t-4.6194,\t1.9134,\t0.05,\t8.000e-4,\t-1\n0,\t0,\t0.05,\t-5,\t0,\t0.05,\t8.000e-4,\t-1\n0,\t0,\t0.05,\t-4.6194,\t-1.9134,\t0.05,\t8.000e-4,\t-1\n0,\t0,\t0.05,\t-3.5355,\t-3.5355,\t0.05,\t8.000e-4,\t-1\n0,\t0,\t0.05,\t-1.9134,\t-4.6194,\t0.05,\t8.000e-4,\t-1\n0,\t0,\t0.05,\t0,\t-5,\t0.05,\t8.000e-4,\t-1\n0,\t0,\t0.05,\t1.9134,\t-4.6194,\t0.05,\t8.000e-4,\t-1\n0,\t0,\t0.05,\t3.5355,\t-3.5355,\t0.05,\t8.000e-4,\t-1\n0,\t0,\t0.05,\t4.6194,\t-1.9134,\t0.05,\t8.000e-4,\t-1\n*** Source ***\n1,\t1\nw19b,\t0.0,\t1.0\n*** Load ***\n0,\t1\n*** Segmentation ***\n800,\t80,\t2,\t2\n*** G/H/M/R/AzEl/X ***\n2,\t0.00,\t1,\t50.0,\t120,\t60,\t0\n### Comment ###\nRadiator raised 10 cm; feed wire w19 runs from the radiator hub down to the radial hub. 16 radials of 5 m, 5 cm above the ground." },
   { name: 'Dual-band Yagi pair, 2 m and 70 cm, on a mast', maa: "Yagi total 9 elements dual band\n*\n435.0\n***Wires***\n22\n0.0,\t0.0,\t0.5065,\t0.0,\t0.0,\t-0.5065,\t0.004,\t-1\n0.11,\t0.0,\t0.1715,\t0.11,\t0.0,\t-0.1715,\t0.004,\t-1\n0.26,\t0.01,\t0.4865,\t0.26,\t0.01,\t-0.4865,\t0.006,\t-1\n0.308,\t0.0,\t0.1595,\t0.308,\t0.0,\t-0.1595,\t0.004,\t-1\n0.44,\t0.0,\t0.156,\t0.44,\t0.0,\t-0.156,\t0.004,\t-1\n0.465,\t0.0,\t0.4595,\t0.465,\t0.0,\t-0.4595,\t0.004,\t-1\n0.75,\t0.0,\t0.1335,\t0.75,\t0.0,\t-0.1335,\t0.004,\t-1\n0.965,\t0.0,\t0.1415,\t0.965,\t0.0,\t-0.1415,\t0.004,\t-1\n0.985,\t0.0,\t0.4395,\t0.985,\t0.0,\t-0.4395,\t0.004,\t-1\n1.0,\t0.0,\t0.0,\t-0.5,\t0.0,\t0.0,\t0.02,\t-1\n-0.5,\t0.0,\t0.0,\t-0.5,\t0.0,\t3.0,\t0.02,\t-1\n-0.5,\t0.0,\t0.0,\t-0.5,\t0.0,\t-15.0,\t0.02,\t-1\n-0.5,\t0.0,\t0.0,\t-0.5,\t1.5,\t0.0,\t0.004,\t-1\n-0.5,\t0.5,\t0.5068,\t-0.5,\t0.5,\t-0.5068,\t0.004,\t-1\n-0.5,\t0.61,\t0.1715,\t-0.5,\t0.61,\t-0.1715,\t0.004,\t-1\n-0.51,\t0.76,\t0.4865,\t-0.51,\t0.76,\t-0.4865,\t0.006,\t-1\n-0.5,\t0.808,\t0.1595,\t-0.5,\t0.808,\t-0.1595,\t0.004,\t-1\n-0.5,\t0.94,\t0.156,\t-0.5,\t0.94,\t-0.156,\t0.004,\t-1\n-0.5,\t0.965,\t0.4595,\t-0.5,\t0.965,\t-0.4595,\t0.004,\t-1\n-0.5,\t1.25,\t0.1335,\t-0.5,\t1.25,\t-0.1335,\t0.004,\t-1\n-0.5,\t1.465,\t0.1415,\t-0.5,\t1.465,\t-0.1415,\t0.004,\t-1\n-0.5,\t1.485,\t0.4395,\t-0.5,\t1.485,\t-0.4395,\t0.004,\t-1\n***Source***\n2,\t0\nw3c,\t0.0,\t1.0\nw16c,\t0.0,\t1.0\n***Load***\n0,\t1\n***Segmentation***\n800,\t80,\t2.0,\t2\n***G/H/M/R/AzEl/X***\n2,\t15.0,\t4,\t50.0,\t120,\t60,\t0.0" },
-  // Listed after the inverted U in the RF.Guru group.
+  // Listed after the inverted U in RF.Guru Multiband.
   Object.assign(rfGuruEfoc29.feedEndL(), { pol: 'hv' }),
   EFOC17_FLAT_TOP,
   EFOC8_FLAT_TOP,
@@ -1191,6 +1210,7 @@ const EXAMPLES = [
   EFOC17_INVERTED_L,
   TERMILOOP_APPROXIMATION_12M,
   TERMILOOP_APPROXIMATION_12M_FEED_END,
+  EFOC_CENTRE_STUB_SLOPER,
 ];
 const clone = o => JSON.parse(JSON.stringify(o));
 function normalize(m) {
@@ -3559,10 +3579,12 @@ $('#optApply').onclick = () => {
 };
 
 /* ---------------- files ---------------- */
-// The Examples menu is grouped by band. Reserve the retired far-end L option value to keep the other values stable.
+// Reserve the retired far-end L option value to keep the other Antennas menu values stable.
 const RETIRED_EXAMPLE_ID = 29;
 // Keep EFOC8 at 36 and leave 38 and 39 available for the TermiLoop layouts.
-const FIXED_EXAMPLE_IDS = new Map([[EFOC8_FLAT_TOP, 36], [EFOC17_SLOPER, 40], [EFOC17_INVERTED_L, 41]]);
+const FIXED_EXAMPLE_IDS = new Map([
+  [EFOC8_FLAT_TOP, 36], [EFOC17_SLOPER, 40], [EFOC17_INVERTED_L, 41], [EFOC_CENTRE_STUB_SLOPER, 42]
+]);
 const fixedExampleIds = new Set(FIXED_EXAMPLE_IDS.values());
 const EXAMPLE_INDEX_BY_ID = new Map();
 let nextExampleId = 0;
@@ -3575,11 +3597,16 @@ EXAMPLES.forEach((ex, i) => {
   while (nextExampleId === RETIRED_EXAMPLE_ID || fixedExampleIds.has(nextExampleId)) nextExampleId++;
   EXAMPLE_INDEX_BY_ID.set(nextExampleId++, i);
 });
-// The RF.Guru group omits the brand from its labels. MCP and links use the full model names.
-const EX_BANDS = ['RF.Guru', '160 m', '80 m', '40 m', '20 m', 'Multi-band HF', 'VHF / UHF'];
+// RF.Guru menu labels omit the brand. MCP and links use the full model names.
+const RF_GURU_MONOBAND = 'RF.Guru Monoband';
+const RF_GURU_DUALBAND = 'RF.Guru Dualband';
+const RF_GURU_MULTIBAND = 'RF.Guru Multiband';
+const RF_GURU_DUALBAND_IDS = new Set([25, 26, 42]);
+const EX_GROUPS = [RF_GURU_MONOBAND, RF_GURU_DUALBAND, RF_GURU_MULTIBAND, '160 m', '80 m', '40 m', '20 m', 'Multi-band HF', 'VHF / UHF'];
 const exampleLabel = n => n.replace(/^RF\.Guru /, '');
-function exampleBand(n) {
-  if (/^RF\.Guru /.test(n)) return 'RF.Guru';
+function exampleGroup(n, id) {
+  // Catalog grouping is independent of the model's default frequencies.
+  if (/^RF\.Guru /.test(n)) return RF_GURU_DUALBAND_IDS.has(id) ? RF_GURU_DUALBAND : RF_GURU_MULTIBAND;
   if (/^(Inverted-L|Beverage)/.test(n)) return '160 m';
   if (/^Horizontal loop/.test(n)) return '80 m';
   if (/^(Inverted V|Elevated ground plane|Coil-loaded|Delta loop|4-square)/.test(n)) return '40 m';
@@ -3587,17 +3614,18 @@ function exampleBand(n) {
   if (/^Dual-band/.test(n)) return 'VHF / UHF';
   return 'Multi-band HF';
 }
-EX_BANDS.forEach(band => {
-  const g = document.createElement('optgroup'); g.label = band;
+EX_GROUPS.forEach(group => {
+  const g = document.createElement('optgroup'); g.label = group;
   EXAMPLE_INDEX_BY_ID.forEach((i, id) => {
     const ex = EXAMPLES[i];
-    if (exampleBand(ex.name) !== band) return;
+    if (exampleGroup(ex.name, id) !== group) return;
     const o = document.createElement('option');
     o.value = id;
     o.textContent = exampleLabel(ex.name);
     g.appendChild(o);
   });
-  if (g.children.length) $('#exampleSel').appendChild(g);
+  // The catalog currently has no RF.Guru monoband presets.
+  if (g.children.length || group === RF_GURU_MONOBAND) $('#exampleSel').appendChild(g);
 });
 // G3TXQ dimension table (driver half-length A, reflector length B, tip gap g, height above the 10 m band)
 const HEX_TABLE = [

@@ -160,7 +160,7 @@ test('an ordinary visit opens the six-band RF.Guru EFOC29 flat top, exactly as t
   assert.equal(nodes['#polSel'].value, 'hv');
   // the menu and the start use the same loader; the geometry exists once, in efhwgen.js
   const handler = section("$('#exampleSel').onchange", "$('#openBtn').onclick");
-  run(section('const RETIRED_EXAMPLE_ID', '// The RF.Guru group omits') + handler);
+  run(section('const RETIRED_EXAMPLE_ID', '// RF.Guru menu labels omit') + handler);
   const target = { value: String(i) };
   nodes['#exampleSel'].onchange({ target });
   assert.deepEqual(JSON.parse(JSON.stringify(log[1])), m);
