@@ -939,6 +939,42 @@ const TERMILOOP_APPROXIMATION = {
     'The model uses an ideal 4:1 unun at w1b, a 500 Ω termination at w5c and a 50 Ω reference over Sommerfeld ground. ' +
     'Default calculations use 1.85, 3.6, 5.36, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5 and 50.15 MHz. Results are simulated.'
 };
+const TERMILOOP_APPROXIMATION_12M = {
+  name: 'RF.Guru TermiLoop approximation, 12 m high',
+  freq: 7.1, bands: [1.85, 3.6, 5.36, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5, 50.15], pol: 'hv',
+  wires: [
+    { x1: '0', y1: '0', z1: '12', x2: '13.4', y2: '0', z2: '12', r: '1', seg: '-1' },
+    { x1: '0', y1: '0', z1: '12', x2: '0', y2: '-6.928', z2: '8', r: '3.6', seg: '-1' },
+    { x1: '0', y1: '0', z1: '12', x2: '0', y2: '0.2', z2: '12', r: '1', seg: '-1' },
+    { x1: '0', y1: '0.2', z1: '12', x2: '13.4', y2: '0.2', z2: '12', r: '1', seg: '-1' },
+    { x1: '13.4', y1: '0', z1: '12', x2: '13.4', y2: '0.2', z2: '12', r: '1', seg: '-1' }
+  ],
+  sources: [{ pos: 'w1b', phase: 0, mag: 1, ratio: 4 }],
+  loads: [{ pos: 'w5c', type: 1, R: 500, X: 0 }],
+  ground: { type: 2, height: 0, eps: 5, sigma: 0.001, nf: 'sommerfeld' }, material: 1, z0: 50,
+  comment: 'Model approximation from the supplied Sommerwire share. Two 13.4 m copper runs sit 0.2 m apart at 12 m height. ' +
+    'The modeled coax shield ends at (0, −6.928, 8) m. The model uses an ideal 4:1 unun at w1b, a 500 Ω far-end termination at w5c and a 50 Ω reference over Sommerfeld ground. ' +
+    'Default calculations use 1.85, 3.6, 5.36, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5 and 50.15 MHz. Results are simulated.'
+};
+const TERMILOOP_APPROXIMATION_12M_FEED_END = {
+  name: 'RF.Guru TermiLoop approximation, 12 m high, feed-end termination',
+  freq: 7.1, bands: [1.85, 3.6, 5.36, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5, 50.15], pol: 'hv',
+  wires: [
+    { x1: '0', y1: '0', z1: '12', x2: '8.3', y2: '0', z2: '12', r: '1', seg: '-1' },
+    { x1: '0', y1: '0', z1: '12', x2: '0', y2: '-6.928', z2: '8', r: '3.6', seg: '-1' },
+    { x1: '0', y1: '0', z1: '12', x2: '0', y2: '0.2', z2: '11.55', r: '1', seg: '-1' },
+    { x1: '0', y1: '0.2', z1: '11.55', x2: '0', y2: '0.2', z2: '12', r: '1', seg: '-1' },
+    { x1: '0', y1: '0.2', z1: '12', x2: '8.3', y2: '0.2', z2: '12', r: '1', seg: '-1' },
+    { x1: '8.3', y1: '0', z1: '12', x2: '8.3', y2: '0.2', z2: '12', r: '1', seg: '-1' }
+  ],
+  sources: [{ pos: 'w1b', phase: 0, mag: 1, ratio: 4 }],
+  loads: [{ pos: 'w4c', type: 1, R: 500, X: 0 }],
+  ground: { type: 2, height: 0, eps: 5, sigma: 0.001, nf: 'sommerfeld' }, material: 1, z0: 50,
+  comment: 'Model approximation from the supplied Sommerwire share. Two 8.3 m copper runs sit 0.2 m apart at 12 m height, joined at the far end. ' +
+    'The model uses an ideal 4:1 unun at w1b and a 500 Ω termination at w4c on the cold side near the feed. ' +
+    'The modeled coax shield ends at (0, −6.928, 8) m. The model uses a 50 Ω reference over Sommerfeld ground. ' +
+    'Default calculations use 1.85, 3.6, 5.36, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5 and 50.15 MHz. Results are simulated.'
+};
 const EXAMPLES = [
   { name: '3-element Yagi, 20 m', freq: 14.15, wires: [yagiEl(0, 10.75, 10), yagiEl(3.2, 10.15, 10), yagiEl(6.6, 9.62, 10)],
     sources: [{ pos: 'w2c', phase: 0, mag: 1 }], loads: [], ground: { type: 2, height: 15, eps: 13, sigma: 0.005 }, material: 2, z0: 50,
@@ -1153,6 +1189,8 @@ const EXAMPLES = [
   TERMILOOP_APPROXIMATION,
   EFOC17_SLOPER,
   EFOC17_INVERTED_L,
+  TERMILOOP_APPROXIMATION_12M,
+  TERMILOOP_APPROXIMATION_12M_FEED_END,
 ];
 const clone = o => JSON.parse(JSON.stringify(o));
 function normalize(m) {

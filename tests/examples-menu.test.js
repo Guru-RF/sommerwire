@@ -25,18 +25,22 @@ const EFOC17_LAYOUT_BANDS = [7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5];
 const EFOC17_SLOPER = 'RF.Guru EFOC17 sloper';
 const EFOC17_INVERTED_L = 'RF.Guru EFOC17 inverted L';
 const TERMILOOP = 'RF.Guru TermiLoop approximation';
+const TERMILOOP_12M = TERMILOOP + ', 12 m high';
+const TERMILOOP_12M_FEED_END = TERMILOOP_12M + ', feed-end termination';
 const TERMILOOP_BANDS = [1.85, 3.6, 5.36, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5, 50.15];
 
 const GURU = ['RF.Guru EFHW16080 inverted-L, 160/80 m, 68:1', 'RF.Guru EFHW8040 inverted-L, 80/40 m, 70:1',
   'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, flat top', 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, sloper',
   'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, inverted U',
   'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, inverted L', EFOC17,
-  'RF.Guru EFOC8 end-fed off-centre, 20/10 m, 4:1, flat top', TERMILOOP, EFOC17_SLOPER, EFOC17_INVERTED_L];
+  'RF.Guru EFOC8 end-fed off-centre, 20/10 m, 4:1, flat top', TERMILOOP, EFOC17_SLOPER, EFOC17_INVERTED_L,
+  TERMILOOP_12M, TERMILOOP_12M_FEED_END];
 const FLAT = GURU[2];
 const SIX_BANDS = [3.6, 7.1, 14.175, 18.118, 21.225, 28.5];
 const SEVEN_BANDS = [3.6, 7.1, 14.175, 18.118, 21.225, 24.94, 28.5];
 const GURU_BANDS = { 25: [1.85, 3.65], 26: [3.65, 7.1], 27: SIX_BANDS, 28: SIX_BANDS, 30: SEVEN_BANDS, 34: SEVEN_BANDS,
-  35: EFOC17_BANDS, 36: [14.175, 28.5], 37: TERMILOOP_BANDS, 40: EFOC17_LAYOUT_BANDS, 41: EFOC17_LAYOUT_BANDS };
+  35: EFOC17_BANDS, 36: [14.175, 28.5], 37: TERMILOOP_BANDS, 38: TERMILOOP_BANDS, 39: TERMILOOP_BANDS,
+  40: EFOC17_LAYOUT_BANDS, 41: EFOC17_LAYOUT_BANDS };
 
 test('menu code: an RF.Guru group, the brand stripped from the label only', () => {
   assert.match(html, /const EX_BANDS = \['RF\.Guru', '160 m', '80 m', '40 m', '20 m', 'Multi-band HF', 'VHF \/ UHF'\];/);
@@ -67,7 +71,7 @@ test('DOM: RF.Guru presets, stable option IDs, other groups and EFOC29 flat-top 
   const guru = groups.filter(g => g.group === 'RF.Guru');
   assert.equal(guru.length, 1, 'exactly one RF.Guru group');
   assert.deepEqual(guru[0].options.map(o => o.name), GURU, 'membership: every RF.Guru preset, in EXAMPLES order');
-  assert.deepEqual(guru[0].options.map(o => +o.value), [25, 26, 27, 28, 30, 34, 35, 36, 37, 40, 41]);
+  assert.deepEqual(guru[0].options.map(o => +o.value), [25, 26, 27, 28, 30, 34, 35, 36, 37, 40, 41, 38, 39]);
   for (const o of guru[0].options) {
     assert.equal(o.tag, 'OPTION');
     assert.equal(o.text, o.name.replace(/^RF\.Guru /, ''), 'label without the brand');
@@ -78,12 +82,13 @@ test('DOM: RF.Guru presets, stable option IDs, other groups and EFOC29 flat-top 
     assert.equal(o.text, o.name, 'other labels unchanged');
   }
   const options = groups.flatMap(g => g.options).sort((a, b) => +a.value - +b.value);
-  assert.deepEqual(options.map(o => +o.value), Array.from({ length: 42 }, (_, i) => i).filter(i => ![29, 38, 39].includes(i)));
+  assert.deepEqual(options.map(o => +o.value), Array.from({ length: 42 }, (_, i) => i).filter(i => i !== 29));
   assert.deepEqual(options.filter(o => +o.value >= 30).map(o => o.text), [
     GURU[4].replace(/^RF\.Guru /, ''), 'DX Commander vertical, fed against the ground',
     'DX Commander vertical, 16 × 5 m radials', 'Dual-band Yagi pair, 2 m and 70 cm, on a mast',
     GURU[5].replace(/^RF\.Guru /, ''), EFOC17.replace(/^RF\.Guru /, ''),
-    GURU[7].replace(/^RF\.Guru /, ''), 'TermiLoop approximation', 'EFOC17 sloper', 'EFOC17 inverted L'
+    GURU[7].replace(/^RF\.Guru /, ''), 'TermiLoop approximation', 'TermiLoop approximation, 12 m high',
+    'TermiLoop approximation, 12 m high, feed-end termination', 'EFOC17 sloper', 'EFOC17 inverted L'
   ]);
   assert.equal((await p.evaluate(LOADED)).name, FLAT, 'an ordinary visit still opens the flat top');
   // choosing each RF.Guru option loads that preset under its canonical (branded) name, with its own wires
@@ -145,40 +150,46 @@ const EFOC8_HASH = new URL(fs.readFileSync(path.join(__dirname, 'fixtures', 'efo
 const PICKER_BANDS = `[...document.querySelectorAll('#bandRes [data-band]')].map(b => Number(b.dataset.band))`;
 const SOLVED_BANDS = `[...document.querySelectorAll('#bandRes [data-band]')].filter(b => b.textContent.includes('SWR')).length`;
 
-test('DOM: TermiLoop preset and original share solve the same eleven bands and start at 7.1 MHz', { skip: skip(), timeout: 180000 }, async () => {
-  const hash = new URL(fs.readFileSync(path.join(__dirname, 'fixtures', 'termiloop-original.share'), 'utf8').trim()).hash;
-  const { model } = await globalThis.SWShare.decode(hash);
-  const rows = `[...document.querySelectorAll('#bandRes [data-band]')].map(b => b.textContent)`;
-  let sharedResults;
-  for (const url of [hash, '']) {
-    const p = await browser.page({ width: 1280, height: 900, url, fresh: true });
-    try {
-      await p.until(READY, 60000);
-      if (!url) {
-        await p.evaluate(`(() => {
-          const menu = document.querySelector('#exampleSel');
-          menu.value = '37';
-          menu.dispatchEvent(new Event('change', { bubbles: true }));
-          document.querySelector('#calcBtn').click();
-        })()`);
-      }
-      assert.deepEqual(await p.evaluate(LOADED), {
-        name: url ? model.name : TERMILOOP,
-        wires: model.wires.map(w => WC.map(k => String(w[k])))
-      });
-      assert.equal(await p.evaluate('location.hash'), url);
-      assert.equal(await p.evaluate("document.querySelector('#cFreq').value"), '7.1');
-      assert.equal(await p.evaluate("document.querySelector('#polSel').value"), 'hv');
-      assert.equal(await p.evaluate(`document.querySelector('#bandRes [aria-pressed="true"]').dataset.band`), '7.1');
-      assert.deepEqual(await p.evaluate(PICKER_BANDS), TERMILOOP_BANDS);
-      await p.until(`${SOLVED_BANDS} === 11`, 90000);
-      assert.equal(await p.evaluate("document.querySelector('#roSWR').textContent"), '1.17');
-      const results = await p.evaluate(rows);
-      if (url) sharedResults = results;
-      else assert.deepEqual(results, sharedResults);
-    } finally { await p.close(); }
-  }
-});
+for (const [id, name, fixture, startSWR] of [
+  [37, TERMILOOP, 'termiloop-original.share', '1.17'],
+  [38, TERMILOOP_12M, 'termiloop-12m.share', '1.08'],
+  [39, TERMILOOP_12M_FEED_END, 'termiloop-12m-feed-end.share', '4.51']
+]) {
+  test('DOM: ' + name + ' and its share solve the same eleven bands and start at 7.1 MHz', { skip: skip(), timeout: 180000 }, async () => {
+    const hash = new URL(fs.readFileSync(path.join(__dirname, 'fixtures', fixture), 'utf8').trim()).hash;
+    const { model } = await globalThis.SWShare.decode(hash);
+    const rows = `[...document.querySelectorAll('#bandRes [data-band]')].map(b => b.textContent)`;
+    let sharedResults;
+    for (const url of [hash, '']) {
+      const p = await browser.page({ width: 1280, height: 900, url, fresh: true });
+      try {
+        await p.until(READY, 60000);
+        if (!url) {
+          await p.evaluate(`(() => {
+            const menu = document.querySelector('#exampleSel');
+            menu.value = '${id}';
+            menu.dispatchEvent(new Event('change', { bubbles: true }));
+            document.querySelector('#calcBtn').click();
+          })()`);
+        }
+        assert.deepEqual(await p.evaluate(LOADED), {
+          name: url ? model.name : name,
+          wires: model.wires.map(w => WC.map(k => String(w[k])))
+        });
+        assert.equal(await p.evaluate('location.hash'), url);
+        assert.equal(await p.evaluate("document.querySelector('#cFreq').value"), '7.1');
+        assert.equal(await p.evaluate("document.querySelector('#polSel').value"), 'hv');
+        assert.equal(await p.evaluate(`document.querySelector('#bandRes [aria-pressed="true"]').dataset.band`), '7.1');
+        assert.deepEqual(await p.evaluate(PICKER_BANDS), TERMILOOP_BANDS);
+        await p.until(`${SOLVED_BANDS} === 11`, 90000);
+        assert.equal(await p.evaluate("document.querySelector('#roSWR').textContent"), startSWR);
+        const results = await p.evaluate(rows);
+        if (url) sharedResults = results;
+        else assert.deepEqual(results, sharedResults);
+      } finally { await p.close(); }
+    }
+  });
+}
 
 test('EFOC8 uses the decoded share wires, source and normalized settings', async () => {
   const { model, calcFreq, view } = await globalThis.SWShare.decode(EFOC8_HASH);

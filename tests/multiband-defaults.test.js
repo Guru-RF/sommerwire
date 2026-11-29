@@ -31,13 +31,18 @@ const EXAMPLES = vm.runInContext('EXAMPLES', app);
 const HAM1 = vm.runInContext('HAM_BANDS[1].concat(VU_BANDS[1])', app);
 const appModel = i => vm.runInContext('S.model = normalize(clone(EXAMPLES[' + i + '])); numericModel()', app);
 const plain = v => JSON.parse(JSON.stringify(v)); // vm arrays have another realm's prototype
-const byName = n => { const i = EXAMPLES.findIndex(e => e.name.startsWith(n)); assert.ok(i >= 0, n); return i; };
+const byName = n => {
+  const exact = EXAMPLES.findIndex(e => e.name === n);
+  if (exact >= 0) return exact;
+  const i = EXAMPLES.findIndex(e => e.name.startsWith(n)); assert.ok(i >= 0, n); return i;
+};
 
 // examples that state their operating frequencies; everything else stays single-band
 const EFOC_NAME = 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, ';
 const SIX_BANDS = [3.6, 7.1, 14.175, 18.118, 21.225, 28.5];
 const SEVEN_BANDS = [3.6, 7.1, 14.175, 18.118, 21.225, 24.94, 28.5];
 const EFOC17_LAYOUT_BANDS = [7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5];
+const TERMILOOP_BANDS = [1.85, 3.6, 5.36, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5, 50.15];
 const EXPECTED = {
   'RF.Guru EFHW16080': [1.85, 3.65],
   'RF.Guru EFHW8040': [3.65, 7.1],
@@ -49,19 +54,26 @@ const EXPECTED = {
   'RF.Guru EFOC17 sloper': EFOC17_LAYOUT_BANDS,
   'RF.Guru EFOC17 inverted L': EFOC17_LAYOUT_BANDS,
   'RF.Guru EFOC8 end-fed off-centre, 20/10 m, 4:1, flat top': [14.175, 28.5],
-  'RF.Guru TermiLoop approximation': [1.85, 3.6, 5.36, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5, 50.15]
+  'RF.Guru TermiLoop approximation': TERMILOOP_BANDS,
+  'RF.Guru TermiLoop approximation, 12 m high': TERMILOOP_BANDS,
+  'RF.Guru TermiLoop approximation, 12 m high, feed-end termination': TERMILOOP_BANDS
 };
 
 test('band frequencies only on the examples that state them', () => {
   const got = {};
-  EXAMPLES.forEach(e => { if (e.bands) got[Object.keys(EXPECTED).find(k => e.name.startsWith(k)) || e.name] = e.bands; });
+  EXAMPLES.forEach(e => {
+    if (e.bands) {
+      const name = Object.keys(EXPECTED).find(k => e.name === k || e.name.startsWith(k + ' inverted-L,'));
+      got[name || e.name] = e.bands;
+    }
+  });
   assert.deepEqual(plain(got), EXPECTED);
 });
 
 for (const [name, bands] of Object.entries(EXPECTED)) {
   test(name + ': bands are amateur frequencies stated by the example and include its start frequency', () => {
     const ex = EXAMPLES[byName(name)];
-    assert.equal(ex.freq, name === 'RF.Guru TermiLoop approximation' ? 7.1 : bands[0], 'preset start frequency');
+    assert.equal(ex.freq, name.startsWith('RF.Guru TermiLoop approximation') ? 7.1 : bands[0], 'preset start frequency');
     for (const f of bands) {
       assert.ok(HAM1.some(([lo, hi]) => f >= lo && f <= hi), f + ' MHz inside an IARU Region 1 band');
       const ranges = [...ex.comment.matchAll(/(\d+\.\d+)-(\d+\.\d+) MHz|(\d+\.\d+)-(\d+\.\d+)(?=,| and)/g)].map(m => [+(m[1] || m[3]), +(m[2] || m[4])]);

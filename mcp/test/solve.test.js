@@ -149,45 +149,53 @@ for (const [layout, fixture, top, swrs] of [
   });
 }
 
-test('TermiLoop approximation: the canonical preset matches the decoded share and all eleven real solves', async () => {
-  const example = 'RF.Guru TermiLoop approximation';
-  const share_link = readFileSync(new URL('../../tests/fixtures/termiloop-original.share', import.meta.url), 'utf8').trim();
-  const { app, SWShare } = loadApp();
-  const original = await SWShare.decode(new URL(share_link).hash);
-  const bands = [1.85, 3.6, 5.36, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5, 50.15];
-  const validation = await call(S.client, 'validate_model', { example });
-  assert.equal(validation.isError, false, JSON.stringify(validation.data));
-  assert.equal(validation.data.name, example);
-  assert.equal(validation.data.calc_frequency, 7.1);
-  assert.equal(validation.data.calc_frequency, original.calcFreq);
-  assert.deepEqual(validation.data.view, { pol: 'hv' });
-  assert.deepEqual(validation.data.view, plain(original.view));
-  assert.deepEqual(validation.data.bands, bands);
+for (const [example, fixture, expectedSWRs, startSWR] of [
+  ['RF.Guru TermiLoop approximation', 'termiloop-original.share',
+    [1.170, 2.882, 3.591, 3.979, 2.426, 2.275, 3.469, 2.332, 2.880, 1.852, 2.638]],
+  ['RF.Guru TermiLoop approximation, 12 m high', 'termiloop-12m.share',
+    [1.078, 2.882, 3.593, 3.978, 2.419, 2.196, 3.506, 2.338, 2.869, 1.900, 2.621], 1.077884873269439],
+  ['RF.Guru TermiLoop approximation, 12 m high, feed-end termination', 'termiloop-12m-feed-end.share',
+    [4.507, 2.702, 3.324, 4.272, 4.180, 3.204, 2.163, 2.672, 4.268, 4.363, 2.168], 4.50673332993195]
+]) {
+  test(example + ': the canonical preset matches the decoded share and all eleven real solves', async () => {
+    const share_link = readFileSync(new URL(`../../tests/fixtures/${fixture}`, import.meta.url), 'utf8').trim();
+    const { app, SWShare } = loadApp();
+    const original = await SWShare.decode(new URL(share_link).hash);
+    const bands = [1.85, 3.6, 5.36, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5, 50.15];
+    const validation = await call(S.client, 'validate_model', { example });
+    assert.equal(validation.isError, false, JSON.stringify(validation.data));
+    assert.equal(validation.data.name, example);
+    assert.equal(validation.data.calc_frequency, 7.1);
+    assert.equal(validation.data.calc_frequency, original.calcFreq);
+    assert.deepEqual(validation.data.view, { pol: 'hv' });
+    assert.deepEqual(validation.data.view, plain(original.view));
+    assert.deepEqual(validation.data.bands, bands);
 
-  const normalized = model => {
-    const { name, comment, ...settings } = plain(app.normalize(app.clone(model)));
-    settings.wires = settings.wires.map(w => Object.fromEntries(Object.entries(w).map(([k, v]) => [k, String(v)])));
-    return settings;
-  };
-  assert.deepEqual(normalized(validation.data.model), normalized(original.model));
+    const normalized = model => {
+      const { name, comment, ...settings } = plain(app.normalize(app.clone(model)));
+      settings.wires = settings.wires.map(w => Object.fromEntries(Object.entries(w).map(([k, v]) => [k, String(v)])));
+      return settings;
+    };
+    assert.deepEqual(normalized(validation.data.model), normalized(original.model));
 
-  const frequencies = [7.1, ...bands.filter(f => f !== 7.1)];
-  const preset = await call(S.client, 'solve', { example });
-  const shared = await call(S.client, 'solve', { share_link });
-  for (const { isError, data } of [preset, shared]) {
-    assert.equal(isError, false, JSON.stringify(data));
-    assert.equal(data.calc_frequency, 7.1);
-    assert.deepEqual(data.frequencies, frequencies);
-    assert.deepEqual(data.results.map(r => r.f), frequencies);
-    assert.ok(data.results.every(r => r.stage === 'done' && !r.approx && !r.flags.perfect_mirror_fallback && !r.warnings.length));
-    assert.match(data.notice, /^Simulation, not measurement/);
-    assert.ok(data.geometry.wires.every(w => !Object.hasOwn(w, 'role')));
-  }
-  const results = data => data.results.map(({ ms, ...r }) => r);
-  assert.deepEqual(results(preset.data), results(shared.data));
-  assert.deepEqual(preset.data.results.map(r => +r.swr.toFixed(3)),
-    [1.170, 2.882, 3.591, 3.979, 2.426, 2.275, 3.469, 2.332, 2.880, 1.852, 2.638]);
-});
+    const frequencies = [7.1, ...bands.filter(f => f !== 7.1)];
+    const preset = await call(S.client, 'solve', { example });
+    const shared = await call(S.client, 'solve', { share_link });
+    for (const { isError, data } of [preset, shared]) {
+      assert.equal(isError, false, JSON.stringify(data));
+      assert.equal(data.calc_frequency, 7.1);
+      assert.deepEqual(data.frequencies, frequencies);
+      assert.deepEqual(data.results.map(r => r.f), frequencies);
+      assert.ok(data.results.every(r => r.stage === 'done' && !r.approx && !r.flags.perfect_mirror_fallback && !r.warnings.length));
+      assert.match(data.notice, /^Simulation, not measurement/);
+      assert.ok(data.geometry.wires.every(w => !Object.hasOwn(w, 'role')));
+    }
+    const results = data => data.results.map(({ ms, ...r }) => r);
+    assert.deepEqual(results(preset.data), results(shared.data));
+    assert.deepEqual(preset.data.results.map(r => +r.swr.toFixed(3)), expectedSWRs);
+    if (startSWR !== undefined) close(preset.data.results[0].swr, startSWR, '7.1 MHz SWR');
+  });
+}
 
 test('EFOC29 inverted U: the canonical preset validates and solves seven bands with the linked geometry', async () => {
   const example = 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, inverted U';

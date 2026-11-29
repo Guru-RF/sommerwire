@@ -238,6 +238,14 @@ The calculation frequency is 7.1 MHz in Horizontal + vertical, and the saved ban
 The supplied share uses an ideal 4:1 unun at `w1b` and a 500 Ω load at `w5c` in an assumed loop layout.
 Results are simulated at a 50 Ω reference impedance.
 
+For the 12 m-high variants, pass either example name to `solve`.
+
+- `RF.Guru TermiLoop approximation, 12 m high` has a far-end load at `w5c` and a simulated SWR of 1.078 at 7.1 MHz.
+- `RF.Guru TermiLoop approximation, 12 m high, feed-end termination` has a cold-side load at `w4c` and a simulated SWR of 4.507 at 7.1 MHz.
+
+Both use the same starting frequency, view and band list.
+[12 m share URLs, geometry and simulated SWRs](../README.md#termiloop-approximations-at-12-m)
+
 ## Tests
 
 ```bash
