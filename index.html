@@ -972,6 +972,10 @@ const EFOC1712_SLOPER = {
 const EFHW_MONOBAND_160 = Object.assign(rfGuruEfhwInvL('160'), { pol: 'hv' });
 const EFHW_MONOBAND_80 = Object.assign(rfGuruEfhwInvL('80'), { pol: 'hv' });
 const EFHW_MONOBAND_40 = Object.assign(rfGuruEfhwInvL('40'), { pol: 'hv' });
+// EFHW4020 flat top, 40/20 m, ideal 49:1 (efhwgen.js; length and height from validation/efhw4020). Opens on 40 m.
+const EFHW4020_FLAT_TOP = Object.assign(rfGuruEfhwInvL.flatTop4020(), { pol: 'hv' });
+// EFHW20 flat top, 20 m, 49:1: the EFHW4020 with only the radiator changed, from half its length (validation/efhw20).
+const EFHW20_FLAT_TOP = Object.assign(rfGuruEfhwInvL.flatTop20(), { pol: 'hv' });
 const EFOC_CENTRE_STUB_SLOPER = {
   name: 'RF.Guru EFOC8040 sloper, 80/40 m, 4:1, centre stub',
   freq: 3.6,
@@ -1249,6 +1253,8 @@ const EXAMPLES = [
   EFHW_MONOBAND_160,
   EFHW_MONOBAND_80,
   EFHW_MONOBAND_40,
+  EFHW4020_FLAT_TOP,
+  EFHW20_FLAT_TOP,
 ];
 const clone = o => JSON.parse(JSON.stringify(o));
 function normalize(m) {
@@ -3626,7 +3632,7 @@ const FIXED_EXAMPLE_IDS = new Map([
   [EFOC17_SLOPER, 40], [EFOC17_INVERTED_L, 41], [EFOC8_FLAT_TOP, 36],
   [TERMILOOP_APPROXIMATION_12M, 38], [TERMILOOP_APPROXIMATION_12M_FEED_END, 39], [EFOC_CENTRE_STUB_SLOPER, 42],
   [EFOC30_FLAT_TOP, 43], [EFOC1712_FLAT_TOP, 44], [EFOC1712_SLOPER, 45],
-  [EFHW_MONOBAND_160, 46], [EFHW_MONOBAND_80, 47], [EFHW_MONOBAND_40, 48]
+  [EFHW_MONOBAND_160, 46], [EFHW_MONOBAND_80, 47], [EFHW_MONOBAND_40, 48], [EFHW4020_FLAT_TOP, 49], [EFHW20_FLAT_TOP, 50]
 ]);
 const fixedExampleIds = new Set(FIXED_EXAMPLE_IDS.values());
 const EXAMPLE_INDEX_BY_ID = new Map();
@@ -3644,8 +3650,8 @@ EXAMPLES.forEach((ex, i) => {
 const RF_GURU_MONOBAND = 'RF.Guru Monoband';
 const RF_GURU_DUALBAND = 'RF.Guru Dualband';
 const RF_GURU_MULTIBAND = 'RF.Guru Multiband';
-const RF_GURU_MONOBAND_IDS = new Set([43, 46, 47, 48]);
-const RF_GURU_DUALBAND_IDS = new Set([25, 26, 36, 42, 44, 45]);
+const RF_GURU_MONOBAND_IDS = new Set([43, 46, 47, 48, 50]);
+const RF_GURU_DUALBAND_IDS = new Set([25, 26, 36, 42, 44, 45, 49]);
 const EX_GROUPS = [RF_GURU_MONOBAND, RF_GURU_DUALBAND, RF_GURU_MULTIBAND, '160 m', '80 m', '40 m', '20 m', 'Multi-band HF', 'VHF / UHF'];
 const exampleLabel = n => n.replace(/^RF\.Guru /, '');
 function exampleGroup(n, id) {

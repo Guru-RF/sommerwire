@@ -186,14 +186,14 @@ test('app: stable option IDs 46 to 48 collide with nothing and sit under RF.Guru
     assert.equal(byId.get(p.parentId), rfGuruEfhwInvL(p.parent).name, 'the parent keeps ID ' + p.parentId);
   }
   // every older ID keeps its preset
-  assert.deepEqual(ids.map(([id]) => id).sort((a, b) => a - b), Array.from({ length: 49 }, (_, i) => i).filter(i => i !== 29 && i !== 37));
+  assert.deepEqual(ids.map(([id]) => id).sort((a, b) => a - b), Array.from({ length: 51 }, (_, i) => i).filter(i => i !== 29 && i !== 37));
   assert.equal(byId.get(43), 'RF.Guru EFOC30 end-fed off-centre, 30 m, 4:1, flat top');
   assert.equal(byId.get(45), 'RF.Guru EFOC1712 end-fed off-centre, 17/12 m, 4:1, sloper, 2.62 m stub');
   assert.equal(byId.get(27), 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, flat top');
   const group = label => nodes['#exampleSel'].children.find(g => g.label === label).children;
-  assert.deepEqual(group('RF.Guru Monoband').map(o => o.value), [43, 46, 47, 48]);
-  assert.deepEqual(group('RF.Guru Monoband').slice(1).map(o => o.textContent), PRESETS.map(p => p.name.replace(/^RF\.Guru /, '')));
-  assert.deepEqual(group('RF.Guru Dualband').map(o => o.value), [25, 26, 36, 42, 44, 45], 'both multiband parents stay under Dualband');
+  assert.deepEqual(group('RF.Guru Monoband').map(o => o.value), [43, 46, 47, 48, 50], '50: EFHW20 flat top');
+  assert.deepEqual(group('RF.Guru Monoband').slice(1, 4).map(o => o.textContent), PRESETS.map(p => p.name.replace(/^RF\.Guru /, '')));
+  assert.deepEqual(group('RF.Guru Dualband').map(o => o.value), [25, 26, 36, 42, 44, 45, 49], 'both multiband parents stay under Dualband (49: EFHW4020 flat top)');
   assert.deepEqual(group('RF.Guru Multiband').map(o => o.value), [34, 27, 28, 30, 35, 40, 41, 38, 39]);
   // the menu loads the generator's preset, in the parents' horizontal + vertical view
   for (const p of PRESETS) {
@@ -254,7 +254,7 @@ test('Chromium: each preset opens at its dip, shows one band button and its own 
     await page.until(`${name}.startsWith('RF.Guru EFOC29') && /SWR/.test(document.querySelector('#bandRes [data-band="3.6"]')?.textContent)`, 90000);
     assert.equal(await page.evaluate(name), 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, flat top', 'EFOC29 startup');
     const groups = await page.evaluate(`[...document.querySelectorAll('#exampleSel optgroup')].map(g => [g.label, [...g.children].map(o => +o.value)])`);
-    assert.deepEqual(groups[0], ['RF.Guru Monoband', [43, 46, 47, 48]]);
+    assert.deepEqual(groups[0], ['RF.Guru Monoband', [43, 46, 47, 48, 50]]);
     for (const p of PRESETS) {
       await page.evaluate(`(() => { const menu = document.querySelector('#exampleSel'); menu.value = '${p.id}'; menu.dispatchEvent(new Event('change', { bubbles: true })); document.querySelector('#calcBtn').click(); })()`);
       await page.until(`${name} === ${JSON.stringify(p.name)} && /SWR/.test(document.querySelector('#bandRes [data-band="${p.dip}"]')?.textContent) && Number(document.querySelector('#roSWR').textContent) > 0`, 90000);

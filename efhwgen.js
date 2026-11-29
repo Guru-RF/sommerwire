@@ -197,6 +197,66 @@
   rfGuruEfoc29FeedEndL.ROLES = ['radiator', 'radiator', 'return'];
   rfGuruEfoc29.feedEndL = rfGuruEfoc29FeedEndL;
   root.RFGURU_EFOC29_FEED_END_L = RFGURU_EFOC29_FEED_END_L;
+  /* RF.Guru EFHW4020 flat top, 40/20 m, ideal 49:1 unun (validation/efhw4020 has the study that set length and height).
+   * Confirmed for this preset: 40/20 m, 49:1, a flat horizontal radiator fed at its end, every support at most 16 m above
+   * ground. Nothing else about the product is published here, so the rest are labelled modelling assumptions:
+   *   radiator radius 1 mm (2 mm wire, as the RF.Guru EFHW presets above), copper;
+   *   return path: the outside of the coax shield, RET m from the feedpoint, perpendicular to the radiator (-Y) and
+   *   sloping SLOPE degrees below horizontal to an ideal choke (open end of the shield wire), radius 5 mm, as the EFHW
+   *   presets above; the perpendicular 30 degree route is the one the RF.Guru flat-top presets use;
+   *   soil εr 5, 1 mS/m, Sommerfeld, as the earlier Belgian RF.Guru presets; automatic segmentation.
+   * length and height are the study winner; freq and bands are the representative in-band frequencies it chose.
+   * Wires: 1 radiator (+X, at the feed height), 2 coax shield exterior (-Y, down). Source w1b. */
+  const RFGURU_EFHW4020 = { name: 'RF.Guru EFHW4020 flat top, 40/20 m, 49:1', ratio: 49, length: 20.51, height: 15.9, ret: 4, slope: 30,
+    rWire: 1, rShield: 5, eps: 5, sigma: 0.001, maxHeight: 16, bands: [7.1, 14.248] };
+  // the geometry for any length, height and return (the study varies these; the preset is the winner)
+  function efhw4020Wires(p) {
+    const d = Object.assign({}, RFGURU_EFHW4020, p), a = d.slope * Math.PI / 180;
+    const h = fm(d.height), chokeZ = fm(d.height - d.ret * Math.sin(a)), dy = fm(d.ret * Math.cos(a));
+    const w = (x1, y1, z1, x2, y2, z2, r) => ({ x1, y1, z1, x2, y2, z2, r: String(r), seg: '-1' });
+    return [w('0', '0', h, fm(d.length), '0', h, d.rWire), w('0', '0', h, '0', dy === '0' ? '0' : '-' + dy, chokeZ, d.rShield)];
+  }
+  function rfGuruEfhw4020() {
+    const d = RFGURU_EFHW4020, wires = efhw4020Wires({});
+    const sh = wires[1], at = 'the ' + d.bands[0] + ' and ' + d.bands[1] + ' MHz';
+    return {
+      name: d.name, freq: d.bands[0], bands: d.bands.slice(),
+      wires, sources: [{ pos: 'w1b', phase: 0, mag: 1, ratio: d.ratio }], loads: [],
+      ground: { type: 2, height: 0, eps: d.eps, sigma: d.sigma }, material: 1, z0: 50,
+      comment: 'RF.Guru EFHW4020 end-fed half-wave for 40 and 20 m as a flat top: one horizontal radiator fed at its end through an ideal lossless 49:1 unun (impedance ratio; ideal turns ratio 7:1), every support at most ' + d.maxHeight + ' m above ground. ' +
+        'Simulated model, not a published RF.Guru build: wire 1 is the ' + d.length + ' m radiator at ' + d.height + ' m, (0,0,' + wires[0].z1 + ') to (' + wires[0].x2 + ',0,' + wires[0].z2 + '), radius ' + d.rWire + ' mm. Length and height were chosen by a simulated sweep (validation/efhw4020) for the widest SWR 2 window in the weaker of the two Belgian allocations, 7.0–7.2 and 14.0–14.35 MHz; 20 m is the second harmonic of the 40 m half-wave. ' +
+        'Assumed and adjustable: wire 2 is the outside of the coax shield, ' + d.ret + ' m from the feedpoint, (0,0,' + sh.z1 + ') to (0,' + sh.y2 + ',' + sh.z2 + '), perpendicular to the radiator and sloping ' + d.slope + '° down to an ideal choke (open end of the shield wire), radius ' + d.rShield + ' mm; copper; lower-conductivity soil (εr ' + d.eps + ', ' + d.sigma * 1000 + ' mS/m, Sommerfeld). ' +
+        'The SWR is the 50 Ω side of the unun; "At the antenna" is the wire end. Not modelled: transformer loss and parasitics, the choke impedance, the station-side coax, insulation, sag, supports and nearby objects. No compensation coil or capacitor. Calculated by default at ' + at + ' MHz. No measured SWR or loss is implied.'
+    };
+  }
+  rfGuruEfhw4020.ROLES = ['radiator', 'return'];
+  rfGuruEfhw4020.wires = efhw4020Wires;
+  // reached through rfGuruEfhwInvL too, so every page or test context that has the EFHW inverted-Ls also has this one
+  rfGuruEfhwInvL.flatTop4020 = rfGuruEfhw4020;
+  /* RF.Guru EFHW20 flat top, 20 m, ideal 49:1: derived from the EFHW4020 above (validation/efhw20). Baseline: exactly half
+   * the parent radiator, 20.51 / 2 = 10.255 m. Everything else is the parent's and fixed: height, feed at the radiator end,
+   * the 4 m shield return at 30 degrees to the ideal choke, 49:1, radii, copper, soil. Only the radiator was trimmed:
+   * 10.07 m (0.185 m shorter than half). The SWR 2 coverage of 14.000-14.350 MHz is the whole band from 9.82 to 10.31 m,
+   * so the trim does not widen it; it is the study's tie rule (the lowest worst in-band SWR, 1.81 -> 1.35) and it moves
+   * the dip from 13.914 MHz, below the band, to 14.169 MHz, the preset's one frequency. */
+  const RFGURU_EFHW20 = { name: 'RF.Guru EFHW20 flat top, 20 m, 49:1', length: 10.07, half: 10.255, bands: [14.169] };
+  function rfGuruEfhw20() {
+    const d = RFGURU_EFHW20, p = RFGURU_EFHW4020, parent = rfGuruEfhw4020(), wires = efhw4020Wires({ length: d.length }), sh = wires[1];
+    return Object.assign(parent, {
+      name: d.name, freq: d.bands[0], bands: d.bands.slice(), wires,
+      comment: 'RF.Guru EFHW20 end-fed half-wave for 20 m as a flat top, derived from the RF.Guru EFHW4020 flat-top model: the same topology, height, feed, return, ideal lossless 49:1 unun (impedance ratio; ideal turns ratio 7:1), wire and soil, with only the radiator changed. Every support is at most ' + p.maxHeight + ' m above ground. ' +
+        'Simulated model, not a published RF.Guru build: wire 1 is the ' + d.length + ' m radiator at ' + p.height + ' m, (0,0,' + wires[0].z1 + ') to (' + wires[0].x2 + ',0,' + wires[0].z2 + '), radius ' + p.rWire + ' mm. ' +
+        'Baseline: exactly half the EFHW4020 radiator, ' + d.half + ' m, already keeps the whole Belgian 20 m allocation, 14.0–14.35 MHz, at SWR 2 or less but has its dip below the band (13.914 MHz) and SWR 1.81 at 14.35 MHz. The radiator was trimmed by ' + (d.half - d.length).toFixed(3) + ' m to ' + d.length + ' m (validation/efhw20): the SWR 2 coverage stays the whole band, the worst in-band SWR falls to 1.35 and the dip moves into the band at ' + d.bands[0] + ' MHz. ' +
+        'Assumed and adjustable, as the parent: wire 2 is the outside of the coax shield, ' + p.ret + ' m from the feedpoint, (0,0,' + sh.z1 + ') to (0,' + sh.y2 + ',' + sh.z2 + '), perpendicular to the radiator and sloping ' + p.slope + '° down to an ideal choke (open end of the shield wire), radius ' + p.rShield + ' mm; copper; lower-conductivity soil (εr ' + p.eps + ', ' + p.sigma * 1000 + ' mS/m, Sommerfeld). ' +
+        'The SWR is the 50 Ω side of the unun; "At the antenna" is the wire end. Not modelled: transformer loss and parasitics, the choke impedance, the station-side coax, insulation, sag, supports and nearby objects. No compensation coil or capacitor. Calculated by default at ' + d.bands[0] + ' MHz only. No measured SWR or loss is implied.'
+    });
+  }
+  rfGuruEfhw20.ROLES = ['radiator', 'return'];
+  rfGuruEfhwInvL.flatTop20 = rfGuruEfhw20;
+  root.RFGURU_EFHW20 = RFGURU_EFHW20;
+  root.rfGuruEfhw20 = rfGuruEfhw20;
+  root.RFGURU_EFHW4020 = RFGURU_EFHW4020;
+  root.rfGuruEfhw4020 = rfGuruEfhw4020;
   // reached through rfGuruEfoc29 so every page context that has the flat top also has the sloper
   rfGuruEfoc29.sloper = rfGuruEfoc29Sloper;
   root.RFGURU_EFOC29_SLOPER = RFGURU_EFOC29_SLOPER;
