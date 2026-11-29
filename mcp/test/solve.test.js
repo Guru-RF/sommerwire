@@ -36,6 +36,22 @@ test('EFOC29 (the app\'s default example): six bands match the pinned SWRs and t
   assert.match(data.model_comment, /No measured SWR or match is implied/);
 });
 
+test('EFOC17 flat top: the canonical name solves five bands and identifies the radiator and return', async () => {
+  const example = 'RF.Guru EFOC17 end-fed off-centre, 40/20/17/15/10 m, 4:1, flat top';
+  const frequencies = [7.1, 14.175, 18.118, 21.225, 28.5];
+  const { isError, data } = await call(S.client, 'solve', { example });
+  assert.equal(isError, false, JSON.stringify(data));
+  assert.deepEqual(data.frequencies, frequencies);
+  assert.deepEqual(data.results.map(r => r.f), frequencies);
+  assert.deepEqual(data.results.map(r => Number(r.swr.toFixed(3))), [2.113, 2.435, 11.827, 2.232, 2.089]);
+  assert.ok(data.results.every(r => !r.approx && !r.flags.perfect_mirror_fallback));
+  assert.deepEqual(data.geometry.wires.map(w => [w.id, w.role, w.len.toFixed(2)]), [
+    ['w1', 'radiator', '16.80'], ['w2', 'return', '4.20']
+  ]);
+  assert.equal(data.geometry.radiatorLength, 16.8);
+  assert.deepEqual(data.geometry.ports.map(p => [p.spec, p.height]), [['w1b', 8]]);
+});
+
 test('EFOC29 flat top: explicit 30 m and 12 m solves remain available', async () => {
   for (const [frequency, swr] of [[10.125, 13.624], [24.94, 14.052]]) {
     const { isError, data } = await call(S.client, 'solve', { example: EFOC, frequency, include_bands: false });
@@ -44,6 +60,45 @@ test('EFOC29 flat top: explicit 30 m and 12 m solves remain available', async ()
     assert.equal(data.results[0].f, frequency);
     assert.ok(Math.abs(data.results[0].swr - swr) < 0.01);
   }
+});
+
+test('EFOC8: canonical preset validates and solves the two default bands and a manual frequency', async () => {
+  const example = 'RF.Guru EFOC8 end-fed off-centre, 20/10 m, 4:1, flat top';
+  const frequencies = [14.175, 28.5];
+  const validation = await call(S.client, 'validate_model', { example });
+  assert.equal(validation.isError, false, JSON.stringify(validation.data));
+  assert.equal(validation.data.calc_frequency, 14.175);
+  assert.deepEqual(validation.data.bands, frequencies);
+  assert.deepEqual(validation.data.view, { pol: 'hv' });
+  const num = P.numeric(validation.data.model);
+  assert.deepEqual(num.sources, [{ pos: 'w1b', phase: 0, mag: 1, ratio: 4 }]);
+  assert.deepEqual(num.seg, { dm1: 400, dm2: 40, sc: 2, ec: 1 });
+  assert.deepEqual(num.ground, { type: 2, height: 0, eps: 5, sigma: 0.001, nf: 'sommerfeld' });
+  assert.deepEqual([num.material, num.z0, num.ins, num.boom], [1, 50, null, null]);
+
+  const { isError, data } = await call(S.client, 'solve', { example });
+  assert.equal(isError, false, JSON.stringify(data));
+  assert.deepEqual(data.frequencies, frequencies);
+  assert.deepEqual(data.results.map(r => r.f), frequencies);
+  assert.deepEqual(data.geometry.wires.map(w => [w.id, +w.len.toFixed(2), w.role, w.orientation]), [
+    ['w1', 8.4, 'radiator', 'horizontal'], ['w2', 2.1, 'return', undefined]
+  ]);
+  assert.equal(data.geometry.radiatorLength, 8.4);
+  assert.equal(+data.geometry.total.toFixed(2), 10.5);
+  const swrs = [1.6455263479431181, 2.7381243289555197];
+  data.results.forEach((r, i) => {
+    close(r.swr, swrs[i], r.f + ' MHz SWR');
+    assert.equal(r.feed.h, 8);
+    assert.equal(r.top.h, 8);
+    assert.equal(r.flags.perfect_mirror_fallback, false);
+    assert.deepEqual(r.warnings, []);
+  });
+  assert.match(data.notice, /^Simulation, not measurement/);
+
+  const manual = await call(S.client, 'solve', { example, frequency: 18.118, include_bands: false });
+  assert.equal(manual.isError, false, JSON.stringify(manual.data));
+  assert.deepEqual(manual.data.frequencies, [18.118]);
+  close(manual.data.results[0].swr, 17.14922246067482, 'manual SWR');
 });
 
 test('EFOC29 inverted U: the canonical preset validates and solves seven bands with the linked geometry', async () => {

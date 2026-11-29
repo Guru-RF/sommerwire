@@ -12,7 +12,7 @@ require('../share');
 
 const options = { skip: skip(), timeout: 120000 };
 const result = "document.querySelector('#embedBandResult')";
-const appLink = "document.querySelector('.wrap > a[target=\"_blank\"]')";
+const appLink = "document.querySelector('#embedOpenApp')";
 const bandButton = f => `document.querySelector('#bandRes [data-band="${f}"]')`;
 const ready = f => `${result}?.textContent.startsWith('${f} MHz · SWR ')`;
 const pickers = `[...document.querySelectorAll('#bandRes [data-band]')].map(b => Number(b.dataset.band))`;
@@ -20,16 +20,12 @@ const selectedBand = `Number(document.querySelector('#bandRes [data-band][aria-p
 const SIX_BANDS = [3.6, 7.1, 14.175, 18.118, 21.225, 28.5];
 const EIGHT_BANDS = [3.6, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5];
 const tuner = "document.querySelector('#swrTuner')";
+const heights = "['#embedFeedHeight', '#embedTopHeight'].map(id => document.querySelector(id).textContent)";
 const readSWR = selector => `(() => {
   const el = ${selector};
   return { ratio: Number(el.textContent), color: getComputedStyle(el).color };
 })()`;
 const green = 'rgb(92, 194, 138)', red = 'rgb(248, 113, 113)';
-const sharedModel = bands => ({
-  name: 'Shared dipole', freq: 14.15, bands,
-  wires: [{ x1: 0, y1: '-R/4', z1: 0, x2: 0, y2: 'R/4', z2: 0, r: 1, seg: -1 }],
-  sources: [{ pos: 'w1c', phase: 0, mag: 1 }]
-});
 
 let browser;
 test.before(async () => { if (!skip()) browser = await launch(); });
@@ -82,7 +78,7 @@ test('saved EFOC29 shares retain their eight pickers and saved frequency', optio
   }
 });
 
-test('default embed at 247px and 720px matches the full app’s Internal tuner colors and band results', options, async () => {
+test('default embed at 247px, 390px and 720px shows both heights and matches the full app’s band results', options, async () => {
   const normal = await browser.page({ width: 720, height: 600, url: '?band=7.1' });
   const expected = {};
   const other = 7.1, headline = "document.querySelector('#roSWR')";
@@ -90,6 +86,7 @@ test('default embed at 247px and 720px matches the full app’s Internal tuner c
     await normal.until(`/SWR/.test(${bandButton(other)}?.textContent) && !${appLink}.getClientRects().length`);
     assert.equal(await normal.evaluate(`getComputedStyle(document.querySelector('nav.tabs')).display`), 'flex');
     assert.equal(await normal.evaluate(`${result}.getClientRects().length`), 0);
+    assert.equal(await normal.evaluate(`document.querySelector('#embedHeader').getClientRects().length`), 0);
     assert.equal(await normal.evaluate(`document.querySelector('#cFreq').value`), '3.6');
     const lowSWR = await normal.evaluate(readSWR(headline));
     assert.ok(lowSWR.ratio > 2.5 && lowSWR.ratio < 3);
@@ -110,14 +107,24 @@ test('default embed at 247px and 720px matches the full app’s Internal tuner c
     }
   } finally { await normal.close(); }
 
-  for (const width of [247, 720]) {
+  for (const width of [247, 390, 720]) {
     const p = await browser.page({ width, height: 280, url: '?embed=1' });
     try {
       await p.until(ready(3.6));
+      assert.deepEqual(await p.evaluate(heights), ['8.00 m', '8.00 m']);
       const layout = await p.evaluate(`(() => {
         const r = ${result}, rect = r.getBoundingClientRect(), canvas = document.querySelector('#view3d').getBoundingClientRect();
         const link = ${appLink}, control = link.getBoundingClientRect(), grid = document.querySelector('#bandRes .bandgrid');
+        const bands = document.querySelector('#embedBandsK').getBoundingClientRect();
+        const group = document.querySelector('.embedHeights'), heading = group.parentElement.getBoundingClientRect();
+        const metrics = [...group.querySelectorAll('span, strong')].map(el => el.getBoundingClientRect());
+        const picker = grid.getBoundingClientRect();
         return { overflow: document.documentElement.scrollWidth > innerWidth || r.scrollWidth > r.clientWidth,
+          heightsFit: group.scrollWidth <= group.clientWidth && metrics.every(m =>
+            m.left >= bands.right && m.right <= control.left && m.top >= heading.top && m.bottom <= picker.top),
+          valuesBelowLabels: metrics[1].top - metrics[0].top > 8 && metrics[3].top - metrics[2].top > 8,
+          linkHit: document.elementFromPoint(control.x + control.width / 2, control.y + control.height / 2)?.closest('a') === link,
+          controlWidth: control.width, controlHeight: control.height,
           pageHeight: document.documentElement.scrollHeight, pickerWrap: getComputedStyle(grid).flexWrap,
           pickers: grid.children.length, canvasHeight: canvas.height, canvasBottom: canvas.bottom, canvasTop: canvas.top,
           resultHeight: rect.height, resultBottom: rect.bottom, controlRight: control.right, controlTop: control.top,
@@ -128,11 +135,16 @@ test('default embed at 247px and 720px matches the full app’s Internal tuner c
           spin: document.querySelector('#edSpin').checked, tabs: getComputedStyle(document.querySelector('nav.tabs')).display };
       })()`);
       assert.equal(layout.overflow, false);
+      assert.equal(layout.heightsFit, true);
+      assert.equal(layout.valuesBelowLabels, width === 247);
+      assert.equal(layout.linkHit, true);
+      assert.ok(layout.controlWidth >= 90 && layout.controlHeight >= 21);
       assert.equal(layout.pageHeight, 280);
       assert.equal(layout.pickerWrap, 'nowrap');
       assert.equal(layout.pickers, SIX_BANDS.length);
-      assert.ok(layout.canvasHeight > 150 && layout.canvasTop >= layout.resultBottom && layout.canvasBottom <= 280);
-      assert.equal(layout.resultHeight > 30, width === 247);
+      assert.ok(layout.canvasHeight > (width === 247 ? 130 : 150) && layout.canvasTop >= layout.resultBottom && layout.canvasBottom <= 280,
+        JSON.stringify({ width, ...layout }));
+      if (width === 247) assert.ok(layout.resultHeight > 30);
       assert.ok(layout.controlRight > width - 10 && layout.controlRight <= width && layout.controlTop < 8);
       assert.ok(layout.controlBottom <= layout.pickerTop);
       assert.equal(layout.linkText, 'Sommerwire');
@@ -151,6 +163,7 @@ test('default embed at 247px and 720px matches the full app’s Internal tuner c
       await p.evaluate(`${bandButton(other)}.focus()`);
       await p.key('Enter', 'Enter', 13);
       await p.until(ready(other));
+      assert.deepEqual(await p.evaluate(heights), ['8.00 m', '8.00 m']);
       assert.deepEqual(await p.evaluate(`[${result}.innerHTML, getComputedStyle(${result}.querySelector('span')).color]`), expected[other]);
       assert.equal(await p.evaluate(`document.activeElement === ${bandButton(other)} && ${bandButton(other)}.getAttribute('aria-pressed')`), 'true');
     } finally { await p.close(); }
@@ -182,8 +195,9 @@ test('shared embed with no band list shows its own frequency and respects reduce
   } finally { await p.close(); }
 });
 
-test('a real click in a cross-origin embed opens the shared antenna in the full app', options, async () => {
-  const hash = await SWShare.encode({ model: sharedModel([14.15, 21.225]), calcFreq: 14.15, view: {} });
+test('a real inverted U share shows 6 m and 12 m across band switches and opens the full app', options, async () => {
+  const hash = fs.readFileSync(path.join(__dirname, 'fixtures/efoc29-original-u.share'), 'utf8').trim();
+  const { model, calcFreq } = await SWShare.decode(hash);
   const p = await browser.page({ width: 1024, height: 720 });
   const home = await p.evaluate('location.origin + "/"');
   const host = http.createServer((req, res) => {
@@ -216,9 +230,16 @@ test('a real click in a cross-origin embed opens the shared antenna in the full 
         await new Promise(resolve => setTimeout(resolve, 100));
       }
     };
-    await until(() => inFrame(ready(14.15)), 'initial shared band');
+    await until(() => inFrame(ready(calcFreq)), 'initial shared band');
+    assert.deepEqual(await inFrame(heights), ['6.00 m', '12.00 m']);
+    assert.ok(await inFrame(`(() => {
+      const group = document.querySelector('.embedHeights');
+      return group.scrollWidth <= group.clientWidth &&
+        group.getBoundingClientRect().right <= ${appLink}.getBoundingClientRect().left;
+    })()`));
     await inFrame(`${bandButton(21.225)}.click()`);
     await until(() => inFrame(ready(21.225)), 'switched embed band');
+    assert.deepEqual(await inFrame(heights), ['6.00 m', '12.00 m']);
     const href = home + hash;
     assert.equal(await inFrame(`${appLink}.href`), href, 'link preserves the validated hash and drops the query');
     const link = await inFrame(`(() => {
@@ -240,13 +261,15 @@ test('a real click in a cross-origin embed opens the shared antenna in the full 
     }, 'the opened full app tab');
     const full = await browser.attach(opened.targetId);
     try {
-      await full.until(`document.querySelector('#mName')?.value === 'Shared dipole'`);
+      await full.until(`document.querySelector('#mName')?.value === ${JSON.stringify(model.name)} && document.querySelector('#roTH').textContent === '12.00 m'`);
       assert.deepEqual(await full.evaluate(`[
         location.href, window.opener === null, !document.documentElement.classList.contains('embed'),
         !!document.querySelector('#exampleSel').getClientRects().length,
         !!document.querySelector('nav.tabs').getClientRects().length,
+        !!document.querySelector('#embedHeader').getClientRects().length,
+        document.querySelector('#roFH').textContent,
         document.querySelector('#cFreq').value
-      ]`), [href, true, true, true, true, '14.15']);
+      ]`), [href, true, true, true, true, false, '6.00 m', String(calcFreq)]);
     } finally { await full.close(); }
   } finally {
     await p.close();

@@ -2,7 +2,7 @@
  * Run from the repository root:  node --test tests/
  * 1. Which examples carry band frequencies (model.bands, MHz), and that each one is defensible: inside an IARU
  *    Region 1 amateur band and stated in the example itself (or the midpoint of a range it states).
- *    Only the RF.Guru EFHW inverted-Ls and the RF.Guru EFOC29 carry bands; every other example stays single-band.
+ *    Only the RF.Guru EFHW inverted-Ls, EFOC29 and EFOC8 carry bands.
  * 2. Engine values at those frequencies, so the band list and the example's own claims stay in step.
  * 3. The UI flow: one full calculation also solves the other bands; edits clear them; late results are dropped.
  * 4. The pattern view: the RF.Guru examples open with horizontal + vertical polarization on the same cuts. */
@@ -42,7 +42,9 @@ const EXPECTED = {
   [EFOC_NAME + 'flat top']: SIX_BANDS,
   [EFOC_NAME + 'sloper']: SIX_BANDS,
   [EFOC_NAME + 'inverted U']: SEVEN_BANDS,
-  [EFOC_NAME + 'inverted L']: SEVEN_BANDS
+  [EFOC_NAME + 'inverted L']: SEVEN_BANDS,
+  'RF.Guru EFOC17 end-fed off-centre, 40/20/17/15/10 m, 4:1, flat top': [7.1, 14.175, 18.118, 21.225, 28.5],
+  'RF.Guru EFOC8 end-fed off-centre, 20/10 m, 4:1, flat top': [14.175, 28.5]
 };
 
 test('band frequencies only on the examples that state them', () => {
@@ -218,7 +220,7 @@ test('pattern menu offers Horizontal + vertical and keeps the other modes', () =
 
 test('the RF.Guru examples open in H + V; no other example sets a pattern view', () => {
   const withPol = EXAMPLES.filter(e => e.pol);
-  assert.equal(withPol.length, 6);
+  assert.equal(withPol.length, 8);
   assert.ok(EXAMPLES.every(e => e.name.startsWith('RF.Guru ') ? e.pol === 'hv' : !e.pol));
   assert.match(section('// open an example exactly as the Examples menu does', "$('#openBtn')"), /if \(ex\.pol\) \$\('#polSel'\)\.value = ex\.pol/);
 });
