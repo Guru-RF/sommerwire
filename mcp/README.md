@@ -235,7 +235,17 @@ For EFOC8, use `solve` with `{ "example": "RF.Guru EFOC8 end-fed off-centre, 20/
 It starts at 14.175 MHz and also solves 28.5 MHz, with simulated 50 Ω SWRs of 1.65 and 2.74. The preset uses the
 supplied share geometry with an ideal 4:1 unun and about 2.1 m of modeled coax shield ending at the ideal choke.
 
-For the 80/40 m centre-stub sloper, pass `RF.Guru EFOC sloper, 80/40 m, 4:1, centre stub` as the `example`.
+For EFOC30 and EFOC1712, pass one of these names as the `example` for `solve`.
+
+- `RF.Guru EFOC30 end-fed off-centre, 30 m, 4:1, flat top` opens and solves at 10.125 MHz, with simulated SWR 1.0352.
+- `RF.Guru EFOC1712 end-fed off-centre, 17/12 m, 4:1, flat top, 2.5 m stub` opens at 18.118 MHz and also solves
+  24.94 MHz, with simulated SWRs of 1.0172 and 1.2435.
+
+Both have 8 m feed and top heights and leave the polarization view unspecified.
+[Original share links and geometry](../README.md#rfguru-efoc30-and-efoc1712-flat-tops)
+
+For the 80/40 m centre-stub sloper, pass `RF.Guru EFOC8040 sloper, 80/40 m, 4:1, centre stub` as the `example`.
+Its former name, `RF.Guru EFOC sloper, 80/40 m, 4:1, centre stub`, remains an alias.
 It starts at 3.6 MHz and solves 3.6 and 7.1 MHz with simulated 50 Ω SWRs of 1.46 and 1.64. Feed and top height
 are both 10 m. The preset and its original share leave the polarization view unspecified.
 

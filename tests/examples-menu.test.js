@@ -27,8 +27,10 @@ const TERMILOOP = 'RF.Guru TermiLoop approximation';
 const TERMILOOP_12M = 'RF.Guru TermiLoop far end terminated, allband, flat top loop';
 const TERMILOOP_12M_FEED_END = 'RF.Guru TermiLoop cold side terminated, allband, flat top loop';
 const TERMILOOP_BANDS = [1.85, 3.6, 5.36, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5, 50.15];
-const CENTRE_STUB = 'RF.Guru EFOC sloper, 80/40 m, 4:1, centre stub';
+const CENTRE_STUB = 'RF.Guru EFOC8040 sloper, 80/40 m, 4:1, centre stub';
 const CENTRE_STUB_BANDS = [3.6, 7.1];
+const EFOC30 = 'EFOC30 end-fed off-centre, 30 m, 4:1, flat top';
+const EFOC1712 = 'EFOC1712 end-fed off-centre, 17/12 m, 4:1, flat top, 2.5 m stub';
 
 const GURU = ['RF.Guru EFHW16080 inverted-L, 160/80 m, 68:1', 'RF.Guru EFHW8040 inverted-L, 80/40 m, 70:1',
   'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, flat top', 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, sloper',
@@ -40,11 +42,11 @@ const SIX_BANDS = [3.6, 7.1, 14.175, 18.118, 21.225, 28.5];
 const SEVEN_BANDS = [3.6, 7.1, 14.175, 18.118, 21.225, 24.94, 28.5];
 const GURU_BANDS = { 25: [1.85, 3.65], 26: [3.65, 7.1], 27: SIX_BANDS, 28: SIX_BANDS, 30: SEVEN_BANDS, 34: SEVEN_BANDS,
   35: EFOC17_BANDS, 36: [14.175, 28.5], 38: TERMILOOP_BANDS, 39: TERMILOOP_BANDS,
-  40: EFOC17_LAYOUT_BANDS, 41: EFOC17_LAYOUT_BANDS, 42: CENTRE_STUB_BANDS };
+  40: EFOC17_LAYOUT_BANDS, 41: EFOC17_LAYOUT_BANDS, 42: CENTRE_STUB_BANDS, 43: [10.125], 44: [18.118, 24.94] };
 const GURU_GROUPS = ['RF.Guru Monoband', 'RF.Guru Dualband', 'RF.Guru Multiband'];
 const GROUP_IDS = [
-  [GURU_GROUPS[0], []],
-  [GURU_GROUPS[1], [25, 26, 42]],
+  [GURU_GROUPS[0], [43]],
+  [GURU_GROUPS[1], [25, 26, 42, 44]],
   [GURU_GROUPS[2], [27, 28, 30, 34, 35, 40, 41, 36, 38, 39]],
   ['160 m', [18, 22]],
   ['80 m', [13]],
@@ -97,7 +99,7 @@ test('DOM: native RF.Guru groups, stable option IDs, other groups and EFOC29 fla
   for (const g of groups.slice(0, 3)) for (const o of g.options) assert.ok(accessibleOptions.has(o.text), o.text);
   for (const g of groups) for (const o of g.options) o.name = byId(o.value).name;
   const guru = groups.slice(0, 3).flatMap(g => g.options);
-  assert.deepEqual(guru.map(o => o.name), [...GURU.slice(0, 2), CENTRE_STUB, ...GURU.slice(2)]);
+  assert.deepEqual(guru.map(o => o.name), ['RF.Guru ' + EFOC30, ...GURU.slice(0, 2), CENTRE_STUB, 'RF.Guru ' + EFOC1712, ...GURU.slice(2)]);
   for (const o of guru) {
     assert.equal(o.tag, 'OPTION');
     assert.equal(o.text, o.name.replace(/^RF\.Guru /, ''), 'label without the brand');
@@ -109,7 +111,7 @@ test('DOM: native RF.Guru groups, stable option IDs, other groups and EFOC29 fla
     assert.equal(o.text, o.name, 'other labels unchanged');
   }
   const options = groups.flatMap(g => g.options).sort((a, b) => +a.value - +b.value);
-  assert.deepEqual(options.map(o => +o.value), Array.from({ length: 43 }, (_, i) => i).filter(i => i !== 29 && i !== 37));
+  assert.deepEqual(options.map(o => +o.value), Array.from({ length: 45 }, (_, i) => i).filter(i => i !== 29 && i !== 37));
   assert.deepEqual(options.filter(o => +o.value >= 30).map(o => o.text), [
     GURU[4].replace(/^RF\.Guru /, ''), 'DX Commander vertical, fed against the ground',
     'DX Commander vertical, 16 × 5 m radials', 'Dual-band Yagi pair, 2 m and 70 cm, on a mast',
@@ -117,10 +119,10 @@ test('DOM: native RF.Guru groups, stable option IDs, other groups and EFOC29 fla
     EFOC8.replace(/^RF\.Guru /, ''), TERMILOOP_12M.replace(/^RF\.Guru /, ''),
     TERMILOOP_12M_FEED_END.replace(/^RF\.Guru /, ''),
     EFOC17_SLOPER.replace(/^RF\.Guru /, ''), EFOC17_INVERTED_L.replace(/^RF\.Guru /, ''),
-    'EFOC sloper, 80/40 m, 4:1, centre stub'
+    'EFOC8040 sloper, 80/40 m, 4:1, centre stub', EFOC30, EFOC1712
   ]);
   await p.key('Escape', 'Escape', 27);
-  for (const [steps, name] of [[1, GURU[0]], [4, FLAT]]) {
+  for (const [steps, name] of [[1, 'RF.Guru ' + EFOC30], [2, GURU[0]], [6, FLAT]]) {
     await openPicker();
     for (let i = 0; i < steps; i++) await p.key('ArrowDown', 'ArrowDown', 40);
     await p.key('Enter', 'Enter', 13);

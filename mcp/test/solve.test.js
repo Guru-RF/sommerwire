@@ -2,6 +2,7 @@
 // labels, the time budget (the worker is killed) and the concurrency limit.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { connect, call, appForParity, dipole } from './helpers.js';
 import { loadApp, plain } from '../src/app.js';
@@ -103,22 +104,26 @@ test('EFOC8: canonical preset validates and solves the two default bands and a m
   close(manual.data.results[0].swr, 17.14922246067482, 'manual SWR');
 });
 
-test('80/40 m centre-stub sloper: canonical preset and original share preserve the model and both solves', async () => {
-  const example = 'RF.Guru EFOC sloper, 80/40 m, 4:1, centre stub';
-  const share_link = readFileSync(new URL('../../tests/fixtures/efoc-centre-stub-sloper-original.share', import.meta.url), 'utf8').trim();
+test('EFOC8040: canonical name, former alias and original share preserve both solves', async () => {
+  const example = 'RF.Guru EFOC8040 sloper, 80/40 m, 4:1, centre stub';
+  const alias = 'RF.Guru EFOC sloper, 80/40 m, 4:1, centre stub';
+  const fixture = readFileSync(new URL('../../tests/fixtures/efoc-centre-stub-sloper-original.share', import.meta.url));
+  assert.equal(createHash('sha256').update(fixture).digest('hex'), 'c8823e5068516203bee2a0d8a5e6d4b81e13462efb754e74da1e360d0ee52d83');
+  const share_link = fixture.toString('utf8').trim();
   const { SWShare } = loadApp();
   const original = plain(await SWShare.decode(new URL(share_link).hash));
   const frequencies = [3.6, 7.1];
   const swrs = [1.4614638880813957, 1.6400313941081508];
+  assert.equal(original.model.name, 'EFOC sloper, 80/40 m optimised, 4:1, centre stub');
   assert.equal(original.calcFreq, 3.6);
   assert.deepEqual(original.view, {});
   const solutions = [];
-  for (const source of [{ share_link }, { example }]) {
+  for (const source of [{ share_link }, { example }, { example: alias }]) {
     const validation = await call(S.client, 'validate_model', source);
     assert.equal(validation.isError, false, JSON.stringify(validation.data));
     assert.equal(validation.data.calc_frequency, original.calcFreq);
     assert.deepEqual(validation.data.view, original.view);
-    assert.deepEqual(validation.data.model, { ...original.model, name: source.example ?? original.model.name });
+    assert.deepEqual(validation.data.model, { ...original.model, name: source.example ? example : original.model.name });
 
     const { isError, data } = await call(S.client, 'solve', source);
     assert.equal(isError, false, JSON.stringify(data));
@@ -135,8 +140,64 @@ test('80/40 m centre-stub sloper: canonical preset and original share preserve t
     });
     solutions.push(data.results.map(({ ms, ...result }) => result));
   }
-  assert.deepEqual(solutions[0], solutions[1]);
+  assert.deepEqual(solutions[1], solutions[0]);
+  assert.deepEqual(solutions[2], solutions[0]);
 });
+
+for (const { key, label, bands, swrs, sha256 } of [
+  {
+    key: 'efoc30', label: 'EFOC30 end-fed off-centre, 30 m, 4:1, flat top',
+    bands: [10.125], swrs: [1.0352297574271518],
+    sha256: '4faf67679728dc2f97c93641fe25d087a3ef3f985f4f990d3157a652d2f72679'
+  },
+  {
+    key: 'efoc1712', label: 'EFOC1712 end-fed off-centre, 17/12 m, 4:1, flat top, 2.5 m stub',
+    bands: [18.118, 24.94], swrs: [1.017210955016457, 1.2434783412368473],
+    sha256: '5b74f53465fb7f52872feb0589cc20c97e14aa02285353d92e2109bbd4fdeb02'
+  }
+]) {
+  test(label + ' matches its original share through validation and the solver', async () => {
+    const example = 'RF.Guru ' + label;
+    const fixture = readFileSync(new URL('../../tests/fixtures/' + key + '-original.share', import.meta.url));
+    assert.equal(createHash('sha256').update(fixture).digest('hex'), sha256);
+    const share_link = fixture.toString('utf8').trim();
+    const original = await P.SWShare.decode(new URL(share_link).hash);
+    assert.equal(original.calcFreq, bands[0]);
+    assert.deepEqual(original.model.bands, bands);
+    assert.deepEqual(original.view, {});
+    const { comment: originalComment, ...originalModel } = original.model;
+    const numeric = P.numeric(original.model);
+    const independent = bands.map(f => P.MM.analyze(numeric, f));
+    const solutions = [];
+    for (const source of [{ share_link }, { example }]) {
+      const validation = await call(S.client, 'validate_model', source);
+      assert.equal(validation.isError, false, JSON.stringify(validation.data));
+      assert.equal(validation.data.calc_frequency, bands[0]);
+      assert.deepEqual(validation.data.bands, bands);
+      assert.deepEqual(validation.data.view, {});
+      const { comment, ...model } = validation.data.model;
+      assert.deepEqual(model, { ...originalModel, name: source.example ?? originalModel.name });
+      if (!source.example) assert.equal(comment, originalComment);
+
+      const { isError, data } = await call(S.client, 'solve', source);
+      assert.equal(isError, false, JSON.stringify(data));
+      assert.equal(data.calc_frequency, bands[0]);
+      assert.deepEqual(data.frequencies, bands);
+      assert.deepEqual(data.results.map(r => r.f), bands);
+      data.results.forEach((r, i) => {
+        assert.equal(r.stage, 'done');
+        close(r.swr, swrs[i], r.f + ' MHz SWR');
+        close(r.swr, independent[i].swr, r.f + ' MHz standalone app SWR');
+        assert.deepEqual([r.feed.h, r.top.h], [8, 8]);
+        assert.equal(r.approx, false);
+        assert.equal(r.flags.perfect_mirror_fallback, false);
+        assert.deepEqual(r.warnings, []);
+      });
+      solutions.push(data.results.map(({ ms, ...result }) => result));
+    }
+    assert.deepEqual(solutions[0], solutions[1]);
+  });
+}
 
 const EFOC17_LAYOUT_BANDS = [7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5];
 for (const [layout, fixture, top, swrs] of [

@@ -922,8 +922,38 @@ const EFOC8_FLAT_TOP = {
     'The coax shield runs about 2.1 m to the ideal choke at 6.95 m. The model uses copper and Sommerfeld ground (relative permittivity 5, conductivity 0.001 S/m). ' +
     'Simulated SWR on the 50 Ω side is 1.65 at 14.175 MHz and 2.74 at 28.5 MHz.'
 };
+const EFOC30_FLAT_TOP = {
+  name: 'RF.Guru EFOC30 end-fed off-centre, 30 m, 4:1, flat top',
+  freq: 10.125, bands: [10.125],
+  wires: [
+    { x1: 0, y1: 0, z1: 8, x2: 11.7, y2: 0, z2: 8, r: 1, seg: -1 },
+    { x1: 0, y1: 0, z1: 8, x2: 0, y2: -2.165, z2: 6.75, r: 3.6, seg: -1 }
+  ],
+  sources: [{ pos: 'w1b', phase: 0, mag: 1, ratio: 4 }],
+  loads: [], tls: [], objects: [], seg: {}, ins: {}, boom: {},
+  ground: { type: 2, height: 0, eps: 5, sigma: 0.001, nf: 'sommerfeld' }, material: 1, z0: 50,
+  comment: 'From the supplied Sommerwire share model. The 11.7 m horizontal radiator is fed at 8 m through an ideal 4:1 unun. ' +
+    'About 2.50 m of coax shield provides the return path to the ideal choke at 6.75 m. ' +
+    'Simulated SWR on the 50 Ω side is 1.04 at 10.125 MHz.'
+};
+const EFOC1712_FLAT_TOP = {
+  name: 'RF.Guru EFOC1712 end-fed off-centre, 17/12 m, 4:1, flat top, 2.5 m stub',
+  freq: 18.118, bands: [18.118, 24.94],
+  wires: [
+    { x1: 0, y1: 0, z1: 8, x2: 3, y2: 0, z2: 8, r: 1, seg: -1 },
+    { x1: 0, y1: 0, z1: 8, x2: 0, y2: -1.039, z2: 7.4, r: 3.6, seg: -1 },
+    { x1: 3, y1: 0, z1: 8, x2: 6.75, y2: 0, z2: 8, r: 1, seg: -1 },
+    { x1: 3, y1: 0, z1: 8, x2: 3, y2: 0, z2: 5.5, r: 1, seg: -1 }
+  ],
+  sources: [{ pos: 'w1b', phase: 0, mag: 1, ratio: 4 }],
+  loads: [], tls: [], objects: [], seg: {}, ins: {}, boom: {},
+  ground: { type: 2, height: 0, eps: 5, sigma: 0.001, nf: 'sommerfeld' }, material: 1, z0: 50,
+  comment: 'From the supplied Sommerwire share model. The 6.75 m horizontal radiator is fed at 8 m through an ideal 4:1 unun. ' +
+    'A 2.5 m vertical stub hangs from the radiator 3 m from the feedpoint. About 1.20 m of coax shield provides the return path to the ideal choke at 7.4 m. ' +
+    'Simulated SWR on the 50 Ω side is 1.02 at 18.118 MHz and 1.24 at 24.94 MHz.'
+};
 const EFOC_CENTRE_STUB_SLOPER = {
-  name: 'RF.Guru EFOC sloper, 80/40 m, 4:1, centre stub',
+  name: 'RF.Guru EFOC8040 sloper, 80/40 m, 4:1, centre stub',
   freq: 3.6,
   comment: '80/40 m optimised variant of the RF.Guru EFOC29 sloper model. Radiator 34.6 m from the feed point at 10 m down to 4 m (w1 + w3), 4:1 unun, ' +
     '5.4 m of coax exterior as the return path up to the choke (w2). A 2.5 m stub (w4) hangs from the radiator 14.6 m from the feed point, ' +
@@ -1193,6 +1223,8 @@ const EXAMPLES = [
   TERMILOOP_APPROXIMATION_12M,
   TERMILOOP_APPROXIMATION_12M_FEED_END,
   EFOC_CENTRE_STUB_SLOPER,
+  EFOC30_FLAT_TOP,
+  EFOC1712_FLAT_TOP,
 ];
 const clone = o => JSON.parse(JSON.stringify(o));
 function normalize(m) {
@@ -3566,7 +3598,8 @@ const RETIRED_EXAMPLE_IDS = new Set([29, 37]);
 // Keep these option IDs stable when the catalog order changes.
 const FIXED_EXAMPLE_IDS = new Map([
   [EFOC17_SLOPER, 40], [EFOC17_INVERTED_L, 41], [EFOC8_FLAT_TOP, 36],
-  [TERMILOOP_APPROXIMATION_12M, 38], [TERMILOOP_APPROXIMATION_12M_FEED_END, 39], [EFOC_CENTRE_STUB_SLOPER, 42]
+  [TERMILOOP_APPROXIMATION_12M, 38], [TERMILOOP_APPROXIMATION_12M_FEED_END, 39], [EFOC_CENTRE_STUB_SLOPER, 42],
+  [EFOC30_FLAT_TOP, 43], [EFOC1712_FLAT_TOP, 44]
 ]);
 const fixedExampleIds = new Set(FIXED_EXAMPLE_IDS.values());
 const EXAMPLE_INDEX_BY_ID = new Map();
@@ -3584,12 +3617,17 @@ EXAMPLES.forEach((ex, i) => {
 const RF_GURU_MONOBAND = 'RF.Guru Monoband';
 const RF_GURU_DUALBAND = 'RF.Guru Dualband';
 const RF_GURU_MULTIBAND = 'RF.Guru Multiband';
-const RF_GURU_DUALBAND_IDS = new Set([25, 26, 42]);
+const RF_GURU_MONOBAND_IDS = new Set([43]);
+const RF_GURU_DUALBAND_IDS = new Set([25, 26, 42, 44]);
 const EX_GROUPS = [RF_GURU_MONOBAND, RF_GURU_DUALBAND, RF_GURU_MULTIBAND, '160 m', '80 m', '40 m', '20 m', 'Multi-band HF', 'VHF / UHF'];
 const exampleLabel = n => n.replace(/^RF\.Guru /, '');
 function exampleGroup(n, id) {
   // Catalog grouping is independent of the model's default frequencies.
-  if (/^RF\.Guru /.test(n)) return RF_GURU_DUALBAND_IDS.has(id) ? RF_GURU_DUALBAND : RF_GURU_MULTIBAND;
+  if (/^RF\.Guru /.test(n)) {
+    if (RF_GURU_MONOBAND_IDS.has(id)) return RF_GURU_MONOBAND;
+    if (RF_GURU_DUALBAND_IDS.has(id)) return RF_GURU_DUALBAND;
+    return RF_GURU_MULTIBAND;
+  }
   if (/^(Inverted-L|Beverage)/.test(n)) return '160 m';
   if (/^Horizontal loop/.test(n)) return '80 m';
   if (/^(Inverted V|Elevated ground plane|Coil-loaded|Delta loop|4-square)/.test(n)) return '40 m';
@@ -3607,8 +3645,7 @@ EX_GROUPS.forEach(group => {
     o.textContent = exampleLabel(ex.name);
     g.appendChild(o);
   });
-  // The catalog currently has no RF.Guru monoband presets.
-  if (g.children.length || group === RF_GURU_MONOBAND) $('#exampleSel').appendChild(g);
+  if (g.children.length) $('#exampleSel').appendChild(g);
 });
 // G3TXQ dimension table (driver half-length A, reflector length B, tip gap g, height above the 10 m band)
 const HEX_TABLE = [

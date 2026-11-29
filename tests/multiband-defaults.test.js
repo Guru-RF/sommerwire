@@ -5,7 +5,7 @@
  *    Only the listed RF.Guru presets carry bands.
  * 2. Engine values at those frequencies, so the band list and the example's own claims stay in step.
  * 3. The UI flow: one full calculation also solves the other bands; edits clear them; late results are dropped.
- * 4. The pattern view: the RF.Guru examples open with horizontal + vertical polarization on the same cuts. */
+ * 4. The pattern view: saved views open with horizontal + vertical polarization on the same cuts. */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
@@ -37,9 +37,11 @@ const byName = n => {
   const i = EXAMPLES.findIndex(e => e.name.startsWith(n)); assert.ok(i >= 0, n); return i;
 };
 
-// examples that state their operating frequencies; everything else stays single-band
+// examples with explicit operating frequencies
 const EFOC_NAME = 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, ';
-const CENTRE_STUB = 'RF.Guru EFOC sloper, 80/40 m, 4:1, centre stub';
+const CENTRE_STUB = 'RF.Guru EFOC8040 sloper, 80/40 m, 4:1, centre stub';
+const EFOC30 = 'RF.Guru EFOC30 end-fed off-centre, 30 m, 4:1, flat top';
+const EFOC1712 = 'RF.Guru EFOC1712 end-fed off-centre, 17/12 m, 4:1, flat top, 2.5 m stub';
 const SIX_BANDS = [3.6, 7.1, 14.175, 18.118, 21.225, 28.5];
 const SEVEN_BANDS = [3.6, 7.1, 14.175, 18.118, 21.225, 24.94, 28.5];
 const EFOC17_LAYOUT_BANDS = [7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5];
@@ -56,6 +58,8 @@ const EXPECTED = {
   'RF.Guru EFOC17 end-fed off-center, 40/20/15/10 m, 4:1, inverted L': EFOC17_LAYOUT_BANDS,
   'RF.Guru EFOC8 end-fed off-centre, 20/10 m, 4:1, flat top': [14.175, 28.5],
   [CENTRE_STUB]: [3.6, 7.1],
+  [EFOC30]: [10.125],
+  [EFOC1712]: [18.118, 24.94],
   'RF.Guru TermiLoop far end terminated, allband, flat top loop': TERMILOOP_BANDS,
   'RF.Guru TermiLoop cold side terminated, allband, flat top loop': TERMILOOP_BANDS
 };
@@ -236,9 +240,10 @@ test('pattern menu offers Horizontal + vertical and keeps the other modes', () =
   assert.deepEqual([...sel.matchAll(/value="(\w+)"/g)].map(m => m[1]), ['tot', 'h', 'v', 'hv', 'all']);
 });
 
-test('RF.Guru examples with a saved view open in H + V, and the centre-stub sloper keeps the current view', () => {
+test('RF.Guru examples apply their saved view or keep the current view', () => {
+  const currentView = new Set([CENTRE_STUB, EFOC30, EFOC1712]);
   for (const ex of EXAMPLES) {
-    const view = ex.name.startsWith('RF.Guru ') && ex.name !== CENTRE_STUB ? 'hv' : undefined;
+    const view = ex.name.startsWith('RF.Guru ') && !currentView.has(ex.name) ? 'hv' : undefined;
     assert.equal(ex.pol, view, ex.name);
   }
   assert.match(section('// open an example exactly as the Examples menu does', "$('#openBtn')"), /if \(ex\.pol\) \$\('#polSel'\)\.value = ex\.pol/);

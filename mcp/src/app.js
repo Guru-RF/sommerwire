@@ -39,7 +39,7 @@ export function loadApp() {
 const PAY = new Function('self', 'MM', WORKER_SRC + '; return { packZ, finish };')({ postMessage() {} }, MM);
 globalThis.__sommerwire = {
   EXAMPLES, DEFAULT_EXAMPLE, RFGURU_EFOC29_FEED_END_L, EFOC17_SLOPER, EFOC17_INVERTED_L,
-  TERMILOOP_APPROXIMATION_12M, TERMILOOP_APPROXIMATION_12M_FEED_END,
+  TERMILOOP_APPROXIMATION_12M, TERMILOOP_APPROXIMATION_12M_FEED_END, EFOC_CENTRE_STUB_SLOPER,
   NF_MODES, clone, normalize, modelFromMAA, hexTableModel, geometryOf,
   numericModel: m => { S.model = m; try { return numericModel(); } finally { S.model = null; } },
   maaFile: m => { S.model = m; try { return maaFile(); } finally { S.model = null; } },

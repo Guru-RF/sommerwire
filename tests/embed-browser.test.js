@@ -101,6 +101,74 @@ test('the original centre-stub sloper share embeds both bands with 10 m feed and
   } finally { await p.close(); }
 });
 
+for (const [id, fixture, label, bands, swrs] of [
+  [43, 'efoc30-original.share', 'EFOC30 end-fed off-centre, 30 m, 4:1, flat top', [10.125], [1.04]],
+  [44, 'efoc1712-original.share', 'EFOC1712 end-fed off-centre, 17/12 m, 4:1, flat top, 2.5 m stub', [18.118, 24.94], [1.02, 1.24]]
+]) {
+  test(label + ' solves in the app and both shares embed the exact band list', options, async () => {
+    const fixtureLink = fs.readFileSync(path.join(__dirname, 'fixtures', fixture), 'utf8').trim();
+    const originalHash = new URL(fixtureLink).hash;
+    const original = await SWShare.decode(originalHash);
+    const title = 'RF.Guru ' + label, start = bands[0];
+    const full = await browser.page({ width: 720, height: 600, fresh: true });
+    let hash;
+    try {
+      const name = "document.querySelector('#mName').value";
+      const freq = "document.querySelector('#cFreq').value";
+      await full.until(`${name}.startsWith('RF.Guru EFOC29') && /SWR/.test(${bandButton(3.6)}?.textContent)`);
+      await full.evaluate(`(() => {
+        document.querySelector('#polSel').value = 'v';
+        document.querySelector('#edPol').value = 'v';
+        const menu = document.querySelector('#exampleSel');
+        menu.value = '${id}';
+        menu.dispatchEvent(new Event('change', { bubbles: true }));
+        document.querySelector('#shareBtn').click();
+        document.querySelector('#shareDlg').close();
+        document.querySelector('#calcBtn').click();
+      })()`);
+      assert.equal(await full.evaluate(name), title);
+      assert.equal(await full.evaluate(freq), String(start));
+      assert.deepEqual(await full.evaluate(pickers), bands);
+      assert.equal(await full.evaluate(selectedBand), start);
+      assert.deepEqual(await full.evaluate(`['#polSel', '#edPol'].map(id => document.querySelector(id).value)`), ['v', 'v']);
+      await full.until("document.querySelector('#shareLink').value.includes('#sw=')");
+      hash = new URL(await full.evaluate("document.querySelector('#shareLink').value")).hash;
+      const shared = await SWShare.decode(hash);
+      assert.equal(shared.calcFreq, start);
+      assert.deepEqual(shared.model.bands, bands);
+      assert.deepEqual(shared.view, { pol: 'v' });
+      for (const [i, f] of bands.entries()) {
+        await full.until(`/SWR/.test(${bandButton(f)}?.textContent)`);
+        assert.equal((await full.evaluate(readSWR(`${bandButton(f)}.querySelector('span')`))).ratio, swrs[i]);
+        if (i) await full.evaluate(`${bandButton(f)}.click()`);
+        await full.until(`${freq} === '${f}' && Number(document.querySelector('#roSWR').textContent) === ${swrs[i]}`);
+        assert.equal(await full.evaluate(selectedBand), f);
+        assert.deepEqual(await full.evaluate(`['#roFH', '#roTH'].map(id => document.querySelector(id).textContent)`), ['8.00 m', '8.00 m']);
+        assert.equal(await full.evaluate("document.querySelector('#roG').title"), '');
+      }
+    } finally { await full.close(); }
+
+    for (const [fragment, name, pol] of [[originalHash, original.model.name, 'tot'], [hash, title, 'v']]) {
+      const embed = await browser.page({ width: 247, height: 280, url: '?embed=1' + fragment, fresh: true });
+      try {
+        await embed.until(ready(start));
+        assert.equal(await embed.evaluate("document.querySelector('#mName').value"), name);
+        assert.equal(await embed.evaluate("document.querySelector('#edPol').value"), pol);
+        assert.deepEqual(await embed.evaluate(pickers), bands);
+        assert.equal(await embed.evaluate("getComputedStyle(document.querySelector('nav.tabs')).display"), 'none');
+        for (const [i, f] of bands.entries()) {
+          if (i) await embed.evaluate(`${bandButton(f)}.click()`);
+          await embed.until(ready(f));
+          assert.equal(await embed.evaluate(selectedBand), f);
+          assert.equal((await embed.evaluate(readSWR(`${result}.querySelector('span')`))).ratio, swrs[i]);
+          assert.deepEqual(await embed.evaluate(heights), ['8.00 m', '8.00 m']);
+          assert.equal(new URL(await embed.evaluate(`${appLink}.href`)).hash, fragment);
+        }
+      } finally { await embed.close(); }
+    }
+  });
+}
+
 test('default embed at 247px, 390px and 720px shows both heights and matches the full app’s band results', options, async () => {
   const normal = await browser.page({ width: 720, height: 600, url: '?band=7.1' });
   const expected = {};
