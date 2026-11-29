@@ -216,11 +216,10 @@ model in the app. `export_maa` returns `20 m dipole.maa` and reports one loss:
 ```
 
 The default example, `solve` with `{ "example": "RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, flat top" }`,
-solves the six default bands at 3.6, 7.1, 14.175, 18.118, 21.225 and 28.5 MHz. The SWRs pinned in `tests/efoc29.test.js`
-are 2.87, 2.39, 2.89, 1.61, 2.78 and 1.21, all using Sommerfeld ground. Like the app, it reports them as the model's figures for
-the stated assumptions (ideal unun and choke, the 29.7 m modelled radiator against RF.Guru's nominal 29 m), not as measurements.
-The sloper defaults to the same six frequencies, and the inverted U and inverted L also include 24.94 MHz.
-Set `frequency` to solve at 10.125 MHz or any other supported frequency. Set `include_bands` to `false` to solve only that frequency.
+starts at 3.6 MHz and solves eight bands at 3.6, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94 and 28.5 MHz in that order.
+The sloper, inverted U and inverted L use the same frequencies. The [EFOC29 model notes](../README.md#rfguru-efoc29-example-provenance-and-assumptions)
+list the simulated 50 Ω SWRs for all four layouts. Existing share links keep their saved bands, geometry and selected frequency.
+Set `frequency` to choose a supported calculation frequency. Set `include_bands` to `false` to solve only that frequency.
 
 For the EFOC17 layouts, pass one of these names as the `example` for `solve`.
 

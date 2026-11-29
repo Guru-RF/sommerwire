@@ -10,17 +10,18 @@ import { loadApp, plain } from '../src/app.js';
 const P = appForParity();
 const EFOC = 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, flat top';
 // tests/efoc29.test.js: modelled SWR on the 50 ohm side of the ideal 4:1 (model figures, not measurements)
-const SWR = { 3.6: 2.871, 7.1: 2.395, 14.175: 2.888, 18.118: 1.614, 21.225: 2.775, 28.5: 1.213 };
+const SWR = { 3.6: 2.871, 7.1: 2.395, 10.125: 13.624, 14.175: 2.888, 18.118: 1.614, 21.225: 2.775, 24.94: 14.052, 28.5: 1.213 };
 const close = (a, b, what) => assert.ok(Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b)), what + ': ' + a + ' vs ' + b);
 
 let S;
 test.before(async () => { S = await connect(); });
 test.after(async () => { await S.close(); });
 
-test('EFOC29 (the app\'s default example): six bands match the pinned SWRs and the app pipeline exactly', async () => {
+test('EFOC29 (the app\'s default example): eight bands match the pinned SWRs and the app pipeline exactly', async () => {
   const { isError, data } = await call(S.client, 'solve', { example: EFOC });
   assert.equal(isError, false);
   assert.deepEqual(data.frequencies, Object.keys(SWR).map(Number));
+  assert.deepEqual(data.results.map(r => r.f), data.frequencies);
   const ex = P.EXAMPLES.find(e => e.name === EFOC), num = P.numeric(P.build(ex));
   for (const r of data.results) {
     assert.ok(Math.abs(r.swr - SWR[r.f]) < 0.01, r.f + ' MHz SWR ' + r.swr);
@@ -53,6 +54,22 @@ test('EFOC17 flat top: the canonical name solves five bands and identifies the r
   ]);
   assert.equal(data.geometry.radiatorLength, 16.8);
   assert.deepEqual(data.geometry.ports.map(p => [p.spec, p.height]), [['w1b', 8]]);
+});
+
+test('EFOC29 sloper: the canonical preset solves all eight bands in order', async () => {
+  const example = 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, sloper';
+  const validation = await call(S.client, 'validate_model', { example });
+  assert.equal(validation.isError, false, JSON.stringify(validation.data));
+  assert.equal(validation.data.calc_frequency, 3.6);
+  const frequencies = Object.keys(SWR).map(Number);
+  assert.deepEqual(validation.data.bands, frequencies);
+  const { isError, data } = await call(S.client, 'solve', { example });
+  assert.equal(isError, false, JSON.stringify(data));
+  assert.deepEqual(data.frequencies, frequencies);
+  assert.deepEqual(data.results.map(r => r.f), frequencies);
+  assert.deepEqual(data.results.map(r => +r.swr.toFixed(3)),
+    [2.754, 2.648, 14.733, 2.967, 1.517, 2.933, 12.812, 1.347]);
+  assert.ok(data.results.every(r => !r.approx && !r.flags.perfect_mirror_fallback && r.warnings.length === 0));
 });
 
 test('EFOC29 flat top: explicit 30 m and 12 m solves remain available', async () => {
@@ -316,9 +333,9 @@ for (const [example, alias, fixture, expectedSWRs, startSWR] of [
   });
 }
 
-test('EFOC29 inverted U: the canonical preset validates and solves seven bands with the linked geometry', async () => {
+test('EFOC29 inverted U: the canonical preset validates and solves eight bands with the linked geometry', async () => {
   const example = 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, inverted U';
-  const swr = { 3.6: 3.439, 7.1: 2.119, 14.175: 1.850, 18.118: 1.111, 21.225: 6.375, 24.94: 2.882, 28.5: 1.479 };
+  const swr = { 3.6: 3.439, 7.1: 2.119, 10.125: 32.831, 14.175: 1.850, 18.118: 1.111, 21.225: 6.375, 24.94: 2.882, 28.5: 1.479 };
   const frequencies = Object.keys(swr).map(Number);
   const validation = await call(S.client, 'validate_model', { example });
   assert.equal(validation.isError, false, JSON.stringify(validation.data));
@@ -353,11 +370,12 @@ test('EFOC29 inverted U: the canonical preset validates and solves seven bands w
 // tests/efoc29-feed-end-l.test.js: the feed-end inverted L (8 m vertical from the 4 m feedpoint to a 21 m top at
 // 12 m), modelled SWR on the 50 ohm side of the ideal 4:1 (model figures, not measurements)
 const FEED_END_L = 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, inverted L';
-const FEL_SWR = { 3.6: 2.995, 7.1: 1.624, 14.175: 1.875, 18.118: 1.351, 21.225: 5.874, 24.94: 2.990, 28.5: 1.566 };
-test('EFOC29 feed-end inverted L: found by its canonical name, seven bands match the pinned SWRs and the app pipeline exactly', async () => {
+const FEL_SWR = { 3.6: 2.995, 7.1: 1.624, 10.125: 25.178, 14.175: 1.875, 18.118: 1.351, 21.225: 5.874, 24.94: 2.990, 28.5: 1.566 };
+test('EFOC29 feed-end inverted L: found by its canonical name, eight bands match the pinned SWRs and the app pipeline exactly', async () => {
   const { isError, data } = await call(S.client, 'solve', { example: FEED_END_L });
   assert.equal(isError, false);
   assert.deepEqual(data.frequencies, Object.keys(FEL_SWR).map(Number));
+  assert.deepEqual(data.results.map(r => r.f), data.frequencies);
   const ex = P.EXAMPLES.find(e => e.name === FEED_END_L), num = P.numeric(P.build(ex));
   assert.deepEqual(num.wires.map(w => [w.x1, w.y1, w.z1, w.x2, w.y2, w.z2]), [[0, 0, 4, 0, 0, 12], [0, 0, 12, 21, 0, 12], [0, 0, 4, 0, -12.48, 1]]);
   for (const r of data.results) {

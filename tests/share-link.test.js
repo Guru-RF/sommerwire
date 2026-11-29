@@ -228,6 +228,27 @@ test('a share link opens its model, frequency and view, then calculates it like 
   assert.equal(p.$('#shareNote').hidden, true);
 });
 
+test('EFOC29 shares can keep older six- and seven-band lists in the app and embed', async () => {
+  const { rfGuruEfoc29 } = globalThis;
+  const six = [3.6, 7.1, 14.175, 18.118, 21.225, 28.5];
+  const seven = [3.6, 7.1, 14.175, 18.118, 21.225, 24.94, 28.5];
+  for (const [makeModel, bands] of [
+    [rfGuruEfoc29, six], [rfGuruEfoc29.sloper, six], [rfGuruEfoc29.invertedU, seven], [rfGuruEfoc29.feedEndL, seven]
+  ]) {
+    const model = { ...makeModel(), bands };
+    const calcFreq = bands.at(-2);
+    const hash = await SWShare.encode({ model, calcFreq, view: { pol: 'hv' } });
+    const saved = await SWShare.decode(hash);
+    for (const embed of [false, true]) {
+      const p = page(hash, embed ? '?embed=1' : '', embed);
+      await p.ready;
+      assert.deepEqual(p.S.model, saved.model);
+      assert.deepEqual(p.S.model.bands, bands);
+      assert.equal(p.S.calcFreq, calcFreq);
+    }
+  }
+});
+
 test('a corrupt link at start says why and falls back to the default example; in a running tab it keeps the model', async () => {
   const p = page('#sw=1.d.broken!');
   await p.ready;
