@@ -881,7 +881,7 @@ const EFOC17_FLAT_TOP = {
     'Default calculations use 7.1, 14.175, 18.118, 21.225 and 28.5 MHz. SWR is simulated on the 50 Ω side of the unun.'
 };
 const EFOC17_SLOPER = {
-  name: 'RF.Guru EFOC17 sloper',
+  name: 'RF.Guru EFOC17 end-fed off-center, 40/20/15/10 m, 4:1, sloper',
   freq: 7.1, bands: [7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5], pol: 'hv',
   wires: [
     { x1: 0, y1: 0, z1: 4, x2: 12.042, y2: 0, z2: 16, r: 1, seg: -1 },
@@ -895,7 +895,7 @@ const EFOC17_SLOPER = {
     '7.1, 10.125, 14.175, 18.118, 21.225, 24.94 and 28.5 MHz.'
 };
 const EFOC17_INVERTED_L = {
-  name: 'RF.Guru EFOC17 inverted L',
+  name: 'RF.Guru EFOC17 end-fed off-center, 40/20/15/10 m, 4:1, inverted L',
   freq: 7.1, bands: [7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5], pol: 'hv',
   wires: [
     { x1: 0, y1: 0, z1: 4, x2: 0, y2: 0, z2: 14, r: 1, seg: -1 },
@@ -941,25 +941,8 @@ const EFOC_CENTRE_STUB_SLOPER = {
   material: 1, z0: 50, ins: {}, boom: {},
   bands: [3.6, 7.1]
 };
-const TERMILOOP_APPROXIMATION = {
-  name: 'RF.Guru TermiLoop approximation',
-  freq: 7.1, bands: [1.85, 3.6, 5.36, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5, 50.15], pol: 'hv',
-  wires: [
-    { x1: '0', y1: '0', z1: '8', x2: '13.4', y2: '0', z2: '8', r: '1', seg: '-1' },
-    { x1: '0', y1: '0', z1: '8', x2: '0', y2: '-6.928', z2: '4', r: '3.6', seg: '-1' },
-    { x1: '0', y1: '0', z1: '8', x2: '0', y2: '0.2', z2: '8', r: '1', seg: '-1' },
-    { x1: '0', y1: '0.2', z1: '8', x2: '13.4', y2: '0.2', z2: '8', r: '1', seg: '-1' },
-    { x1: '13.4', y1: '0', z1: '8', x2: '13.4', y2: '0.2', z2: '8', r: '1', seg: '-1' }
-  ],
-  sources: [{ pos: 'w1b', phase: 0, mag: 1, ratio: 4 }],
-  loads: [{ pos: 'w5c', type: 1, R: 500, X: 0 }],
-  ground: { type: 2, height: 0, eps: 5, sigma: 0.001, nf: 'sommerfeld' }, material: 1, z0: 50,
-  comment: 'Model approximation from the supplied Sommerwire share. The five copper wires include two 13.4 m runs with 0.2 m spacing at 8 m height. ' +
-    'The model uses an ideal 4:1 unun at w1b, a 500 Ω termination at w5c and a 50 Ω reference over Sommerfeld ground. ' +
-    'Default calculations use 1.85, 3.6, 5.36, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5 and 50.15 MHz. Results are simulated.'
-};
 const TERMILOOP_APPROXIMATION_12M = {
-  name: 'RF.Guru TermiLoop approximation, 12 m high',
+  name: 'RF.Guru TermiLoop far end terminated, allband, flat top loop',
   freq: 7.1, bands: [1.85, 3.6, 5.36, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5, 50.15], pol: 'hv',
   wires: [
     { x1: '0', y1: '0', z1: '12', x2: '13.4', y2: '0', z2: '12', r: '1', seg: '-1' },
@@ -976,7 +959,7 @@ const TERMILOOP_APPROXIMATION_12M = {
     'Default calculations use 1.85, 3.6, 5.36, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5 and 50.15 MHz. Results are simulated.'
 };
 const TERMILOOP_APPROXIMATION_12M_FEED_END = {
-  name: 'RF.Guru TermiLoop approximation, 12 m high, feed-end termination',
+  name: 'RF.Guru TermiLoop cold side terminated, allband, flat top loop',
   freq: 7.1, bands: [1.85, 3.6, 5.36, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5, 50.15], pol: 'hv',
   wires: [
     { x1: '0', y1: '0', z1: '12', x2: '8.3', y2: '0', z2: '12', r: '1', seg: '-1' },
@@ -1204,10 +1187,9 @@ const EXAMPLES = [
   // Listed after the inverted U in RF.Guru Multiband.
   Object.assign(rfGuruEfoc29.feedEndL(), { pol: 'hv' }),
   EFOC17_FLAT_TOP,
-  EFOC8_FLAT_TOP,
-  TERMILOOP_APPROXIMATION,
   EFOC17_SLOPER,
   EFOC17_INVERTED_L,
+  EFOC8_FLAT_TOP,
   TERMILOOP_APPROXIMATION_12M,
   TERMILOOP_APPROXIMATION_12M_FEED_END,
   EFOC_CENTRE_STUB_SLOPER,
@@ -3579,11 +3561,12 @@ $('#optApply').onclick = () => {
 };
 
 /* ---------------- files ---------------- */
-// Reserve the retired far-end L option value to keep the other Antennas menu values stable.
-const RETIRED_EXAMPLE_ID = 29;
-// Keep EFOC8 at 36 and leave 38 and 39 available for the TermiLoop layouts.
+// Never reuse option IDs for the retired EFOC29 far-end L (29) or original 8 m TermiLoop (37).
+const RETIRED_EXAMPLE_IDS = new Set([29, 37]);
+// Keep these option IDs stable when the catalog order changes.
 const FIXED_EXAMPLE_IDS = new Map([
-  [EFOC8_FLAT_TOP, 36], [EFOC17_SLOPER, 40], [EFOC17_INVERTED_L, 41], [EFOC_CENTRE_STUB_SLOPER, 42]
+  [EFOC17_SLOPER, 40], [EFOC17_INVERTED_L, 41], [EFOC8_FLAT_TOP, 36],
+  [TERMILOOP_APPROXIMATION_12M, 38], [TERMILOOP_APPROXIMATION_12M_FEED_END, 39], [EFOC_CENTRE_STUB_SLOPER, 42]
 ]);
 const fixedExampleIds = new Set(FIXED_EXAMPLE_IDS.values());
 const EXAMPLE_INDEX_BY_ID = new Map();
@@ -3594,7 +3577,7 @@ EXAMPLES.forEach((ex, i) => {
     EXAMPLE_INDEX_BY_ID.set(fixedId, i);
     return;
   }
-  while (nextExampleId === RETIRED_EXAMPLE_ID || fixedExampleIds.has(nextExampleId)) nextExampleId++;
+  while (RETIRED_EXAMPLE_IDS.has(nextExampleId) || fixedExampleIds.has(nextExampleId)) nextExampleId++;
   EXAMPLE_INDEX_BY_ID.set(nextExampleId++, i);
 });
 // RF.Guru menu labels omit the brand. MCP and links use the full model names.

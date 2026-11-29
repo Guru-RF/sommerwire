@@ -222,7 +222,11 @@ the stated assumptions (ideal unun and choke, the 29.7 m modelled radiator again
 The sloper defaults to the same six frequencies, and the inverted U and inverted L also include 24.94 MHz.
 Set `frequency` to solve at 10.125 MHz or any other supported frequency. Set `include_bands` to `false` to solve only that frequency.
 
-For the EFOC17 layouts, pass `RF.Guru EFOC17 sloper` or `RF.Guru EFOC17 inverted L` as the `example` for `solve`.
+For the EFOC17 layouts, pass one of these names as the `example` for `solve`.
+
+- `RF.Guru EFOC17 end-fed off-center, 40/20/15/10 m, 4:1, sloper` (alias `RF.Guru EFOC17 sloper`)
+- `RF.Guru EFOC17 end-fed off-center, 40/20/15/10 m, 4:1, inverted L` (alias `RF.Guru EFOC17 inverted L`)
+
 Both start at 7.1 MHz in Horizontal + vertical and solve 7.1, 10.125, 14.175, 18.118, 21.225, 24.94 and 28.5 MHz in that order.
 Both feeds are at 4 m. The sloper top is 16 m and the inverted L top is 14 m. See the supplied model assumptions and
 simulated 50 Ω SWRs in the [EFOC17 layout notes](../README.md#rfguru-efoc17-sloper-and-inverted-l).
@@ -235,20 +239,19 @@ For the 80/40 m centre-stub sloper, pass `RF.Guru EFOC sloper, 80/40 m, 4:1, cen
 It starts at 3.6 MHz and solves 3.6 and 7.1 MHz with simulated 50 Ω SWRs of 1.46 and 1.64. Feed and top height
 are both 10 m. The preset and its original share leave the polarization view unspecified.
 
-For the TermiLoop approximation, use `solve` with `{ "example": "RF.Guru TermiLoop approximation" }`.
-The calculation frequency is 7.1 MHz in Horizontal + vertical, and the saved band list is
-1.85, 3.6, 5.36, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5 and 50.15 MHz.
-`solve` returns the 7.1 MHz result first, followed by the other ten bands in list order.
-The supplied share uses an ideal 4:1 unun at `w1b` and a 500 Ω load at `w5c` in an assumed loop layout.
-Results are simulated at a 50 Ω reference impedance.
+For the 12 m TermiLoop models, pass either example name to `solve`.
 
-For the 12 m-high variants, pass either example name to `solve`.
+- `RF.Guru TermiLoop far end terminated, allband, flat top loop` models a load at `w5c` and gives a simulated SWR of 1.078 at 7.1 MHz. Its former name, `RF.Guru TermiLoop approximation, 12 m high`, remains an alias.
+- `RF.Guru TermiLoop cold side terminated, allband, flat top loop` models a load at `w4c` and gives a simulated SWR of 4.507 at 7.1 MHz. Its former name, `RF.Guru TermiLoop approximation, 12 m high, feed-end termination`, remains an alias.
 
-- `RF.Guru TermiLoop approximation, 12 m high` has a far-end load at `w5c` and a simulated SWR of 1.078 at 7.1 MHz.
-- `RF.Guru TermiLoop approximation, 12 m high, feed-end termination` has a cold-side load at `w4c` and a simulated SWR of 4.507 at 7.1 MHz.
-
-Both use the same starting frequency, view and band list.
+The models use the supplied approximate loop geometry and termination placement. Both start at 7.1 MHz in
+Horizontal + vertical and keep the saved band list of 1.85, 3.6, 5.36, 7.1, 10.125, 14.175, 18.118, 21.225,
+24.94, 28.5 and 50.15 MHz. `solve` returns the 7.1 MHz result first, followed by the other ten bands in list order.
 [12 m share URLs, geometry and simulated SWRs](../README.md#termiloop-approximations-at-12-m)
+
+The original 8 m `RF.Guru TermiLoop approximation` built-in is retired. Pass the original saved URL as
+`share_link` to validate or solve it with its saved settings.
+[Original 8 m TermiLoop share](../tests/fixtures/termiloop-original.share)
 
 ## Tests
 

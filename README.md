@@ -299,8 +299,14 @@ copper over Sommerfeld ground with relative permittivity 5 and conductivity 0.00
 
 ## RF.Guru EFOC17 sloper and inverted L
 
-In **Antennas → RF.Guru Multiband**, choose **EFOC17 sloper** or **EFOC17 inverted L**. MCP uses the full names
-`RF.Guru EFOC17 sloper` and `RF.Guru EFOC17 inverted L`. Both open at 7.1 MHz in Horizontal + vertical.
+In **Antennas → RF.Guru Multiband**, the EFOC17 flat top is immediately followed by:
+
+- **EFOC17 end-fed off-center, 40/20/15/10 m, 4:1, sloper** (ID 40)
+- **EFOC17 end-fed off-center, 40/20/15/10 m, 4:1, inverted L** (ID 41)
+
+Both open at 7.1 MHz in Horizontal + vertical and calculate all seven frequencies in the table, including
+30, 17 and 12 m. For MCP, prefix the menu label with `RF.Guru `. The former names `RF.Guru EFOC17 sloper`
+and `RF.Guru EFOC17 inverted L` remain aliases.
 
 The sloper runs from (0, 0, 4) to (12.042, 0, 16) for about 17 m of radiator. Its coax shield runs from the feed
 to (0, −3.464, 2), about 4 m to the ideal choke. The inverted L rises 10 m from the 4 m feed and runs 8 m
@@ -347,9 +353,9 @@ Simulated SWR on the 50 Ω side of the ideal 4:1 unun is 1.46 at 3.6 MHz and 1.6
 
 ## RF.Guru TermiLoop approximation
 
-Choose **TermiLoop approximation** under **Antennas → RF.Guru Multiband**. The canonical MCP example name is
-`RF.Guru TermiLoop approximation`. It opens at **7.1 MHz** in **Horizontal + vertical** and calculates all
-eleven saved band frequencies in the full app and MCP.
+The original 8 m TermiLoop (preset ID 37) has been retired from the Antennas menu and MCP built-in lookup.
+Its saved share still opens at **7.1 MHz** in **Horizontal + vertical** and calculates all eleven saved
+band frequencies in the full app and in MCP when passed as a `share_link`.
 
 The supplied model approximates the TermiLoop with five copper wires, including two 13.4 m runs spaced
 0.2 m apart at 8 m height. It uses an ideal 4:1 unun at `w1b`, a 500 Ω load at `w5c`, and Sommerfeld
@@ -363,15 +369,17 @@ model assumptions. The SWRs below are simulated at a 50 Ω reference impedance.
 
 ### TermiLoop approximations at 12 m
 
-Choose **TermiLoop approximation, 12 m high** under **Antennas → RF.Guru Multiband** (preset ID 38).
+Choose **TermiLoop far end terminated, allband, flat top loop** under **Antennas → RF.Guru Multiband** (preset ID 38).
 This model has two 13.4 m copper runs level at 12 m and a 500 Ω load at the far-end join (`w5c`).
 [Far-end termination share URL](tests/fixtures/termiloop-12m.share)
 
-Choose **TermiLoop approximation, 12 m high, feed-end termination** in the same menu (preset ID 39).
+Choose **TermiLoop cold side terminated, allband, flat top loop** in the same menu (preset ID 39).
 This six-wire model has two 8.3 m copper runs level at 12 m, joined at the far end, with a 500 Ω load
 on the cold side near the feed (`w4c`). [Feed-end termination share URL](tests/fixtures/termiloop-12m-feed-end.share)
 
-For local MCP, prefix either menu label with `RF.Guru `. Both presets open at **7.1 MHz** in
+For local MCP, prefix either menu label with `RF.Guru `. The former names `RF.Guru TermiLoop approximation, 12 m high`
+and `RF.Guru TermiLoop approximation, 12 m high, feed-end termination` remain aliases.
+Both presets are simulations of the supplied approximate geometry and termination placement. They open at **7.1 MHz** in
 **Horizontal + vertical** and keep all eleven saved frequencies. Both use 0.2 m spacing between
 the runs, an ideal 4:1 unun at `w1b`, and a modeled coax shield ending at (0, −6.928, 8) m.
 The models use Sommerfeld ground with relative permittivity 5 and conductivity 0.001 S/m. The feed

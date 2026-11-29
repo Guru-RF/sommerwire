@@ -5,7 +5,7 @@
 import * as z from 'zod';
 import { loadApp, plain } from './app.js';
 
-const { MM, SWShare, app, ctx } = loadApp();
+const { MM, SWShare, app } = loadApp();
 export { MM, SWShare, app };
 const { LIMITS } = SWShare;
 export const SHARE_BASE = 'https://sommerwire.app/';
@@ -65,12 +65,18 @@ export const ModelSchema = z.strictObject({
 
 export const EXAMPLE_NAMES = app.EXAMPLES.map(e => e.name);
 export const DEFAULT_EXAMPLE_NAME = EXAMPLE_NAMES[app.DEFAULT_EXAMPLE];
-const LEGACY_EFOC29_INVERTED_L = 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, inverted L, feed-end vertical';
+const EXAMPLE_ALIASES = new Map([
+  ['RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, inverted L, feed-end vertical', app.RFGURU_EFOC29_FEED_END_L.name],
+  ['RF.Guru EFOC17 sloper', app.EFOC17_SLOPER.name],
+  ['RF.Guru EFOC17 inverted L', app.EFOC17_INVERTED_L.name],
+  ['RF.Guru TermiLoop approximation, 12 m high', app.TERMILOOP_APPROXIMATION_12M.name],
+  ['RF.Guru TermiLoop approximation, 12 m high, feed-end termination', app.TERMILOOP_APPROXIMATION_12M_FEED_END.name]
+]);
 export const SourceShape = {
   model: ModelSchema.optional(),
   share_link: z.string().max(BUDGET.linkChars).optional().describe('A Sommerwire share link (https://…/#sw=1.…) or just its #sw= fragment.'),
   maa: z.string().max(BUDGET.maaBytes).optional().describe('The text of an MMANA-GAL .maa file.'),
-  example: z.enum([...EXAMPLE_NAMES, LEGACY_EFOC29_INVERTED_L]).optional().describe('A built-in example by name. The app opens with "' + DEFAULT_EXAMPLE_NAME + '".')
+  example: z.enum([...EXAMPLE_NAMES, ...EXAMPLE_ALIASES.keys()]).optional().describe('A built-in example by name. The app opens with "' + DEFAULT_EXAMPLE_NAME + '".')
 };
 export const FreqArg = z.number().min(LIMITS.fMin).max(LIMITS.fMax);
 export const POLS = ['tot', 'h', 'v', 'hv', 'all'];
@@ -106,7 +112,7 @@ export async function resolveSource(args) {
       try { m = app.modelFromMAA(args.maa); } catch (e) { fail('The .maa text could not be read: ' + (e.message || e)); }
       snap = { model: plain(m) };
     } else {
-      const name = args.example === LEGACY_EFOC29_INVERTED_L ? ctx.RFGURU_EFOC29_FEED_END_L.name : args.example;
+      const name = EXAMPLE_ALIASES.get(args.example) ?? args.example;
       const ex = app.EXAMPLES[EXAMPLE_NAMES.indexOf(name)];
       snap = { model: plain(app.buildExample(ex)), view: ex.pol ? { pol: ex.pol } : {} };
     }

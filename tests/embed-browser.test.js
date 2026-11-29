@@ -195,7 +195,7 @@ test('default embed at 247px, 390px and 720px shows both heights and matches the
 
 for (const [id, layout, top] of [[40, 'sloper', '16.00 m'], [41, 'inverted L', '14.00 m']]) {
   test(`EFOC17 ${layout} opens at 7.1 MHz and its share keeps both heights in the embed`, options, async () => {
-    const name = 'RF.Guru EFOC17 ' + layout;
+    const name = 'RF.Guru EFOC17 end-fed off-center, 40/20/15/10 m, 4:1, ' + layout;
     const full = await browser.page({ width: 720, height: 600, fresh: true });
     let hash;
     try {
