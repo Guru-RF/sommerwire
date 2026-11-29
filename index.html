@@ -416,7 +416,6 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
       <select id="swrTuner" aria-label="SWR tuner display" title="SWR colours only. These generic limits give no guarantee of a match.">
         <option value="none">No tuner</option>
         <option value="internal" selected>Internal tuner</option>
-        <option value="external">External tuner</option>
       </select>
       <button type="button" class="primary" id="calcBtn">Calculate</button>
     </div>
@@ -1533,10 +1532,8 @@ function setStatus(kind, text) {
   if (gs) { const old = !!(S.last && S.dirty); gs.classList.toggle('stale', old); gs.title = old ? 'Geometry of the last calculation: the model has changed since then. Calculate to update.' : ''; }
 }
 function swrClass(s) {
-  const tuner = $('#swrTuner').value;
-  if (tuner === 'internal') return s < 3 ? 'good' : 'bad';
-  if (tuner === 'external') return s < 5 ? 'good' : s < 10 ? 'warn' : 'bad';
-  return s <= 1.5 ? 'good' : s <= 2.5 ? 'warn' : 'bad';
+  if ($('#swrTuner').value === 'none' && !isEmbed()) return s <= 1.5 ? 'good' : s <= 2.5 ? 'warn' : 'bad';
+  return s < 3 ? 'good' : 'bad';
 }
 // the Feed height tile, from r.feed (packZ): metres above the ground, the source it belongs to, never a guessed 0
 function feedReadout(r) {
@@ -3286,7 +3283,11 @@ function updateSweepControls() {
 $('#swMode').onchange = updateSweepControls;
 // the band plan also decides where the high-angle window is called NVIS (readout tile and Far field summary)
 $('#swRegion').onchange = () => { fillRangeOptions(); updateSweepControls(); drawSweep(); renderReadout(); drawPatterns(); };
-$('#swrTuner').onchange = () => { renderReadout(); renderBands(); renderBandTable(); };
+$('#swrTuner').onchange = () => {
+  const select = $('#swrTuner');
+  if (!select.value) select.value = 'internal';
+  renderReadout(); renderBands(); renderBandTable();
+};
 // typing a range by hand means a custom range
 ['#swFrom', '#swTo'].forEach(id => $(id).addEventListener('input', () => { if ($('#swMode').value.startsWith('band:')) $('#swMode').value = 'custom'; }));
 fillRangeOptions();
