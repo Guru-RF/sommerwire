@@ -14,11 +14,16 @@ require(path.join(ROOT, 'engine.js')); require(path.join(ROOT, 'structgen.js'));
 // the examples as the page defines them, to know each option's canonical name and wires (the page keeps EXAMPLES private)
 const ctx = vm.createContext({ MM: globalThis.MM, WMStruct: globalThis.WMStruct, rfGuruEfhwInvL: globalThis.rfGuruEfhwInvL, rfGuruEfoc29: globalThis.rfGuruEfoc29, clone: o => JSON.parse(JSON.stringify(o)) });
 vm.runInContext(html.slice(html.indexOf('const NF_MODES'), html.indexOf('/* ---------------- worker')), ctx);
+vm.runInContext(html.slice(html.indexOf('const RETIRED_EXAMPLE_ID'), html.indexOf('// The RF.Guru group omits')), ctx);
 const EXAMPLES = vm.runInContext('EXAMPLES', ctx);
-const byId = value => EXAMPLES[+value < 29 ? +value : +value - 1];
+const INDEX_BY_ID = vm.runInContext('EXAMPLE_INDEX_BY_ID', ctx);
+const byId = value => EXAMPLES[INDEX_BY_ID.get(+value)];
 const WC = ['x1', 'y1', 'z1', 'x2', 'y2', 'z2', 'r', 'seg'];
 const EFOC17 = 'RF.Guru EFOC17 end-fed off-centre, 40/20/17/15/10 m, 4:1, flat top';
 const EFOC17_BANDS = [7.1, 14.175, 18.118, 21.225, 28.5];
+const EFOC17_LAYOUT_BANDS = [7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5];
+const EFOC17_SLOPER = 'RF.Guru EFOC17 sloper';
+const EFOC17_INVERTED_L = 'RF.Guru EFOC17 inverted L';
 const TERMILOOP = 'RF.Guru TermiLoop approximation';
 const TERMILOOP_BANDS = [1.85, 3.6, 5.36, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5, 50.15];
 
@@ -26,11 +31,12 @@ const GURU = ['RF.Guru EFHW16080 inverted-L, 160/80 m, 68:1', 'RF.Guru EFHW8040 
   'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, flat top', 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, sloper',
   'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, inverted U',
   'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, inverted L', EFOC17,
-  'RF.Guru EFOC8 end-fed off-centre, 20/10 m, 4:1, flat top', TERMILOOP];
+  'RF.Guru EFOC8 end-fed off-centre, 20/10 m, 4:1, flat top', TERMILOOP, EFOC17_SLOPER, EFOC17_INVERTED_L];
 const FLAT = GURU[2];
 const SIX_BANDS = [3.6, 7.1, 14.175, 18.118, 21.225, 28.5];
 const SEVEN_BANDS = [3.6, 7.1, 14.175, 18.118, 21.225, 24.94, 28.5];
-const GURU_BANDS = { 25: [1.85, 3.65], 26: [3.65, 7.1], 27: SIX_BANDS, 28: SIX_BANDS, 30: SEVEN_BANDS, 34: SEVEN_BANDS, 35: EFOC17_BANDS, 36: [14.175, 28.5], 37: TERMILOOP_BANDS };
+const GURU_BANDS = { 25: [1.85, 3.65], 26: [3.65, 7.1], 27: SIX_BANDS, 28: SIX_BANDS, 30: SEVEN_BANDS, 34: SEVEN_BANDS,
+  35: EFOC17_BANDS, 36: [14.175, 28.5], 37: TERMILOOP_BANDS, 40: EFOC17_LAYOUT_BANDS, 41: EFOC17_LAYOUT_BANDS };
 
 test('menu code: an RF.Guru group, the brand stripped from the label only', () => {
   assert.match(html, /const EX_BANDS = \['RF\.Guru', '160 m', '80 m', '40 m', '20 m', 'Multi-band HF', 'VHF \/ UHF'\];/);
@@ -49,7 +55,7 @@ const MENU = `(() => [...document.querySelectorAll('#exampleSel > *')].map(n => 
   ? { group: n.label, options: [...n.children].map(o => ({ tag: o.tagName, value: o.value, text: o.textContent })) }
   : { option: n.textContent, value: n.value }))()`;
 
-test('DOM: nine RF.Guru presets, stable option IDs, other groups and EFOC29 flat-top default', { skip: skip(), timeout: 180000 }, async () => {
+test('DOM: RF.Guru presets, stable option IDs, other groups and EFOC29 flat-top default', { skip: skip(), timeout: 180000 }, async () => {
   const p = await browser.page({ width: 1280, height: 900 });
   await p.until(READY, 60000);
   const menu = await p.evaluate(MENU);
@@ -61,7 +67,7 @@ test('DOM: nine RF.Guru presets, stable option IDs, other groups and EFOC29 flat
   const guru = groups.filter(g => g.group === 'RF.Guru');
   assert.equal(guru.length, 1, 'exactly one RF.Guru group');
   assert.deepEqual(guru[0].options.map(o => o.name), GURU, 'membership: every RF.Guru preset, in EXAMPLES order');
-  assert.deepEqual(guru[0].options.map(o => +o.value), [25, 26, 27, 28, 30, 34, 35, 36, 37]);
+  assert.deepEqual(guru[0].options.map(o => +o.value), [25, 26, 27, 28, 30, 34, 35, 36, 37, 40, 41]);
   for (const o of guru[0].options) {
     assert.equal(o.tag, 'OPTION');
     assert.equal(o.text, o.name.replace(/^RF\.Guru /, ''), 'label without the brand');
@@ -72,12 +78,12 @@ test('DOM: nine RF.Guru presets, stable option IDs, other groups and EFOC29 flat
     assert.equal(o.text, o.name, 'other labels unchanged');
   }
   const options = groups.flatMap(g => g.options).sort((a, b) => +a.value - +b.value);
-  assert.deepEqual(options.map(o => +o.value), Array.from({ length: 38 }, (_, i) => i).filter(i => i !== 29));
+  assert.deepEqual(options.map(o => +o.value), Array.from({ length: 42 }, (_, i) => i).filter(i => ![29, 38, 39].includes(i)));
   assert.deepEqual(options.filter(o => +o.value >= 30).map(o => o.text), [
     GURU[4].replace(/^RF\.Guru /, ''), 'DX Commander vertical, fed against the ground',
     'DX Commander vertical, 16 × 5 m radials', 'Dual-band Yagi pair, 2 m and 70 cm, on a mast',
     GURU[5].replace(/^RF\.Guru /, ''), EFOC17.replace(/^RF\.Guru /, ''),
-    GURU[7].replace(/^RF\.Guru /, ''), 'TermiLoop approximation'
+    GURU[7].replace(/^RF\.Guru /, ''), 'TermiLoop approximation', 'EFOC17 sloper', 'EFOC17 inverted L'
   ]);
   assert.equal((await p.evaluate(LOADED)).name, FLAT, 'an ordinary visit still opens the flat top');
   // choosing each RF.Guru option loads that preset under its canonical (branded) name, with its own wires

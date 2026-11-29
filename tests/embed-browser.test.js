@@ -19,6 +19,7 @@ const pickers = `[...document.querySelectorAll('#bandRes [data-band]')].map(b =>
 const selectedBand = `Number(document.querySelector('#bandRes [data-band][aria-pressed="true"]').dataset.band)`;
 const SIX_BANDS = [3.6, 7.1, 14.175, 18.118, 21.225, 28.5];
 const EIGHT_BANDS = [3.6, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5];
+const EFOC17_LAYOUT_BANDS = [7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5];
 const tuner = "document.querySelector('#swrTuner')";
 const heights = "['#embedFeedHeight', '#embedTopHeight'].map(id => document.querySelector(id).textContent)";
 const readSWR = selector => `(() => {
@@ -169,6 +170,43 @@ test('default embed at 247px, 390px and 720px shows both heights and matches the
     } finally { await p.close(); }
   }
 });
+
+for (const [id, layout, top] of [[40, 'sloper', '16.00 m'], [41, 'inverted L', '14.00 m']]) {
+  test(`EFOC17 ${layout} opens at 7.1 MHz and its share keeps both heights in the embed`, options, async () => {
+    const name = 'RF.Guru EFOC17 ' + layout;
+    const full = await browser.page({ width: 720, height: 600, fresh: true });
+    let hash;
+    try {
+      await full.until(`document.querySelector('#mName').value.startsWith('RF.Guru EFOC29')`);
+      await full.evaluate(`(() => {
+        const menu = document.querySelector('#exampleSel');
+        menu.value = '${id}';
+        menu.dispatchEvent(new Event('change', { bubbles: true }));
+        document.querySelector('#shareBtn').click();
+      })()`);
+      assert.equal(await full.evaluate("document.querySelector('#mName').value"), name);
+      assert.equal(await full.evaluate("document.querySelector('#cFreq').value"), '7.1');
+      assert.equal(await full.evaluate("document.querySelector('#polSel').value"), 'hv');
+      assert.equal(await full.evaluate(selectedBand), 7.1);
+      await full.until("document.querySelector('#shareLink').value.includes('#sw=')");
+      hash = new URL(await full.evaluate("document.querySelector('#shareLink').value")).hash;
+    } finally { await full.close(); }
+
+    const embed = await browser.page({ width: 247, height: 280, url: '?embed=1' + hash, fresh: true });
+    try {
+      await embed.until(ready(7.1));
+      assert.equal(await embed.evaluate("document.querySelector('#mName').value"), name);
+      assert.equal(await embed.evaluate("document.querySelector('#edPol').value"), 'hv');
+      assert.equal(await embed.evaluate(selectedBand), 7.1);
+      assert.deepEqual(await embed.evaluate(pickers), EFOC17_LAYOUT_BANDS);
+      assert.equal(new URL(await embed.evaluate(`${appLink}.href`)).hash, hash);
+      assert.deepEqual(await embed.evaluate(heights), ['4.00 m', top]);
+      await embed.evaluate(`${bandButton(28.5)}.click()`);
+      await embed.until(ready(28.5));
+      assert.deepEqual(await embed.evaluate(heights), ['4.00 m', top]);
+    } finally { await embed.close(); }
+  });
+}
 
 test('shared TermiLoop embed at 247 px keeps its initial band, scrolls to 6 m and preserves heights and link', options, async () => {
   const hash = new URL(fs.readFileSync(path.join(__dirname, 'fixtures', 'termiloop-original.share'), 'utf8').trim()).hash;

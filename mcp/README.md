@@ -222,6 +222,11 @@ the stated assumptions (ideal unun and choke, the 29.7 m modelled radiator again
 The sloper defaults to the same six frequencies, and the inverted U and inverted L also include 24.94 MHz.
 Set `frequency` to solve at 10.125 MHz or any other supported frequency. Set `include_bands` to `false` to solve only that frequency.
 
+For the EFOC17 layouts, pass `RF.Guru EFOC17 sloper` or `RF.Guru EFOC17 inverted L` as the `example` for `solve`.
+Both start at 7.1 MHz in Horizontal + vertical and solve 7.1, 10.125, 14.175, 18.118, 21.225, 24.94 and 28.5 MHz in that order.
+Both feeds are at 4 m. The sloper top is 16 m and the inverted L top is 14 m. See the supplied model assumptions and
+simulated 50 Ω SWRs in the [EFOC17 layout notes](../README.md#rfguru-efoc17-sloper-and-inverted-l).
+
 For EFOC8, use `solve` with `{ "example": "RF.Guru EFOC8 end-fed off-centre, 20/10 m, 4:1, flat top" }`.
 It starts at 14.175 MHz and also solves 28.5 MHz, with simulated 50 Ω SWRs of 1.65 and 2.74. The preset uses the
 supplied share geometry with an ideal 4:1 unun and about 2.1 m of modeled coax shield ending at the ideal choke.

@@ -37,6 +37,7 @@ const byName = n => { const i = EXAMPLES.findIndex(e => e.name.startsWith(n)); a
 const EFOC_NAME = 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, ';
 const SIX_BANDS = [3.6, 7.1, 14.175, 18.118, 21.225, 28.5];
 const SEVEN_BANDS = [3.6, 7.1, 14.175, 18.118, 21.225, 24.94, 28.5];
+const EFOC17_LAYOUT_BANDS = [7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5];
 const EXPECTED = {
   'RF.Guru EFHW16080': [1.85, 3.65],
   'RF.Guru EFHW8040': [3.65, 7.1],
@@ -45,6 +46,8 @@ const EXPECTED = {
   [EFOC_NAME + 'inverted U']: SEVEN_BANDS,
   [EFOC_NAME + 'inverted L']: SEVEN_BANDS,
   'RF.Guru EFOC17 end-fed off-centre, 40/20/17/15/10 m, 4:1, flat top': [7.1, 14.175, 18.118, 21.225, 28.5],
+  'RF.Guru EFOC17 sloper': EFOC17_LAYOUT_BANDS,
+  'RF.Guru EFOC17 inverted L': EFOC17_LAYOUT_BANDS,
   'RF.Guru EFOC8 end-fed off-centre, 20/10 m, 4:1, flat top': [14.175, 28.5],
   'RF.Guru TermiLoop approximation': [1.85, 3.6, 5.36, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5, 50.15]
 };

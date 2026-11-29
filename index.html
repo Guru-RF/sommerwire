@@ -880,6 +880,35 @@ const EFOC17_FLAT_TOP = {
     'Both wires use copper over Sommerfeld ground (relative permittivity 5, conductivity 0.001 S/m). ' +
     'Default calculations use 7.1, 14.175, 18.118, 21.225 and 28.5 MHz. SWR is simulated on the 50 Ω side of the unun.'
 };
+const EFOC17_SLOPER = {
+  name: 'RF.Guru EFOC17 sloper',
+  freq: 7.1, bands: [7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5], pol: 'hv',
+  wires: [
+    { x1: 0, y1: 0, z1: 4, x2: 12.042, y2: 0, z2: 16, r: 1, seg: -1 },
+    { x1: 0, y1: 0, z1: 4, x2: 0, y2: -3.464, z2: 2, r: 3.6, seg: -1 }
+  ],
+  sources: [{ pos: 'w1b', phase: 0, mag: 1, ratio: 4 }],
+  ground: { type: 2, height: 0, eps: 5, sigma: 0.001, nf: 'sommerfeld' }, material: 1, z0: 50,
+  comment: 'From the supplied Sommerwire share model. The 17 m sloping radiator rises from a 4 m feed to 16 m. ' +
+    'The ideal 4:1 unun feeds the copper model over Sommerfeld ground (relative permittivity 5, conductivity 0.001 S/m). ' +
+    'About 4 m of coax shield ends at an ideal choke at 2 m. SWR on the 50 Ω side is simulated at ' +
+    '7.1, 10.125, 14.175, 18.118, 21.225, 24.94 and 28.5 MHz.'
+};
+const EFOC17_INVERTED_L = {
+  name: 'RF.Guru EFOC17 inverted L',
+  freq: 7.1, bands: [7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5], pol: 'hv',
+  wires: [
+    { x1: 0, y1: 0, z1: 4, x2: 0, y2: 0, z2: 14, r: 1, seg: -1 },
+    { x1: 0, y1: 0, z1: 14, x2: 8, y2: 0, z2: 14, r: 1, seg: -1 },
+    { x1: 0, y1: 0, z1: 4, x2: 0, y2: -2.598, z2: 2.5, r: 3.6, seg: -1 }
+  ],
+  sources: [{ pos: 'w1b', phase: 0, mag: 1, ratio: 4 }],
+  ground: { type: 2, height: 0, eps: 5, sigma: 0.001, nf: 'sommerfeld' }, material: 1, z0: 50,
+  comment: 'From the supplied Sommerwire share model. The 18 m radiator rises 10 m from a 4 m feed to a horizontal 8 m wire at 14 m. ' +
+    'The ideal 4:1 unun feeds the copper model over Sommerfeld ground (relative permittivity 5, conductivity 0.001 S/m). ' +
+    'About 3 m of coax shield ends at an ideal choke at 2.5 m. SWR on the 50 Ω side is simulated at ' +
+    '7.1, 10.125, 14.175, 18.118, 21.225, 24.94 and 28.5 MHz.'
+};
 const EFOC8_FLAT_TOP = {
   name: 'RF.Guru EFOC8 end-fed off-centre, 20/10 m, 4:1, flat top',
   freq: 14.175, bands: [14.175, 28.5], pol: 'hv',
@@ -1122,6 +1151,8 @@ const EXAMPLES = [
   EFOC17_FLAT_TOP,
   EFOC8_FLAT_TOP,
   TERMILOOP_APPROXIMATION,
+  EFOC17_SLOPER,
+  EFOC17_INVERTED_L,
 ];
 const clone = o => JSON.parse(JSON.stringify(o));
 function normalize(m) {
@@ -3492,16 +3523,18 @@ $('#optApply').onclick = () => {
 /* ---------------- files ---------------- */
 // The Examples menu is grouped by band. Reserve the retired far-end L option value to keep the other values stable.
 const RETIRED_EXAMPLE_ID = 29;
-// EFOC8 has a fixed ID so the separate EFOC17 can use 35.
-const EFOC8_EXAMPLE_ID = 36;
+// Keep EFOC8 at 36 and leave 38 and 39 available for the TermiLoop layouts.
+const FIXED_EXAMPLE_IDS = new Map([[EFOC8_FLAT_TOP, 36], [EFOC17_SLOPER, 40], [EFOC17_INVERTED_L, 41]]);
+const fixedExampleIds = new Set(FIXED_EXAMPLE_IDS.values());
 const EXAMPLE_INDEX_BY_ID = new Map();
 let nextExampleId = 0;
 EXAMPLES.forEach((ex, i) => {
-  if (ex === EFOC8_FLAT_TOP) {
-    EXAMPLE_INDEX_BY_ID.set(EFOC8_EXAMPLE_ID, i);
+  const fixedId = FIXED_EXAMPLE_IDS.get(ex);
+  if (fixedId !== undefined) {
+    EXAMPLE_INDEX_BY_ID.set(fixedId, i);
     return;
   }
-  while (nextExampleId === RETIRED_EXAMPLE_ID || nextExampleId === EFOC8_EXAMPLE_ID) nextExampleId++;
+  while (nextExampleId === RETIRED_EXAMPLE_ID || fixedExampleIds.has(nextExampleId)) nextExampleId++;
   EXAMPLE_INDEX_BY_ID.set(nextExampleId++, i);
 });
 // The RF.Guru group omits the brand from its labels. MCP and links use the full model names.
