@@ -21,7 +21,7 @@ Every tool takes **exactly one model source**:
 | `model` | a Sommerwire model as JSON: the share-link model schema (`name`, `freq`, `wires`, `sources`, `loads`, `tls`, `objects`, `seg`, `ground`, `material`, `z0`, `ins`, `boom`, `bands`, `comment`), with cells as numbers or expressions (`R/4`) |
 | `share_link` | a Sommerwire share link (`https://sommerwire.app/#sw=1.d.…`, with or without `?embed=1`) or just its `#sw=` fragment |
 | `maa` | the text of an MMANA-GAL `.maa` file |
-| `example` | a built-in example by its menu name; the app opens with `RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, flat top` |
+| `example` | a built-in example by its full model name, for example `RF.Guru EFOC17 end-fed off-centre, 40/20/17/15/10 m, 4:1, flat top`. The app opens with `RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, flat top`. |
 
 | tool | does | extra arguments |
 |---|---|---|
@@ -30,9 +30,9 @@ Every tool takes **exactly one model source**:
 | `share_link` | makes a `https://sommerwire.app/#sw=1.d.…` link that opens the model in the app (made locally; the link carries the model, the calculation frequency and the pattern view, never results) | `frequency`, `pol` (`tot`, `h`, `v`, `hv`, `all`) |
 | `export_maa` | returns the `.maa` text exactly as the app's **Save .maa** writes it, plus `format_loss`: what the file does not keep | `frequency` |
 
-When the numeric endpoints and source match the feed-end EFOC29 inverted L, `geometry.wires` includes each wire's
+When the numeric endpoints and source match the EFOC17 or EFOC8 flat top or the feed-end EFOC29 inverted L, `geometry.wires` includes each wire's
 `role` and each radiator's `orientation`. `geometry.radiatorLength` sums just the radiator wires, while `geometry.total`
-sums all three wires. The retired far-end drop is still accepted as a saved model or share link.
+sums all the modelled wires. The retired far-end drop is still accepted as a saved model or share link.
 
 The calculation frequency is `frequency` if given, else the share link's, else the model's design frequency.
 
@@ -221,6 +221,10 @@ are 2.87, 2.39, 2.89, 1.61, 2.78 and 1.21, all using Sommerfeld ground. Like the
 the stated assumptions (ideal unun and choke, the 29.7 m modelled radiator against RF.Guru's nominal 29 m), not as measurements.
 The sloper defaults to the same six frequencies, and the inverted U and inverted L also include 24.94 MHz.
 Set `frequency` to solve at 10.125 MHz or any other supported frequency. Set `include_bands` to `false` to solve only that frequency.
+
+For EFOC8, use `solve` with `{ "example": "RF.Guru EFOC8 end-fed off-centre, 20/10 m, 4:1, flat top" }`.
+It starts at 14.175 MHz and also solves 28.5 MHz, with simulated 50 Ω SWRs of 1.65 and 2.74. The preset uses the
+supplied share geometry with an ideal 4:1 unun and about 2.1 m of modeled coax shield ending at the ideal choke.
 
 ## Tests
 

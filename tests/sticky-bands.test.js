@@ -218,20 +218,21 @@ test('other tabs keep the strip in its place in the page', { skip: skip(), timeo
   } finally { await p.close(); }
 });
 
-test('the ?embed=1 presentation at 247 px is unchanged: no pinned overlay, no page scroll, one row of pickers', { skip: skip(), timeout: 240000 }, async () => {
-  const p = await browser.page({ width: 600, height: 247, url: '?embed=1' });
+test('the ?embed=1 presentation at 247 px has a header above one row of pickers with no pinned overlay or page scroll', { skip: skip(), timeout: 240000 }, async () => {
+  const p = await browser.page({ width: 247, height: 280, url: '?embed=1' });
   try {
     await p.until(`!!document.querySelector('#bandRes [data-band]') && !!document.querySelector('#viewBox canvas, #viewBox svg, .view3d')`, 90000);
     const m = await p.evaluate(`(() => { const b = document.querySelector('#bandRes'), r = b.getBoundingClientRect(), cs = getComputedStyle(b), g = getComputedStyle(b.querySelector('.bandgrid'));
-      const v = document.querySelector('[data-panel="view"]').getBoundingClientRect();
+      const v = document.querySelector('[data-panel="view"]').getBoundingClientRect(), header = document.querySelector('#embedHeader').getBoundingClientRect();
       return { pos: cs.position, bg: cs.backgroundColor, shadow: cs.boxShadow, top: r.top, h: r.height, grid: g.display, wrap: g.flexWrap, sh: document.documentElement.scrollHeight, ih: innerHeight, sw: document.documentElement.scrollWidth, iw: innerWidth, viewTop: v.top, viewBottom: v.bottom,
+        headerTop: header.top, headerBottom: header.bottom,
         geoShown: getComputedStyle(document.querySelector('[data-panel="geometry"]')).display, navShown: getComputedStyle(document.querySelector('nav.tabs')).display }; })()`);
     const at = JSON.stringify(m);
     assert.equal(m.pos, 'static', at);
     assert.equal(m.shadow, 'none', at);
     assert.equal(m.bg, 'rgba(0, 0, 0, 0)', at);
     assert.equal(m.grid, 'flex', at); assert.equal(m.wrap, 'nowrap', at);
-    assert.ok(Math.abs(m.top - 4) < 1, 'strip at the top of the frame: ' + at);
+    assert.ok(Math.abs(m.headerTop - 4) < 1 && m.headerBottom <= m.top, 'pickers directly below the header: ' + at);
     assert.ok(m.h < 50, at);
     assert.ok(m.sh <= m.ih && m.sw <= m.iw, 'the frame does not scroll: ' + at);
     assert.ok(m.viewTop >= m.top + m.h && m.viewBottom <= m.ih + 0.5, 'the 3D view fills the rest: ' + at);

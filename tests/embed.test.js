@@ -32,7 +32,7 @@ test('the flag is read from the query only, before the page draws, and only ?emb
 });
 
 test('the presentation CSS shows the band pickers, selected result, full-app link, a share-link error and the 3D view', () => {
-  assert.match(style, /html\.embed \.wrap > :not\(#bandRes\):not\(#embedBandResult\):not\(#embedOpenApp\):not\(#shareNote\):not\(\[data-panel="view"\]\) \{ display: none !important; \}/);
+  assert.match(style, /html\.embed \.wrap > :not\(#bandRes\):not\(#embedHeader\):not\(#embedBandResult\):not\(#shareNote\):not\(\[data-panel="view"\]\) \{ display: none !important; \}/);
   assert.match(style, /html\.embed \[data-panel="view"\] \.card > :not\(\.edgrid\), html\.embed \.edside, html\.embed #edCoord \{ display: none !important; \}/);
   // one row of pickers that scrolls inside itself; the page never scrolls sideways
   assert.match(style, /html\.embed, html\.embed body \{ height: 100%; margin: 0; overflow: hidden; \}/);
@@ -59,7 +59,9 @@ function strip({ embed = false, bands = EFOC, calcFreq = 3.6, rows = null, f0 } 
   const S = { model: { name: 'RF.Guru EFOC29', bands }, calcFreq, bandRes: rows && { rows }, embedF0: f0 };
   const ctx = { $, S, fmt: (x, d = 2) => x.toFixed(d), swrClass: () => 'good', bandsFor: () => HAM,
     document: { documentElement: { classList: { contains: c => embed && c === 'embed' } } } };
-  vm.runInNewContext(section('function renderBands', "$('#bandRes').onclick"), ctx);
+  vm.runInNewContext(section('function feedReadout', '// The geometry box') +
+    section('let embedResultVersion', 'function invalidateBands') +
+    section('function renderBands', "$('#bandRes').onclick"), ctx);
   ctx.renderBands();
   return { box: nodes['#bandRes'], title: nodes['#bandAntenna'], ctx };
 }
@@ -69,7 +71,7 @@ test('presentation pickers: a saved eight-band list uses short names, with frequ
   const { box, title } = strip({ embed: true, f0: 3.6, rows: EFOC.map(f => ({ f, swr: 2, R: 50, X: 0, fb: 1 })) });
   assert.equal(box.hidden, false);
   assert.equal(title.hidden, true, 'no antenna name in the presentation');
-  assert.match(box.innerHTML, /^<span class="k" id="bandsK">Bands<\/span><div class="bandgrid" role="group" aria-labelledby="bandsK">/);
+  assert.match(box.innerHTML, /^<div class="bandgrid" role="group" aria-labelledby="embedBandsK">/);
   const b = buttons(box.innerHTML);
   assert.deepEqual(b.map(x => x.text), ['80m', '40m', '30m', '20m', '17m', '15m', '12m', '10m']);
   assert.match(b[0].attrs, /class="on" aria-pressed="true" data-band="3.6" title="80 m, 3.6 MHz" aria-label="80 m, 3.6 MHz"/);
@@ -119,9 +121,13 @@ function ui(embed) {
     performance: { now: () => 0 }, setTimeout: () => 0, clearTimeout() {},
     document: { documentElement: { classList: { contains: c => embed && c === 'embed' } } },
     job: msg => new Promise((resolve, reject) => jobs.push({ msg, resolve, reject })) };
-  vm.runInNewContext(section('let calcTimer', "document.addEventListener('input'") + section('async function calculate', 'const GNAME'), ctx);
-  const answer = i => jobs[i].resolve({ f: jobs[i].msg.f, R: 50, X: 1, swr: 1.2, z0: 50, fb: 2.5,
-    sum: { rdf: { sky: { rdf: 7 } } }, warnings: [], sources: [] });
+  vm.runInNewContext(section('function feedReadout', '// The geometry box') +
+    section('let calcTimer', "document.addEventListener('input'") + section('async function calculate', 'const GNAME'), ctx);
+  const answer = (i, feed = 8, top = 8, ground = true) => jobs[i].resolve({
+    f: jobs[i].msg.f, R: 50, X: 1, swr: 1.2, z0: 50, fb: 2.5,
+    sum: { rdf: { sky: { rdf: 7 } } }, warnings: [], sources: [],
+    feed: { h: feed, ground, spec: 'w1b', n: 1 }, top: { h: top, ground, wire: 0 }
+  });
   return { ctx, S, $, jobs, answer, flush: () => new Promise(setImmediate) };
 }
 
@@ -144,34 +150,57 @@ test('presentation: a calculation solves only the frequency on show; a picker cl
   assert.equal(n.jobs.length, 2); n.answer(1); await run;
 });
 
-test('selected embed result uses the Bands formatting and clears while a new band or model is pending', async () => {
+test('embed heights follow the selected result through band changes, failures, model edits and free space', async () => {
   const { ctx, S, $, jobs, answer } = ui(true);
   const result = $('#embedBandResult');
+  const heights = () => ['#embedFeedHeight', '#embedTopHeight'].map(id => $(id).innerHTML);
+  const select = band => $('#bandRes').onclick({ target: { closest: () => ({ dataset: { band } }) } });
+  ctx.renderBands();
+  assert.deepEqual(heights(), ['–', '–']);
   let run = ctx.calculate();
   answer(0); await run;
   const rows = [{ f: 3.6, swr: 1.2, R: 50, X: 1, fb: 2.5, sum: { rdf: { sky: { rdf: 7 } } } }];
   assert.equal(result.innerHTML, buttons(strip({ rows }).box.innerHTML)[0].text);
+  assert.deepEqual(heights(), ['8.00 <small>m</small>', '8.00 <small>m</small>']);
 
   run = ctx.calculate();
-  const picker = { dataset: { band: '7.1' } };
-  $('#bandRes').onclick({ target: { closest: () => picker } });
+  select('7.1');
   assert.match(result.innerHTML, /7\.1 MHz · Calculating/);
+  assert.deepEqual(heights(), ['–', '–']);
   answer(1); await run;
   assert.match(result.innerHTML, /7\.1 MHz · Calculating/, 'ignore the previous band result');
+  assert.deepEqual(heights(), ['–', '–']);
   run = ctx.calculate();
   jobs[2].reject(new Error('cannot solve'));
   await run;
   assert.match(result.innerHTML, /7\.1 MHz · Calculation failed/);
   assert.doesNotMatch(result.innerHTML, /SWR|RDF/);
+  assert.deepEqual(heights(), ['–', '–']);
 
   run = ctx.calculate();
   S.model = { ...S.model, v: 2 };
   ctx.changed(true);
   answer(3); await run;
   assert.match(result.innerHTML, /7\.1 MHz · Calculating/, 'ignore the previous model even at the same frequency');
+  assert.deepEqual(heights(), ['–', '–']);
   run = ctx.calculate();
-  answer(4); await run;
+  answer(4, 6, 12); await run;
   assert.match(result.innerHTML, /^7\.1 MHz · SWR/);
+  assert.deepEqual(heights(), ['6.00 <small>m</small>', '12.00 <small>m</small>']);
+
+  select('3.6');
+  run = ctx.calculate();
+  answer(5, 6, 12, false); await run;
+  assert.deepEqual(heights(), ['n/a', 'n/a']);
+  assert.match($('#embedFeedHeight').title, /^Free space/);
+  assert.match($('#embedTopHeight').title, /^Free space/);
+
+  select('7.1');
+  run = ctx.calculate();
+  select('3.6');
+  select('7.1');
+  answer(6, 6, 12); await run;
+  assert.deepEqual(heights(), ['–', '–'], 'an earlier request cannot fill a newly selected band');
 });
 
 test('presentation is read-only and quiet: rotate only, no edit keys, no wheel capture, no storage', () => {

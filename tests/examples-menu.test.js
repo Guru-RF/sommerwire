@@ -1,5 +1,5 @@
 // The Antennas menu (#exampleSel): every RF.Guru preset sits in ONE native <optgroup label="RF.Guru">, shown without the
-// leading "RF.Guru " brand; everything else keeps its band groups. The retired far-end L leaves its option ID reserved.
+// leading "RF.Guru " brand; everything else keeps its band groups. ID 29 has no selectable option.
 // Static checks plus a real headless Chromium DOM check (skips without Chromium; see tests/chromium.js).
 'use strict';
 const test = require('node:test');
@@ -10,22 +10,25 @@ const { launch, skip } = require('./chromium.js');
 const vm = require('node:vm');
 const ROOT = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-require(path.join(ROOT, 'engine.js')); require(path.join(ROOT, 'structgen.js')); require(path.join(ROOT, 'efhwgen.js'));
+require(path.join(ROOT, 'engine.js')); require(path.join(ROOT, 'structgen.js')); require(path.join(ROOT, 'efhwgen.js')); require(path.join(ROOT, 'share.js'));
 // the examples as the page defines them, to know each option's canonical name and wires (the page keeps EXAMPLES private)
 const ctx = vm.createContext({ MM: globalThis.MM, WMStruct: globalThis.WMStruct, rfGuruEfhwInvL: globalThis.rfGuruEfhwInvL, rfGuruEfoc29: globalThis.rfGuruEfoc29, clone: o => JSON.parse(JSON.stringify(o)) });
 vm.runInContext(html.slice(html.indexOf('const NF_MODES'), html.indexOf('/* ---------------- worker')), ctx);
 const EXAMPLES = vm.runInContext('EXAMPLES', ctx);
 const byId = value => EXAMPLES[+value < 29 ? +value : +value - 1];
 const WC = ['x1', 'y1', 'z1', 'x2', 'y2', 'z2', 'r', 'seg'];
+const EFOC17 = 'RF.Guru EFOC17 end-fed off-centre, 40/20/17/15/10 m, 4:1, flat top';
+const EFOC17_BANDS = [7.1, 14.175, 18.118, 21.225, 28.5];
 
 const GURU = ['RF.Guru EFHW16080 inverted-L, 160/80 m, 68:1', 'RF.Guru EFHW8040 inverted-L, 80/40 m, 70:1',
   'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, flat top', 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, sloper',
   'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, inverted U',
-  'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, inverted L'];
+  'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, inverted L', EFOC17,
+  'RF.Guru EFOC8 end-fed off-centre, 20/10 m, 4:1, flat top'];
 const FLAT = GURU[2];
 const SIX_BANDS = [3.6, 7.1, 14.175, 18.118, 21.225, 28.5];
 const SEVEN_BANDS = [3.6, 7.1, 14.175, 18.118, 21.225, 24.94, 28.5];
-const GURU_BANDS = { 25: [1.85, 3.65], 26: [3.65, 7.1], 27: SIX_BANDS, 28: SIX_BANDS, 30: SEVEN_BANDS, 34: SEVEN_BANDS };
+const GURU_BANDS = { 25: [1.85, 3.65], 26: [3.65, 7.1], 27: SIX_BANDS, 28: SIX_BANDS, 30: SEVEN_BANDS, 34: SEVEN_BANDS, 35: EFOC17_BANDS, 36: [14.175, 28.5] };
 
 test('menu code: an RF.Guru group, the brand stripped from the label only', () => {
   assert.match(html, /const EX_BANDS = \['RF\.Guru', '160 m', '80 m', '40 m', '20 m', 'Multi-band HF', 'VHF \/ UHF'\];/);
@@ -44,7 +47,7 @@ const MENU = `(() => [...document.querySelectorAll('#exampleSel > *')].map(n => 
   ? { group: n.label, options: [...n.children].map(o => ({ tag: o.tagName, value: o.value, text: o.textContent })) }
   : { option: n.textContent, value: n.value }))()`;
 
-test('DOM: six RF.Guru presets, stable option IDs, other groups and flat-top default', { skip: skip(), timeout: 180000 }, async () => {
+test('DOM: eight RF.Guru presets, stable option IDs, other groups and EFOC29 flat-top default', { skip: skip(), timeout: 180000 }, async () => {
   const p = await browser.page({ width: 1280, height: 900 });
   await p.until(READY, 60000);
   const menu = await p.evaluate(MENU);
@@ -56,7 +59,7 @@ test('DOM: six RF.Guru presets, stable option IDs, other groups and flat-top def
   const guru = groups.filter(g => g.group === 'RF.Guru');
   assert.equal(guru.length, 1, 'exactly one RF.Guru group');
   assert.deepEqual(guru[0].options.map(o => o.name), GURU, 'membership: every RF.Guru preset, in EXAMPLES order');
-  assert.deepEqual(guru[0].options.map(o => +o.value), [25, 26, 27, 28, 30, 34]);
+  assert.deepEqual(guru[0].options.map(o => +o.value), [25, 26, 27, 28, 30, 34, 35, 36]);
   for (const o of guru[0].options) {
     assert.equal(o.tag, 'OPTION');
     assert.equal(o.text, o.name.replace(/^RF\.Guru /, ''), 'label without the brand');
@@ -67,11 +70,12 @@ test('DOM: six RF.Guru presets, stable option IDs, other groups and flat-top def
     assert.equal(o.text, o.name, 'other labels unchanged');
   }
   const options = groups.flatMap(g => g.options).sort((a, b) => +a.value - +b.value);
-  assert.deepEqual(options.map(o => +o.value), Array.from({ length: 35 }, (_, i) => i).filter(i => i !== 29));
+  assert.deepEqual(options.map(o => +o.value), Array.from({ length: 37 }, (_, i) => i).filter(i => i !== 29));
   assert.deepEqual(options.filter(o => +o.value >= 30).map(o => o.text), [
     GURU[4].replace(/^RF\.Guru /, ''), 'DX Commander vertical, fed against the ground',
     'DX Commander vertical, 16 × 5 m radials', 'Dual-band Yagi pair, 2 m and 70 cm, on a mast',
-    GURU[5].replace(/^RF\.Guru /, '')
+    GURU[5].replace(/^RF\.Guru /, ''), EFOC17.replace(/^RF\.Guru /, ''),
+    GURU[7].replace(/^RF\.Guru /, '')
   ]);
   assert.equal((await p.evaluate(LOADED)).name, FLAT, 'an ordinary visit still opens the flat top');
   // choosing each RF.Guru option loads that preset under its canonical (branded) name, with its own wires
@@ -81,9 +85,23 @@ test('DOM: six RF.Guru presets, stable option IDs, other groups and flat-top def
     assert.equal(reset, '', 'the menu returns to Antennas…');
     const got = await p.evaluate(LOADED), ex = byId(o.value);
     assert.equal(got.name, o.name, 'canonical, branded model name: ' + o.text);
-    assert.deepEqual(got.wires, ex.wires.map(w => WC.map(c => String(w[c]))), 'wires of ' + o.text);
+    assert.deepEqual(got.wires, Array.from(ex.wires, w => WC.map(c => String(w[c]))), 'wires of ' + o.text);
     assert.deepEqual(await p.evaluate(`[...document.querySelectorAll('#bandRes [data-band]')].map(b => Number(b.dataset.band))`), GURU_BANDS[o.value], 'band pickers of ' + o.text);
   }
+  // EFOC8 (36) is the last option; reopen EFOC17 (35) to check its defaults and solve
+  await p.evaluate(`(() => { const s = document.querySelector('#exampleSel'); s.value = '35'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  assert.equal((await p.evaluate(LOADED)).name, EFOC17);
+  assert.equal(await p.evaluate(`document.querySelector('#cFreq').value`), '7.1');
+  assert.equal(await p.evaluate(`document.querySelector('#polSel').value`), 'hv');
+  assert.equal(await p.evaluate(`document.querySelector('#bandRes [aria-pressed="true"]').dataset.band`), '7.1');
+  await p.evaluate(`document.querySelector('#calcBtn').click()`);
+  await p.until(`[...document.querySelectorAll('#bandRes [data-band]')].filter(b => /SWR/.test(b.textContent)).length === 5`, 90000);
+  assert.deepEqual(await p.evaluate(`[...document.querySelectorAll('#bandRes [data-band]')].map(b => Number(b.dataset.band))`), EFOC17_BANDS);
+  assert.match(await p.evaluate(`document.querySelector('#geomSum').textContent`), /Modeled radiator length\s*16\.80 m/);
+  assert.deepEqual(await p.evaluate(`['#roFH', '#roTH'].map(id => document.querySelector(id).textContent)`), ['8.00 m', '8.00 m']);
+  await p.evaluate(`document.querySelector('#bandRes [data-band="18.118"]').click()`);
+  await p.until(`document.querySelector('#roSWR').textContent === '11.83'`);
+  assert.equal(await p.evaluate(`document.querySelector('#cFreq').value`), '18.118');
   await p.close();
 });
 
@@ -109,4 +127,97 @@ test('DOM: a saved inverted-U link still opens its original wire table', { skip:
     ]
   });
   await p.close();
+});
+
+const EFOC8_WIRES = [
+  ['0', '0', '8', '8.4', '0', '8', '1', '-1'],
+  ['0', '0', '8', '0', '-1.819', '6.95', '3.6', '-1']
+];
+const EFOC8_HASH = new URL(fs.readFileSync(path.join(__dirname, 'fixtures', 'efoc8-original.share'), 'utf8').trim()).hash;
+const PICKER_BANDS = `[...document.querySelectorAll('#bandRes [data-band]')].map(b => Number(b.dataset.band))`;
+const SOLVED_BANDS = `[...document.querySelectorAll('#bandRes [data-band]')].filter(b => b.textContent.includes('SWR')).length`;
+
+test('EFOC8 uses the decoded share wires, source and normalized settings', async () => {
+  const { model, calcFreq, view } = await globalThis.SWShare.decode(EFOC8_HASH);
+  const normalize = vm.runInContext('normalize', ctx);
+  const preset = normalize(JSON.parse(JSON.stringify(byId(36))));
+  const shared = normalize(model);
+  for (const k of ['freq', 'sources', 'loads', 'tls', 'objects', 'seg', 'ground', 'material', 'z0', 'ins', 'boom']) {
+    assert.deepEqual(JSON.parse(JSON.stringify(preset[k])), JSON.parse(JSON.stringify(shared[k])), k);
+  }
+  const wireValues = wires => wires.map(w => WC.map(k => String(w[k])));
+  assert.deepEqual(wireValues(preset.wires), EFOC8_WIRES);
+  assert.deepEqual(wireValues(model.wires), EFOC8_WIRES);
+  assert.equal(preset.pol, view.pol);
+  assert.equal(preset.freq, calcFreq);
+});
+
+async function manualSolve(p, frequency) {
+  await p.evaluate(`(() => {
+    document.querySelector('#autoCalc').checked = false;
+    const input = document.querySelector('#cFreq');
+    input.value = ${frequency};
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    document.querySelector('#calcBtn').click();
+  })()`);
+  await p.until(`document.querySelector('#status .ok') && Number.parseFloat(document.querySelector('#roF').textContent) === ${frequency}`, 60000);
+}
+
+test('DOM: EFOC8 preset solves two bands, labels matching wires and supports a manual solve', { skip: skip(), timeout: 120000 }, async () => {
+  const p = await browser.page({ width: 1280, height: 900, fresh: true });
+  try {
+    await p.until(READY, 60000);
+    await p.evaluate(`(() => {
+      const menu = document.querySelector('#exampleSel');
+      menu.value = '36';
+      menu.dispatchEvent(new Event('change', { bubbles: true }));
+    })()`);
+    await p.until(`${SOLVED_BANDS} === 2`, 60000);
+    assert.deepEqual(await p.evaluate(LOADED), { name: GURU[7], wires: EFOC8_WIRES });
+    assert.equal(await p.evaluate(`document.querySelector('#polSel').value`), 'hv');
+    assert.equal(await p.evaluate(`document.querySelector('#cFreq').value`), '14.175');
+    assert.deepEqual(await p.evaluate(`[...document.querySelectorAll('#bandRes .on[data-band]')].map(b => Number(b.dataset.band))`), [14.175]);
+    assert.deepEqual(await p.evaluate(PICKER_BANDS), [14.175, 28.5]);
+    assert.deepEqual(await p.evaluate(`[...document.querySelectorAll('#bandRes [data-band] > span')].map(s => s.textContent)`),
+      ['1.65', '2.74']);
+    assert.deepEqual(await p.evaluate(`['#roFH', '#roTH'].map(id => document.querySelector(id).textContent)`), ['8.00 m', '8.00 m']);
+    const geometry = await p.evaluate(`document.querySelector('#geomSum').textContent`);
+    assert.match(geometry, /w1 8\.40 m Horizontal radiator/);
+    assert.match(geometry, /w2 2\.10 m Counterpoise \(modeled coax shield return\)/);
+    assert.match(geometry, /Modeled radiator length 8\.40 m/);
+    await manualSolve(p, 18.118);
+    assert.equal(await p.evaluate(`document.querySelector('#roSWR').textContent`), '17.15');
+    assert.deepEqual(await p.evaluate(PICKER_BANDS), [14.175, 28.5]);
+
+    await p.evaluate(`(() => {
+      const input = document.querySelector('#w0x2');
+      input.value = '8.5';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      document.querySelector('#calcBtn').click();
+    })()`);
+    await p.until(`${SOLVED_BANDS} === 2 && !document.querySelector('#geomSum').classList.contains('stale')`, 60000);
+    assert.match(await p.evaluate(`document.querySelector('#geomSum').textContent`), /w1 8\.50 m/);
+    assert.doesNotMatch(await p.evaluate(`document.querySelector('#geomSum').textContent`), /radiator|counterpoise/i);
+  } finally {
+    await p.close();
+  }
+});
+
+test('DOM: the supplied EFOC8 link keeps its six bands and supports a manual solve', { skip: skip(), timeout: 120000 }, async () => {
+  const p = await browser.page({ width: 1280, height: 900, url: EFOC8_HASH, fresh: true });
+  try {
+    await p.until(`${SOLVED_BANDS} === 6`, 60000);
+    const original = 'EFOC8 end-fed off-centre, 20/10 m, 4:1, flat top (8.4 m radiator, 2.1 m coax to choke, 8 m high)';
+    const bands = [14.175, 18.118, 21.225, 24.94, 28.5, 50.15];
+    assert.deepEqual(await p.evaluate(LOADED), { name: original, wires: EFOC8_WIRES });
+    assert.equal(await p.evaluate(`document.querySelector('#polSel').value`), 'hv');
+    assert.equal(await p.evaluate(`document.querySelector('#cFreq').value`), '14.175');
+    assert.deepEqual(await p.evaluate(PICKER_BANDS), bands);
+    await manualSolve(p, 18.2);
+    assert.equal(await p.evaluate(`document.querySelector('#roSWR').textContent`), '17.52');
+    assert.deepEqual(await p.evaluate(PICKER_BANDS), bands);
+    assert.equal(await p.evaluate('location.hash'), EFOC8_HASH);
+  } finally {
+    await p.close();
+  }
 });

@@ -50,8 +50,8 @@ Original RF.Guru fork contributions are offered under [Apache-2.0](LICENSES/Apac
 - **Examples**: Yagi, a 20 m Yagi of telescoping tubes on a metal boom, dipoles, inverted V, ground plane, quad loop, loaded dipole, 80/40 m trap dipole, fan dipole, OCF dipole, G5RV, ZS6BKW, delta loop, horizontal loop, Moxon,
   two-element quad, spiderbeam-style tri-band wire Yagi, 14–30 MHz LPDA, 160 m inverted-L, 40 m 4-square, 20 m magnetic loop, 40/20 m trap vertical, 160 m Beverage, a G3TXQ 5-band hexbeam tuned per band,
   an EFHW-8010 end-fed half-wave for 80–10 m, RF.Guru EFHW16080 (160/80 m, 68:1) and EFHW8040 (80/40 m, 70:1) end-fed inverted-Ls, an RF.Guru EFOC29 (80–10 m, 4:1) flat top with its coax return section and the same EFOC29 as a sloper (10 m feed, 4 m far end), as an inverted U and as an inverted L with the vertical at the feed end (4 m feed, 12 m top), the DX Commander vertical with 16 radials, and a dual-band 2 m/70 cm Yagi pair
-  on a mast. In the **Antennas** menu, the RF.Guru presets sit in one **RF.Guru** group, shown without the leading brand; their model
-  names (used by share links, `.maa` files and the MCP tools) and the menu's option values are unchanged.
+  on a mast. The [RF.Guru EFOC17 flat top](#rfguru-efoc17-flat-top) covers 40, 20, 17, 15 and 10 m. The **RF.Guru** group
+  in the **Antennas** menu shows preset labels without the leading brand. Share links, `.maa` files and MCP use the full model names.
 - **Share link**: copies a link with the editable model in its `#` fragment (no server, no upload): opening it in any
   browser loads the same model and calculates it again; results are not stored in it. Anyone with the link can read the
   model. Links are validated and bounded before anything loads; models too large for a link go through **Save .maa**.
@@ -80,8 +80,8 @@ Original RF.Guru fork contributions are offered under [Apache-2.0](LICENSES/Apac
   dims with the readout and keeps the solved figures until the next calculation. It lists every wire's straight 3D length
   with its ID (`w1 8.00`), the **total of the modelled wires** (all of them, so it includes any wire that models a
   feedline exterior or a return; house wires are left out and counted), and the longest and shortest wire when each is
-  unique. When the numeric endpoints and source match the feed-end EFOC29 inverted L, the box labels the two
-  radiator wires and the modeled coax shield counterpoise, and shows the **modeled radiator length** separately.
+  unique. When the numeric endpoints and source match the EFOC17 or EFOC8 flat top or the feed-end EFOC29 inverted L, the box
+  labels the radiator and coax shield return wires and shows the **modeled radiator length** separately.
   Models without that match show lengths by wire ID. **Each side of a feed point, along the wire** is given only for a feed point inside a wire (`wNc`), when both
   sides run through unbranched wires to free ends; it is not given at a wire end where two or more wires meet (`wNb`,
   `wNe`), where either wire may model a feedline exterior, nor for a side that reaches the ground, branches or closes a
@@ -99,7 +99,7 @@ Original RF.Guru fork contributions are offered under [Apache-2.0](LICENSES/Apac
   F/B and RDF. A button makes that band the calculation frequency. In the 3D editor and on the Geometry tab, the
   strip stays pinned while you scroll through the model and wire controls. On a phone it pins under the tab bar
   as a single row that scrolls sideways. In the other tabs it scrolls with the page.
-- **Embeddable 3D view**: `?embed=1` shows the band pickers, the selected band's results and a turning 3D view
+- **Embeddable 3D view**: `?embed=1` shows the solved feedpoint and top heights, band pickers, selected band result and a turning 3D view
   with a **Sommerwire** link to the full app. See [Embedding](#embedding).
 - **Phone layout**: up to 640 px wide the same app is laid out in one column: **Antennas**, the file and share buttons
   and **Calculate** at the top, a two-column readout led by frequency and SWR, a tab bar that stays on screen (the
@@ -146,13 +146,19 @@ Pages serving the repository root.
 
 ## Embedding
 
-Add `?embed=1` to the address and Sommerwire shows a read-only presentation for another web page: a **Bands** label,
+Add `?embed=1` to the address and Sommerwire shows a read-only presentation for another web page, with a **Bands** header,
 one row of compact band pickers (`80m`, `40m` …; the frequency is in each picker's tooltip and accessible name, for
 example "80 m, 3.6 MHz") and the existing 3D view of the antenna with its currents and far field, turning slowly.
 Choosing a picker calculates that frequency and updates the 3D view and the result row below the pickers. The row
 shows the frequency, colour-coded SWR, impedance, F/B and RDF, as in the app's Bands strip. Drag to turn the view.
 The mouse wheel and vertical swipes scroll the host page. A pointer over the view pauses the turning for a few seconds.
 With *reduce motion* set in the visitor's system the view stands still.
+
+The header shows **Feedpoint height** and **Top height** between **Bands** and the **Sommerwire** link. Both come from
+the displayed band's calculation and include the ground height offset. They give the height of the first solved
+source and the highest point of the modelled wires in metres above ground. A dash appears while the result is
+pending or if the calculation fails. A solved height with no ground reference or no usable point reads **n/a**.
+The default EFOC29 flat top shows 8 m for both heights. A shared EFOC29 inverted U shows a 6 m feedpoint and a 12 m top.
 
 The embed uses the **Internal tuner** SWR colours for all antennas, including shared models. SWR below 3:1 is green
 and SWR at or above 3:1 is red. The full app starts with the same colour profile and lets you switch profiles.
@@ -167,7 +173,7 @@ iframe fits a product page's side column (about 250 px wide and up; all six defa
 ```
 
 The frame fills the column, with the 3D view taking the space below the bands. Use an `aspect-ratio` of `4/5` for a
-taller view. In narrow frames the result can wrap and the pickers can scroll sideways within their row.
+taller view. In narrow frames the heights and result can wrap, and the pickers can scroll sideways within their row.
 
 The **Sommerwire** link in the upper right opens the full app in a new tab on the site serving the widget.
 A shared antenna opens with the model and calculation frequency saved in the share link.
@@ -270,6 +276,36 @@ neither holds (high minus low 0.4 and 0.8 dB, V minus H −2.2 and −0.7 dB). T
 example V-dominant at low angles on this soil. Max gain and F/B keep their meaning (total-field maximum, and that maximum
 against the opposite azimuth at the same elevation) and are now labelled as such.
 These are model results, not measurements; no SWR, loss or gain figure from RF.Guru is reproduced.
+
+## RF.Guru EFOC17 flat top
+
+In MCP, use the canonical name `RF.Guru EFOC17 end-fed off-centre, 40/20/17/15/10 m, 4:1, flat top`. The preset
+opens at 7.1 MHz in *Horizontal + vertical* and uses the supplied Sommerwire share geometry. The 16.8 m radiator
+runs from (0, 0, 8) to (16.8, 0, 8) with a 1 mm radius and an 8 m feed and top. The 3.6 mm radius wire from
+(0, 0, 8) to (0, −3.637, 5.9) represents about 4.2 m of coax shield exterior up to an ideal choke. Both wires use
+copper over Sommerfeld ground with relative permittivity 5 and conductivity 0.001 S/m.
+
+| Default band | Frequency (MHz) | Simulated SWR on the 50 Ω side of the ideal 4:1 unun |
+|---|---:|---:|
+| 40 m | 7.1 | 2.113 |
+| 20 m | 14.175 | 2.435 |
+| 17 m | 18.118 | 11.827 |
+| 15 m | 21.225 | 2.232 |
+| 10 m | 28.5 | 2.089 |
+
+## RF.Guru EFOC8 flat top
+
+In **Antennas → RF.Guru**, choose **EFOC8 end-fed off-centre, 20/10 m, 4:1, flat top**. MCP uses the full name
+`RF.Guru EFOC8 end-fed off-centre, 20/10 m, 4:1, flat top`. The preset opens at 14.175 MHz in Horizontal + vertical
+and calculates 14.175 and 28.5 MHz. The simulated 50 Ω SWRs are 1.65 and 2.74, respectively.
+
+The geometry comes from the [supplied public share](tests/fixtures/efoc8-original.share). The 8.4 m horizontal radiator
+runs from (0, 0, 8) to (8.4, 0, 8), with a 1 mm radius. The 3.6 mm radius coax shield runs about 2.1 m from the feedpoint
+to (0, −1.819, 6.95), where it ends at an ideal choke. Feed and top height are both 8 m. The model uses copper,
+an ideal 4:1 unun and Sommerfeld soil with relative permittivity 5 and conductivity 0.001 S/m.
+
+The original link opens with all six saved frequencies (14.175, 18.118, 21.225, 24.94, 28.5 and 50.15 MHz).
+Use the calculation frequency field for manual solves with either model.
 
 ## RF.Guru EFOC29 example: provenance and assumptions
 
