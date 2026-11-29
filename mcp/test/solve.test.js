@@ -103,6 +103,41 @@ test('EFOC8: canonical preset validates and solves the two default bands and a m
   close(manual.data.results[0].swr, 17.14922246067482, 'manual SWR');
 });
 
+test('80/40 m centre-stub sloper: canonical preset and original share preserve the model and both solves', async () => {
+  const example = 'RF.Guru EFOC sloper, 80/40 m, 4:1, centre stub';
+  const share_link = readFileSync(new URL('../../tests/fixtures/efoc-centre-stub-sloper-original.share', import.meta.url), 'utf8').trim();
+  const { SWShare } = loadApp();
+  const original = plain(await SWShare.decode(new URL(share_link).hash));
+  const frequencies = [3.6, 7.1];
+  const swrs = [1.4614638880813957, 1.6400313941081508];
+  assert.equal(original.calcFreq, 3.6);
+  assert.deepEqual(original.view, {});
+  const solutions = [];
+  for (const source of [{ share_link }, { example }]) {
+    const validation = await call(S.client, 'validate_model', source);
+    assert.equal(validation.isError, false, JSON.stringify(validation.data));
+    assert.equal(validation.data.calc_frequency, original.calcFreq);
+    assert.deepEqual(validation.data.view, original.view);
+    assert.deepEqual(validation.data.model, { ...original.model, name: source.example ?? original.model.name });
+
+    const { isError, data } = await call(S.client, 'solve', source);
+    assert.equal(isError, false, JSON.stringify(data));
+    assert.equal(data.calc_frequency, 3.6);
+    assert.deepEqual(data.frequencies, frequencies);
+    assert.deepEqual(data.results.map(r => r.f), frequencies);
+    data.results.forEach((r, i) => {
+      assert.equal(r.stage, 'done');
+      close(r.swr, swrs[i], r.f + ' MHz SWR');
+      assert.deepEqual([r.feed.h, r.top.h], [10, 10]);
+      assert.equal(r.approx, false);
+      assert.equal(r.flags.perfect_mirror_fallback, false);
+      assert.deepEqual(r.warnings, []);
+    });
+    solutions.push(data.results.map(({ ms, ...result }) => result));
+  }
+  assert.deepEqual(solutions[0], solutions[1]);
+});
+
 const EFOC17_LAYOUT_BANDS = [7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5];
 for (const [layout, fixture, top, swrs] of [
   ['sloper', 'efoc17-sloper-original.share', 16, [2.101, 30.061, 2.181, 12.545, 2.102, 10.928, 1.478]],

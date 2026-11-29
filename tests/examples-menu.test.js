@@ -1,6 +1,4 @@
-// The Antennas menu (#exampleSel): every RF.Guru preset sits in ONE native <optgroup label="RF.Guru">, shown without the
-// leading "RF.Guru " brand; everything else keeps its band groups. ID 29 has no selectable option.
-// Static checks plus a real headless Chromium DOM check (skips without Chromium; see tests/chromium.js).
+// Native Antennas groups, preset IDs and loading behavior in Chromium (see tests/chromium.js).
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -14,7 +12,7 @@ require(path.join(ROOT, 'engine.js')); require(path.join(ROOT, 'structgen.js'));
 // the examples as the page defines them, to know each option's canonical name and wires (the page keeps EXAMPLES private)
 const ctx = vm.createContext({ MM: globalThis.MM, WMStruct: globalThis.WMStruct, rfGuruEfhwInvL: globalThis.rfGuruEfhwInvL, rfGuruEfoc29: globalThis.rfGuruEfoc29, clone: o => JSON.parse(JSON.stringify(o)) });
 vm.runInContext(html.slice(html.indexOf('const NF_MODES'), html.indexOf('/* ---------------- worker')), ctx);
-vm.runInContext(html.slice(html.indexOf('const RETIRED_EXAMPLE_ID'), html.indexOf('// The RF.Guru group omits')), ctx);
+vm.runInContext(html.slice(html.indexOf('const RETIRED_EXAMPLE_ID'), html.indexOf('// RF.Guru menu labels omit')), ctx);
 const EXAMPLES = vm.runInContext('EXAMPLES', ctx);
 const INDEX_BY_ID = vm.runInContext('EXAMPLE_INDEX_BY_ID', ctx);
 const byId = value => EXAMPLES[INDEX_BY_ID.get(+value)];
@@ -28,6 +26,8 @@ const TERMILOOP = 'RF.Guru TermiLoop approximation';
 const TERMILOOP_12M = TERMILOOP + ', 12 m high';
 const TERMILOOP_12M_FEED_END = TERMILOOP_12M + ', feed-end termination';
 const TERMILOOP_BANDS = [1.85, 3.6, 5.36, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5, 50.15];
+const CENTRE_STUB = 'RF.Guru EFOC sloper, 80/40 m, 4:1, centre stub';
+const CENTRE_STUB_BANDS = [3.6, 7.1];
 
 const GURU = ['RF.Guru EFHW16080 inverted-L, 160/80 m, 68:1', 'RF.Guru EFHW8040 inverted-L, 80/40 m, 70:1',
   'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, flat top', 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, sloper',
@@ -40,13 +40,19 @@ const SIX_BANDS = [3.6, 7.1, 14.175, 18.118, 21.225, 28.5];
 const SEVEN_BANDS = [3.6, 7.1, 14.175, 18.118, 21.225, 24.94, 28.5];
 const GURU_BANDS = { 25: [1.85, 3.65], 26: [3.65, 7.1], 27: SIX_BANDS, 28: SIX_BANDS, 30: SEVEN_BANDS, 34: SEVEN_BANDS,
   35: EFOC17_BANDS, 36: [14.175, 28.5], 37: TERMILOOP_BANDS, 38: TERMILOOP_BANDS, 39: TERMILOOP_BANDS,
-  40: EFOC17_LAYOUT_BANDS, 41: EFOC17_LAYOUT_BANDS };
-
-test('menu code: an RF.Guru group, the brand stripped from the label only', () => {
-  assert.match(html, /const EX_BANDS = \['RF\.Guru', '160 m', '80 m', '40 m', '20 m', 'Multi-band HF', 'VHF \/ UHF'\];/);
-  assert.match(html, /if \(\/\^RF\\\.Guru \/\.test\(n\)\) return 'RF\.Guru';/);
-  assert.match(html, /o\.textContent = exampleLabel\(ex\.name\);/);
-});
+  40: EFOC17_LAYOUT_BANDS, 41: EFOC17_LAYOUT_BANDS, 42: CENTRE_STUB_BANDS };
+const GURU_GROUPS = ['RF.Guru Monoband', 'RF.Guru Dualband', 'RF.Guru Multiband'];
+const GROUP_IDS = [
+  [GURU_GROUPS[0], []],
+  [GURU_GROUPS[1], [25, 26, 42]],
+  [GURU_GROUPS[2], [27, 28, 30, 34, 35, 36, 37, 40, 41, 38, 39]],
+  ['160 m', [18, 22]],
+  ['80 m', [13]],
+  ['40 m', [3, 4, 6, 12, 19]],
+  ['20 m', [0, 1, 2, 5, 14, 15, 20]],
+  ['Multi-band HF', [7, 8, 9, 10, 11, 16, 17, 21, 23, 24, 31, 32]],
+  ['VHF / UHF', [33]]
+];
 
 let browser;
 test.before(async () => { if (!skip()) browser = await launch(); });
@@ -59,40 +65,63 @@ const MENU = `(() => [...document.querySelectorAll('#exampleSel > *')].map(n => 
   ? { group: n.label, options: [...n.children].map(o => ({ tag: o.tagName, value: o.value, text: o.textContent })) }
   : { option: n.textContent, value: n.value }))()`;
 
-test('DOM: RF.Guru presets, stable option IDs, other groups and EFOC29 flat-top default', { skip: skip(), timeout: 180000 }, async () => {
+test('DOM: native RF.Guru groups, stable option IDs, other groups and EFOC29 flat-top default', { skip: skip(), timeout: 180000 }, async () => {
   const p = await browser.page({ width: 1280, height: 900 });
   await p.until(READY, 60000);
   const menu = await p.evaluate(MENU);
   assert.deepEqual(menu[0], { option: 'Antennas…', value: '' });
   assert.equal(await p.evaluate(`document.querySelector('#exampleSel').getAttribute('aria-label')`), 'Antennas');
   const groups = menu.slice(1);
+  assert.deepEqual(groups.map(g => [g.group, g.options?.map(o => o.value)]),
+    GROUP_IDS.map(([label, ids]) => [label, ids.map(String)]));
+  const openPicker = async () => {
+    const point = await p.evaluate(`(() => {
+      const r = document.querySelector('#exampleSel').getBoundingClientRect();
+      return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+    })()`);
+    await p.send('Input.dispatchMouseEvent', { type: 'mousePressed', button: 'left', clickCount: 1, ...point });
+    await p.send('Input.dispatchMouseEvent', { type: 'mouseReleased', button: 'left', clickCount: 1, ...point });
+  };
+  assert.equal((await p.evaluate(LOADED)).name, FLAT, 'an ordinary visit still opens the flat top');
+  await openPicker();
+  const { nodes } = await p.send('Accessibility.getFullAXTree');
+  const groupLabels = GROUP_IDS.map(([label]) => label);
+  const accessibleGroups = nodes.filter(n => n.role.value === 'group' && !n.ignored && groupLabels.includes(n.name?.value));
+  assert.deepEqual(accessibleGroups.map(n => n.name.value), groupLabels);
+  const accessibleOptions = new Set(nodes.filter(n => n.role.value === 'option' && !n.ignored).map(n => n.name.value));
+  for (const g of groups.slice(0, 3)) for (const o of g.options) assert.ok(accessibleOptions.has(o.text), o.text);
   for (const g of groups) for (const o of g.options) o.name = byId(o.value).name;
-  assert.deepEqual(groups.map(g => g.group), ['RF.Guru', '160 m', '80 m', '40 m', '20 m', 'Multi-band HF', 'VHF / UHF']);
-  const guru = groups.filter(g => g.group === 'RF.Guru');
-  assert.equal(guru.length, 1, 'exactly one RF.Guru group');
-  assert.deepEqual(guru[0].options.map(o => o.name), GURU, 'membership: every RF.Guru preset, in EXAMPLES order');
-  assert.deepEqual(guru[0].options.map(o => +o.value), [25, 26, 27, 28, 30, 34, 35, 36, 37, 40, 41, 38, 39]);
-  for (const o of guru[0].options) {
+  const guru = groups.slice(0, 3).flatMap(g => g.options);
+  assert.deepEqual(guru.map(o => o.name), [...GURU.slice(0, 2), CENTRE_STUB, ...GURU.slice(2)]);
+  for (const o of guru) {
     assert.equal(o.tag, 'OPTION');
     assert.equal(o.text, o.name.replace(/^RF\.Guru /, ''), 'label without the brand');
     assert.doesNotMatch(o.text, /^RF\.Guru/);
   }
-  for (const g of groups.slice(1)) for (const o of g.options) {
+  for (const g of groups.slice(3)) for (const o of g.options) {
+    assert.equal(o.tag, 'OPTION');
     assert.doesNotMatch(o.name, /^RF\.Guru/, g.group + ' holds no RF.Guru preset');
     assert.equal(o.text, o.name, 'other labels unchanged');
   }
   const options = groups.flatMap(g => g.options).sort((a, b) => +a.value - +b.value);
-  assert.deepEqual(options.map(o => +o.value), Array.from({ length: 42 }, (_, i) => i).filter(i => i !== 29));
+  assert.deepEqual(options.map(o => +o.value), Array.from({ length: 43 }, (_, i) => i).filter(i => i !== 29));
   assert.deepEqual(options.filter(o => +o.value >= 30).map(o => o.text), [
     GURU[4].replace(/^RF\.Guru /, ''), 'DX Commander vertical, fed against the ground',
     'DX Commander vertical, 16 × 5 m radials', 'Dual-band Yagi pair, 2 m and 70 cm, on a mast',
     GURU[5].replace(/^RF\.Guru /, ''), EFOC17.replace(/^RF\.Guru /, ''),
     GURU[7].replace(/^RF\.Guru /, ''), 'TermiLoop approximation', 'TermiLoop approximation, 12 m high',
-    'TermiLoop approximation, 12 m high, feed-end termination', 'EFOC17 sloper', 'EFOC17 inverted L'
+    'TermiLoop approximation, 12 m high, feed-end termination', 'EFOC17 sloper', 'EFOC17 inverted L',
+    'EFOC sloper, 80/40 m, 4:1, centre stub'
   ]);
-  assert.equal((await p.evaluate(LOADED)).name, FLAT, 'an ordinary visit still opens the flat top');
+  await p.key('Escape', 'Escape', 27);
+  for (const [steps, name] of [[1, GURU[0]], [4, FLAT]]) {
+    await openPicker();
+    for (let i = 0; i < steps; i++) await p.key('ArrowDown', 'ArrowDown', 40);
+    await p.key('Enter', 'Enter', 13);
+    assert.equal((await p.evaluate(LOADED)).name, name, 'keyboard selection in the native picker');
+  }
   // choosing each RF.Guru option loads that preset under its canonical (branded) name, with its own wires
-  for (const o of guru[0].options) {
+  for (const o of guru) {
     const reset = await p.evaluate(`(() => { const s = document.querySelector('#exampleSel'); s.value = '${o.value}';
       s.dispatchEvent(new Event('change', { bubbles: true })); return s.value; })()`);
     assert.equal(reset, '', 'the menu returns to Antennas…');
@@ -122,7 +151,7 @@ test('DOM: ?embed=1 still opens the RF.Guru EFOC29 flat top', { skip: skip(), ti
   const p = await browser.page({ width: 600, height: 247, url: '?embed=1' });
   await p.until(READY, 60000);
   assert.equal((await p.evaluate(LOADED)).name, FLAT);
-  assert.equal(await p.evaluate(`document.querySelectorAll('#exampleSel optgroup[label="RF.Guru"]').length`), 1);
+  assert.deepEqual((await p.evaluate(MENU)).slice(1, 4).map(g => g.group), GURU_GROUPS);
   await p.close();
 });
 
@@ -149,6 +178,49 @@ const EFOC8_WIRES = [
 const EFOC8_HASH = new URL(fs.readFileSync(path.join(__dirname, 'fixtures', 'efoc8-original.share'), 'utf8').trim()).hash;
 const PICKER_BANDS = `[...document.querySelectorAll('#bandRes [data-band]')].map(b => Number(b.dataset.band))`;
 const SOLVED_BANDS = `[...document.querySelectorAll('#bandRes [data-band]')].filter(b => b.textContent.includes('SWR')).length`;
+
+test('DOM: centre-stub sloper preset and original share solve the same two bands and keep the current view', { skip: skip(), timeout: 120000 }, async () => {
+  const link = fs.readFileSync(path.join(__dirname, 'fixtures', 'efoc-centre-stub-sloper-original.share'), 'utf8').trim();
+  const { hash } = new URL(link);
+  const { model, calcFreq, view } = await SWShare.decode(hash);
+  assert.equal(calcFreq, 3.6);
+  assert.deepEqual(view, {});
+  const expected = { ...model, name: CENTRE_STUB };
+  assert.deepEqual(JSON.parse(JSON.stringify(byId(42))), expected);
+
+  for (const url of [hash, '']) {
+    const p = await browser.page({ width: 1280, height: 900, url, fresh: true });
+    try {
+      await p.until(READY, 60000);
+      if (!url) {
+        await p.evaluate(`(() => {
+          document.querySelector('#polSel').value = 'v';
+          document.querySelector('#edPol').value = 'v';
+          const menu = document.querySelector('#exampleSel');
+          menu.value = '42';
+          menu.dispatchEvent(new Event('change', { bubbles: true }));
+          document.querySelector('#calcBtn').click();
+        })()`);
+      }
+      assert.deepEqual(await p.evaluate(LOADED), {
+        name: url ? model.name : CENTRE_STUB,
+        wires: model.wires.map(w => WC.map(k => String(w[k])))
+      });
+      assert.equal(await p.evaluate("document.querySelector('#cFreq').value"), '3.6');
+      assert.deepEqual(await p.evaluate(`['#polSel', '#edPol'].map(id => document.querySelector(id).value)`),
+        url ? ['tot', 'tot'] : ['v', 'v']);
+      assert.deepEqual(await p.evaluate(PICKER_BANDS), CENTRE_STUB_BANDS);
+      await p.until(`${SOLVED_BANDS} === 2`, 60000);
+      assert.deepEqual(await p.evaluate(`[...document.querySelectorAll('#bandRes [data-band] > span')].map(s => s.textContent)`),
+        ['1.46', '1.64']);
+      for (const [band, swr] of [[3.6, '1.46'], [7.1, '1.64']]) {
+        if (band !== 3.6) await p.evaluate(`document.querySelector('#bandRes [data-band="${band}"]').click()`);
+        await p.until(`document.querySelector('#roSWR').textContent === '${swr}'`);
+        assert.deepEqual(await p.evaluate(`['#roFH', '#roTH'].map(id => document.querySelector(id).textContent)`), ['10.00 m', '10.00 m']);
+      }
+    } finally { await p.close(); }
+  }
+});
 
 for (const [id, name, fixture, startSWR] of [
   [37, TERMILOOP, 'termiloop-original.share', '1.17'],

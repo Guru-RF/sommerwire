@@ -79,6 +79,28 @@ test('saved EFOC29 shares retain their eight pickers and saved frequency', optio
   }
 });
 
+test('the original centre-stub sloper share embeds both bands with 10 m feed and top', options, async () => {
+  const fixture = fs.readFileSync(path.join(__dirname, 'fixtures', 'efoc-centre-stub-sloper-original.share'), 'utf8').trim();
+  const { hash } = new URL(fixture);
+  const { model, view } = await SWShare.decode(hash);
+  assert.deepEqual(view, {});
+  const p = await browser.page({ width: 247, height: 280, url: '?embed=1' + hash, fresh: true });
+  try {
+    await p.until(ready(3.6));
+    assert.deepEqual(await p.evaluate(pickers), [3.6, 7.1]);
+    assert.equal(await p.evaluate("document.querySelector('#mName').value"), model.name);
+    assert.equal(await p.evaluate("document.querySelector('#edPol').value"), 'tot');
+    for (const [band, swr] of [[3.6, 1.46], [7.1, 1.64]]) {
+      if (band !== 3.6) await p.evaluate(`${bandButton(band)}.click()`);
+      await p.until(ready(band));
+      assert.equal(await p.evaluate(selectedBand), band);
+      assert.equal((await p.evaluate(readSWR(`${result}.querySelector('span')`))).ratio, swr);
+      assert.deepEqual(await p.evaluate(heights), ['10.00 m', '10.00 m']);
+      assert.equal(new URL(await p.evaluate(`${appLink}.href`)).hash, hash);
+    }
+  } finally { await p.close(); }
+});
+
 test('default embed at 247px, 390px and 720px shows both heights and matches the full app’s band results', options, async () => {
   const normal = await browser.page({ width: 720, height: 600, url: '?band=7.1' });
   const expected = {};
