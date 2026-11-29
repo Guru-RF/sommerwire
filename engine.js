@@ -1571,6 +1571,12 @@
     const next = () => (i < lines.length ? lines[i++] : null);
     const isHdr = l => /^\s*\*\*\*|^\s*###/.test(l);
     const nums = l => l.split(/[,\t]+/).map(s => s.trim()).filter(s => s !== '');
+    const rowCount = (value, section) => {
+      const n = parseInt(value, 10) || 0;
+      // A truncated file must not allocate rows that were never supplied.
+      if (n > lines.length - i) throw new Error('The .maa ' + section + ' section ends before its declared row count.');
+      return n;
+    };
     const model = { name: (next() || 'Untitled').trim(), wires: [], sources: [], loads: [], seg: { dm1: 400, dm2: 40, sc: 2, ec: 1 },
       ground: { type: 0, height: 0, eps: 13, sigma: 0.005 }, material: 0, z0: 50, comment: '', tls: [], objects: [] };
     let l;
@@ -1579,16 +1585,16 @@
       if (!isHdr(l) && !model.freq && parseFloat(l) > 0) { model.freq = parseFloat(l); continue; }
       const h = l.toLowerCase();
       if (/wire/.test(h)) {
-        const n = parseInt(next(), 10) || 0;
+        const n = rowCount(next(), 'wire');
         for (let k = 0; k < n; k++) {
           const v = nums(next() || '');
           model.wires.push({ x1: v[0], y1: v[1], z1: v[2], x2: v[3], y2: v[4], z2: v[5], r: v[6], seg: parseInt(v[7], 10) || 0 });
         }
       } else if (/source/.test(h)) {
-        const n = parseInt(nums(next() || '0')[0], 10) || 0;
+        const n = rowCount(nums(next() || '0')[0], 'source');
         for (let k = 0; k < n; k++) { const v = nums(next() || ''); model.sources.push({ pos: v[0], phase: +v[1] || 0, mag: v[2] !== undefined ? +v[2] : 1, ratio: 1 }); }
       } else if (/load/.test(h)) {
-        const n = parseInt(nums(next() || '0')[0], 10) || 0;
+        const n = rowCount(nums(next() || '0')[0], 'load');
         for (let k = 0; k < n; k++) {
           const v = nums(next() || '');
           const type = parseInt(v[1], 10) || 0;

@@ -125,9 +125,10 @@ Original RF.Guru fork contributions are offered under [Apache-2.0](LICENSES/Apac
 - **Buy me a coffee** appears after GitHub in the header and in the footer navigation. Both links go to the
   [ON6URE support page](https://buymeacoffee.com/on6ure). The header and footer are hidden in `?embed=1` mode.
 - **Add MCP to your AI agent**: a link at the top of the app, after Buy me a coffee, opens the
-  [MCP setup section of Help](https://sommerwire.app/help.html#h-mcp) (`help.html#h-mcp`) in the Help tab. It explains
-  how to add the local MCP server to Claude Code, Claude Desktop and OpenAI Codex, why claude.ai and ChatGPT on the web
-  cannot use it, and what to do instead. It is hidden in `?embed=1` mode.
+  [MCP setup section of Help](https://sommerwire.app/help.html#h-mcp) (`help.html#h-mcp`) in the Help tab. It starts
+  with the hosted server address `https://mcp.sommerwire.app/mcp` to copy, and explains how to add it to Claude Code,
+  Claude (web, Desktop, mobile) and OpenAI Codex. It also covers what the hosted server receives, its public limits,
+  plan-dependent ChatGPT support, and local stdio as the offline and private option. It is hidden in `?embed=1` mode.
 - **What changed**: dated change notes in Help (linked under the name and from the footer). The edition carries no
   version number.
 
@@ -206,13 +207,27 @@ with its own Content Security Policy must allow `https://sommerwire.app` in `fra
 
 ## MCP server
 
-`mcp/` holds a local, read-only [Model Context Protocol](https://modelcontextprotocol.io) server, so an MCP client
-such as Claude Code or Claude Desktop can use Sommerwire as a tool. It runs over stdio on your own computer with the
-same engine and model code as the page, and offers four tools: `validate_model`, `solve`, `share_link` (a
-`https://sommerwire.app/#sw=…` link, made locally) and `export_maa` (the `.maa` text, with what the format loses). It
-writes no files, opens no network connections and needs no account; `solve` labels its figures as simulation, not
-measurement, with the model's assumptions and every solver warning. The app itself is unchanged and still has no
-dependencies. Install, client configuration, limits and a worked example: [mcp/README.md](mcp/README.md).
+`mcp/` holds a read-only [Model Context Protocol](https://modelcontextprotocol.io) server, so an MCP client such as
+Claude Code, Claude or OpenAI Codex can use Sommerwire as a tool. It uses the same engine and model code as the page
+and offers four tools: `validate_model`, `solve`, `share_link` (a `https://sommerwire.app/#sw=…` link) and
+`export_maa` (the `.maa` text, with what the format loses). The tools write no files and fetch no URLs, and `solve`
+labels its figures as simulation, not measurement, with the model's assumptions and every solver warning. The app
+itself is unchanged and still has no dependencies.
+
+**Hosted:** `https://mcp.sommerwire.app/mcp`, Streamable HTTP, no login. It is an MCP address, not a web page: a
+browser GET gets HTTP 405. The hosted server receives every tool argument, including whole models, `.maa` text and
+share-link fragments. It processes them in memory and does not store or log them. Google Cloud can record request
+metadata. It is one small shared public instance, with no availability guarantee, rate limits (HTTP 429/503 with
+`Retry-After`), and one solve at a time with a 15 s limit and about 1,200 segments per frequency. An eight-band
+EFOC29 solve in one call exceeds that, so solve one band per call (`include_bands: false`). Keep private models and
+large solves on local stdio. [Privacy and limits](mcp/README.md#hosted-server)
+
+```bash
+claude mcp add --transport http --scope user sommerwire https://mcp.sommerwire.app/mcp   # Claude Code
+codex mcp add sommerwire --url https://mcp.sommerwire.app/mcp                             # OpenAI Codex
+```
+
+**Local stdio** runs the same server on your own computer, offline and private, with larger limits:
 
 ```bash
 cd mcp && npm ci && npm test
@@ -223,20 +238,21 @@ codex mcp add sommerwire -- node /path/to/sommerwire/mcp/src/server.js    # Open
 Which agents can use it (the same text, for people rather than developers, is in
 [Help: Add MCP to your AI agent](https://sommerwire.app/help.html#h-mcp)):
 
-| agent | |
-|---|---|
-| Claude Code, Claude Desktop | yes: they start local stdio servers (`claude mcp add`, or `mcpServers` in `.mcp.json` / `claude_desktop_config.json`) |
-| OpenAI Codex CLI and IDE extension | yes: `codex mcp add`, or `[mcp_servers.sommerwire]` with `command`/`args` in `~/.codex/config.toml` |
-| claude.ai (web, mobile) | no: custom connectors need a remote MCP server reachable from Anthropic's cloud over public HTTPS, and Claude Desktop's local servers are not available there |
-| ChatGPT (web) | no: custom MCP connections need a public HTTPS endpoint (streamable HTTP) or OpenAI's Secure MCP Tunnel, and ChatGPT does not connect to `localhost`. Use Codex locally, or bring the figures and generated links into a chat |
+| agent | hosted | local stdio |
+|---|---|---|
+| Claude Code | yes: `claude mcp add --transport http`, or `"type": "http"` with `url` in `.mcp.json` | yes: `claude mcp add … -- node …`, or `command`/`args` in `.mcp.json` |
+| Claude (claude.ai, Desktop, mobile) | yes: a custom connector with **No sign in**, reached from Anthropic's cloud. Free plans can add one custom connector. On Team and Enterprise an owner adds it first | Claude Desktop only: `mcpServers` in `claude_desktop_config.json` |
+| OpenAI Codex CLI and IDE extension | yes: `codex mcp add sommerwire --url …`, or `url` under `[mcp_servers.sommerwire]` in `~/.codex/config.toml` | yes: `codex mcp add`, or `command`/`args` there |
+| ChatGPT | depends on plan and workspace settings (OpenAI lists full MCP for Business, Enterprise and Edu, and read/fetch for Pro). Not tested with Sommerwire | no: ChatGPT does not connect to `localhost` |
 
-There is no hosted Sommerwire MCP service, and `sommerwire.app` itself is not an MCP endpoint. Sources, checked
-2026-11-28: [Claude Code MCP](https://code.claude.com/docs/en/mcp),
+`sommerwire.app` itself is not an MCP endpoint. Sources, checked
+2026-11-29: [Claude Code MCP](https://code.claude.com/docs/en/mcp),
 [connect local servers (Claude Desktop)](https://modelcontextprotocol.io/docs/develop/connect-local-servers),
 [claude.ai custom connectors](https://support.claude.com/en/articles/11175166-getting-started-with-custom-connectors-using-remote-mcp),
 [Codex MCP](https://developers.openai.com/codex/mcp),
 [ChatGPT: connect a plugin](https://developers.openai.com/apps-sdk/deploy/connect-chatgpt),
-[ChatGPT Help: MCP](https://help.openai.com/en/articles/12584461).
+[ChatGPT Help: MCP](https://help.openai.com/en/articles/12584461). Cloud Run deployment:
+[deploy/cloudrun/RUNBOOK.md](deploy/cloudrun/RUNBOOK.md).
 
 ## RF.Guru EFHW inverted-L examples: provenance and assumptions
 
@@ -624,7 +640,9 @@ brand/               logo and icon (light, dark and auto-switching SVG)
 tools/               make_logo.py, which generates the logo files
 models/              example model files (.maa)
 tests/               node --test regression tests (embedded presentation and band strip layout, RF.Guru presets and Antennas menu groups, feed and top height tiles, geometry box, and far-field and polarization results)
-mcp/                 local read-only MCP server (stdio) over the same engine and model code, with its own node --test tests
+mcp/                 read-only MCP server (local stdio and hosted Streamable HTTP) over the same engine and model code, with its own node --test tests
+deploy/cloudrun/     container checks, native Cloud Run deployment, smoke test and runbook for mcp.sommerwire.app
+Dockerfile           the hosted MCP container image (.dockerignore keeps it to the runtime files)
 validation/nec2c/    comparison with NEC-2: decks, outputs, scripts
 validation/efoc29-mast/  EFOC29 on a 10 m mast with a buried return: feed-height study on above-soil proxies, with a nec2c check
 validation/efhw-monoband/  monoband EFHW inverted-Ls for 160, 80 and 40 m: horizontal-length sweep for the widest in-band SWR 2 window

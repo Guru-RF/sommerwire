@@ -1,14 +1,16 @@
 # Sommerwire MCP server
 
-A local, read-only [Model Context Protocol](https://modelcontextprotocol.io) server for Sommerwire. An MCP client
-(Claude Code, Claude Desktop or any other stdio client) starts it as a child process and can then check, solve,
-share and export Sommerwire antenna models through four tools. It runs the same engine and the same model code as the
-browser app, so its figures are the figures the page shows.
+A read-only [Model Context Protocol](https://modelcontextprotocol.io) server for Sommerwire. An MCP client can
+check, solve, share and export Sommerwire antenna models through four tools. It runs the same engine and the same
+model code as the browser app, so its figures are the figures the page shows.
 
-- **Local and stdio only.** No HTTP listener, no hosted transport.
-- **Read-only.** No tool writes a file, takes a path, runs a command, publishes or posts anything, or opens a
-  network connection. Results come back as tool output only.
-- **No secrets or accounts.** Nothing to configure for it to work.
+- **Hosted:** `https://mcp.sommerwire.app/mcp`, Streamable HTTP, no login. One small shared public instance with
+  tighter limits. The service receives your tool arguments. See [Hosted server](#hosted-server).
+- **Local stdio:** your MCP client starts `src/server.js` as a child process. It is offline and private, has no HTTP
+  listener and needs nothing configured.
+- **Read-only.** No tool writes a file, takes a path, runs a command, publishes or posts anything, or fetches a
+  URL (a share link is decoded, never opened). Results come back as tool output only.
+- **No secrets or accounts** on either transport.
 - **Simulation, not measurement.** Every `solve` result says so and lists the model's assumptions, the solver's
   warnings and the approximation flags.
 
@@ -27,7 +29,7 @@ Every tool takes **exactly one model source**:
 |---|---|---|
 | `validate_model` | checks the model without solving: schema, share-link bounds, expressions, wire positions, ground, and the mesh the solver would build at each frequency (segments, unknowns, mesh warnings); returns the cleaned model and its assumptions | `frequency` |
 | `solve` | solves at the calculation frequency and, unless `include_bands: false`, at each of the model's bands: feed R + jX and SWR (first source), gain (total, H, V), F/B, take-off elevation and azimuth, polarization, the page's angle summary (RDF, low/high-angle windows, H/V peaks), every solver warning, and `flags`; once per call, `geometry`: the page's geometry box (wire lengths with IDs and their total, house wires left out; side lengths only for a feed point inside a wire; feed points; line lengths from the line entries; feed-point spacing) | `frequency`, `include_bands` |
-| `share_link` | makes a `https://sommerwire.app/#sw=1.d.…` link that opens the model in the app (made locally; the link carries the model, the calculation frequency and the pattern view, never results) | `frequency`, `pol` (`tot`, `h`, `v`, `hv`, `all`) |
+| `share_link` | makes a `https://sommerwire.app/#sw=1.d.…` link that opens the model in the app (made by the server, never stored; the link carries the model, the calculation frequency and the pattern view, never results) | `frequency`, `pol` (`tot`, `h`, `v`, `hv`, `all`) |
 | `export_maa` | returns the `.maa` text exactly as the app's **Save .maa** writes it, plus `format_loss`: what the file does not keep | `frequency` |
 
 When the numeric endpoints and source match the EFOC17 or EFOC8 flat top or the feed-end EFOC29 inverted L, `geometry.wires` includes each wire's
@@ -74,9 +76,9 @@ Sommerwire-only extensions (transformer ratios, trap extras, lines, insulation, 
 compares the solver input, so any other change (for example a phase with more decimals than `.maa` keeps) is
 reported too. An empty list means the file reopens in Sommerwire as the same model.
 
-## Limits
+## Local stdio limits
 
-Every input is checked before anything heavy is built, with the share-link bounds (`share.js`), and refused with a
+These are the stdio limits. The hosted server is stricter: see [HTTP limits](#http-limits). Every input is checked before anything heavy is built, with the share-link bounds (`share.js`), and refused with a
 reason (a tool error) rather than partly used:
 
 | what | limit |
@@ -118,7 +120,50 @@ dependencies; nothing in `mcp/` is loaded by the page.
 
 ## Client configuration
 
-Use absolute paths; replace `/path/to/sommerwire` with the repository folder.
+### Hosted
+
+**Claude Code:**
+
+```bash
+claude mcp add --transport http --scope user sommerwire https://mcp.sommerwire.app/mcp
+```
+
+or in a project's `.mcp.json`:
+
+```json
+{
+  "mcpServers": {
+    "sommerwire": { "type": "http", "url": "https://mcp.sommerwire.app/mcp" }
+  }
+}
+```
+
+**Claude (claude.ai, Claude Desktop, mobile):** **Customize → Connectors → + Add → Add custom connector**, the URL
+`https://mcp.sommerwire.app/mcp` and **No sign in**. Claude connects from Anthropic's cloud. Free plans can add one
+custom connector. On Team and Enterprise an owner adds it under **Organization settings → Connectors** first.
+[Claude help](https://support.claude.com/en/articles/11175166-getting-started-with-custom-connectors-using-remote-mcp)
+
+**OpenAI Codex** (CLI and IDE extension, which share `~/.codex/config.toml`):
+
+```bash
+codex mcp add sommerwire --url https://mcp.sommerwire.app/mcp
+```
+
+which writes:
+
+```toml
+[mcp_servers.sommerwire]
+url = "https://mcp.sommerwire.app/mcp"
+```
+
+**ChatGPT** depends on the plan and workspace. OpenAI lists full MCP for Business, Enterprise and Edu (admins may
+need to allow it), and custom MCP servers with read/fetch permissions for Pro. Sommerwire has not been tested in
+ChatGPT. [OpenAI help](https://help.openai.com/en/articles/12584461)
+
+### Local stdio
+
+Use absolute paths; replace `/path/to/sommerwire` with the repository folder. A client keeps one entry per name, so
+use another name (for example `sommerwire-local`) to keep both the hosted and the local server.
 
 **Claude Code** (add `--scope user` to make it available in every project):
 
@@ -164,10 +209,8 @@ command = "node"
 args = ["/path/to/sommerwire/mcp/src/server.js"]
 ```
 
-**Not claude.ai or ChatGPT on the web.** Their custom connectors reach a remote MCP server over public HTTPS from
-the provider's cloud; they cannot start a local stdio process, and this server has no HTTP transport. There is no
-hosted Sommerwire MCP service to enter there. The [Help page](https://sommerwire.app/help.html#h-mcp) explains the
-alternatives.
+claude.ai, the Claude mobile apps and ChatGPT cannot start a local stdio process. Use the hosted server there. The
+[Help page](https://sommerwire.app/help.html#h-mcp) explains the alternatives.
 
 **Optional hardening** with Node's permission model (Node 25 or newer also restricts the network): the server needs
 read access to the repository and worker threads, nothing else.
@@ -178,6 +221,73 @@ read access to the repository and worker threads, nothing else.
 
 The server speaks JSON-RPC on stdin/stdout and logs to stderr. With SDK 2.4.0 it negotiates protocol version
 `2025-11-25` with current clients and accepts the older `2025-06-18`, `2025-03-26` and `2024-11-05` handshakes.
+
+## Hosted server
+
+`https://mcp.sommerwire.app/mcp` serves the same four tools over stateless Streamable HTTP, without login. It runs on
+Google Cloud Run (`europe-west1`), reached through Cloud Run's native custom domain mapping with a Google-managed
+certificate. It is an MCP endpoint, not a web page: `POST /mcp` only, and a browser GET gets HTTP 405.
+[Deployment runbook](../deploy/cloudrun/RUNBOOK.md)
+
+### What leaves your device
+
+- **Hosted.** The MCP client sends the tool arguments to the service over HTTPS. JSON and `.maa` inputs can contain
+  full geometry, house outlines, names, comments, frequencies and other model settings. A share link sent as a tool
+  argument includes its fragment. The service decodes the fragment in memory and never opens the link. An example
+  call sends its name and any options. The client may include protocol metadata. With Claude connectors, the
+  request comes from Anthropic's cloud. With Claude Code and Codex, it comes from your computer.
+- The app processes models in memory and returns the tool output. It has no model store, request-body logging,
+  request tracing or analytics. Unexpected errors return a generic message. Google Cloud can record request metadata such
+  as time, source address, method, path and status. Send models only in the JSON body, never in URLs or headers.
+- **Stdio.** Sommerwire processes tool inputs and outputs on the machine running the MCP process. Use it for models
+  you want to keep private.
+- With either transport, a cloud-backed agent can send model details, tool outputs and chat text to its AI provider
+  under that provider's settings. Treat generated share links and exports as copies of the model. Anyone with a
+  share link can decode its fragment. The browser omits the fragment from its normal HTTP request when you open the
+  link.
+
+### HTTP compatibility
+
+The official TypeScript SDK serves stateless Streamable HTTP with the 2025-era initialize flow and the 2026-07-28
+per-request flow. POST uses JSON-RPC with JSON or SSE responses. There are no server-issued session IDs, standalone GET
+streams, SSE resume, subscriptions, CORS headers or legacy HTTP+SSE endpoints. The service accepts only
+`Host: mcp.sommerwire.app` (optionally `:443`) and an absent Origin or `https://mcp.sommerwire.app`. Query strings
+are refused. The worker stops when the client disconnects, if that reaches the container, or at its deadline. A
+separate `notifications/cancelled` POST cannot target a running request on another instance.
+
+### HTTP limits
+
+The public service runs as one Cloud Run instance (`--max=1`, concurrency 4, 1 vCPU, 1 GiB), so these limits are
+shared by everyone using it. There is no availability guarantee, and it can be rate limited or switched off.
+
+| What | Limit |
+|---|---|
+| Admission | Before the body is read: a burst of 8 requests, then one per second (HTTP `429`, `Retry-After: 1`). At most 4 active MCP requests (`503`) |
+| Request | 1 MiB of UTF-8 JSON, one message, 24 nested levels and 48,000 values, with an 8 KiB header limit |
+| Upload and exchange | 5 s to receive a body, 25 s total exchange; compressed HTTP bodies are rejected |
+| Model payload | 512 KiB each for JSON, UTF-8 `.maa`, or decoded link data; `.maa` also has a 16,000-line limit |
+| Validation mesh | Conservative upper bounds of 32,000 segments per frequency and 100,000 in total |
+| Solve work | At most 1,200 estimated segments per frequency and 2 billion total cubed segment estimates |
+| Solve capacity | One solve at a time with no queue (`503`), four burst solve attempts refilling one every 5 s (`429`), a 15 s deadline and a 192 MiB old-generation heap |
+
+A model that exceeds a work budget, or a solve that reaches its deadline, returns a tool error. One frequency of an
+RF.Guru preset takes a few seconds on the hosted instance. All eight bands of an EFOC29 in one call take longer than
+15 s, so call `solve` once per band with `include_bands: false` and a `frequency`, or use stdio.
+
+### Run the HTTP transport yourself
+
+After `npm ci`, `PORT=8080 npm run start:http` from `mcp/` listens on `127.0.0.1:8080`. Point a Streamable HTTP client
+at `http://127.0.0.1:8080/mcp`, or check `GET /healthz`. On loopback, the Host must be `127.0.0.1:8080` or
+`localhost:8080`. A cloud bind (`SOMMERWIRE_MCP_BIND=0.0.0.0`) needs an explicit `SOMMERWIRE_MCP_ACCESS`:
+
+- `public-native`: the public service. Canonical Host only, `/healthz` hidden on that Host, and the admission limits above.
+- `private-preview`: behind Cloud Run IAM for an authenticated canary. One exact `SOMMERWIRE_MCP_PROXY_HOST`
+  (`*.run.app`) is allowed. Up to 8 active requests, with no pre-parse bucket.
+- `public-edge` is still accepted by the runtime for a load-balancer-fronted deployment. This repository no longer
+  carries its deployment tooling.
+
+The container (`Dockerfile`, `.dockerignore` at the repository root) installs locked production dependencies, copies
+only the runtime files and licence notices, and runs `node mcp/src/http.js` as the non-root `node` user.
 
 ## Worked example
 
@@ -293,23 +403,30 @@ messages; the server under Node's permission model; the EFOC29 default bands aga
 engine and page code loaded independently (as `tests/` loads them); ground-contact and complex-image warnings and
 flags; the time budget (the worker is killed and the next call works) and the concurrency limit; strict-schema, share-bound and
 ill-formed-model refusals; share links of every example decoded by `share.js` to the same solver input; `.maa` export
-against the bundled model files and the format-loss report.
+against the bundled model files and the format-loss report. `test/http.test.js` covers the HTTP transport: Host and
+Origin checks, body, JSON and mesh limits, admission and solve quotas, the `public-native` profile, and SDK calls over
+loopback. `test/smoke.test.js` runs the deployment smoke test (`deploy/cloudrun/smoke.mjs --public-native`) against a
+loopback `public-native` server.
 
 ## How it reuses the app
 
 `src/app.js` loads `engine.js`, `structgen.js`, `hexgen.js`, `efhwgen.js` and `share.js` unchanged into a `vm`
 context, and takes the app's own model code from `index.html` by its section markers, the way the repository's tests
 do: the examples, `normalize()` and `numericModel()`, the hexbeam table, `modelFromMAA()` and `maaFile()`, and the
-worker's `packZ()` / `finish()`. Nothing in the browser files changed for the server. If those markers move,
+worker's `packZ()` / `finish()`. The only browser-file change made for the server is the `.maa` row-count check in
+`engine.js`, which refuses a truncated file in the app too. If those markers move,
 `loadApp()` stops with a message naming the missing section, and the tests fail.
 
 ## Files
 
 ```
 mcp/package.json, package-lock.json   pinned dependencies
-mcp/src/server.js                     the MCP server: tools, stdio, message cap
+mcp/src/tools.js                      the four tools, shared by both transports
+mcp/src/server.js                     stdio entry point with its message cap
+mcp/src/http.js, http-server.js       Streamable HTTP entry point: Host/Origin, admission, body and deadline limits
+mcp/src/http-budget.js                hosted input, mesh and solve budgets
 mcp/src/core.js                       schemas, sources, validation, labels, share link, .maa export
 mcp/src/solver.js, solve-worker.js    solves in a worker thread with time, heap and concurrency limits
 mcp/src/app.js                        loads the app's code (above)
-mcp/test/                             node --test, through the SDK client over stdio
+mcp/test/                             node --test, through the SDK client over stdio and HTTP
 ```
