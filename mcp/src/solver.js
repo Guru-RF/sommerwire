@@ -8,26 +8,32 @@ import { BUDGET, InputError } from './core.js';
 let running = 0;
 export const activeSolves = () => running;
 
-export function solveInWorker(model, freqs, { signal, timeoutMs = BUDGET.solveMs } = {}) {
+export function solveInWorker(model, freqs, { signal, timeoutMs = BUDGET.solveMs, heapMb = BUDGET.workerHeapMb } = {}) {
+  const cancelled = () => new InputError('The solve was cancelled.');
+  if (signal?.aborted) return Promise.reject(cancelled());
   if (running >= BUDGET.concurrency) return Promise.reject(new InputError('The server is already running ' + running + ' solve(s), its limit; try again when it finishes.'));
-  running++;
   return new Promise((resolve, reject) => {
     const w = new Worker(new URL('./solve-worker.js', import.meta.url), {
       workerData: { model, freqs }, stdout: true, stderr: true,
-      resourceLimits: { maxOldGenerationSizeMb: BUDGET.workerHeapMb, maxYoungGenerationSizeMb: 64 }
+      resourceLimits: { maxOldGenerationSizeMb: heapMb, maxYoungGenerationSizeMb: 64 }
     });
+    running++;
     // the worker's own output must never reach stdout, which carries the protocol
     w.stdout.resume(); w.stderr.resume();
     let settled = false;
-    const end = (fn, v) => {
-      if (settled) return; settled = true; running--;
-      clearTimeout(timer); if (signal) signal.removeEventListener('abort', onAbort);
-      w.terminate().catch(() => {});
+    const end = async (fn, v) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', onAbort);
+      // Own the slot until the thread has actually stopped, even after a client disconnect.
+      await w.terminate().catch(() => {});
+      running--;
       fn(v);
     };
-    const timer = setTimeout(() => end(reject, new InputError('The solve took longer than its ' + Math.round(timeoutMs / 1000) + ' s budget and was stopped. Solve fewer frequencies (include_bands: false) or use coarser segmentation.')), timeoutMs);
-    const onAbort = () => end(reject, new InputError('The solve was cancelled.'));
-    if (signal) { if (signal.aborted) return onAbort(); signal.addEventListener('abort', onAbort, { once: true }); }
+    const timer = setTimeout(() => end(reject, new InputError('The solve took longer than its ' + timeoutMs / 1000 + ' s budget and was stopped. Solve fewer frequencies (include_bands: false) or use coarser segmentation.')), timeoutMs);
+    const onAbort = () => end(reject, cancelled());
+    signal?.addEventListener('abort', onAbort, { once: true });
     w.on('message', m => { if (m && m.done) end(resolve, m.results); });
     w.on('error', e => end(reject, new Error('The solver stopped: ' + ((e && e.message) || e))));
     w.on('exit', code => end(reject, new Error('The solver thread ended early (code ' + code + ').')));
