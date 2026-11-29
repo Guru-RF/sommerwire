@@ -5,7 +5,8 @@
 import * as z from 'zod';
 import { loadApp, plain } from './app.js';
 
-export const { MM, SWShare, app } = loadApp();
+const { MM, SWShare, app, ctx } = loadApp();
+export { MM, SWShare, app };
 const { LIMITS } = SWShare;
 export const SHARE_BASE = 'https://sommerwire.app/';
 export const MAX_UNKNOWNS = 2500;   // the engine's own limit (engine.js)
@@ -64,11 +65,12 @@ export const ModelSchema = z.strictObject({
 
 export const EXAMPLE_NAMES = app.EXAMPLES.map(e => e.name);
 export const DEFAULT_EXAMPLE_NAME = EXAMPLE_NAMES[app.DEFAULT_EXAMPLE];
+const LEGACY_EFOC29_INVERTED_L = 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, inverted L, feed-end vertical';
 export const SourceShape = {
   model: ModelSchema.optional(),
   share_link: z.string().max(BUDGET.linkChars).optional().describe('A Sommerwire share link (https://…/#sw=1.…) or just its #sw= fragment.'),
   maa: z.string().max(BUDGET.maaBytes).optional().describe('The text of an MMANA-GAL .maa file.'),
-  example: z.enum(EXAMPLE_NAMES).optional().describe('A built-in example by name. The app opens with "' + DEFAULT_EXAMPLE_NAME + '".')
+  example: z.enum([...EXAMPLE_NAMES, LEGACY_EFOC29_INVERTED_L]).optional().describe('A built-in example by name. The app opens with "' + DEFAULT_EXAMPLE_NAME + '".')
 };
 export const FreqArg = z.number().min(LIMITS.fMin).max(LIMITS.fMax);
 export const POLS = ['tot', 'h', 'v', 'hv', 'all'];
@@ -104,7 +106,8 @@ export async function resolveSource(args) {
       try { m = app.modelFromMAA(args.maa); } catch (e) { fail('The .maa text could not be read: ' + (e.message || e)); }
       snap = { model: plain(m) };
     } else {
-      const ex = app.EXAMPLES[EXAMPLE_NAMES.indexOf(args.example)];
+      const name = args.example === LEGACY_EFOC29_INVERTED_L ? ctx.RFGURU_EFOC29_FEED_END_L.name : args.example;
+      const ex = app.EXAMPLES[EXAMPLE_NAMES.indexOf(name)];
       snap = { model: plain(app.buildExample(ex)), view: ex.pol ? { pol: ex.pol } : {} };
     }
     if (args.frequency !== undefined) snap.calcFreq = args.frequency;

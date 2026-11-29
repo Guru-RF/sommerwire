@@ -72,7 +72,7 @@ test('EFOC29 inverted U: the canonical preset validates and solves all eight ban
 
 // tests/efoc29-feed-end-l.test.js: the feed-end inverted L (8 m vertical from the 4 m feedpoint to a 21 m top at
 // 12 m), modelled SWR on the 50 ohm side of the ideal 4:1 (model figures, not measurements)
-const FEED_END_L = 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, inverted L, feed-end vertical';
+const FEED_END_L = 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, inverted L';
 const FEL_SWR = { 3.6: 2.995, 7.1: 1.624, 10.125: 25.178, 14.175: 1.875, 18.118: 1.351, 21.225: 5.874, 24.94: 2.990, 28.5: 1.566 };
 test('EFOC29 feed-end inverted L: found by its canonical name, eight bands match the pinned SWRs and the app pipeline exactly', async () => {
   const { isError, data } = await call(S.client, 'solve', { example: FEED_END_L });
@@ -106,6 +106,15 @@ test('EFHW16080: the named example solves both bands for the user-selected 26 m 
   const model = P.numeric(P.build(P.EXAMPLES.find(e => e.name === example)));
   for (const r of data.results) close(r.swr, P.MM.analyze(model, r.f).swr, r.f + ' MHz SWR');
   assert.match(data.model_comment, /user-selected 26\.00 m mast/);
+});
+
+test('EFOC29 inverted L: the previous exact name resolves to the canonical preset', async () => {
+  const canonical = await call(S.client, 'validate_model', { example: FEED_END_L });
+  const legacy = await call(S.client, 'validate_model', { example: FEED_END_L + ', feed-end vertical' });
+  assert.equal(canonical.isError, false);
+  assert.equal(legacy.isError, false);
+  assert.equal(legacy.data.model.name, FEED_END_L);
+  assert.deepEqual(legacy.data, canonical.data);
 });
 
 test('ground contact: the perfect-mirror fallback is flagged and its warnings are kept verbatim', async () => {

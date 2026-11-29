@@ -21,7 +21,7 @@ const WC = ['x1', 'y1', 'z1', 'x2', 'y2', 'z2', 'r', 'seg'];
 const GURU = ['RF.Guru EFHW16080 inverted-L, 160/80 m, 68:1', 'RF.Guru EFHW8040 inverted-L, 80/40 m, 70:1',
   'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, flat top', 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, sloper',
   'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, inverted U',
-  'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, inverted L, feed-end vertical'];
+  'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, inverted L'];
 const FLAT = GURU[2];
 
 test('menu code: an RF.Guru group, the brand stripped from the label only', () => {

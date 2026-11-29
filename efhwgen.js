@@ -159,7 +159,7 @@
    * (0,0,4) to (0,-12.48,1), 3.3 mm, about 12.84 m, ending at an ideal choke
    * boundary 1 m up. Source w1b: the 4 m feedpoint, the radiator/return junction. Same 4:1, soil (type 2, εr 5,
    * 1 mS/m), copper, 50 Ω, H + V view and eight bands as the flat top; no loads, lines, objects, insulation or boom. */
-  const RFGURU_EFOC29_FEED_END_L = { name: 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, inverted L, feed-end vertical', feed: 4, top: 12, horiz: 21, vert: 8, total: 29,
+  const RFGURU_EFOC29_FEED_END_L = { name: 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, inverted L', feed: 4, top: 12, horiz: 21, vert: 8, total: 29,
     dy: '12.48', chokeZ: 1, rShield: '3.3' };
   function rfGuruEfoc29FeedEndL() {
     const d = RFGURU_EFOC29, L = RFGURU_EFOC29_FEED_END_L, f = String(L.feed), t = String(L.top), h = String(L.horiz), z = String(L.chokeZ);

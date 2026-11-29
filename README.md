@@ -328,7 +328,7 @@ Existing links open their saved geometry.
 All eight Sommerfeld solves completed without fallback or solver warnings. The regression test pins the simulated
 results. [Inverted-U regression test](tests/efoc29-inverted-u.test.js)
 
-**RF.Guru EFOC29 inverted L, feed-end vertical** (`rfGuruEfoc29.feedEndL()`, checked by
+**RF.Guru EFOC29 inverted L** (`rfGuruEfoc29.feedEndL()`, checked by
 [tests/efoc29-feed-end-l.test.js](tests/efoc29-feed-end-l.test.js)) models an 8 m vertical from the 4 m feedpoint,
 (0, 0, 4) → (0, 0, 12), and a 21 m horizontal, (0, 0, 12) → (21, 0, 12), both with 1 mm radius. The modeled coax
 shield counterpoise runs (0, 0, 4) → (0, −12.48, 1), with 3.3 mm radius and an ideal choke boundary 1 m up. The
