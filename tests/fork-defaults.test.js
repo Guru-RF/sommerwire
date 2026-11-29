@@ -120,7 +120,7 @@ test('no edition version: no badge, constant or footer version; What changed kee
   const sec = section('<h2 id="h-changes">', '<h2 id="h-licence">', help);
   assert.doesNotMatch(sec, /version \d/i);
   const heads = [...sec.matchAll(/<h3\b[^>]*>([^<]*)<\/h3>/g)].map(m => m[1]);
-  assert.deepEqual(heads, ['2026-11-29 · EFOC30 and EFOC1712 flat-top presets', '2026-11-29 · EFOC17 and TermiLoop catalog labels', '2026-11-29 · TermiLoop approximations at 12 m', '2026-11-29 · EFOC17 sloper and inverted L presets', '2026-11-29 · TermiLoop approximation preset', '2026-11-29 · EFOC8 flat-top preset', '2026-11-29 · EFOC29 inverted-U share geometry', '2026-11-29 · Geometry box under the readout', '2026-11-29 · EFOC29 inverted L with the vertical at the feed end', '2026-11-28 · EFOC29 inverted L and inverted U, RF.Guru menu group, top height', '2026-11-28 · RF.Guru logo in the footer', '2026-11-28 · Bands stay in view while editing geometry', '2026-11-28 · Add MCP to your AI agent', '2026-11-28 · EFOC29 geometry, sloper and feed height', '2026-11-28 · RF.Guru app footer', '2026-11-28 · Callsign plates in the header', '2026-11-28 · Phone layout', '2026-11-28 · Embeddable 3D view, tidier band strip', '2026-11-28 · One theme, EFOC29 first', '2026-11-28 · Themes', '2026-11-28 · Model sharing and staged results', '2026-11-27']);
+  assert.deepEqual(heads, ['2026-11-29 · EFOC1712 sloper preset', '2026-11-29 · EFOC30 and EFOC1712 flat-top presets', '2026-11-29 · EFOC17 and TermiLoop catalog labels', '2026-11-29 · TermiLoop approximations at 12 m', '2026-11-29 · EFOC17 sloper and inverted L presets', '2026-11-29 · TermiLoop approximation preset', '2026-11-29 · EFOC8 flat-top preset', '2026-11-29 · EFOC29 inverted-U share geometry', '2026-11-29 · Geometry box under the readout', '2026-11-29 · EFOC29 inverted L with the vertical at the feed end', '2026-11-28 · EFOC29 inverted L and inverted U, RF.Guru menu group, top height', '2026-11-28 · RF.Guru logo in the footer', '2026-11-28 · Bands stay in view while editing geometry', '2026-11-28 · Add MCP to your AI agent', '2026-11-28 · EFOC29 geometry, sloper and feed height', '2026-11-28 · RF.Guru app footer', '2026-11-28 · Callsign plates in the header', '2026-11-28 · Phone layout', '2026-11-28 · Embeddable 3D view, tidier band strip', '2026-11-28 · One theme, EFOC29 first', '2026-11-28 · Themes', '2026-11-28 · Model sharing and staged results', '2026-11-27']);
   assert.match(sec, /<b>RF\.Guru<\/b> is the only theme/);
   assert.match(sec, /opens the <b>RF\.Guru EFOC29<\/b> example with its eight bands/);
   // the share-link format number is the model encoding, not an edition version, and stays
@@ -149,14 +149,18 @@ function appSandbox() {
   return { ctx, nodes, log, run: c => vm.runInContext(c, ctx) };
 }
 
-test('Dualband includes EFOC8 and Multiband starts with EFOC29 in display order', () => {
+test('Dualband ends with both EFOC1712 layouts and Multiband starts with EFOC29', () => {
   const { ctx, nodes, run } = appSandbox();
   const makeElement = () => ({ children: [], appendChild(child) { this.children.push(child); } });
   ctx.document = { createElement: makeElement };
   nodes['#exampleSel'] = makeElement();
   run(section('const RETIRED_EXAMPLE_ID', '// G3TXQ dimension table'));
   const menuIds = label => nodes['#exampleSel'].children.find(g => g.label === label).children.map(o => o.value);
-  assert.deepEqual(menuIds('RF.Guru Dualband'), [25, 26, 36, 42, 44]);
+  assert.deepEqual(menuIds('RF.Guru Dualband'), [25, 26, 36, 42, 44, 45]);
+  const options = nodes['#exampleSel'].children.flatMap(g => g.children);
+  const sloper = options.find(o => o.value === 45);
+  assert.equal(sloper.textContent, 'EFOC1712 end-fed off-centre, 17/12 m, 4:1, sloper, 2.62 m stub');
+  assert.equal(new Set(options.map(o => o.value)).size, run('EXAMPLES.length'));
   assert.deepEqual(menuIds('RF.Guru Multiband'), [34, 27, 28, 30, 35, 40, 41, 38, 39]);
   assert.deepEqual(Array.from(run(`[...EXAMPLE_INDEX_BY_ID].filter(([, i]) => EXAMPLES[i].name.startsWith('RF.Guru EFOC29 ')).map(([id]) => id)`)), [27, 28, 30, 34]);
   assert.equal(run('EXAMPLE_INDEX_BY_ID.has(29)'), false);

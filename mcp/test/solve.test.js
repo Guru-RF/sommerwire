@@ -171,6 +171,11 @@ for (const { key, label, bands, swrs, sha256 } of [
     key: 'efoc1712', label: 'EFOC1712 end-fed off-centre, 17/12 m, 4:1, flat top, 2.5 m stub',
     bands: [18.118, 24.94], swrs: [1.017210955016457, 1.2434783412368473],
     sha256: '5b74f53465fb7f52872feb0589cc20c97e14aa02285353d92e2109bbd4fdeb02'
+  },
+  {
+    key: 'efoc1712-sloper', label: 'EFOC1712 end-fed off-centre, 17/12 m, 4:1, sloper, 2.62 m stub',
+    bands: [18.118, 24.94], swrs: [1.08705043190526, 1.1782048393977724],
+    sha256: 'f1c337a00c7b5ba4609b74d4c2551e1a90715294dda9840b82b91ef1401cbb5b'
   }
 ]) {
   test(label + ' matches its original share through validation and the solver', async () => {
