@@ -52,13 +52,12 @@ const EXPECTED = {
   [EFOC_NAME + 'inverted U']: SEVEN_BANDS,
   [EFOC_NAME + 'inverted L']: SEVEN_BANDS,
   'RF.Guru EFOC17 end-fed off-centre, 40/20/17/15/10 m, 4:1, flat top': [7.1, 14.175, 18.118, 21.225, 28.5],
-  'RF.Guru EFOC17 sloper': EFOC17_LAYOUT_BANDS,
-  'RF.Guru EFOC17 inverted L': EFOC17_LAYOUT_BANDS,
+  'RF.Guru EFOC17 end-fed off-center, 40/20/15/10 m, 4:1, sloper': EFOC17_LAYOUT_BANDS,
+  'RF.Guru EFOC17 end-fed off-center, 40/20/15/10 m, 4:1, inverted L': EFOC17_LAYOUT_BANDS,
   'RF.Guru EFOC8 end-fed off-centre, 20/10 m, 4:1, flat top': [14.175, 28.5],
   [CENTRE_STUB]: [3.6, 7.1],
-  'RF.Guru TermiLoop approximation': TERMILOOP_BANDS,
-  'RF.Guru TermiLoop approximation, 12 m high': TERMILOOP_BANDS,
-  'RF.Guru TermiLoop approximation, 12 m high, feed-end termination': TERMILOOP_BANDS
+  'RF.Guru TermiLoop far end terminated, allband, flat top loop': TERMILOOP_BANDS,
+  'RF.Guru TermiLoop cold side terminated, allband, flat top loop': TERMILOOP_BANDS
 };
 
 test('band frequencies only on the examples that state them', () => {
@@ -75,7 +74,7 @@ test('band frequencies only on the examples that state them', () => {
 for (const [name, bands] of Object.entries(EXPECTED)) {
   test(name + ': bands are amateur frequencies stated by the example and include its start frequency', () => {
     const ex = EXAMPLES[byName(name)];
-    assert.equal(ex.freq, name.startsWith('RF.Guru TermiLoop approximation') ? 7.1 : bands[0], 'preset start frequency');
+    assert.equal(ex.freq, name.startsWith('RF.Guru TermiLoop ') ? 7.1 : bands[0], 'preset start frequency');
     for (const f of bands) {
       assert.ok(HAM1.some(([lo, hi]) => f >= lo && f <= hi), f + ' MHz inside an IARU Region 1 band');
       const ranges = [...ex.comment.matchAll(/(\d+\.\d+)-(\d+\.\d+) MHz|(\d+\.\d+)-(\d+\.\d+)(?=,| and)/g)].map(m => [+(m[1] || m[3]), +(m[2] || m[4])]);

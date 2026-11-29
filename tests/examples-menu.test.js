@@ -20,11 +20,12 @@ const WC = ['x1', 'y1', 'z1', 'x2', 'y2', 'z2', 'r', 'seg'];
 const EFOC17 = 'RF.Guru EFOC17 end-fed off-centre, 40/20/17/15/10 m, 4:1, flat top';
 const EFOC17_BANDS = [7.1, 14.175, 18.118, 21.225, 28.5];
 const EFOC17_LAYOUT_BANDS = [7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5];
-const EFOC17_SLOPER = 'RF.Guru EFOC17 sloper';
-const EFOC17_INVERTED_L = 'RF.Guru EFOC17 inverted L';
+const EFOC17_SLOPER = 'RF.Guru EFOC17 end-fed off-center, 40/20/15/10 m, 4:1, sloper';
+const EFOC17_INVERTED_L = 'RF.Guru EFOC17 end-fed off-center, 40/20/15/10 m, 4:1, inverted L';
+const EFOC8 = 'RF.Guru EFOC8 end-fed off-centre, 20/10 m, 4:1, flat top';
 const TERMILOOP = 'RF.Guru TermiLoop approximation';
-const TERMILOOP_12M = TERMILOOP + ', 12 m high';
-const TERMILOOP_12M_FEED_END = TERMILOOP_12M + ', feed-end termination';
+const TERMILOOP_12M = 'RF.Guru TermiLoop far end terminated, allband, flat top loop';
+const TERMILOOP_12M_FEED_END = 'RF.Guru TermiLoop cold side terminated, allband, flat top loop';
 const TERMILOOP_BANDS = [1.85, 3.6, 5.36, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5, 50.15];
 const CENTRE_STUB = 'RF.Guru EFOC sloper, 80/40 m, 4:1, centre stub';
 const CENTRE_STUB_BANDS = [3.6, 7.1];
@@ -32,20 +33,19 @@ const CENTRE_STUB_BANDS = [3.6, 7.1];
 const GURU = ['RF.Guru EFHW16080 inverted-L, 160/80 m, 68:1', 'RF.Guru EFHW8040 inverted-L, 80/40 m, 70:1',
   'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, flat top', 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, sloper',
   'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, inverted U',
-  'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, inverted L', EFOC17,
-  'RF.Guru EFOC8 end-fed off-centre, 20/10 m, 4:1, flat top', TERMILOOP, EFOC17_SLOPER, EFOC17_INVERTED_L,
-  TERMILOOP_12M, TERMILOOP_12M_FEED_END];
+  'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, inverted L', EFOC17, EFOC17_SLOPER, EFOC17_INVERTED_L,
+  EFOC8, TERMILOOP_12M, TERMILOOP_12M_FEED_END];
 const FLAT = GURU[2];
 const SIX_BANDS = [3.6, 7.1, 14.175, 18.118, 21.225, 28.5];
 const SEVEN_BANDS = [3.6, 7.1, 14.175, 18.118, 21.225, 24.94, 28.5];
 const GURU_BANDS = { 25: [1.85, 3.65], 26: [3.65, 7.1], 27: SIX_BANDS, 28: SIX_BANDS, 30: SEVEN_BANDS, 34: SEVEN_BANDS,
-  35: EFOC17_BANDS, 36: [14.175, 28.5], 37: TERMILOOP_BANDS, 38: TERMILOOP_BANDS, 39: TERMILOOP_BANDS,
+  35: EFOC17_BANDS, 36: [14.175, 28.5], 38: TERMILOOP_BANDS, 39: TERMILOOP_BANDS,
   40: EFOC17_LAYOUT_BANDS, 41: EFOC17_LAYOUT_BANDS, 42: CENTRE_STUB_BANDS };
 const GURU_GROUPS = ['RF.Guru Monoband', 'RF.Guru Dualband', 'RF.Guru Multiband'];
 const GROUP_IDS = [
   [GURU_GROUPS[0], []],
   [GURU_GROUPS[1], [25, 26, 42]],
-  [GURU_GROUPS[2], [27, 28, 30, 34, 35, 36, 37, 40, 41, 38, 39]],
+  [GURU_GROUPS[2], [27, 28, 30, 34, 35, 40, 41, 36, 38, 39]],
   ['160 m', [18, 22]],
   ['80 m', [13]],
   ['40 m', [3, 4, 6, 12, 19]],
@@ -53,6 +53,11 @@ const GROUP_IDS = [
   ['Multi-band HF', [7, 8, 9, 10, 11, 16, 17, 21, 23, 24, 31, 32]],
   ['VHF / UHF', [33]]
 ];
+
+test('preset registry excludes retired TermiLoop ID 37 and its built-in name', () => {
+  assert.equal(INDEX_BY_ID.has(37), false);
+  assert.ok(!EXAMPLES.some(ex => ex.name === TERMILOOP));
+});
 
 let browser;
 test.before(async () => { if (!skip()) browser = await launch(); });
@@ -104,13 +109,14 @@ test('DOM: native RF.Guru groups, stable option IDs, other groups and EFOC29 fla
     assert.equal(o.text, o.name, 'other labels unchanged');
   }
   const options = groups.flatMap(g => g.options).sort((a, b) => +a.value - +b.value);
-  assert.deepEqual(options.map(o => +o.value), Array.from({ length: 43 }, (_, i) => i).filter(i => i !== 29));
+  assert.deepEqual(options.map(o => +o.value), Array.from({ length: 43 }, (_, i) => i).filter(i => i !== 29 && i !== 37));
   assert.deepEqual(options.filter(o => +o.value >= 30).map(o => o.text), [
     GURU[4].replace(/^RF\.Guru /, ''), 'DX Commander vertical, fed against the ground',
     'DX Commander vertical, 16 × 5 m radials', 'Dual-band Yagi pair, 2 m and 70 cm, on a mast',
     GURU[5].replace(/^RF\.Guru /, ''), EFOC17.replace(/^RF\.Guru /, ''),
-    GURU[7].replace(/^RF\.Guru /, ''), 'TermiLoop approximation', 'TermiLoop approximation, 12 m high',
-    'TermiLoop approximation, 12 m high, feed-end termination', 'EFOC17 sloper', 'EFOC17 inverted L',
+    EFOC8.replace(/^RF\.Guru /, ''), TERMILOOP_12M.replace(/^RF\.Guru /, ''),
+    TERMILOOP_12M_FEED_END.replace(/^RF\.Guru /, ''),
+    EFOC17_SLOPER.replace(/^RF\.Guru /, ''), EFOC17_INVERTED_L.replace(/^RF\.Guru /, ''),
     'EFOC sloper, 80/40 m, 4:1, centre stub'
   ]);
   await p.key('Escape', 'Escape', 27);
@@ -223,16 +229,17 @@ test('DOM: centre-stub sloper preset and original share solve the same two bands
 });
 
 for (const [id, name, fixture, startSWR] of [
-  [37, TERMILOOP, 'termiloop-original.share', '1.17'],
+  [null, TERMILOOP, 'termiloop-original.share', '1.17'],
   [38, TERMILOOP_12M, 'termiloop-12m.share', '1.08'],
   [39, TERMILOOP_12M_FEED_END, 'termiloop-12m-feed-end.share', '4.51']
 ]) {
-  test('DOM: ' + name + ' and its share solve the same eleven bands and start at 7.1 MHz', { skip: skip(), timeout: 180000 }, async () => {
+  test('DOM: ' + name + (id === null ? ' saved share solves eleven bands and starts at 7.1 MHz'
+    : ' and its share solve the same eleven bands and start at 7.1 MHz'), { skip: skip(), timeout: 180000 }, async () => {
     const hash = new URL(fs.readFileSync(path.join(__dirname, 'fixtures', fixture), 'utf8').trim()).hash;
     const { model } = await globalThis.SWShare.decode(hash);
     const rows = `[...document.querySelectorAll('#bandRes [data-band]')].map(b => b.textContent)`;
     let sharedResults;
-    for (const url of [hash, '']) {
+    for (const url of id === null ? [hash] : [hash, '']) {
       const p = await browser.page({ width: 1280, height: 900, url, fresh: true });
       try {
         await p.until(READY, 60000);
@@ -299,7 +306,7 @@ test('DOM: EFOC8 preset solves two bands, labels matching wires and supports a m
       menu.dispatchEvent(new Event('change', { bubbles: true }));
     })()`);
     await p.until(`${SOLVED_BANDS} === 2`, 60000);
-    assert.deepEqual(await p.evaluate(LOADED), { name: GURU[7], wires: EFOC8_WIRES });
+    assert.deepEqual(await p.evaluate(LOADED), { name: EFOC8, wires: EFOC8_WIRES });
     assert.equal(await p.evaluate(`document.querySelector('#polSel').value`), 'hv');
     assert.equal(await p.evaluate(`document.querySelector('#cFreq').value`), '14.175');
     assert.deepEqual(await p.evaluate(`[...document.querySelectorAll('#bandRes .on[data-band]')].map(b => Number(b.dataset.band))`), [14.175]);

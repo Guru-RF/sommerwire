@@ -144,13 +144,17 @@ for (const [layout, fixture, top, swrs] of [
   ['inverted L', 'efoc17-inverted-l-original.share', 14, [1.684, 75.244, 1.563, 10.533, 1.702, 8.140, 1.621]]
 ]) {
   test(`EFOC17 ${layout}: the built-in matches the decoded original and all seven solves`, async () => {
-    const example = 'RF.Guru EFOC17 ' + layout;
+    const example = 'RF.Guru EFOC17 end-fed off-center, 40/20/15/10 m, 4:1, ' + layout;
+    const alias = 'RF.Guru EFOC17 ' + layout;
     const share_link = readFileSync(new URL('../../tests/fixtures/' + fixture, import.meta.url), 'utf8').trim();
     const { SWShare } = loadApp();
     const original = plain(await SWShare.decode(new URL(share_link).hash));
     const validation = await call(S.client, 'validate_model', { example });
     assert.equal(validation.isError, false, JSON.stringify(validation.data));
     assert.equal(validation.data.source, 'example');
+    const legacy = await call(S.client, 'validate_model', { example: alias });
+    assert.equal(legacy.isError, false, JSON.stringify(legacy.data));
+    assert.deepEqual(legacy.data, validation.data);
     assert.equal(validation.data.name, example);
     assert.equal(validation.data.calc_frequency, 7.1);
     assert.equal(validation.data.calc_frequency, original.calcFreq);
@@ -163,8 +167,9 @@ for (const [layout, fixture, top, swrs] of [
     });
 
     const preset = await call(S.client, 'solve', { example });
+    const legacySolve = await call(S.client, 'solve', { example: alias });
     const shared = await call(S.client, 'solve', { share_link });
-    for (const { isError, data } of [preset, shared]) {
+    for (const { isError, data } of [preset, legacySolve, shared]) {
       assert.equal(isError, false, JSON.stringify(data));
       assert.equal(data.calc_frequency, 7.1);
       assert.deepEqual(data.frequencies, EFOC17_LAYOUT_BANDS);
@@ -180,26 +185,41 @@ for (const [layout, fixture, top, swrs] of [
     }
     const results = data => data.results.map(({ ms, ...r }) => r);
     assert.deepEqual(results(preset.data), results(shared.data));
+    assert.deepEqual(results(preset.data), results(legacySolve.data));
     assert.deepEqual(preset.data.results.map(r => +r.swr.toFixed(3)), swrs);
   });
 }
 
-for (const [example, fixture, expectedSWRs, startSWR] of [
-  ['RF.Guru TermiLoop approximation', 'termiloop-original.share',
+for (const [example, alias, fixture, expectedSWRs, startSWR] of [
+  [null, null, 'termiloop-original.share',
     [1.170, 2.882, 3.591, 3.979, 2.426, 2.275, 3.469, 2.332, 2.880, 1.852, 2.638]],
-  ['RF.Guru TermiLoop approximation, 12 m high', 'termiloop-12m.share',
+  ['RF.Guru TermiLoop far end terminated, allband, flat top loop', 'RF.Guru TermiLoop approximation, 12 m high', 'termiloop-12m.share',
     [1.078, 2.882, 3.593, 3.978, 2.419, 2.196, 3.506, 2.338, 2.869, 1.900, 2.621], 1.077884873269439],
-  ['RF.Guru TermiLoop approximation, 12 m high, feed-end termination', 'termiloop-12m-feed-end.share',
+  ['RF.Guru TermiLoop cold side terminated, allband, flat top loop', 'RF.Guru TermiLoop approximation, 12 m high, feed-end termination', 'termiloop-12m-feed-end.share',
     [4.507, 2.702, 3.324, 4.272, 4.180, 3.204, 2.163, 2.672, 4.268, 4.363, 2.168], 4.50673332993195]
 ]) {
-  test(example + ': the canonical preset matches the decoded share and all eleven real solves', async () => {
+  test(example ? example + ': preset, alias and share agree on all eleven solves'
+    : 'retired TermiLoop rejects built-in lookup and its saved share still solves eleven bands', async () => {
     const share_link = readFileSync(new URL(`../../tests/fixtures/${fixture}`, import.meta.url), 'utf8').trim();
     const { app, SWShare } = loadApp();
     const original = await SWShare.decode(new URL(share_link).hash);
     const bands = [1.85, 3.6, 5.36, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5, 50.15];
-    const validation = await call(S.client, 'validate_model', { example });
+    if (!example) {
+      for (const tool of ['validate_model', 'solve']) {
+        const retired = await call(S.client, tool, { example: 'RF.Guru TermiLoop approximation' });
+        assert.equal(retired.isError, true);
+        assert.match(retired.data.error, /Input validation error/);
+      }
+    }
+    const validation = await call(S.client, 'validate_model', example ? { example } : { share_link });
     assert.equal(validation.isError, false, JSON.stringify(validation.data));
-    assert.equal(validation.data.name, example);
+    assert.equal(validation.data.name, example ?? original.model.name);
+    if (alias) {
+      const legacy = await call(S.client, 'validate_model', { example: alias });
+      assert.equal(legacy.isError, false, JSON.stringify(legacy.data));
+      assert.deepEqual(legacy.data, validation.data);
+      assert.match(validation.data.model.comment, /Model approximation/);
+    }
     assert.equal(validation.data.calc_frequency, 7.1);
     assert.equal(validation.data.calc_frequency, original.calcFreq);
     assert.deepEqual(validation.data.view, { pol: 'hv' });
@@ -214,9 +234,12 @@ for (const [example, fixture, expectedSWRs, startSWR] of [
     assert.deepEqual(normalized(validation.data.model), normalized(original.model));
 
     const frequencies = [7.1, ...bands.filter(f => f !== 7.1)];
-    const preset = await call(S.client, 'solve', { example });
     const shared = await call(S.client, 'solve', { share_link });
-    for (const { isError, data } of [preset, shared]) {
+    const solves = [shared];
+    if (example) {
+      solves.push(await call(S.client, 'solve', { example }), await call(S.client, 'solve', { example: alias }));
+    }
+    for (const { isError, data } of solves) {
       assert.equal(isError, false, JSON.stringify(data));
       assert.equal(data.calc_frequency, 7.1);
       assert.deepEqual(data.frequencies, frequencies);
@@ -226,9 +249,9 @@ for (const [example, fixture, expectedSWRs, startSWR] of [
       assert.ok(data.geometry.wires.every(w => !Object.hasOwn(w, 'role')));
     }
     const results = data => data.results.map(({ ms, ...r }) => r);
-    assert.deepEqual(results(preset.data), results(shared.data));
-    assert.deepEqual(preset.data.results.map(r => +r.swr.toFixed(3)), expectedSWRs);
-    if (startSWR !== undefined) close(preset.data.results[0].swr, startSWR, '7.1 MHz SWR');
+    for (const solve of solves.slice(1)) assert.deepEqual(results(solve.data), results(shared.data));
+    assert.deepEqual(shared.data.results.map(r => +r.swr.toFixed(3)), expectedSWRs);
+    if (startSWR !== undefined) close(shared.data.results[0].swr, startSWR, '7.1 MHz SWR');
   });
 }
 
