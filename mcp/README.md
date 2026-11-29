@@ -371,6 +371,16 @@ They are the `RF.Guru EFHW16080 inverted-L, 160/80 m, 68:1` and `RF.Guru EFHW804
 with only the horizontal wire shortened. Those two names are unchanged and still solve both of their bands.
 [Band edges, SWR windows and limits](../README.md#rfguru-monoband-efhw-inverted-ls)
 
+For the 49:1 EFHW flat tops, pass the canonical name or the short alias as the `example`. Both return
+`{ "pol": "hv" }` as their `view`, and feed and top are both 15.9 m.
+
+- `RF.Guru EFHW4020 flat top, 40/20 m, 49:1` (alias `RF.Guru EFHW4020 flat top`, menu ID 49): opens at 7.1 MHz and
+  also solves 14.248 MHz, with simulated 50 Ω SWRs of 1.3996 and 1.0043. The 20.51 m radiator is at 15.9 m.
+- `RF.Guru EFHW20 flat top, 20 m, 49:1` (alias `RF.Guru EFHW20 flat top`, menu ID 50): solves 14.169 MHz only, its
+  simulated dip, SWR 1.2158. The 10.07 m radiator was trimmed from exactly half the EFHW4020's, 10.255 m.
+
+[Geometry, assumptions and bandwidth](../README.md#rfguru-efhw4020-and-efhw20-flat-tops-491)
+
 For the 80/40 m centre-stub sloper, pass `RF.Guru EFOC8040 sloper, 80/40 m, 4:1, centre stub` as the `example`.
 Its former name, `RF.Guru EFOC sloper, 80/40 m, 4:1, centre stub`, remains an alias.
 It starts at 3.6 MHz and solves 3.6 and 7.1 MHz with simulated 50 Ω SWRs of 1.46 and 1.64. Feed and top height

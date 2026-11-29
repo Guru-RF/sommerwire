@@ -374,6 +374,48 @@ Saved share models, one per preset:
 [160 m](tests/fixtures/efhw-monoband-160.share), [80 m](tests/fixtures/efhw-monoband-80.share),
 [40 m](tests/fixtures/efhw-monoband-40.share).
 
+## RF.Guru EFHW4020 and EFHW20 flat tops, 49:1
+
+Two presets built by `rfGuruEfhw4020()` and `rfGuruEfhw20()` in [efhwgen.js](efhwgen.js), checked by
+[tests/efhw4020.test.js](tests/efhw4020.test.js) and [tests/efhw20.test.js](tests/efhw20.test.js). Both are simulated
+models, not published RF.Guru builds, and no figure is a measurement.
+
+| Preset (menu label) | ID | Group | Radiator, height | Bands (opens at) | Simulated SWR there |
+|---|---:|---|---|---|---|
+| EFHW4020 flat top, 40/20 m, 49:1 | 49 | RF.Guru Dualband, last | 20.51 m at 15.9 m | 7.1 and 14.248 MHz (7.1) | 1.40 and 1.004 |
+| EFHW20 flat top, 20 m, 49:1 | 50 | RF.Guru Monoband, last | 10.07 m at 15.9 m | 14.169 MHz | 1.216 |
+
+**Confirmed:** 40/20 m (EFHW4020), a flat horizontal radiator fed at its end, an ideal lossless 49:1 unun, and every
+point at most 16 m above ground. **Assumed** (labelled, adjustable): 1 mm copper radiator; return over 4 m of the coax
+shield exterior, perpendicular and 30° down from the feedpoint to an ideal choke, (0,0,15.9) to (0,−3.4641,13.9),
+5 mm radius; soil εr 5, 1 mS/m, Sommerfeld, as the earlier Belgian presets. No buried wire, ground stake,
+compensation coil or capacitor.
+
+**EFHW4020.** A coarse-to-fine sweep over length 18.5–22.5 m and height 4–16 m used the Belgian allocations from the
+BIPT decision of 24 May 2019, 7.000–7.200 and 14.000–14.350 MHz. It ranked candidates on four rules in turn: the
+weaker band's SWR ≤ 2 coverage, then the combined coverage, then the worst SWR over both allocations, then the lower
+height. The result is 20.51 m at 15.9 m. It covers **both whole allocations** at SWR ≤ 2, with 1.11 / 1.80 at
+7.0 / 7.2 MHz and 1.79 / 1.27 at 14.0 / 14.35 MHz. The unclipped SWR 2 windows are 536.9 kHz (6.7068–7.2437 MHz)
+and 596.5 kHz (13.9522–14.5487 MHz).
+
+The 20 m dip (14.2477 MHz) sits at 2.043 times the 40 m dip (6.9746 MHz, below the band), so length balances the
+7.2 and 14.0 MHz edges. The preset opens at the 40 m allocation centre, 7.1 MHz, because the 40 m dip lies outside
+the allocation, and uses the in-band 20 m dip, 14.248 MHz. The strict worst-SWR minimum sits on the 16 m cap (1.793
+against 1.796), inside the tie. Both bands fit from about 12 m up. The return length is the most sensitive
+assumption: a 2 m return loses 15 % of 40 m, and longer returns would lower the worst SWR by about 0.05 after
+re-trimming. That would be an extra degree of freedom, so it was not added.
+
+**EFHW20.** Derived from the EFHW4020 with **exactly half its radiator, 10.255 m**, as the baseline. Height, feed,
+return, 49:1, wire and soil are the parent's and fixed. The baseline already covers the whole 20 m allocation at
+SWR ≤ 2, but its dip is at 13.9135 MHz, below the band, and its worst SWR is 1.81. Trimming the radiator to **10.07 m**
+(0.185 m shorter than half) keeps the whole band. It does not widen the coverage, which is already 100 %, but it
+lowers the worst in-band SWR to 1.35 (1.34 / 1.35 at the edges) and puts the dip at 14.169 MHz, the preset's one
+frequency. The unclipped SWR 2 window is 1059.9 kHz, 13.6500–14.7099 MHz.
+
+Method, bounds, ties, dense and exact cross-checks, height, soil, segmentation and return sensitivity:
+[validation/efhw4020](validation/efhw4020/README.md) and [validation/efhw20](validation/efhw20/README.md).
+Saved share models: [EFHW4020](tests/fixtures/efhw4020.share), [EFHW20](tests/fixtures/efhw20.share).
+
 ## RF.Guru EFOC17 flat top
 
 In MCP, use the canonical name `RF.Guru EFOC17 end-fed off-centre, 40/20/17/15/10 m, 4:1, flat top`. The preset

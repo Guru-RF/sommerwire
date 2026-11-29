@@ -519,3 +519,36 @@ test('cancellation: a cancelled solve frees its worker at once', async () => {
   assert.equal(next.isError, false, JSON.stringify(next.data).slice(0, 200));
   assert.ok(Date.now() - t0 < 15000);
 });
+
+test('EFHW4020 and EFHW20 flat tops: canonical names and short aliases validate and solve the same pinned bands', async () => {
+  const cases = [
+    { example: 'RF.Guru EFHW4020 flat top, 40/20 m, 49:1', alias: 'RF.Guru EFHW4020 flat top', frequencies: [7.1, 14.248], swrs: [1.3996, 1.0043], radiator: 20.51 },
+    { example: 'RF.Guru EFHW20 flat top, 20 m, 49:1', alias: 'RF.Guru EFHW20 flat top', frequencies: [14.169], swrs: [1.2158], radiator: 10.07 }
+  ];
+  for (const c of cases) {
+    const solutions = [];
+    for (const example of [c.example, c.alias]) {
+      const validation = await call(S.client, 'validate_model', { example });
+      assert.equal(validation.isError, false, JSON.stringify(validation.data));
+      assert.equal(validation.data.calc_frequency, c.frequencies[0]);
+      assert.deepEqual(validation.data.bands, c.frequencies);
+      assert.deepEqual(validation.data.view, { pol: 'hv' });
+      assert.equal(validation.data.model.name, c.example, 'the alias resolves to the canonical preset');
+      const num = P.numeric(validation.data.model);
+      assert.deepEqual(num.sources, [{ pos: 'w1b', phase: 0, mag: 1, ratio: 49 }]);
+      assert.deepEqual(num.ground, { type: 2, height: 0, eps: 5, sigma: 0.001, nf: 'sommerfeld' });
+      const { isError, data } = await call(S.client, 'solve', { example });
+      assert.equal(isError, false, JSON.stringify(data));
+      assert.deepEqual(data.frequencies, c.frequencies);
+      data.results.forEach((r, i) => {
+        assert.ok(Math.abs(r.swr - c.swrs[i]) < 5e-4, r.f + ' MHz SWR ' + r.swr);
+        assert.deepEqual([r.feed.h, r.top.h], [15.9, 15.9]);
+        assert.equal(r.flags.perfect_mirror_fallback, false);
+        assert.deepEqual(r.warnings, []);
+      });
+      assert.ok(Math.abs(data.geometry.wires[0].len - c.radiator) < 1e-9, 'radiator length');
+      solutions.push(data.results.map(({ ms, ...result }) => result));
+    }
+    assert.deepEqual(solutions[1], solutions[0], 'alias and canonical name solve identically');
+  }
+});
