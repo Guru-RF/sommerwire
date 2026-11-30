@@ -1364,11 +1364,20 @@
     const fr = v => (Pin > 0 ? v / Pin : 0);
     // flux at 1 W into the transformer, peak, mT: B = sqrt(2) Vrms / (w N Ae)
     const B1 = Math.sqrt(2) * Vc / Math.sqrt(Math.max(Pin, 1e-30)) / (w * Nc * core.Ae) * 1e3;
-    return { R: Zin[0], X: Zin[1], eta: fr(Pload), core: fr(Pcore), cu: fr(Pcu), line: fr(Pline), B1, surface: core.surface, curie: CURIE[core.mix] };
+    // rms volts at the input at 1 W in (the voltage across the input capacitor)
+    const V1 = 1 / Math.sqrt(Math.max(Pin, 1e-30));
+    return { R: Zin[0], X: Zin[1], eta: fr(Pload), core: fr(Pcore), cu: fr(Pcu), line: fr(Pline), B1, V1, surface: core.surface, curie: CURIE[core.mix] };
   }
   const xfmrRatio = x => (x.topo === 'auto' ? (x.Ns / x.Np) * (x.Ns / x.Np) : 4);
-  // temperature rise of a core (ferrite-industry rule of thumb, still air, steady state): dT = (P_mW / A_cm2)^0.833
-  const coreRise = (P, surface) => (P > 0 ? Math.pow(P * 1000 / surface, 0.833) : 0);
+  /* Temperature rise of a core in still air, steady state: natural convection from its whole surface,
+     dT = P / (h A), with h = 10 W/m2K (Owen Duffy's figure, as used by N1FD / K1FQL; the US Army Research Laboratory
+     measured up to about 14 W/m2K, ARL-MR-595). This reproduces N1FD's limits: 6.17 W for an FT240 and 2.79 W for an
+     FT140 between a 50 degC enclosure and the 130 degC Curie point of 43 material. The ferrite-industry rule
+     (P_mW / A_cm2)^0.833 gives about half this rise at tens of watts, which is too optimistic for a closed box. */
+  const HTC = 10;
+  const coreRise = (P, surface) => (P > 0 ? P / (HTC * surface * 1e-4) : 0);
+  // the average power a core can dissipate before it reaches its Curie temperature, at an ambient temperature
+  const coreLimit = (surface, curie, amb) => Math.max(0, HTC * surface * 1e-4 * (curie - amb));
   // ferrite choke on a wire: the winding impedance across its own capacitance
   function chokeZ(ld, fHz) {
     const core = toroid(ld.core, ld.mix, ld.stack), Zw = windingZ(core, Math.max(1, +ld.N || 1), fHz);
@@ -1755,7 +1764,7 @@
               Np: n(4), Ns: n(5), N: n(6), lleak: n(7), cs: n(8), ccomp: v[9] === 'auto' ? 'auto' : n(9), wire: n(10) || 1, z0: n(11) || 50, vf: n(12) || 0.7, lineLoss: n(13), len: n(14), id: v.slice(15).join(', ').replace(/;/g, ',') || 'Transformer' };
           }
           else if (kind === 'TUNER') model.tuner = { type: ['none', 'ideal', 'L', 'T'].includes(v[0]) ? v[0] : '', at: v[1] === 'antenna' ? 'antenna' : 'radio', qL: +v[2] || 0, qC: +v[3] || 0, cmax: +v[4] || 0, lmax: +v[5] || 0 };
-          else if (kind === 'DUTY') { model.feed = Object.assign(model.feed || {}, { duty: +v[0] > 0 ? Math.min(1, +v[0]) : 1 }); }
+          else if (kind === 'DUTY') { model.feed = Object.assign(model.feed || {}, { duty: +v[0] > 0 ? Math.min(1, +v[0]) : 1 }, v[1] !== undefined && v[1] !== '' && Number.isFinite(+v[1]) ? { amb: +v[1] } : {}); }
           else if (kind === 'MAT') { const m = parseInt(v[0], 10); if (m >= 0 && m < MATERIALS.length) model.material = m; }
         });
       }
@@ -1789,7 +1798,7 @@
     model.loads.forEach((d, i) => { if (+d.type === 3) ext.push('Sommerwire CHOKE: ' + [i + 1, d.core || 'FT240', d.mix || '31', +d.stack || 1, +d.N || 12, +d.Cs >= 0 ? +d.Cs : 3].join(', ')); });
     const xm = model.xfmr; if (xm && xm.topo) ext.push('Sommerwire XFMR: ' + [xm.topo, xm.core, xm.mix, +xm.stack || 1, +xm.Np || 0, +xm.Ns || 0, +xm.N || 0, +xm.lleak || 0, +xm.cs || 0, String(xm.ccomp).trim().toLowerCase() === 'auto' ? 'auto' : +xm.ccomp || 0, +xm.wire || 1, +xm.z0 || 50, +xm.vf || 0.7, +xm.lineLoss || 0, +xm.len || 0].join(', ') + ', ' + String(xm.id || '').replace(/,/g, ';'));
     const tu = model.tuner; if (tu && tu.type) ext.push('Sommerwire TUNER: ' + [tu.type, tu.at === 'antenna' ? 'antenna' : 'radio', +tu.qL || 0, +tu.qC || 0, +tu.cmax || 0, +tu.lmax || 0].join(', '));
-    if (model.feed && +model.feed.duty > 0 && +model.feed.duty !== 1) ext.push('Sommerwire DUTY: ' + +model.feed.duty);
+    if (model.feed && ((+model.feed.duty > 0 && +model.feed.duty !== 1) || (Number.isFinite(+model.feed.amb) && model.feed.amb !== '' && +model.feed.amb !== 50))) ext.push('Sommerwire DUTY: ' + (+model.feed.duty > 0 ? +model.feed.duty : 1) + ', ' + (Number.isFinite(+model.feed.amb) && model.feed.amb !== '' ? +model.feed.amb : 50));
     const fl = feedOf(model); if (fl) ext.push('Sommerwire FEED: ' + [fl.id, fl.len, fl.z0, fl.vf, fl.k1, fl.k2, model.feed.custom ? 'custom' : 'lib', +model.feed.pw || 100].join(', '));
     const ins = model.ins; if (ins && +ins.t > 0) ext.push('Sommerwire INS: ' + [+ins.t, +ins.er || 1, +ins.tand || 0].join(', ') + (ins.wires && String(ins.wires).trim() ? ', ' + String(ins.wires).trim() : ''));
     const ho = (model.objects || []).filter(o => o.type === 'house').map(o => 'Sommerwire HOUSE: ' + [o.x, o.y, o.len, o.wid, o.eave, o.ridge, o.rot, o.roof, o.grid, o.gutters || 'none', +o.pipes || 0, +o.rEarth || 0].map(v => (typeof v === 'number' ? +(+v).toFixed(4) : v)).join(', '));
@@ -1942,6 +1951,6 @@
     const sg = mesh.segs[loc.seg]; return loc.half % 2 ? sg.p1 : sg.p0;
   }
 
-  root.MM = { efficiency, tunerMatch, FERRITE, TOROIDS, CURIE, XFMR_PRESETS, ferriteMu, toroid, windingZ, xfmrAnalyze, xfmrRatio, coreRise, chokeZ, CABLES, cableLoss, cableFit, feedLine, feedOf, boomFraction, straightGroups, complexDepth, portPoint, evalExpr, buildMesh, solve, makePattern, analyze, parseMAA, toMAA, parsePos, MATERIALS, lambdaOf, dB, C0,
+  root.MM = { efficiency, tunerMatch, FERRITE, TOROIDS, CURIE, XFMR_PRESETS, ferriteMu, toroid, windingZ, xfmrAnalyze, xfmrRatio, coreRise, coreLimit, HTC, chokeZ, CABLES, cableLoss, cableFit, feedLine, feedOf, boomFraction, straightGroups, complexDepth, portPoint, evalExpr, buildMesh, solve, makePattern, analyze, parseMAA, toMAA, parsePos, MATERIALS, lambdaOf, dB, C0,
     varValue, applyVars, evalGoals, makeOptimizer };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

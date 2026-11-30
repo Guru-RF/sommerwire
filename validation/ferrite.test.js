@@ -13,7 +13,6 @@ test('every preset gives the reference numbers (120 cases)', () => {
     assert.ok(Math.abs(a.core - r.core) < 1e-9 && Math.abs(a.cu - r.cu) < 1e-9 && Math.abs(a.line - r.line) < 1e-9, where);
     assert.ok(Math.hypot(a.R - r.R, a.X - r.X) < 1e-6 * Math.hypot(r.R, r.X), where);
     assert.ok(Math.abs(a.B1 * 10 - r.B) < 1e-6 * Math.max(1, r.B), where);         // 100 W
-    assert.ok(Math.abs(MM.coreRise(a.core * 100, a.surface) - r.dT) < 1e-6, where);
   }
 });
 
@@ -46,4 +45,12 @@ test('transformer, choke and mode survive a .maa round trip', () => {
   assert.equal(back.xfmr.id, MM.XFMR_PRESETS[1].id); assert.equal(back.xfmr.ccomp, 'auto'); assert.equal(back.xfmr.Ns, 21);
   assert.deepEqual([back.loads[0].type, back.loads[0].mix, back.loads[0].stack, back.loads[0].N, back.loads[0].Cs], [3, '31', 2, 11, 2.5]);
   assert.equal(back.feed.duty, 0.4); assert.equal(back.feed.cable, 'RG-213');
+});
+
+test('core heating follows natural convection and gives N1FD\'s limits', () => {
+  // N1FD (K1FQL): 6.17 W for an FT240 and 2.79 W for an FT140 of 43 material, 50 degC ambient, 130 degC Curie point
+  assert.ok(Math.abs(MM.coreLimit(MM.toroid('FT240', '43', 1).surface, 130, 50) - 6.17) < 0.01);
+  assert.ok(Math.abs(MM.coreLimit(MM.toroid('FT140', '43', 1).surface, 130, 50) - 2.79) < 0.01);
+  const c = MM.toroid('FT240', '43', 1);
+  assert.ok(Math.abs(MM.coreRise(6.17, c.surface) - 80) < 0.1);
 });

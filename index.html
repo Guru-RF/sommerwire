@@ -346,7 +346,8 @@ footer a { color: var(--accent); }
       <div class="row">
         <label class="fld"><span>SWR reference (Ω)</span><input id="cZ0" inputmode="decimal"></label>
         <label class="fld"><span>Transmit power (W)</span><input id="fPw" inputmode="decimal" title="Used to show the power lost in each part in watts"></label>
-        <label class="fld"><span>Mode (for heating)</span><select id="fDuty" title="Average over peak power: what heats a core"><option value="1">Key down, FM, AM carrier (100 %)</option><option value="0.5">FT8, FT4, RTTY (50 %)</option><option value="0.4">CW (40 %)</option><option value="0.25">SSB, speech processing (25 %)</option><option value="0.15">SSB, no processing (15 %)</option></select></label>
+        <label class="fld"><span>Ambient at the cores (°C)</span><input id="fAmb" inputmode="decimal" title="Air around the unun, balun or choke. Inside a closed box this easily reaches 50 °C in the sun (N1FD); 25 °C for a core in open air in the shade."></label>
+        <label class="fld"><span>Mode (for heating)</span><select id="fDuty" title="Average over peak power: what heats a core"><option value="1">Key down, FM, AM carrier (100 %)</option><option value="0.5">FT8, FT4, RTTY (50 %)</option><option value="0.44">CW (44 %)</option><option value="0.25">SSB, speech processing (25 %)</option><option value="0.15">SSB, no processing (15 %)</option></select></label>
       </div>
       <h3 class="cond">Tuner</h3>
       <div class="row">
@@ -795,7 +796,7 @@ function normalize(m) {
   m.material = m.material | 0; m.z0 = +m.z0 || 50; m.comment = m.comment || '';
   m.ins = Object.assign({ t: 0, er: 3.5, tand: 0.02, wires: '' }, m.ins || {});
   m.boom = Object.assign({ d: 50, mount: 'none', axis: 'x' }, m.boom || {});
-  m.feed = Object.assign({ cable: '', len: 20, z0: 50, vf: 0.66, k1: 0, k2: 0, custom: false, pw: 100, duty: 1 }, m.feed || {});
+  m.feed = Object.assign({ cable: '', len: 20, z0: 50, vf: 0.66, k1: 0, k2: 0, custom: false, pw: 100, duty: 1, amb: 50 }, m.feed || {});
   m.tuner = Object.assign({ type: '', at: 'radio', qL: 100, qC: 1000, cmax: 250, lmax: 30 }, m.tuner || {});
   m.xfmr = m.xfmr && m.xfmr.topo ? Object.assign({}, MM.XFMR_PRESETS[0], m.xfmr) : null;
   return m;
@@ -1157,7 +1158,8 @@ function feedCable(fd) { return fd.custom || fd.cable === 'custom' ? fd : MM.CAB
 function renderFeedFields() {
   const fd = S.model.feed, on = !!fd.cable, c = feedCable(fd);
   $('#fCab').value = fd.custom ? 'custom' : fd.cable;
-  $('#fLen').value = fd.len; $('#fPw').value = fd.pw; $('#fDuty').value = String(fd.duty || 1);
+  $('#fLen').value = fd.len; $('#fPw').value = fd.pw; $('#fDuty').value = String(fd.duty || 1); $('#fAmb').value = fd.amb ?? 50;
+  if ($('#fDuty').value === '' ) $('#fDuty').value = '1';
   $('#fZ0').value = on ? c.z0 : ''; $('#fVf').value = on ? c.vf : '';
   $('#fA10').value = on ? +MM.cableLoss(c, 10).toFixed(2) : ''; $('#fA100').value = on ? +MM.cableLoss(c, 100).toFixed(2) : '';
   ['#fLen', '#fZ0', '#fVf', '#fA10', '#fA100'].forEach(i => { $(i).disabled = !on; });
@@ -1197,6 +1199,7 @@ $('#tType').onchange = e => {
 $('#tAt').onchange = e => { S.model.tuner.at = e.target.value; changed(); };
 [['#tQL', 'qL'], ['#tQC', 'qC'], ['#tCmax', 'cmax'], ['#tLmax', 'lmax']].forEach(([id, k]) => { $(id).onchange = e => { const v = +e.target.value; if (v > 0) { S.model.tuner[k] = v; changed(); } }; });
 $('#fDuty').onchange = e => { S.model.feed.duty = +e.target.value || 1; renderResults(); };
+$('#fAmb').oninput = e => { const v = parseFloat(e.target.value); if (Number.isFinite(v)) { S.model.feed.amb = v; renderResults(); } };
 /* unun or balun with losses at the first source (after Owen Duffy, VK1OD): a preset, or your own winding */
 const MIXES = Object.keys(MM.FERRITE), CORES = Object.keys(MM.TOROIDS);
 // the designs grouped by impedance ratio, lowest first, so the one that fits the antenna is easy to find
@@ -1313,11 +1316,14 @@ function renderResults() {
   renderEffBreakdown(r);
 }
 // flux and heating of the unun or balun and of every ferrite choke at the transmit power and mode
-function heatNotes(r, e, pw, duty, ch) {
+function heatNotes(r, e, pw, duty, ch, amb) {
   if (!(pw > 0)) return '';
-  const out = [], f = r.f * 1e6, w = 2 * Math.PI * f, k = ch.k;
+  const out = [], f = r.f * 1e6, w = 2 * Math.PI * f, k = ch.k, modeTxt = duty === 1 ? 'with key down' : 'in this mode';
+  // the transmit power at which a core, losing share `frac` of the radio's power, reaches its Curie temperature
+  const limitW = (frac, surface, curie) => { const P = MM.coreLimit(surface, curie, amb); return frac > 0 ? P / (frac * duty) : Infinity; };
+  const wTxt = v => (v === Infinity ? 'no limit' : v >= 1000 ? 'over 1 kW' : 'about ' + fmt(v, v < 10 ? 1 : 0) + ' W');
   const judge = (dT, curie, B) => {
-    const t = 25 + dT, warn = [];
+    const t = amb + dT, warn = [];
     if (t >= curie - 20) warn.push('<b>' + (t >= curie ? 'above' : 'close to') + ' the Curie temperature of ' + curie + ' °C</b>: the core would lose its permeability and could crack');
     if (B > 5) warn.push('the flux is far above the small-signal range of the Fair-Rite data (below 1 mT), so the real loss is higher');
     return warn.length ? ' Warning: ' + warn.join('; ') + '.' : '';
@@ -1329,15 +1335,15 @@ function heatNotes(r, e, pw, duty, ch) {
   }
   const xs = ch.of('xfmr'), xf = r.xfmr;
   if (xs && xf) {
-    const P = pw * xs.before, Pc = P * xf.core, dT = MM.coreRise(Pc * duty, xf.surface), B = xf.B1 * Math.sqrt(P);
-    out.push('<li><b>Unun or balun</b>: ' + fmt(P, 1) + ' W in, ' + fmt(Pc, 1) + ' W in the core (' + fmt(Pc * duty, 1) + ' W on average in this mode), flux ' + fmt(B, 1) + ' mT peak, core about ' + fmt(25 + dT, 0) + ' °C in still air at 25 °C.' + judge(dT, xf.curie, B) + '</li>');
+    const P = pw * xs.before, Pc = P * xf.core, dT = MM.coreRise(Pc * duty, xf.surface), B = xf.B1 * Math.sqrt(P), Vc = xf.V1 * Math.sqrt(P) * Math.SQRT2;
+    out.push('<li><b>Unun or balun</b>: ' + fmt(P, 1) + ' W in, ' + fmt(Pc, 1) + ' W in the core (' + fmt(Pc * duty, 1) + ' W on average ' + modeTxt + '), flux ' + fmt(B, 1) + ' mT peak, core about ' + fmt(amb + dT, 0) + ' °C in still air at ' + fmt(amb, 0) + ' °C. It reaches its Curie temperature (' + xf.curie + ' °C) at ' + wTxt(limitW(xs.before * xf.core, xf.surface, xf.curie)) + ' from the radio ' + modeTxt + '. About ' + fmt(Vc, 0) + ' V peak at the input' + (S.model.xfmr && String(S.model.xfmr.ccomp) !== '0' && S.model.xfmr.topo === 'auto' ? ', across the input capacitor: use a part rated well above that (not a class III ceramic, which heats up)' : '') + '.' + judge(dT, xf.curie, B) + '</li>');
   }
   e.loads.forEach(l => {
     if (!l.choke || !(l.f > 0)) return;
     const Pa = pw * k, s = Pa / e.Pin;
     const core = MM.toroid(l.choke.core, l.choke.mix, l.choke.stack), V = l.I * l.Z * Math.sqrt(s), B = V / (w * l.choke.N * core.Ae) * 1e3;
     const Pc = Pa * l.f, dT = MM.coreRise(Pc * duty, core.surface);
-    out.push('<li><b>Choke at ' + String(l.pos).replace(/</g, '') + '</b>: ' + fmt(l.Z, 0) + ' Ω, ' + fmt(V / Math.SQRT2, 0) + ' V rms across it, ' + fmt(Pc, Pc < 10 ? 2 : 1) + ' W in the core, flux ' + fmt(B, 1) + ' mT peak, about ' + fmt(25 + dT, 0) + ' °C.' + judge(dT, MM.CURIE[core.mix], B) + '</li>');
+    out.push('<li><b>Choke at ' + String(l.pos).replace(/</g, '') + '</b>: ' + fmt(l.Z, 0) + ' Ω, ' + fmt(V / Math.SQRT2, 0) + ' V rms across it, ' + fmt(Pc, Pc < 10 ? 2 : 1) + ' W in the core, flux ' + fmt(B, 1) + ' mT peak, about ' + fmt(amb + dT, 0) + ' °C. Curie temperature at ' + wTxt(limitW(k * l.f, core.surface, MM.CURIE[core.mix])) + ' from the radio ' + modeTxt + '.' + judge(dT, MM.CURIE[core.mix], B) + '</li>');
   });
   return out.length ? '<ul class="hint heat">' + out.join('') + '</ul>' : '';
 }
@@ -1362,6 +1368,7 @@ function renderEffBreakdown(r) {
   // with anything in front of the antenna every share is of the power the radio delivers (or, without a tuner, could deliver)
   const ch = chainOf(r), k = ch.k, fl = r.feed, xf = r.xfmr, tu = r.tuner;
   const pw = S.model && S.model.feed ? +S.model.feed.pw || 0 : 0, duty = S.model && S.model.feed ? +S.model.feed.duty || 1 : 1;
+  const amb = S.model && S.model.feed && Number.isFinite(+S.model.feed.amb) ? +S.model.feed.amb : 50;
   const esc = v => String(v).replace(/</g, '');
   const rows = [['Radiated', k * e.rad, true]];
   ch.st.forEach(x => {
@@ -1394,7 +1401,7 @@ function renderEffBreakdown(r) {
   const notIn = [!fl && 'feed line', !xf && (r.sources[0] && r.sources[0].ratio !== 1 ? 'balun loss (the ideal ratio is lossless)' : 'unun or balun'), !tu && 'tuner or mismatch at the radio'].filter(Boolean);
   box.innerHTML = '<h3>Where the power goes</h3><div class="tscroll"><table class="results eff"><thead><tr><th>Part</th><th>%</th><th>dB</th>' + (wcol ? '<th>W at ' + fmt(pw, pw < 10 ? 1 : 0) + ' W</th>' : '') + '<th style="width:40%"></th></tr></thead><tbody>' +
     rows.map(([lab, x, main]) => '<tr' + (main ? ' class="latest"' : '') + '><td>' + lab + '</td><td>' + (e.approx && (main || lab.startsWith('Ground')) ? '≈ ' : '') + effPct(x) + '</td><td>' + db(x) + '</td>' + (wcol ? '<td>' + fmt(pw * x, pw * x < 10 ? 2 : 1) + '</td>' : '') + '<td>' + bar(x, main) + '</td></tr>').join('') +
-    '</tbody></table></div>' + heatNotes(r, e, pw, duty, ch) + '<p class="hint">' + of + (ch.st.length ? 'Against ' + (+r.z0).toFixed(0) + ' Ω, ' + where.join('; ') + '. ' : '') +
+    '</tbody></table></div>' + heatNotes(r, e, pw, duty, ch, amb) + '<p class="hint">' + of + (ch.st.length ? 'Against ' + (+r.z0).toFixed(0) + ' Ω, ' + where.join('; ') + '. ' : '') +
     (e.realGround ? 'Over real ground the radiated part is the sky-wave pattern integrated over the hemisphere; the rest after wire, load and line losses is put down to the ground. ' : 'With ' + (r.ground === 1 ? 'a perfect ground' : 'free space') + ' nothing is lost to the ground, so radiated power is the input minus the wire, load and line losses. ') +
     (e.approx && !e.coarse ? 'Approximate: the currents come from the perfect mirror, so the soil under the antenna is not accounted for (see the warning above). ' : '') +
     (e.coarse ? 'Approximate: this model is large and high for its wavelength, so the pattern was integrated on a coarser grid than its ground-reflection lobes need. ' : '') +
@@ -2911,7 +2918,7 @@ $('#closeDlg').onclick = () => $('#saveDlg').close();
 
 /* ---------------- boot ---------------- */
 // bump with every published change, so people can see which version their browser is showing
-const SW_VERSION = '1.9.1', SW_DATE = '2026-11-30';
+const SW_VERSION = '1.10.0', SW_DATE = '2026-11-30';
 $('#swVer').textContent = 'v' + SW_VERSION + ' · ' + SW_DATE; $('#swVerFoot').textContent = 'version ' + SW_VERSION + ' (' + SW_DATE + ')';
 startWorker().finally(() => {
   loadModel(clone(EXAMPLES[0]));
