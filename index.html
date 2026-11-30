@@ -280,7 +280,7 @@ footer a { color: var(--accent); }
           <div class="seg" role="group" aria-label="Editor mode">
             <button type="button" data-mode="select" aria-pressed="true">Select <kbd>S</kbd></button><button type="button" data-mode="draw" aria-pressed="false">Draw <kbd>D</kbd></button><button type="button" data-mode="rotate" aria-pressed="false">Rotate <kbd>R</kbd></button>
           </div>
-          <button type="button" id="edUndo" disabled>Undo</button><button type="button" id="edRedo" disabled>Redo</button><button type="button" id="edFit">Fit</button><button type="button" id="edHouse">Add house</button>
+          <button type="button" id="edUndo" disabled>Undo</button><button type="button" id="edRedo" disabled>Redo</button><button type="button" id="edFit">Fit</button><button type="button" id="edFeed" title="Zoom in on the feed point of the first source and rotate around it">Feed point</button><button type="button" id="edHouse">Add house</button>
         </div>
       </div>
       <div class="row">
@@ -1673,6 +1673,35 @@ function edFit() {
   }
   V.zoom = 1; V.panX = V.panY = 0; drawView();
 }
+// the size of the editor canvas and the current scale (pixels per metre)
+function viewScale() { const r = $('#viewBox').getBoundingClientRect(); return { w: r.width, h: r.height, sc: Math.min(r.width, r.height) * 0.75 / V.span * V.zoom }; }
+// make the point in the middle of the screen the centre of rotation, without moving the picture
+function foldPan() {
+  if (!V.panX && !V.panY) return;
+  const { sc } = viewScale(), cy = Math.cos(V.yaw), sy = Math.sin(V.yaw), cp = Math.cos(V.pitch), sp = Math.sin(V.pitch);
+  const R = [cy, sy, 0], U = [-sy * sp, cy * sp, cp];
+  V.ctr = v3.add(V.ctr, v3.add(v3.mul(R, -V.panX / sc), v3.mul(U, V.panY / sc))); V.panX = V.panY = 0;
+}
+const ZMIN = 0.2, ZMAX = 5000;
+// zoom by factor k while the point under (sx, sy) stays where it is
+function zoomAt(k, sx, sy) {
+  const { w, h } = viewScale(), z = Math.min(ZMAX, Math.max(ZMIN, V.zoom * k)), f = z / V.zoom;
+  const ox = w / 2 + V.panX, oy = h / 2 + V.panY;
+  V.panX += (sx - ox) * (1 - f); V.panY += (sy - oy) * (1 - f); V.zoom = z; drawView();
+}
+// centre the view on a point; with span, zoom so that about span metres fill the view
+function centreOn(p, span) {
+  V.ctr = p.slice(); V.panX = V.panY = 0;
+  if (span > 0) V.zoom = Math.min(ZMAX, Math.max(ZMIN, V.span / span));
+  drawView();
+}
+// the position of the first source, and the length of its wire
+function feedPoint() {
+  const s0 = S.model.sources[0]; if (!s0) return null;
+  const ps = MM.parsePos(s0.pos), W = ps && numWires()[ps.wire]; if (!W) return null;
+  const p = ps.where === 'b' ? W.a : ps.where === 'e' ? W.b : v3.mul(v3.add(W.a, W.b), 0.5);
+  return { p, len: v3.len(v3.sub(W.b, W.a)) };
+}
 function edReset() {
   ED.sel = null; ED.start = null; ED.hover = null; ED.drag = null; ED.undo = []; ED.redo = []; ED.offset = 0;
   ED.step = niceStep(MM.lambdaOf(+S.model.freq || 14) / 40);
@@ -1681,9 +1710,9 @@ function edReset() {
   edFit(); renderInspector(); edButtons();
 }
 const HINTS = {
-  select: 'Click a wire or an end point to select it; drag to move it in the work plane. Connected ends move together.',
+  select: 'Click a wire or an end point to select it; drag to move it in the work plane. Connected ends move together. Scroll to zoom toward the pointer; double-click to rotate around a point.',
   draw: 'Click to start, click again to end; keep clicking to chain wires. Esc, double-click or right-click stops.',
-  rotate: 'Drag to rotate, Shift+drag to pan, scroll or pinch to zoom. In other modes, right-drag or Alt+drag rotates.'
+  rotate: 'Drag to rotate around the middle of the view, Shift+drag to pan, scroll or pinch to zoom toward the pointer. Double-click a wire to rotate around it; Feed point zooms in on the source. In other modes, right-drag or Alt+drag rotates.'
 };
 function setMode(m) {
   ED.mode = m; ED.start = null; ED.hover = null;
@@ -1749,7 +1778,8 @@ function drawView() {
   }
   c.restore();
   // far-field lobe around the antenna (latest result), translucent so the wires stay visible
-  if ($('#edLobe').checked && S.last && S.last.grid) {
+  // the lobe is drawn at the size of the antenna; zoomed in on a detail it would only fill the view with lines
+  if ($('#edLobe').checked && S.last && S.last.grid && V.zoom <= 4) {
     const Wv = W.filter(Boolean);
     if (Wv.length) {
       const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
@@ -1890,6 +1920,7 @@ function drawView() {
     box.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]);
     if (ptrs.size === 2) {
       const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), z: V.zoom };
+      const r = box.getBoundingClientRect(); pinch.mx = (a[0] + b[0]) / 2 - r.left; pinch.my = (a[1] + b[1]) / 2 - r.top;
       orbit = null; down = null;
       if (ED.drag) { if (ED.drag.moved) S.model.wires = JSON.parse(ED.drag.snap).w; ED.drag = null; }
       return;
@@ -1897,6 +1928,7 @@ function drawView() {
     const [sx, sy] = pos(e);
     down = { x: e.clientX, y: e.clientY };
     if (ED.mode === 'rotate' || e.altKey || e.button === 1 || e.button === 2) {
+      if (!(e.shiftKey || e.button === 1)) foldPan();
       orbit = { x: e.clientX, y: e.clientY, yaw: V.yaw, pitch: V.pitch, pan: e.shiftKey || e.button === 1, px: V.panX, py: V.panY, button: e.button };
       return;
     }
@@ -1905,7 +1937,7 @@ function drawView() {
   box.addEventListener('pointermove', e => {
     const [sx, sy] = pos(e);
     if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, [e.clientX, e.clientY]);
-    if (pinch && ptrs.size === 2) { const [a, b] = [...ptrs.values()]; V.zoom = Math.min(20, Math.max(0.2, pinch.z * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d)); drawView(); return; }
+    if (pinch && ptrs.size === 2) { const [a, b] = [...ptrs.values()], z = pinch.z * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d; zoomAt(z / V.zoom, pinch.mx, pinch.my); return; }
     if (orbit) {
       if (orbit.pan) { V.panX = orbit.px + e.clientX - orbit.x; V.panY = orbit.py + e.clientY - orbit.y; }
       else { V.yaw = orbit.yaw + (e.clientX - orbit.x) * 0.01; V.pitch = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, orbit.pitch + (e.clientY - orbit.y) * 0.01)); }
@@ -1932,17 +1964,24 @@ function drawView() {
   box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
   box.addEventListener('pointerleave', () => { if (!ED.drag && !orbit && ED.hover) { ED.hover = null; drawView(); } });
   box.addEventListener('dblclick', () => { if (ED.mode === 'draw') { ED.start = null; drawView(); } });
-  box.addEventListener('wheel', e => { e.preventDefault(); V.zoom = Math.min(20, Math.max(0.2, V.zoom * Math.exp(-e.deltaY * 0.0015))); drawView(); }, { passive: false });
+  box.addEventListener('wheel', e => { e.preventDefault(); const [sx, sy] = pos(e); zoomAt(Math.exp(-e.deltaY * 0.0015), sx, sy); }, { passive: false });
+  // double-click a wire or an end (outside Draw) to rotate and zoom around that point
+  box.addEventListener('dblclick', e => {
+    if (ED.mode === 'draw') return;
+    const [sx, sy] = pos(e), t = hitEnd(sx, sy) || hitWire(sx, sy);
+    if (t && t.p) centreOn(t.p);
+  });
 
   $$('[data-mode]').forEach(b => { b.onclick = () => setMode(b.dataset.mode); });
   $('#edHouse').onclick = addHouse;
   $('#edUndo').onclick = undo; $('#edRedo').onclick = redo; $('#edFit').onclick = edFit;
+  $('#edFeed').onclick = () => { const f = feedPoint(); if (f) centreOn(f.p, Math.max(4 * f.len, MM.lambdaOf(+S.model.freq || 14) / 50)); };
   $('#edPlane').onchange = e => { setPlane(e.target.value); drawView(); };
   $('#edOff').oninput = e => { const v = parseFloat(e.target.value); if (Number.isFinite(v)) { ED.offset = v; drawView(); } };
   $('#edStep').oninput = e => { const v = parseFloat(e.target.value); if (v > 0) { ED.step = v; drawView(); } };
   $('#edSnap').onchange = drawView; $('#showSeg').onchange = drawView; $('#showCur').onchange = drawView;
   $$('[data-vp]').forEach(b => { b.onclick = () => {
-    [V.yaw, V.pitch] = VPS[b.dataset.vp]; V.zoom = 1; V.panX = V.panY = 0;
+    foldPan(); [V.yaw, V.pitch] = VPS[b.dataset.vp];
     const pl = { top: 'xy', front: 'xz', side: 'yz' }[b.dataset.vp]; if (pl) setPlane(pl);
     drawView();
   }; });
@@ -2851,7 +2890,7 @@ $('#closeDlg').onclick = () => $('#saveDlg').close();
 
 /* ---------------- boot ---------------- */
 // bump with every published change, so people can see which version their browser is showing
-const SW_VERSION = '1.8.3', SW_DATE = '2026-11-30';
+const SW_VERSION = '1.8.4', SW_DATE = '2026-11-30';
 $('#swVer').textContent = 'v' + SW_VERSION + ' · ' + SW_DATE; $('#swVerFoot').textContent = 'version ' + SW_VERSION + ' (' + SW_DATE + ')';
 startWorker().finally(() => {
   loadModel(clone(EXAMPLES[0]));
