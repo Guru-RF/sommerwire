@@ -125,6 +125,7 @@ table.results.eff td:last-child { width: 40%; }
 .view3d { aspect-ratio: 16 / 10; max-height: 560px; cursor: grab; }
 .polar { aspect-ratio: 1 / 1; max-width: 100%; }
 .chart { aspect-ratio: 16 / 7; }
+.fld select#tType { width: 22em; max-width: calc(100vw - 64px); } .fld select#tAt { width: 16em; max-width: calc(100vw - 64px); }
 .fld select#xPre { width: 22em; max-width: calc(100vw - 64px); } .fld select#fDuty, .fld select#xTopo, .fld select#fCab { width: 15em; max-width: calc(100vw - 64px); } .fld select#xMix { width: 10em; }
 td.choke { white-space: nowrap; } td.choke select { width: auto; margin-right: 3px; } td.choke input { width: 4.2em; margin-right: 3px; }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); }
@@ -347,6 +348,14 @@ footer a { color: var(--accent); }
       </div>
       <div class="row">
         <label class="fld"><span>Unun or balun at the source</span><select id="xPre"></select></label>
+      </div>
+      <div class="row">
+        <label class="fld"><span>Tuner</span><select id="tType"><option value="">Not modelled (power accepted by the antenna system)</option><option value="none">None: a 50 Ω radio straight into the line</option><option value="ideal">Ideal tuner, lossless</option><option value="L">L network (two parts)</option><option value="T">T network (high-pass C–L–C)</option></select></label>
+        <label class="fld tun"><span>Tuner at</span><select id="tAt"><option value="radio">The radio</option><option value="antenna">The antenna (end of the feed line)</option></select></label>
+        <label class="fld tun tlc"><span>Coil Q</span><input id="tQL" inputmode="decimal" title="Unloaded Q of the coil: 50–100 for a small roller or toroid coil, 150–300 for a large air coil"></label>
+        <label class="fld tun tlc"><span>Capacitor Q</span><input id="tQC" inputmode="decimal" title="Air variable capacitors: 1000 or more"></label>
+        <label class="fld tun tlc"><span>Largest C (pF)</span><input id="tCmax" inputmode="decimal"></label>
+        <label class="fld tun tlc"><span>Largest L (µH)</span><input id="tLmax" inputmode="decimal"></label>
       </div>
       <details class="xfmr" id="xDet" hidden><summary>Transformer details</summary>
         <div class="row">
@@ -744,6 +753,7 @@ function normalize(m) {
   m.ins = Object.assign({ t: 0, er: 3.5, tand: 0.02, wires: '' }, m.ins || {});
   m.boom = Object.assign({ d: 50, mount: 'none', axis: 'x' }, m.boom || {});
   m.feed = Object.assign({ cable: '', len: 20, z0: 50, vf: 0.66, k1: 0, k2: 0, custom: false, pw: 100, duty: 1 }, m.feed || {});
+  m.tuner = Object.assign({ type: '', at: 'radio', qL: 100, qC: 1000, cmax: 250, lmax: 30 }, m.tuner || {});
   m.xfmr = m.xfmr && m.xfmr.topo ? Object.assign({}, MM.XFMR_PRESETS[0], m.xfmr) : null;
   return m;
 }
@@ -782,6 +792,7 @@ function numericModel() {
     loads: m.loads.map(l => ({ pos: l.pos, type: +l.type | 0, L: +l.L || 0, C: +l.C || 0, Q: +l.Q || 0, Qc: +l.Qc || 0, Cp: +l.Cp || 0, R: +l.R || 0, X: +l.X || 0,
       core: l.core || 'FT240', mix: l.mix || '31', stack: +l.stack || 1, N: +l.N || 12, Cs: +l.Cs >= 0 ? +l.Cs : 3 })).concat(objLoads),
     xfmr: m.xfmr && m.xfmr.topo ? xfmrNumeric(m.xfmr) : null,
+    tuner: m.tuner && m.tuner.type ? { type: m.tuner.type, at: m.tuner.at === 'antenna' ? 'antenna' : 'radio', qL: +m.tuner.qL || 0, qC: +m.tuner.qC || 0, cmax: +m.tuner.cmax || 0, lmax: +m.tuner.lmax || 0 } : null,
     tls: (m.tls || []).map(t => { const L = MM.evalExpr(t.len, lam); return { p1: t.p1, p2: t.p2, z0: +t.z0 || 50, vf: +t.vf || 1, len: Number.isFinite(L) && L > 0 ? L : '', rev: !!t.rev, loss: +t.loss > 0 ? +t.loss : 0, lossF: +t.lossF > 0 ? +t.lossF : 0 }; }),
     boom: m.boom && m.boom.mount !== 'none' && +m.boom.d > 0 ? { d: +m.boom.d, mount: m.boom.mount, axis: m.boom.axis || 'x' } : null,
     feed: m.feed && m.feed.cable && +m.feed.len > 0 ? { cable: m.feed.cable, len: +m.feed.len, z0: +m.feed.z0 || 50, vf: +m.feed.vf || 0.66, k1: +m.feed.k1 || 0, k2: +m.feed.k2 || 0, custom: !!m.feed.custom } : null,
@@ -812,7 +823,7 @@ self.onmessage = (e) => {
       const pts = [];
       for (const fi of fl) {
         const a = MM.analyze(model, fi, { eff: true });
-        const pt = { f: fi, R: a.R, X: a.X, swr: a.swr, gain: a.gain, fb: a.fb, el: a.el, approx: a.approx, eff: effPt(a.eff), feed: feedPt(a.feed), xf: a.xfmr && { eta: a.xfmr.eta } };
+        const pt = { f: fi, R: a.R, X: a.X, swr: a.swr, gain: a.gain, fb: a.fb, el: a.el, approx: a.approx, eff: effPt(a.eff), feed: feedPt(a.feed), xf: a.xfmr && { eta: a.xfmr.eta }, tun: tunPt(a.tuner) };
         pts.push(pt); self.postMessage({ id, progress: { pt, done: pts.length, of: fl.length } });
       }
       self.postMessage({ id, ok: true, data: pts });
@@ -829,6 +840,7 @@ self.onmessage = (e) => {
     }
   } catch (err) { self.postMessage({ id, ok: false, error: err.message || String(err) }); }
 };
+function tunPt(t) { return t && { eta: t.eta, at: t.at, type: t.type, ok: t.ok, swrIn: t.swrIn }; }
 function feedPt(d) { return d && { R: d.R, X: d.X, swr: d.swr, eta: d.eta }; }
 function effPt(e) { return e && { rad: e.rad, ground: e.ground, cond: e.wire + e.ins, load: e.load, line: e.line, approx: e.approx }; }
 function pack(model, f) {
@@ -850,7 +862,7 @@ function pack(model, f) {
   for (const e of gEls) for (const d of gAzs) { const G = a.pat.gain(e, d); gT.push(toDb(G.tot)); gH.push(toDb(G.h)); gV.push(toDb(G.v)); }
   const grid = { els: gEls, azs: gAzs, tot: gT, h: gH, v: gV };
   return { grid, f, R: a.R, X: a.X, swr: a.swr, z0: a.z0, approx: a.approx, capDb: a.capDb, gain: a.gain, gainH: a.gainH, gainV: a.gainV, fb: a.fb, el: a.el, az: a.az, pol: a.pol,
-    N: r.N, nseg: r.mesh.segs.length, sources: r.sources, Pin: r.Pin, eff: a.eff, feed: a.feed, xfmr: a.xfmr, segs, cutAz: az, cutEl: el, warnings: r.warnings, earthed: r.earthed, ground: g, height: model.ground.height };
+    N: r.N, nseg: r.mesh.segs.length, sources: r.sources, Pin: r.Pin, eff: a.eff, feed: a.feed, xfmr: a.xfmr, tuner: a.tuner, segs, cutAz: az, cutEl: el, warnings: r.warnings, earthed: r.earthed, ground: g, height: model.ground.height };
 }`;
 let worker = null, workerUrl = null;
 const pending = new Map();
@@ -871,7 +883,7 @@ async function startWorker() {
 }
 const snapOpt = (o, maxEval) => ({ evals: o.evals, maxEval, best: o.best && { cost: o.best.cost, vals: o.best.vals, per: o.best.per }, start: o.start, history: o.history, switched: o.switched || 0 });
 // main-thread fallback mirrors the worker
-const fallback = (() => { const self = { postMessage: () => {} }; let fn; try { fn = new Function('self', 'MM', WORKER_SRC + '; return { pack, effPt, feedPt };')(self, MM); } catch (e) { fn = null; } return fn; })();
+const fallback = (() => { const self = { postMessage: () => {} }; let fn; try { fn = new Function('self', 'MM', WORKER_SRC + '; return { pack, effPt, feedPt, tunPt };')(self, MM); } catch (e) { fn = null; } return fn; })();
 function job(msg, onProgress, w) {
   const id = ++S.seq;
   w = w || worker;
@@ -893,7 +905,7 @@ function job(msg, onProgress, w) {
       if (msg.kind === 'calc') return resolve(fallback.pack(msg.model, msg.f));
       if (msg.kind === 'sweep') {
         const pts = [];
-        for (const fi of msg.freqs) { const a = MM.analyze(msg.model, fi, { eff: true }); pts.push({ f: fi, R: a.R, X: a.X, swr: a.swr, gain: a.gain, fb: a.fb, el: a.el, approx: a.approx, eff: fallback.effPt(a.eff), feed: fallback.feedPt(a.feed), xf: a.xfmr && { eta: a.xfmr.eta } }); }
+        for (const fi of msg.freqs) { const a = MM.analyze(msg.model, fi, { eff: true }); pts.push({ f: fi, R: a.R, X: a.X, swr: a.swr, gain: a.gain, fb: a.fb, el: a.el, approx: a.approx, eff: fallback.effPt(a.eff), feed: fallback.feedPt(a.feed), xf: a.xfmr && { eta: a.xfmr.eta }, tun: fallback.tunPt(a.tuner) }); }
         return resolve(pts);
       }
       if (msg.kind === 'res') {
@@ -919,20 +931,23 @@ function renderReadout() {
   if (!r) { ['#roF', '#roZ', '#roSWR', '#roG', '#roEff', '#roFB', '#roEl', '#roPol'].forEach(i => set(i, '–')); return; }
   set('#roF', fmt(r.f, 3) + ' <small>MHz</small>');
   // with a feed line, the strip shows what the radio sees
-  const fdl = r.feed, zR = fdl ? fdl.R : r.R, zX = fdl ? fdl.X : r.X, sw = fdl ? fdl.swr : r.swr;
-  $('#roZK').textContent = fdl ? 'Impedance at the radio (Ω)' : 'Impedance (Ω)';
+  // with a tuner at the radio the strip shows what the tuner has to match
+  const fdl = r.feed, tr = r.tuner && r.tuner.at === 'radio' && r.tuner.type !== 'none' ? r.tuner : null;
+  const zR = tr ? tr.inR : fdl ? fdl.R : r.R, zX = tr ? tr.inX : fdl ? fdl.X : r.X, sw = tr ? tr.swrIn : fdl ? fdl.swr : r.swr;
+  $('#roZK').textContent = tr ? 'Impedance into the tuner (Ω)' : fdl ? 'Impedance at the radio (Ω)' : 'Impedance (Ω)';
   set('#roZ', fmt(zR, 1) + (zX >= 0 ? ' + j' : ' − j') + fmt(Math.abs(zX), 1));
   $('#roZ').title = fdl ? 'Through ' + fdl.len + ' m of ' + fdl.cable + '. At the feed point: ' + fmt(r.R, 1) + (r.X >= 0 ? ' + j' : ' − j') + fmt(Math.abs(r.X), 1) + ' Ω, SWR ' + (r.swr < 100 ? fmt(r.swr, 2) : '> 99') + '.' : '';
-  $('#roSwrK').textContent = (fdl ? 'SWR at radio ' : 'SWR ') + (+r.z0).toFixed(0) + ' Ω';
+  $('#roSwrK').textContent = (tr ? 'SWR into the tuner ' : fdl ? 'SWR at radio ' : 'SWR ') + (+r.z0).toFixed(0) + ' Ω';
   set('#roSWR', Number.isFinite(sw) && sw < 100 ? fmt(sw, 2) : '> 99', swrClass(sw));
   set('#roG', (r.approx ? '≈ ' : '') + fmt(r.gain, 2) + ' <small>dBi</small>');
   $('#roG').title = r.approx ? 'Approximate: currents over a perfect mirror, pattern over real ground' + (r.capDb > 0 ? '; limited by ' + r.capDb.toFixed(1) + ' dB so radiated power does not exceed input power' : '') + '. See the warning on the Calculate tab.' : '';
   if (r.eff) {
-    const kc = r.feed ? r.feed.eta : 1, kx = r.xfmr ? r.xfmr.eta : 1, sys = r.eff.rad * kc * kx, chain = !!(r.feed || r.xfmr);
+    const ch = chainOf(r), sys = r.eff.rad * ch.k, chain = ch.st.length > 0;
     $('#roEffK').textContent = chain ? 'Efficiency, system' : 'Efficiency';
     set('#roEff', (r.eff.approx ? '≈ ' : '') + effPct(sys) + ' <small>%</small>');
-    $('#roEff').title = (r.feed ? 'Radiated power over the power the radio puts into the feed line (' : r.xfmr ? 'Radiated power over the power into the unun or balun (' : 'Radiated power over the power at the feed point (') + fmt(10 * Math.log10(Math.max(sys, 1e-9)), 2) + ' dB). ' +
-      (chain ? 'The antenna alone: ' + effPct(r.eff.rad) + ' %' + (r.feed ? '; the feed line passes on ' + effPct(kc) + ' %' : '') + (r.xfmr ? '; the unun or balun ' + effPct(kx) + ' %' : '') + '. ' : 'Feed line, balun and tuner losses are not included. ') + 'The breakdown is on the Calculate tab.';
+    const nm = { tuner: r.tuner ? (r.tuner.mismatch ? 'the mismatch at the radio' : 'the tuner') : '', feed: 'the feed line', xfmr: 'the unun or balun' };
+    $('#roEff').title = (chain ? 'Radiated power over the power from the radio (' : 'Radiated power over the power at the feed point (') + fmt(10 * Math.log10(Math.max(sys, 1e-9)), 2) + ' dB). ' +
+      (chain ? 'The antenna alone: ' + effPct(r.eff.rad) + ' %; ' + ch.st.map(x => nm[x.key] + ' passes on ' + effPct(x.eta) + ' %').join('; ') + '. ' : 'Feed line, balun and tuner losses are not included. ') + 'The breakdown is on the Calculate tab.';
   } else set('#roEff', '–');
   set('#roFB', r.ground === 0 && Math.abs(r.fb) < 0.05 ? fmt(r.fb, 1) + ' <small>dB</small>' : fmt(r.fb, 1) + ' <small>dB</small>');
   set('#roEl', fmt(r.el, 1) + '<small>°</small>');
@@ -993,7 +1008,7 @@ function renderModelFields() {
   $('#cEps').value = m.ground.eps; $('#cSig').value = +(m.ground.sigma * 1000).toFixed(3); $('#cNf').value = NF_MODES.includes(m.ground.nf) ? m.ground.nf : 'sommerfeld'; $('#cNf').disabled = m.ground.type !== 2;
   $('#cMat').value = m.material; $('#cZ0').value = m.z0;
   $('#bMount').value = m.boom.mount; $('#bD').value = m.boom.d; $('#bAx').value = m.boom.axis; $('#bD').disabled = $('#bAx').disabled = m.boom.mount === 'none';
-  renderFeedFields(); renderXfmrFields();
+  renderFeedFields(); renderXfmrFields(); renderTunerFields();
   $('#iT').value = m.ins.t || 0; $('#iEr').value = m.ins.er; $('#iTd').value = m.ins.tand; $('#iW').value = m.ins.wires || '';
   $('#sDm1').value = m.seg.dm1; $('#sDm2').value = m.seg.dm2; $('#sSc').value = m.seg.sc;
   const gOn = m.ground.type > 0; $('#cHeight').disabled = !gOn; $('#cEps').disabled = m.ground.type !== 2; $('#cSig').disabled = m.ground.type !== 2;
@@ -1110,6 +1125,23 @@ function feedEdit() {
   $('#fCab').value = 'custom'; changed();
 }
 ['#fZ0', '#fVf', '#fA10', '#fA100'].forEach(i => { $(i).onchange = feedEdit; });
+/* tuner: not modelled, none (a mismatched 50 ohm radio), ideal, or an L or T network with lossy parts */
+function renderTunerFields() {
+  const t = S.model.tuner, on = !!t.type, net = t.type === 'L' || t.type === 'T';
+  $('#tType').value = t.type; $('#tAt').value = t.at; $('#tQL').value = t.qL; $('#tQC').value = t.qC; $('#tCmax').value = t.cmax; $('#tLmax').value = t.lmax;
+  $$('.fld.tun').forEach(el => { el.hidden = !on || t.type === 'none'; });
+  $$('.fld.tlc').forEach(el => { el.hidden = !net; });
+}
+$('#tType').onchange = e => {
+  const t = S.model.tuner, v = e.target.value, was = t.type;
+  t.type = v;
+  // typical part ranges: a T tuner has a few hundred pF and some 30 uH; an L-network autotuner a few nF and 25 uH
+  if (v === 'T' && was !== 'T') Object.assign(t, { cmax: 250, lmax: 30 });
+  if (v === 'L' && was !== 'L') Object.assign(t, { cmax: 2000, lmax: 25 });
+  renderTunerFields(); changed();
+};
+$('#tAt').onchange = e => { S.model.tuner.at = e.target.value; changed(); };
+[['#tQL', 'qL'], ['#tQC', 'qC'], ['#tCmax', 'cmax'], ['#tLmax', 'lmax']].forEach(([id, k]) => { $(id).onchange = e => { const v = +e.target.value; if (v > 0) { S.model.tuner[k] = v; changed(); } }; });
 $('#fDuty').onchange = e => { S.model.feed.duty = +e.target.value || 1; renderResults(); };
 /* unun or balun with losses at the first source (unun_model.py): a preset, or your own winding */
 const MIXES = Object.keys(MM.FERRITE), CORES = Object.keys(MM.TOROIDS);
@@ -1213,7 +1245,7 @@ $('#calcBtn').onclick = calculate;
 const GNAME = ['Free', 'Perfect', 'Real'];
 function renderResults() {
   $('#resTbl tbody').innerHTML = S.history.map((r, i) => '<tr class="' + (i === 0 ? 'latest' : '') + '"><td>' + (S.history.length - i) + '</td><td class="nm"></td><td>' + fmt(r.f, 3) + '</td><td>' + fmt(r.R, 2) + '</td><td>' + fmt(r.X, 2) + '</td><td>' + (r.swr < 100 ? fmt(r.swr, 2) : '> 99') +
-    '</td><td>' + (r.approx ? '≈ ' : '') + fmt(r.gain, 2) + '</td><td>' + (r.eff ? (r.eff.approx ? '≈ ' : '') + effPct(r.eff.rad) : '–') + '</td><td>' + (r.feed ? (r.feed.swr < 100 ? fmt(r.feed.swr, 2) : '> 99') : '–') + '</td><td>' + ((r.feed || r.xfmr) && r.eff ? (r.eff.approx ? '≈ ' : '') + effPct(r.eff.rad * (r.feed ? r.feed.eta : 1) * (r.xfmr ? r.xfmr.eta : 1)) : '–') + '</td><td>' + fmt(r.fb, 2) + '</td><td>' + fmt(r.el, 1) + '</td><td>' + GNAME[r.ground] + '</td><td>' + (r.ground ? fmt(r.height, 1) : '–') + '</td><td>' + r.pol + '</td><td>' + r.N + '</td></tr>').join('');
+    '</td><td>' + (r.approx ? '≈ ' : '') + fmt(r.gain, 2) + '</td><td>' + (r.eff ? (r.eff.approx ? '≈ ' : '') + effPct(r.eff.rad) : '–') + '</td><td>' + (r.feed ? (r.feed.swr < 100 ? fmt(r.feed.swr, 2) : '> 99') : '–') + '</td><td>' + ((r.feed || r.xfmr || r.tuner) && r.eff ? (r.eff.approx ? '≈ ' : '') + effPct(r.eff.rad * chainOf(r).k) : '–') + '</td><td>' + fmt(r.fb, 2) + '</td><td>' + fmt(r.el, 1) + '</td><td>' + GNAME[r.ground] + '</td><td>' + (r.ground ? fmt(r.height, 1) : '–') + '</td><td>' + r.pol + '</td><td>' + r.N + '</td></tr>').join('');
   $$('#resTbl td.nm').forEach((td, i) => td.textContent = S.history[i].name || '');
   const r = S.last;
   if (r && (r.sources.length > 1 || r.sources.some(s => s.ratio !== 1))) {
@@ -1225,23 +1257,28 @@ function renderResults() {
   renderEffBreakdown(r);
 }
 // flux and heating of the unun or balun and of every ferrite choke at the transmit power and mode
-function heatNotes(r, e, pw, duty, kc, k) {
+function heatNotes(r, e, pw, duty, ch) {
   if (!(pw > 0)) return '';
-  const out = [], f = r.f * 1e6, w = 2 * Math.PI * f;
+  const out = [], f = r.f * 1e6, w = 2 * Math.PI * f, k = ch.k;
   const judge = (dT, curie, B) => {
     const t = 25 + dT, warn = [];
     if (t >= curie - 20) warn.push('<b>' + (t >= curie ? 'above' : 'close to') + ' the Curie temperature of ' + curie + ' °C</b>: the core would lose its permeability and could crack');
     if (B > 5) warn.push('the flux is far above the small-signal range of the Fair-Rite data (below 1 mT), so the real loss is higher');
     return warn.length ? ' Warning: ' + warn.join('; ') + '.' : '';
   };
-  const xf = r.xfmr;
-  if (xf) {
-    const P = pw * kc, Pc = P * xf.core, dT = MM.coreRise(Pc * duty, xf.surface), B = xf.B1 * Math.sqrt(P);
+  const ts = ch.of('tuner'), tu = r.tuner;
+  if (ts && tu && tu.parts && tu.parts.length) {
+    const P = pw * ts.before;
+    out.push('<li><b>' + tunerName(tu) + '</b> at ' + fmt(P, 1) + ' W in: ' + tu.parts.map(q => (q.k === 'L' ? 'coil ' + fmt(q.I1 * Math.sqrt(P), 1) + ' A rms, ' + fmt(q.V1 * Math.sqrt(P) * Math.SQRT2, 0) + ' V peak' : 'capacitor ' + q.name + ' ' + fmt(q.V1 * Math.sqrt(P) * Math.SQRT2, 0) + ' V peak')).join('; ') + '. Check these against the ratings of your tuner; capacitors arc above their voltage rating.</li>');
+  }
+  const xs = ch.of('xfmr'), xf = r.xfmr;
+  if (xs && xf) {
+    const P = pw * xs.before, Pc = P * xf.core, dT = MM.coreRise(Pc * duty, xf.surface), B = xf.B1 * Math.sqrt(P);
     out.push('<li><b>Unun or balun</b>: ' + fmt(P, 1) + ' W in, ' + fmt(Pc, 1) + ' W in the core (' + fmt(Pc * duty, 1) + ' W on average in this mode), flux ' + fmt(B, 1) + ' mT peak, core about ' + fmt(25 + dT, 0) + ' °C in still air at 25 °C.' + judge(dT, xf.curie, B) + '</li>');
   }
   e.loads.forEach(l => {
     if (!l.choke || !(l.f > 0)) return;
-    const Pa = pw * k / Math.max(e.rad + e.wire + e.ins + e.load + e.line + e.ground, 1e-12), s = Pa / e.Pin;
+    const Pa = pw * k, s = Pa / e.Pin;
     const core = MM.toroid(l.choke.core, l.choke.mix, l.choke.stack), V = l.I * l.Z * Math.sqrt(s), B = V / (w * l.choke.N * core.Ae) * 1e3;
     const Pc = Pa * l.f, dT = MM.coreRise(Pc * duty, core.surface);
     out.push('<li><b>Choke at ' + String(l.pos).replace(/</g, '') + '</b>: ' + fmt(l.Z, 0) + ' Ω, ' + fmt(V / Math.SQRT2, 0) + ' V rms across it, ' + fmt(Pc, Pc < 10 ? 2 : 1) + ' W in the core, flux ' + fmt(B, 1) + ' mT peak, about ' + fmt(25 + dT, 0) + ' °C.' + judge(dT, MM.CURIE[core.mix], B) + '</li>');
@@ -1250,35 +1287,60 @@ function heatNotes(r, e, pw, duty, kc, k) {
 }
 const effPct = x => (x >= 0.995 ? fmt(100 * x, 1) : x >= 0.1 ? fmt(100 * x, 1) : fmt(100 * x, 2));
 // where the power fed to the antenna goes
+/* The stages between the radio and the antenna, from the radio: tuner at the radio (or a radio without one), feed
+   line, tuner at the antenna, unun or balun. Each passes on eta of what reaches it; before is the share that arrives. */
+function chainOf(r) {
+  const tu = r.tuner || r.tun, st = [];
+  if (tu && tu.at === 'radio') st.push({ key: 'tuner', eta: tu.eta, tu });
+  if (r.feed) st.push({ key: 'feed', eta: r.feed.eta });
+  if (tu && tu.at === 'antenna') st.push({ key: 'tuner', eta: tu.eta, tu });
+  const xf = r.xfmr || r.xf; if (xf) st.push({ key: 'xfmr', eta: xf.eta, xf });
+  let k = 1; st.forEach(x => { x.before = k; x.lost = k * (1 - x.eta); k *= x.eta; });
+  return { st, k, of: key => st.find(x => x.key === key) };
+}
+const partTxt = q => (q.k === 'L' ? 'coil ' + fmt(q.v * 1e6, q.v < 1e-6 ? 3 : 2) + ' µH' : 'capacitor ' + fmt(q.v * 1e12, q.v < 1e-11 ? 1 : 0) + ' pF') + ' ' + q.name;
+const tunerName = tu => (tu.type === 'none' ? 'No tuner' : tu.type === 'ideal' ? 'Ideal tuner' : tu.type === 'T' ? 'T-network tuner' : 'L-network tuner') + (tu.type === 'none' ? '' : tu.at === 'antenna' ? ' at the antenna' : ' at the radio');
 function renderEffBreakdown(r) {
   const box = $('#effRes'), e = r && r.eff;
   if (!e || !(e.Pin > 0)) { box.innerHTML = ''; return; }
-  // with a feed line every share is of the power the radio puts in; without, of the power at the feed point
-  const fl = r.feed, xf = r.xfmr, kc = fl ? fl.eta : 1, kx = xf ? xf.eta : 1, k = kc * kx;
+  // with anything in front of the antenna every share is of the power the radio delivers (or, without a tuner, could deliver)
+  const ch = chainOf(r), k = ch.k, fl = r.feed, xf = r.xfmr, tu = r.tuner;
   const pw = S.model && S.model.feed ? +S.model.feed.pw || 0 : 0, duty = S.model && S.model.feed ? +S.model.feed.duty || 1 : 1;
+  const esc = v => String(v).replace(/</g, '');
   const rows = [['Radiated', k * e.rad, true]];
-  if (fl) rows.push(['Feed line: ' + fl.len + ' m of ' + String(fl.cable).replace(/</g, '') + ' (' + fmt(fl.matchedDb, 2) + ' dB matched, ' + fmt(fl.lossDb, 2) + ' dB at this SWR)', 1 - kc]);
-  const xn = xf ? String(xf.name).replace(/</g, '') : '';
-  if (xf) {
-    rows.push(['Unun or balun core: ' + xn, kc * xf.core]);
-    if (xf.cu > 1e-6) rows.push(['Unun or balun windings (copper)', kc * xf.cu]);
-    if (xf.line > 1e-6) rows.push(['Unun or balun transmission line', kc * xf.line]);
-  }
+  ch.st.forEach(x => {
+    if (x.key === 'tuner') rows.push([tu.mismatch ? (tu.type === 'none' ? 'Reflected at the radio, not delivered (no tuner, SWR ' : 'Reflected at the radio: the tuner cannot match (SWR ') + (tu.swrIn < 100 ? fmt(tu.swrIn, 2) : '> 99') + ')' : tunerName(tu) + (tu.parts.length ? ': ' + tu.parts.map(partTxt).join(', ') : ''), x.lost]);
+    if (x.key === 'feed') rows.push(['Feed line: ' + fl.len + ' m of ' + esc(fl.cable) + ' (' + fmt(fl.matchedDb, 2) + ' dB matched, ' + fmt(fl.lossDb, 2) + ' dB at this SWR)', x.lost]);
+    if (x.key === 'xfmr') {
+      rows.push(['Unun or balun core: ' + esc(xf.name), x.before * xf.core]);
+      if (xf.cu > 1e-6) rows.push(['Unun or balun windings (copper)', x.before * xf.cu]);
+      if (xf.line > 1e-6) rows.push(['Unun or balun transmission line', x.before * xf.line]);
+    }
+  });
   if (e.wire > 0) rows.push(['Wires (conductor loss)', k * e.wire]);
   if (e.ins > 0) rows.push(['Wire insulation', k * e.ins]);
-  e.loads.forEach(l => { if (l.f > 0) rows.push([(l.choke ? 'Choke at ' + String(l.pos).replace(/</g, '') + ' (' + l.choke.core + '-' + l.choke.mix + (l.choke.stack > 1 ? ' × ' + l.choke.stack : '') + ', ' + l.choke.N + ' t)' : 'Load at ' + String(l.pos).replace(/</g, '')), k * l.f]); });
+  e.loads.forEach(l => { if (l.f > 0) rows.push([(l.choke ? 'Choke at ' + esc(l.pos) + ' (' + l.choke.core + '-' + l.choke.mix + (l.choke.stack > 1 ? ' × ' + l.choke.stack : '') + ', ' + l.choke.N + ' t)' : 'Load at ' + esc(l.pos)), k * l.f]); });
   if (e.line > 1e-6) rows.push(['Transmission lines in the model', k * e.line]);
   if (e.realGround) rows.push(['Ground (absorbed, and the ground wave)', k * e.ground]);
   const db = x => (x > 1e-9 ? fmt(10 * Math.log10(x), 2) : '–');
   const bar = (x, main) => '<span class="effbar' + (main ? ' main' : '') + '" style="width:' + Math.max(0.5, Math.min(100, 100 * x)).toFixed(1) + '%"></span>';
-  const wcol = pw > 0;
+  const wcol = pw > 0, sw = v => (v < 100 ? fmt(v, 2) : '> 99'), zt = (R, X) => fmt(R, 1) + (X >= 0 ? ' + j' : ' − j') + fmt(Math.abs(X), 1) + ' Ω';
+  const of = !ch.st.length ? 'Share of the power the source' + (r.sources.length > 1 ? 's deliver' : ' delivers') + ' at the feed point. '
+    : tu && tu.at === 'radio' && tu.mismatch ? 'Share of the power the radio would deliver into a matched load; a 50 Ω radio delivers less into a mismatch. '
+    : 'Share of the power the radio puts into ' + (tu && tu.at === 'radio' ? 'the tuner' : fl ? 'the feed line' : tu ? 'the tuner' : 'the unun or balun') + '. ';
+  const where = [];
+  if (tu && tu.at === 'radio') where.push('the tuner sees ' + zt(tu.inR, tu.inX) + ' (SWR ' + sw(tu.swrIn) + ')');
+  if (fl) where.push('the radio end of the feed line ' + zt(fl.R, fl.X) + ' (SWR ' + sw(fl.swr) + ')');
+  if (tu && tu.at === 'antenna') where.push('the tuner at the antenna sees ' + zt(tu.inR, tu.inX) + ' (SWR ' + sw(tu.swrIn) + ')');
+  where.push('the feed point ' + zt(r.R, r.X) + ' (SWR ' + sw(r.swr) + ')');
+  const notIn = [!fl && 'feed line', !xf && (r.sources[0] && r.sources[0].ratio !== 1 ? 'balun loss (the ideal ratio is lossless)' : 'unun or balun'), !tu && 'tuner or mismatch at the radio'].filter(Boolean);
   box.innerHTML = '<h3>Where the power goes</h3><div class="tscroll"><table class="results eff"><thead><tr><th>Part</th><th>%</th><th>dB</th>' + (wcol ? '<th>W at ' + fmt(pw, pw < 10 ? 1 : 0) + ' W</th>' : '') + '<th style="width:40%"></th></tr></thead><tbody>' +
     rows.map(([lab, x, main]) => '<tr' + (main ? ' class="latest"' : '') + '><td>' + lab + '</td><td>' + (e.approx && (main || lab.startsWith('Ground')) ? '≈ ' : '') + effPct(x) + '</td><td>' + db(x) + '</td>' + (wcol ? '<td>' + fmt(pw * x, pw * x < 10 ? 2 : 1) + '</td>' : '') + '<td>' + bar(x, main) + '</td></tr>').join('') +
-    '</tbody></table></div>' + heatNotes(r, e, pw, duty, kc, k) + '<p class="hint">' + (fl ? 'Share of the power the radio puts into the feed line, which ends at the first source' + (xf ? ', at the input of the unun or balun' : r.sources[0].ratio !== 1 ? ' after its ideal balun' : '') + '. At the radio: ' + fmt(fl.R, 1) + (fl.X >= 0 ? ' + j' : ' − j') + fmt(Math.abs(fl.X), 1) + ' Ω, SWR ' + (fl.swr < 100 ? fmt(fl.swr, 2) : '> 99') + ' against ' + (+r.z0).toFixed(0) + ' Ω; at the feed point SWR ' + (r.swr < 100 ? fmt(r.swr, 2) : '> 99') + '. A mismatched radio without a tuner would deliver less than its rated power; that is not included. ' : xf ? 'Share of the power into the unun or balun at the first source. ' : 'Share of the power the source' + (r.sources.length > 1 ? 's deliver' : ' delivers') + ' at the feed point. ') +
+    '</tbody></table></div>' + heatNotes(r, e, pw, duty, ch) + '<p class="hint">' + of + (ch.st.length ? 'Against ' + (+r.z0).toFixed(0) + ' Ω, ' + where.join('; ') + '. ' : '') +
     (e.realGround ? 'Over real ground the radiated part is the sky-wave pattern integrated over the hemisphere; the rest after wire, load and line losses is put down to the ground. ' : 'With ' + (r.ground === 1 ? 'a perfect ground' : 'free space') + ' nothing is lost to the ground, so radiated power is the input minus the wire, load and line losses. ') +
     (e.approx && !e.coarse ? 'Approximate: the currents come from the perfect mirror, so the soil under the antenna is not accounted for (see the warning above). ' : '') +
     (e.coarse ? 'Approximate: this model is large and high for its wavelength, so the pattern was integrated on a coarser grid than its ground-reflection lobes need. ' : '') +
-    (fl && xf ? 'Tuner losses are not included yet.</p>' : fl ? 'An ideal balun is lossless; choose an unun or balun on the Calculate tab for its loss. Tuner losses are not included yet.</p>' : xf ? 'Feed line and tuner losses are not included; choose a feed line on the Calculate tab to add one.</p>' : 'Feed line, balun and tuner losses come before the feed point and are not included; choose a feed line and an unun or balun on the Calculate tab to add them.</p>');
+    (notIn.length ? 'Not included: ' + notIn.join(', ') + '; choose them on the Calculate tab.' : '') + '</p>';
 }
 $('#clearRes').onclick = () => { S.history = S.last ? [S.last] : []; renderResults(); };
 
@@ -2151,15 +2213,18 @@ function drawSweep() {
     { ys: d.map(p => p.fb), v: '--trace2', dash: true, axis: 'right', label: 'F/B dB (right axis)' }
   ], Object.assign({ right: true }, base));
   // shares of the radio's power when there is a feed line, else of the power at the feed point
-  const kc = p => (p.feed ? p.feed.eta : 1), kf = p => kc(p) * (p.xf ? p.xf.eta : 1), ef = (p, k) => (p.eff ? 100 * kf(p) * p.eff[k] : NaN), hasX = d.some(p => p.xf);
+  const kf = p => chainOf(p).k, ef = (p, k) => (p.eff ? 100 * kf(p) * p.eff[k] : NaN), hasX = d.some(p => p.xf), hasT = d.some(p => p.tun);
+  const lost = (p, key) => { const x = chainOf(p).of(key); return x ? 100 * x.lost : NaN; };
+  const tunLabel = d.some(p => p.tun && (p.tun.type === 'none' || !p.tun.ok)) ? (d.every(p => !p.tun || p.tun.type === 'none') ? 'Reflected at the radio (no tuner)' : 'Tuner loss, or reflected where it cannot match') : 'Tuner loss';
   sweepChart($('#chEff'), $('#lgEff'), d.some(p => p.eff) ? xs : [], [
     { ys: d.map(p => ef(p, 'rad')), v: '--accent', width: 3, label: 'Radiated' },
     { ys: d.map(p => ef(p, 'ground')), v: '--trace2', label: 'Ground loss' },
     { ys: d.map(p => (p.eff ? 100 * kf(p) * (p.eff.cond + p.eff.load + p.eff.line) : NaN)), v: '--trace3', label: 'Wire, load and line loss' },
-    hasFeed && { ys: d.map(p => (p.feed ? 100 * (1 - p.feed.eta) : NaN)), v: '--trace4', dash: true, label: 'Feed line loss' },
-    hasX && { ys: d.map(p => (p.xf ? 100 * kc(p) * (1 - p.xf.eta) : NaN)), v: '--bad', label: 'Unun or balun loss' }
+    hasFeed && { ys: d.map(p => lost(p, 'feed')), v: '--trace4', dash: true, label: 'Feed line loss' },
+    hasX && { ys: d.map(p => lost(p, 'xfmr')), v: '--bad', label: 'Unun or balun loss' },
+    hasT && { ys: d.map(p => lost(p, 'tuner')), v: '--warn', dash: true, label: tunLabel }
   ], Object.assign({ clamp: { left: [0, 100] }, floor: { left: 0 } }, base));
-  $('#effTitle').textContent = hasFeed ? "Efficiency (% of the radio's power)" : hasX ? 'Efficiency (% of the power into the unun or balun)' : 'Efficiency (% of the power at the feed point)';
+  $('#effTitle').textContent = hasFeed || hasT ? "Efficiency (% of the radio's power)" : hasX ? 'Efficiency (% of the power into the unun or balun)' : 'Efficiency (% of the power at the feed point)';
   renderBandTable();
   drawSmith();
 }
@@ -2278,7 +2343,7 @@ function dualPlan() {
   return { fl, segs };
 }
 function effRange(pts) {
-  const v = pts.filter(p => p.eff).map(p => 100 * p.eff.rad * (p.feed ? p.feed.eta : 1) * (p.xf ? p.xf.eta : 1)); if (!v.length) return '–';
+  const v = pts.filter(p => p.eff).map(p => 100 * p.eff.rad * chainOf(p).k); if (!v.length) return '–';
   const lo = Math.min(...v), hi = Math.max(...v), f = x => fmt(x, x < 10 ? 1 : 0);
   return (pts.some(p => p.eff && p.eff.approx) ? '≈ ' : '') + (f(lo) === f(hi) ? f(lo) : f(lo) + '–' + f(hi));
 }
@@ -2711,7 +2776,7 @@ $('#closeDlg').onclick = () => $('#saveDlg').close();
 
 /* ---------------- boot ---------------- */
 // bump with every published change, so people can see which version their browser is showing
-const SW_VERSION = '1.7.1', SW_DATE = '2026-11-30';
+const SW_VERSION = '1.8.0', SW_DATE = '2026-11-30';
 $('#swVer').textContent = 'v' + SW_VERSION + ' · ' + SW_DATE; $('#swVerFoot').textContent = 'version ' + SW_VERSION + ' (' + SW_DATE + ')';
 startWorker().finally(() => {
   loadModel(clone(EXAMPLES[0]));

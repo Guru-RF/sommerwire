@@ -1390,6 +1390,123 @@
     { id: '4:1 Guanella, FT240-31, 8 t (Z0 100)', topo: 'guanella', core: 'FT240', mix: '31', stack: 1, N: 8, z0: 100 }
   ].map(p => Object.assign({ lleak: 70, cs: p.topo === 'auto' ? 4 : 0, ccomp: 0, wire: 1, vf: 0.7, lineLoss: 0.05, len: 0 }, p));
 
+  /* ---------- antenna tuner ----------
+     Matches the impedance at its output to the reference z0 at its input, with lossy parts: a coil is wL/Q + jwL, a
+     capacitor 1/(wC Qc) - j/(wC). "L network": one series and one shunt part, the shunt either at the load or at the
+     input, each a coil or a capacitor (up to four solutions; the one that loses least is used). "T network": the usual
+     high-pass C-L-C of amateur tuners (series C at the input, shunt coil, series C at the output); for every input
+     capacitance on a sweep up to the largest one it has, the coil and output capacitor that match are found, and the
+     setting with the least loss is used. The lossless solution is the starting point and Newton's method then finds
+     the exact match with the lossy parts. */
+  const zCoil = (w, L, Q) => [Q > 0 ? w * L / Q : 0, w * L];
+  const zCap = (w, C, Q) => [Q > 0 ? 1 / (w * C * Q) : 0, -1 / (w * C)];
+  // a part from its reactance (series) or susceptance (shunt): kind 'L' or 'C' and value in H or F
+  const partFromX = (w, X) => (X >= 0 ? { k: 'L', v: Math.max(X, 1e-9) / w } : { k: 'C', v: -1 / (w * X) });
+  const partFromB = (w, B) => (B >= 0 ? { k: 'C', v: Math.max(B, 1e-12) / w } : { k: 'L', v: -1 / (w * B) });
+  const zPart = (w, p, t) => (p.k === 'L' ? zCoil(w, p.v, t.qL) : zCap(w, p.v, t.qC));
+  // input impedance and power flow of a network given as a list of steps from the load toward the input
+  function netEval(w, t, steps, ZL) {
+    // work from the load back: series adds, shunt goes in parallel; keep each part's impedance for the losses
+    let Z = ZL; const zs = [];
+    for (const st of steps) { const zp = zPart(w, st.p, t); zs.push(zp); Z = st.shunt ? cpar(Z, zp) : cadd(Z, zp); }
+    // forward from 1 A rms... use 1 V at the input: walk back toward the load and collect the dissipation
+    let V = [1, 0], I = cinv(Z), Pin = cmul(V, [I[0], -I[1]])[0], loss = 0, Zr = Z;
+    const vParts = [];
+    for (let i = steps.length - 1; i >= 0; i--) {
+      const st = steps[i], zp = zs[i];
+      // impedance seen at the load side of this step
+      let Zl = ZL; for (let j = 0; j < i; j++) Zl = steps[j].shunt ? cpar(Zl, zs[j]) : cadd(Zl, zs[j]);
+      if (st.shunt) { const Ip = cdiv(V, zp); loss += cabs2(Ip) * zp[0]; vParts.push({ p: st.p, V: Math.sqrt(cabs2(V)), I: Math.sqrt(cabs2(Ip)) }); I = cdiv(V, Zl); }
+      else { const Vp = cmul(I, zp); loss += cabs2(I) * zp[0]; vParts.push({ p: st.p, V: Math.sqrt(cabs2(Vp)), I: Math.sqrt(cabs2(I)) }); V = cmul(I, Zl); }
+      Zr = Zl;
+    }
+    const Pload = cabs2(I) * ZL[0];
+    return { Z, Pin, Pload, loss, parts: vParts.reverse() };
+  }
+  // Newton on the values of the parts listed in `free` (log scale, so they stay positive) for Zin = z0
+  function netSolve(w, t, steps, ZL, z0, free) {
+    const F = () => { const z = netEval(w, t, steps, ZL).Z; return [z[0] - z0, z[1]]; };
+    for (let it = 0; it < 40; it++) {
+      const f0 = F(); if (Math.hypot(f0[0], f0[1]) < 1e-7 * z0) return true;
+      const J = free.map(k => { const p = steps[k].p, v = p.v; p.v = v * (1 + 1e-6); const f1 = F(); p.v = v; return [(f1[0] - f0[0]) / 1e-6, (f1[1] - f0[1]) / 1e-6]; });
+      const det = J[0][0] * J[1][1] - J[1][0] * J[0][1]; if (!Number.isFinite(det) || Math.abs(det) < 1e-30) return false;
+      let d0 = (-f0[0] * J[1][1] + f0[1] * J[1][0]) / det, d1 = (-J[0][0] * f0[1] + J[0][1] * f0[0]) / det;
+      const m = Math.max(Math.abs(d0), Math.abs(d1)); if (m > 0.5) { d0 *= 0.5 / m; d1 *= 0.5 / m; }
+      steps[free[0]].p.v *= Math.exp(d0); steps[free[1]].p.v *= Math.exp(d1);
+      if (!steps.every(st => Number.isFinite(st.p.v) && st.p.v > 0)) return false;
+    }
+    const f = F(); return Math.hypot(f[0], f[1]) < 1e-4 * z0;
+  }
+  function tunerL(w, t, ZL, z0) {
+    const cands = [], [R, X] = ZL, Y = cinv(ZL), G = Y[0], Bl = Y[1];
+    // shunt at the load, then series toward the input
+    if (G > 0 && G <= 1 / z0) for (const sg of [1, -1]) {
+      const B = -Bl + sg * Math.sqrt(Math.max(0, G / z0 - G * G)), Zp = cinv([G, Bl + B]);
+      cands.push([{ shunt: true, p: partFromB(w, B), name: 'across the antenna side' }, { shunt: false, p: partFromX(w, -Zp[1]), name: 'in series' }]);
+    }
+    // series at the load, then shunt across the input
+    if (R > 0 && R <= z0) for (const sg of [1, -1]) {
+      const Xs = -X + sg * Math.sqrt(Math.max(0, R * z0 - R * R)), Yp = cinv([R, X + Xs]);
+      cands.push([{ shunt: false, p: partFromX(w, Xs), name: 'in series' }, { shunt: true, p: partFromB(w, -Yp[1]), name: 'across the radio side' }]);
+    }
+    let best = null; const cmax = (+t.cmax > 0 ? +t.cmax : 2000) * 1e-12, lmax = (+t.lmax > 0 ? +t.lmax : 25) * 1e-6;
+    for (const st of cands) {
+      if (!netSolve(w, t, st, ZL, z0, [0, 1])) continue;
+      if (st.some(x => x.p.v > (x.p.k === 'C' ? cmax : lmax) * 1.0001)) continue;
+      const e = netEval(w, t, st, ZL), eta = e.Pin > 0 ? e.Pload / e.Pin : 0;
+      if (!best || eta > best.eta) best = { steps: st, e, eta };
+    }
+    return best;
+  }
+  function tunerT(w, t, ZL, z0) {
+    const cmax = (+t.cmax > 0 ? +t.cmax : 250) * 1e-12, lmax = (+t.lmax > 0 ? +t.lmax : 30) * 1e-6, cmin = Math.min(5e-12, cmax / 2);
+    // the best match for one input capacitance C1, or null
+    const atC1 = C1 => {
+      const X1 = 1 / (w * C1), Yb = cinv([z0, X1]), Ga = Yb[0], Ba = Yb[1], [R, X] = ZL;
+      if (!(R > 0) || R > 1 / Ga) return null;
+      let best = null;
+      for (const sg of [1, -1]) {
+        // lossless: the output C and the coil must make the impedance after them R0 + jX1
+        const Xa = sg * Math.sqrt(Math.max(0, R / Ga - R * R)), xc2 = X - Xa;
+        if (!(xc2 > 0)) continue;
+        const C2 = 1 / (w * xc2), Ya = cinv([R, Xa]), bl = Ya[1] - Ba;
+        if (!(bl > 0)) continue;
+        const st = [{ shunt: false, p: { k: 'C', v: C2 }, name: 'output (antenna side)' }, { shunt: true, p: { k: 'L', v: 1 / (w * bl) }, name: 'to ground' }, { shunt: false, p: { k: 'C', v: C1 }, name: 'input (radio side)' }];
+        if (!netSolve(w, t, st, ZL, z0, [0, 1])) continue;
+        if (st[0].p.v > cmax * 1.0001 || st[1].p.v > lmax * 1.0001) continue;
+        const e = netEval(w, t, st, ZL), eta = e.Pin > 0 ? e.Pload / e.Pin : 0;
+        if (!best || eta > best.eta) best = { steps: st, e, eta };
+      }
+      return best;
+    };
+    // a coarse sweep of C1, then a golden-section search between the neighbours of the best one
+    const n = 30, u = i => cmin * Math.pow(cmax / cmin, i / n);
+    let best = null, bi = -1;
+    for (let i = 0; i <= n; i++) { const r = atC1(u(i)); if (r && (!best || r.eta > best.eta)) { best = r; bi = i; } }
+    if (!best) return null;
+    let lo = Math.max(0, bi - 1), hi = Math.min(n, bi + 1);
+    const val = x => { const r = atC1(u(x)); return r ? r : null; };
+    const g = (Math.sqrt(5) - 1) / 2;
+    let x1 = hi - g * (hi - lo), x2 = lo + g * (hi - lo), r1 = val(x1), r2 = val(x2);
+    for (let it = 0; it < 18; it++) {
+      const e1 = r1 ? r1.eta : -1, e2 = r2 ? r2.eta : -1;
+      if (e1 > e2) { hi = x2; x2 = x1; r2 = r1; x1 = hi - g * (hi - lo); r1 = val(x1); }
+      else { lo = x1; x1 = x2; r1 = r2; x2 = lo + g * (hi - lo); r2 = val(x2); }
+    }
+    for (const r of [r1, r2]) if (r && r.eta > best.eta) best = r;
+    return best;
+  }
+  // one tuner: type 'none' (a 50 ohm radio straight into the load), 'ideal', 'L' or 'T'
+  function tunerMatch(t, fMHz, ZL, z0) {
+    const w = 2 * Math.PI * fMHz * 1e6, g = Math.hypot(ZL[0] - z0, ZL[1]) / Math.hypot(ZL[0] + z0, ZL[1]);
+    if (t.type === 'none') return { ok: true, R: ZL[0], X: ZL[1], eta: Math.max(0, 1 - g * g), mismatch: true, parts: [] };
+    if (t.type === 'ideal') return { ok: true, R: z0, X: 0, eta: 1, parts: [] };
+    const sol = t.type === 'T' ? tunerT(w, t, ZL, z0) : tunerL(w, t, ZL, z0);
+    if (!sol) return { ok: false, R: ZL[0], X: ZL[1], eta: Math.max(0, 1 - g * g), mismatch: true, parts: [] };
+    // parts listed from the radio side; V1 and I1 are rms volts and amps at 1 W into the tuner
+    return { ok: true, R: sol.e.Z[0], X: sol.e.Z[1], eta: sol.eta, parts: sol.e.parts.map((q, i) => ({ k: q.p.k, v: q.p.v, name: sol.steps[i].name, V1: q.V / Math.sqrt(sol.e.Pin), I1: q.I / Math.sqrt(sol.e.Pin) })).reverse() };
+  }
+
   /* ---------- feed line from the radio ----------
      Matched loss in dB/100 m = k1 sqrt(f) + k2 f (f in MHz): the first term is conductor loss (skin effect), the second
      dielectric loss. Fitted to published tables: W2VA (qsl.net/w2va/coax.htm, converted from dB/100 ft), VK5BAR
@@ -1444,6 +1561,7 @@
     const Pin = 0.5 * (V1[0] * I1[0] + V1[1] * I1[1]), Pout = 0.5 * ZL[0];
     return { R: Zin[0], X: Zin[1], eta: Pin > 0 ? Math.max(0, Math.min(1, Pout / Pin)) : 0, matchedDb: cableLoss(line, fMHz) * line.len / 100, Zc };
   }
+  const fmtZ = (R, X) => R.toFixed(1) + (X >= 0 ? ' + j' : ' − j') + Math.abs(X).toFixed(1) + ' Ω';
   const swrOf = (R, X, z0) => { const g = Math.hypot(R - z0, X) / Math.hypot(R + z0, X); return g >= 1 ? Infinity : (1 + g) / (1 - g); };
   // the feed line described on the model, or null when there is none
   function feedOf(model) {
@@ -1522,13 +1640,23 @@
       : 'Gain is approximate: the currents are solved over a perfect mirror while the pattern uses real-ground reflection, as MMANA-GAL does. Close to the ground this overstates gain.');
     const eff = opts && opts.eff ? efficiency(res, pat, model) : null;
     // feed line from the radio: it starts after the balun of the first source; with several sources it is left out
+    const tn = model.tuner && model.tuner.type ? model.tuner : null;
+    let tuner = null, Zf = [s0.R, s0.X];
+    if (tn && res.sources.length !== 1) res.warnings.push('The tuner is left out because the model has more than one source; it applies to a single source only.');
+    const tun = tn && res.sources.length === 1 ? Object.assign({}, tn, { at: tn.type === 'none' ? 'radio' : tn.at === 'antenna' ? 'antenna' : 'radio' }) : null;
+    if (tun && tun.at === 'antenna') { const m = tunerMatch(tun, f, Zf, z0); tuner = Object.assign({ type: tun.type, at: 'antenna', inR: Zf[0], inX: Zf[1], swrIn: swrOf(Zf[0], Zf[1], z0) }, m); if (m.ok) Zf = [m.R, m.X]; }
     let feed = null; const line = feedOf(model);
     if (line && res.sources.length === 1) {
-      const fl = feedLine(line, f, [s0.R, s0.X]);
+      const fl = feedLine(line, f, Zf);
       feed = { cable: line.id, len: line.len, z0line: line.z0, R: fl.R, X: fl.X, swr: swrOf(fl.R, fl.X, z0), eta: fl.eta, lossDb: -dB(fl.eta), matchedDb: fl.matchedDb };
     } else if (line) res.warnings.push('The feed line is left out because the model has more than one source; it applies to a single source only.');
+    if (tun && tun.at === 'radio') {
+      const Zr = feed ? [feed.R, feed.X] : Zf, m = tunerMatch(tun, f, Zr, z0);
+      tuner = Object.assign({ type: tun.type, at: 'radio', inR: Zr[0], inX: Zr[1], swrIn: swrOf(Zr[0], Zr[1], z0) }, m);
+    }
+    if (tuner && !tuner.ok) res.warnings.push('The ' + (tuner.type === 'T' ? 'T-network' : 'L-network') + ' tuner cannot match ' + fmtZ(tuner.inR, tuner.inX) + ' with its largest coil and capacitor; it is treated as a radio without a tuner, so the reflected power counts as a loss. Raise the largest coil or capacitor, or choose the other network.');
     return {
-      res, pat, f, R: s0.R, X: s0.X, swr, z0, approx: !!res.mirrorMix, capDb, eff, feed, xfmr,
+      res, pat, f, R: s0.R, X: s0.X, swr, z0, approx: !!res.mirrorMix, capDb, eff, feed, xfmr, tuner,
       gain: dB(mx.g), el: mx.el, az: mx.az, fb: (fbRaw => (Math.abs(fbRaw) < 1e-9 ? 0 : fbRaw))(dB(front.tot) - dB(back.tot)),
       pol: front.h >= front.v ? 'Horizontal' : 'Vertical',
       gainH: dB(front.h), gainV: dB(front.v)
@@ -1587,7 +1715,7 @@
             model.objects.push({ type: 'house', x: +v[0] || 0, y: +v[1] || 0, len: +v[2] || 10, wid: +v[3] || 8, eave: +v[4] || 0, ridge: +v[5] || 0, rot: +v[6] || 0, roof: v[7] === 'metal' ? 'metal' : 'none', grid: +v[8] || 1, gutters: v[9] === 'metal' ? 'metal' : 'none', pipes: +v[10] || 0, rEarth: v[11] !== undefined ? +v[11] || 0 : 50 });
             return;
           }
-          const ex = /^\s*Sommerwire (SRC|LOAD|INS|MAT|BOOM|FEED|CHOKE|XFMR|DUTY):\s*(.*)$/i.exec(line);
+          const ex = /^\s*Sommerwire (SRC|LOAD|INS|MAT|BOOM|FEED|CHOKE|XFMR|DUTY|TUNER):\s*(.*)$/i.exec(line);
           if (ex) { extra.push([ex[1].toUpperCase(), ex[2].split(/[,\t]+/).map(x => x.trim())]); return; }
           const mm = /^\s*(?:Sommerwire|WireModel) TL:\s*(.*)$/i.exec(line);
           if (!mm) { keep.push(line); return; }
@@ -1614,6 +1742,7 @@
             model.xfmr = { topo: ['auto', 'ruthroff', 'guanella'].includes(v[0]) ? v[0] : 'auto', core: TOROIDS[v[1]] ? v[1] : 'FT240', mix: FERRITE[v[2]] ? v[2] : '43', stack: n(3) || 1,
               Np: n(4), Ns: n(5), N: n(6), lleak: n(7), cs: n(8), ccomp: v[9] === 'auto' ? 'auto' : n(9), wire: n(10) || 1, z0: n(11) || 50, vf: n(12) || 0.7, lineLoss: n(13), len: n(14), id: v.slice(15).join(', ').replace(/;/g, ',') || 'Transformer' };
           }
+          else if (kind === 'TUNER') model.tuner = { type: ['none', 'ideal', 'L', 'T'].includes(v[0]) ? v[0] : '', at: v[1] === 'antenna' ? 'antenna' : 'radio', qL: +v[2] || 0, qC: +v[3] || 0, cmax: +v[4] || 0, lmax: +v[5] || 0 };
           else if (kind === 'DUTY') { model.feed = Object.assign(model.feed || {}, { duty: +v[0] > 0 ? Math.min(1, +v[0]) : 1 }); }
           else if (kind === 'MAT') { const m = parseInt(v[0], 10); if (m >= 0 && m < MATERIALS.length) model.material = m; }
         });
@@ -1647,6 +1776,7 @@
     const bm = model.boom; if (bm && +bm.d > 0 && (bm.mount === 'bonded' || bm.mount === 'insulated')) ext.push('Sommerwire BOOM: ' + [+bm.d, bm.mount, bm.axis || 'x'].join(', '));
     model.loads.forEach((d, i) => { if (+d.type === 3) ext.push('Sommerwire CHOKE: ' + [i + 1, d.core || 'FT240', d.mix || '31', +d.stack || 1, +d.N || 12, +d.Cs >= 0 ? +d.Cs : 3].join(', ')); });
     const xm = model.xfmr; if (xm && xm.topo) ext.push('Sommerwire XFMR: ' + [xm.topo, xm.core, xm.mix, +xm.stack || 1, +xm.Np || 0, +xm.Ns || 0, +xm.N || 0, +xm.lleak || 0, +xm.cs || 0, String(xm.ccomp).trim().toLowerCase() === 'auto' ? 'auto' : +xm.ccomp || 0, +xm.wire || 1, +xm.z0 || 50, +xm.vf || 0.7, +xm.lineLoss || 0, +xm.len || 0].join(', ') + ', ' + String(xm.id || '').replace(/,/g, ';'));
+    const tu = model.tuner; if (tu && tu.type) ext.push('Sommerwire TUNER: ' + [tu.type, tu.at === 'antenna' ? 'antenna' : 'radio', +tu.qL || 0, +tu.qC || 0, +tu.cmax || 0, +tu.lmax || 0].join(', '));
     if (model.feed && +model.feed.duty > 0 && +model.feed.duty !== 1) ext.push('Sommerwire DUTY: ' + +model.feed.duty);
     const fl = feedOf(model); if (fl) ext.push('Sommerwire FEED: ' + [fl.id, fl.len, fl.z0, fl.vf, fl.k1, fl.k2, model.feed.custom ? 'custom' : 'lib', +model.feed.pw || 100].join(', '));
     const ins = model.ins; if (ins && +ins.t > 0) ext.push('Sommerwire INS: ' + [+ins.t, +ins.er || 1, +ins.tand || 0].join(', ') + (ins.wires && String(ins.wires).trim() ? ', ' + String(ins.wires).trim() : ''));
@@ -1800,6 +1930,6 @@
     const sg = mesh.segs[loc.seg]; return loc.half % 2 ? sg.p1 : sg.p0;
   }
 
-  root.MM = { efficiency, FERRITE, TOROIDS, CURIE, XFMR_PRESETS, ferriteMu, toroid, windingZ, xfmrAnalyze, xfmrRatio, coreRise, chokeZ, CABLES, cableLoss, cableFit, feedLine, feedOf, boomFraction, straightGroups, complexDepth, portPoint, evalExpr, buildMesh, solve, makePattern, analyze, parseMAA, toMAA, parsePos, MATERIALS, lambdaOf, dB, C0,
+  root.MM = { efficiency, tunerMatch, FERRITE, TOROIDS, CURIE, XFMR_PRESETS, ferriteMu, toroid, windingZ, xfmrAnalyze, xfmrRatio, coreRise, chokeZ, CABLES, cableLoss, cableFit, feedLine, feedOf, boomFraction, straightGroups, complexDepth, portPoint, evalExpr, buildMesh, solve, makePattern, analyze, parseMAA, toMAA, parsePos, MATERIALS, lambdaOf, dB, C0,
     varValue, applyVars, evalGoals, makeOptimizer };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
