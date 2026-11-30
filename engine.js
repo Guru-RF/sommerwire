@@ -902,6 +902,8 @@
       bases.forEach((b, i) => [b.a, b.b].forEach(pp => { if (pp) { if (!hMap.has(pp.half)) hMap.set(pp.half, []); hMap.get(pp.half).push([i, pp.d]); } }));
       return hMap;
     };
+    // series loss resistance per half, kept to account for the power lost in wires and insulation
+    const hRw = new Float64Array(Hn), hRi = new Float64Array(Hn);
     const mat = MATERIALS[model.material | 0] || MATERIALS[0];
     if (isFinite(mat.sigma)) {
       const Rs = Math.sqrt(omega * MU0 * (mat.mu || 1) / (2 * mat.sigma));
@@ -909,6 +911,7 @@
       const Xs = mat.mu > 1 ? Rs : 0;
       byHalf().forEach((list, hi) => {
         const h = halves[hi]; const r = Rs / (2 * Math.PI * h.seg.a) * h.len, x = Xs / (2 * Math.PI * h.seg.a) * h.len;
+        hRw[hi] += r;
         for (const [i, di] of list) for (const [j, dj] of list) { const d = dot(di, dj); Zr[i * N + j] += r * d; Zi[i * N + j] += x * d; }
       });
     }
@@ -923,6 +926,7 @@
         const a = h.seg.a, b = a + ins.t / 1000;
         const X0 = omega * MU0 / (2 * Math.PI) * Math.log(b / a) * h.len;
         const r = X0 * B, x = X0 * A;
+        hRi[hi] += r;
         for (const [i, di] of list) for (const [j, dj] of list) { const d = dot(di, dj); Zr[i * N + j] += r * d; Zi[i * N + j] += x * d; }
       });
     }
@@ -950,7 +954,7 @@
       }
       const sg = bases.map(b => partSign(b, loc.half, loc.dir));
       for (let i = 0; i < N; i++) if (sg[i]) for (let j = 0; j < N; j++) if (sg[j]) { Zr[i * N + j] += zr * sg[i] * sg[j]; Zi[i * N + j] += zi * sg[i] * sg[j]; }
-      loadsUsed.push(ld);
+      loadsUsed.push({ ld, sg, zr });
     });
 
     // ---- transmission lines ----
@@ -1029,6 +1033,7 @@
         const shr = Math.sinh(al) * Math.cos(th), shi = Math.cosh(al) * Math.sin(th);
         const chr = Math.cosh(al) * Math.cos(th), chi = Math.sinh(al) * Math.sin(th);
         const [ctr, cti] = divC(chr, chi, shr, shi), [csr, csi] = divC(1, 0, shr, shi), sg = l.rev ? -1 : 1;
+        l.y = [ctr / l.z0, cti / l.z0, -sg * csr / l.z0, -sg * csi / l.z0];
         Ytr[l.a * P + l.a] += ctr / l.z0; Yti[l.a * P + l.a] += cti / l.z0;
         Ytr[l.b * P + l.b] += ctr / l.z0; Yti[l.b * P + l.b] += cti / l.z0;
         Ytr[l.a * P + l.b] -= sg * csr / l.z0; Yti[l.a * P + l.b] -= sg * csi / l.z0;
@@ -1084,11 +1089,28 @@
       return { re: r, im, mag: Math.hypot(r, im) };
     });
 
+    // power lost in wires, insulation, loads and lines (peak phasors, so P = |I|^2 R / 2)
+    let pW = 0, pI = 0;
+    for (let h = 0; h < Hn; h++) { const m2 = hr[h] * hr[h] + hiA[h] * hiA[h]; pW += 0.5 * hRw[h] * m2; pI += 0.5 * hRi[h] * m2; }
+    const loadLoss = loadsUsed.map(u => {
+      let ir = 0, ii = 0; for (let i = 0; i < N; i++) if (u.sg[i]) { ir += u.sg[i] * Ir[i]; ii += u.sg[i] * Ii[i]; }
+      return { pos: u.ld.pos, P: 0.5 * u.zr * (ir * ir + ii * ii) };
+    });
+    const lineLoss = lines.map(l => {
+      if (!l.y) return 0;
+      const [y1r, y1i, y2r, y2i] = l.y, end = (a, b) => {
+        const ir = y1r * Vr[a] - y1i * Vi[a] + y2r * Vr[b] - y2i * Vi[b], ii = y1r * Vi[a] + y1i * Vr[a] + y2r * Vi[b] + y2i * Vr[b];
+        return 0.5 * (Vr[a] * ir + Vi[a] * ii);
+      };
+      return end(l.a, l.b) + end(l.b, l.a);
+    });
+    const loss = { wire: pW, ins: pI, loads: loadLoss, lines: lineLoss };
+
     if (sourceResults.some(sr => sr.R < 0)) mesh.warnings.push('Negative feed resistance: this result is not physical. Usually a ground approximation is stretched too far (see any ground warning) or the segmentation is too coarse.');
     // currents solved over a perfect mirror while the pattern uses real-ground (Fresnel) reflection, as MMANA does:
     // the two do not conserve energy, and close to the ground the gain comes out too high
     const mirrorMix = hasGround && gnd.type === 2 && (allPec || (!wantSomm && !wantComplex) || gnd.nf === 'somm-pec-test');
-    return { f, lambda: mesh.lambda, k, mesh, sources: sourceResults, Pin, halfRe: hr, halfIm: hiA, segCur, N, warnings: mesh.warnings, mirrorMix, earthed: [...earthed].sort((a, b) => a - b) };
+    return { f, lambda: mesh.lambda, k, mesh, sources: sourceResults, Pin, loss, halfRe: hr, halfIm: hiA, segCur, N, warnings: mesh.warnings, mirrorMix, earthed: [...earthed].sort((a, b) => a - b) };
   }
 
   /* ---------- far field ---------- */
@@ -1199,6 +1221,48 @@
 
   const dB = x => (x > 1e-30 ? 10 * Math.log10(x) : -300);
 
+  /* Where the input power goes: wires, insulation, loads, lines, ground, and what radiates.
+     Free space and perfect ground: radiated = input minus the losses the solver accounts for (exact).
+     Real ground: radiated = the space-wave pattern integrated over the hemisphere; the rest is ground loss,
+     which then includes the power carried off in the ground wave. */
+  /* Mean gain over the upper hemisphere (= radiated / input power). The step follows the antenna: with height h the
+     ground-reflection lobes repeat every lambda/(2h) in elevation, and a horizontal size D gives lobes about lambda/D
+     apart in azimuth; four samples per lobe keep the midpoint rule accurate. The number of directions is capped so
+     that directions x wire halves stays below about 1e7 (a few seconds); beyond that the result is flagged coarse. */
+  function radiatedRatio(res, pat) {
+    const lam = res.mesh.lambda; let zmax = 0, rmax = 0;
+    res.mesh.halves.forEach(h => { zmax = Math.max(zmax, Math.abs(h.mid[2])); rmax = Math.max(rmax, Math.hypot(h.mid[0], h.mid[1])); });
+    const r2d = 180 / Math.PI;
+    let de = Math.min(2, lam / (8 * Math.max(zmax, 1e-9)) * r2d), da = Math.min(5, lam / (8 * Math.max(rmax, 1e-9)) * r2d);
+    const ne0 = Math.ceil(90 / de), na0 = Math.ceil(360 / da), cap = Math.max(3240, Math.min(60000, 1e7 / Math.max(1, res.mesh.halves.length)));
+    let ne = ne0, na = na0; if (ne * na > cap) { const q = Math.sqrt(ne * na / cap); ne = Math.max(45, Math.ceil(ne / q)); na = Math.max(72, Math.ceil(cap / ne)); }
+    de = 90 / ne; da = 360 / na;
+    const r = Math.PI / 180; let sum = 0;
+    for (let i = 0; i < ne; i++) {
+      const e = (i + 0.5) * de; let ring = 0;
+      for (let j = 0; j < na; j++) ring += pat.gain(e, (j + 0.5) * da).tot;
+      sum += ring * Math.cos(e * r) * de * r * da * r;
+    }
+    return { ratio: sum / (4 * Math.PI), coarse: ne < ne0 || na < na0 };
+  }
+  function efficiency(res, pat, model) {
+    const Pin = res.Pin, L = res.loss || { wire: 0, ins: 0, loads: [], lines: [] };
+    const pl = L.loads.reduce((a, x) => a + x.P, 0), pt = L.lines.reduce((a, x) => a + x, 0);
+    const lossed = L.wire + L.ins + pl + pt, rest = Pin - lossed;
+    const gt = (model.ground || {}).type | 0;
+    let rad = rest, ground = 0, intRatio = null, coarse = false;
+    if (gt === 2 && Pin > 0) {
+      // with mirror currents the answer is approximate anyway: reuse the power check the pattern already made
+      const q = res.mirrorMix && pat.ratio !== null ? { ratio: pat.ratio * pat.scale, coarse: false } : radiatedRatio(res, pat);
+      intRatio = q.ratio; coarse = q.coarse;
+      rad = Math.min(intRatio * Pin, rest);
+      ground = Math.max(0, rest - rad);
+    }
+    const fr = x => (Pin > 0 ? x / Pin : 0);
+    return { Pin, eff: fr(rad), rad: fr(rad), wire: fr(L.wire), ins: fr(L.ins), loads: L.loads.map(x => ({ pos: x.pos, f: fr(x.P) })),
+      load: fr(pl), line: fr(pt), ground: fr(ground), approx: !!res.mirrorMix || coarse, coarse, realGround: gt === 2 };
+  }
+
   function analyze(model, f, opts) {
     const res = solve(model, f);
     const pat = makePattern(res, model);
@@ -1213,8 +1277,9 @@
     if (res.mirrorMix) res.warnings.push(capDb > 0
       ? 'Gain is approximate and was limited: the currents are solved over a perfect mirror while the pattern uses real-ground reflection. The pattern held ' + pat.ratio.toFixed(2) + ' times the input power, which is impossible, so all gains were lowered by ' + capDb.toFixed(1) + ' dB to make radiated power equal input power. The real gain is lower still, because the soil absorbs power. Impedance and SWR are those over the perfect mirror.'
       : 'Gain is approximate: the currents are solved over a perfect mirror while the pattern uses real-ground reflection, as MMANA-GAL does. Close to the ground this overstates gain.');
+    const eff = opts && opts.eff ? efficiency(res, pat, model) : null;
     return {
-      res, pat, f, R: s0.R, X: s0.X, swr, z0, approx: !!res.mirrorMix, capDb,
+      res, pat, f, R: s0.R, X: s0.X, swr, z0, approx: !!res.mirrorMix, capDb, eff,
       gain: dB(mx.g), el: mx.el, az: mx.az, fb: (fbRaw => (Math.abs(fbRaw) < 1e-9 ? 0 : fbRaw))(dB(front.tot) - dB(back.tot)),
       pol: front.h >= front.v ? 'Horizontal' : 'Vertical',
       gainH: dB(front.h), gainV: dB(front.v)
@@ -1465,6 +1530,6 @@
     const sg = mesh.segs[loc.seg]; return loc.half % 2 ? sg.p1 : sg.p0;
   }
 
-  root.MM = { boomFraction, straightGroups, complexDepth, portPoint, evalExpr, buildMesh, solve, makePattern, analyze, parseMAA, toMAA, parsePos, MATERIALS, lambdaOf, dB, C0,
+  root.MM = { efficiency, boomFraction, straightGroups, complexDepth, portPoint, evalExpr, buildMesh, solve, makePattern, analyze, parseMAA, toMAA, parsePos, MATERIALS, lambdaOf, dB, C0,
     varValue, applyVars, evalGoals, makeOptimizer };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

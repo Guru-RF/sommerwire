@@ -115,6 +115,9 @@ td.x button:hover { color: var(--bad); }
 tr:last-child td { border-bottom: 0; }
 table.results td { padding: 5px 9px; font-family: var(--f-mono); font-size: 12.5px; white-space: nowrap; }
 table.results tr.latest td { background: var(--sel); }
+table.results.eff td:last-child { width: 40%; }
+.effbar { display: block; height: 8px; border-radius: 4px; background: var(--trace2); opacity: .75; }
+.effbar.main { background: var(--accent); opacity: 1; }
 
 /* canvases */
 .canvasbox { position: relative; width: 100%; background: var(--field); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; touch-action: none; }
@@ -193,6 +196,7 @@ footer a { color: var(--accent); }
     <div class="ro wide"><div class="k">Impedance (Ω)</div><div class="v" id="roZ">–</div></div>
     <div class="ro"><div class="k" id="roSwrK">SWR 50 Ω</div><div class="v" id="roSWR">–</div></div>
     <div class="ro"><div class="k">Gain</div><div class="v" id="roG">–</div></div>
+    <div class="ro"><div class="k">Efficiency</div><div class="v" id="roEff">–</div></div>
     <div class="ro"><div class="k">F/B</div><div class="v" id="roFB">–</div></div>
     <div class="ro"><div class="k">Elevation</div><div class="v" id="roEl">–</div></div>
     <div class="ro"><div class="k">Polarization</div><div class="v" id="roPol">–</div></div>
@@ -338,8 +342,9 @@ footer a { color: var(--accent); }
     <div class="card">
       <div class="row" style="justify-content:space-between;align-items:center"><h2>Results</h2><button type="button" id="clearRes" class="ghost">Clear list</button></div>
       <p class="hint">Each calculation adds a row so you can compare changes. The newest row is highlighted.</p>
-      <div class="tscroll"><table class="results" id="resTbl"><thead><tr><th>#</th><th>Antenna</th><th>MHz</th><th>R Ω</th><th>jX Ω</th><th>SWR</th><th>Gain dBi</th><th>F/B dB</th><th>Elev °</th><th>Ground</th><th>H m</th><th>Pol</th><th>Unknowns</th></tr></thead><tbody></tbody></table></div>
+      <div class="tscroll"><table class="results" id="resTbl"><thead><tr><th>#</th><th>Antenna</th><th>MHz</th><th>R Ω</th><th>jX Ω</th><th>SWR</th><th>Gain dBi</th><th>Eff %</th><th>F/B dB</th><th>Elev °</th><th>Ground</th><th>H m</th><th>Pol</th><th>Unknowns</th></tr></thead><tbody></tbody></table></div>
       <div id="srcRes"></div>
+      <div id="effRes"></div>
     </div>
   </section>
 
@@ -397,6 +402,7 @@ footer a { color: var(--accent); }
         <div class="fld"><span>SWR</span><div class="canvasbox chart"><canvas id="chSwr"></canvas></div></div>
         <div class="fld"><span>Impedance R and jX (Ω)</span><div class="canvasbox chart"><canvas id="chZ"></canvas></div></div>
         <div class="fld"><span>Gain (dBi) and F/B (dB)</span><div class="canvasbox chart"><canvas id="chG"></canvas></div></div>
+        <div class="fld"><span>Efficiency (%): radiated, ground loss, wire, load and line loss</span><div class="canvasbox chart"><canvas id="chEff"></canvas></div></div>
         <div class="fld"><span id="smithTitle">Smith chart</span>
           <div class="smithwrap">
             <div class="canvasbox smith"><canvas id="chSmith"></canvas></div>
@@ -404,7 +410,7 @@ footer a { color: var(--accent); }
           </div>
         </div>
       </div>
-      <div class="legend"><span><i style="border-color:var(--accent)"></i>SWR · R · Gain</span><span><i style="border-color:var(--trace2)"></i>jX · F/B</span><span><i class="bandkey"></i>Amateur bands (<span id="swRegionLab">IARU Region 1</span>)</span><span id="swPlan"></span></div>
+      <div class="legend"><span><i style="border-color:var(--accent)"></i>SWR · R · Gain · Radiated</span><span><i style="border-color:var(--trace2)"></i>jX · F/B · Ground loss</span><span><i style="border-color:var(--trace3)"></i>Wire, load and line loss</span><span><i class="bandkey"></i>Amateur bands (<span id="swRegionLab">IARU Region 1</span>)</span><span id="swPlan"></span></div>
       <div id="swBands" class="bandsum"></div>
     </div>
   </section>
@@ -753,8 +759,8 @@ self.onmessage = (e) => {
       const fl = e.data.freqs || Array.from({ length: n }, (_, i) => (n === 1 ? from : from + (to - from) * i / (n - 1)));
       const pts = [];
       for (const fi of fl) {
-        const a = MM.analyze(model, fi);
-        const pt = { f: fi, R: a.R, X: a.X, swr: a.swr, gain: a.gain, fb: a.fb, el: a.el, approx: a.approx };
+        const a = MM.analyze(model, fi, { eff: true });
+        const pt = { f: fi, R: a.R, X: a.X, swr: a.swr, gain: a.gain, fb: a.fb, el: a.el, approx: a.approx, eff: effPt(a.eff) };
         pts.push(pt); self.postMessage({ id, progress: { pt, done: pts.length, of: fl.length } });
       }
       self.postMessage({ id, ok: true, data: pts });
@@ -771,8 +777,9 @@ self.onmessage = (e) => {
     }
   } catch (err) { self.postMessage({ id, ok: false, error: err.message || String(err) }); }
 };
+function effPt(e) { return e && { rad: e.rad, ground: e.ground, cond: e.wire + e.ins, load: e.load, line: e.line, approx: e.approx }; }
 function pack(model, f) {
-  const a = MM.analyze(model, f);
+  const a = MM.analyze(model, f, { eff: true });
   const r = a.res, g = model.ground.type;
   const segs = r.mesh.segs.map((s, i) => [s.p0[0], s.p0[1], s.p0[2], s.p1[0], s.p1[1], s.p1[2], r.segCur[i].mag]);
   const az = [], el = [];
@@ -790,7 +797,7 @@ function pack(model, f) {
   for (const e of gEls) for (const d of gAzs) { const G = a.pat.gain(e, d); gT.push(toDb(G.tot)); gH.push(toDb(G.h)); gV.push(toDb(G.v)); }
   const grid = { els: gEls, azs: gAzs, tot: gT, h: gH, v: gV };
   return { grid, f, R: a.R, X: a.X, swr: a.swr, z0: a.z0, approx: a.approx, capDb: a.capDb, gain: a.gain, gainH: a.gainH, gainV: a.gainV, fb: a.fb, el: a.el, az: a.az, pol: a.pol,
-    N: r.N, nseg: r.mesh.segs.length, sources: r.sources, Pin: r.Pin, segs, cutAz: az, cutEl: el, warnings: r.warnings, earthed: r.earthed, ground: g, height: model.ground.height };
+    N: r.N, nseg: r.mesh.segs.length, sources: r.sources, Pin: r.Pin, eff: a.eff, segs, cutAz: az, cutEl: el, warnings: r.warnings, earthed: r.earthed, ground: g, height: model.ground.height };
 }`;
 let worker = null, workerUrl = null;
 const pending = new Map();
@@ -811,7 +818,7 @@ async function startWorker() {
 }
 const snapOpt = (o, maxEval) => ({ evals: o.evals, maxEval, best: o.best && { cost: o.best.cost, vals: o.best.vals, per: o.best.per }, start: o.start, history: o.history, switched: o.switched || 0 });
 // main-thread fallback mirrors the worker
-const fallback = (() => { const self = { postMessage: () => {} }; let fn; try { fn = new Function('self', 'MM', WORKER_SRC + '; return { pack };')(self, MM); } catch (e) { fn = null; } return fn; })();
+const fallback = (() => { const self = { postMessage: () => {} }; let fn; try { fn = new Function('self', 'MM', WORKER_SRC + '; return { pack, effPt };')(self, MM); } catch (e) { fn = null; } return fn; })();
 function job(msg, onProgress, w) {
   const id = ++S.seq;
   w = w || worker;
@@ -833,7 +840,7 @@ function job(msg, onProgress, w) {
       if (msg.kind === 'calc') return resolve(fallback.pack(msg.model, msg.f));
       if (msg.kind === 'sweep') {
         const pts = [];
-        for (const fi of msg.freqs) { const a = MM.analyze(msg.model, fi); pts.push({ f: fi, R: a.R, X: a.X, swr: a.swr, gain: a.gain, fb: a.fb, el: a.el, approx: a.approx }); }
+        for (const fi of msg.freqs) { const a = MM.analyze(msg.model, fi, { eff: true }); pts.push({ f: fi, R: a.R, X: a.X, swr: a.swr, gain: a.gain, fb: a.fb, el: a.el, approx: a.approx, eff: fallback.effPt(a.eff) }); }
         return resolve(pts);
       }
       if (msg.kind === 'res') {
@@ -856,13 +863,17 @@ function swrClass(s) { return s <= 1.5 ? 'good' : s <= 2.5 ? 'warn' : 'bad'; }
 function renderReadout() {
   const r = S.last;
   const set = (id, html, cls) => { const el = $(id); el.innerHTML = html; el.className = 'v' + (cls ? ' ' + cls : ''); };
-  if (!r) { ['#roF', '#roZ', '#roSWR', '#roG', '#roFB', '#roEl', '#roPol'].forEach(i => set(i, '–')); return; }
+  if (!r) { ['#roF', '#roZ', '#roSWR', '#roG', '#roEff', '#roFB', '#roEl', '#roPol'].forEach(i => set(i, '–')); return; }
   set('#roF', fmt(r.f, 3) + ' <small>MHz</small>');
   set('#roZ', fmt(r.R, 1) + (r.X >= 0 ? ' + j' : ' − j') + fmt(Math.abs(r.X), 1));
   $('#roSwrK').textContent = 'SWR ' + (+r.z0).toFixed(0) + ' Ω';
   set('#roSWR', Number.isFinite(r.swr) && r.swr < 100 ? fmt(r.swr, 2) : '> 99', swrClass(r.swr));
   set('#roG', (r.approx ? '≈ ' : '') + fmt(r.gain, 2) + ' <small>dBi</small>');
   $('#roG').title = r.approx ? 'Approximate: currents over a perfect mirror, pattern over real ground' + (r.capDb > 0 ? '; limited by ' + r.capDb.toFixed(1) + ' dB so radiated power does not exceed input power' : '') + '. See the warning on the Calculate tab.' : '';
+  if (r.eff) {
+    set('#roEff', (r.eff.approx ? '≈ ' : '') + effPct(r.eff.rad) + ' <small>%</small>');
+    $('#roEff').title = 'Radiated power over the power at the feed point (' + fmt(10 * Math.log10(Math.max(r.eff.rad, 1e-9)), 2) + ' dB). Feed line, balun and tuner losses are not included. The breakdown is on the Calculate tab.';
+  } else set('#roEff', '–');
   set('#roFB', r.ground === 0 && Math.abs(r.fb) < 0.05 ? fmt(r.fb, 1) + ' <small>dB</small>' : fmt(r.fb, 1) + ' <small>dB</small>');
   set('#roEl', fmt(r.el, 1) + '<small>°</small>');
   set('#roPol', r.pol);
@@ -1062,7 +1073,7 @@ $('#calcBtn').onclick = calculate;
 const GNAME = ['Free', 'Perfect', 'Real'];
 function renderResults() {
   $('#resTbl tbody').innerHTML = S.history.map((r, i) => '<tr class="' + (i === 0 ? 'latest' : '') + '"><td>' + (S.history.length - i) + '</td><td class="nm"></td><td>' + fmt(r.f, 3) + '</td><td>' + fmt(r.R, 2) + '</td><td>' + fmt(r.X, 2) + '</td><td>' + (r.swr < 100 ? fmt(r.swr, 2) : '> 99') +
-    '</td><td>' + (r.approx ? '≈ ' : '') + fmt(r.gain, 2) + '</td><td>' + fmt(r.fb, 2) + '</td><td>' + fmt(r.el, 1) + '</td><td>' + GNAME[r.ground] + '</td><td>' + (r.ground ? fmt(r.height, 1) : '–') + '</td><td>' + r.pol + '</td><td>' + r.N + '</td></tr>').join('');
+    '</td><td>' + (r.approx ? '≈ ' : '') + fmt(r.gain, 2) + '</td><td>' + (r.eff ? (r.eff.approx ? '≈ ' : '') + effPct(r.eff.rad) : '–') + '</td><td>' + fmt(r.fb, 2) + '</td><td>' + fmt(r.el, 1) + '</td><td>' + GNAME[r.ground] + '</td><td>' + (r.ground ? fmt(r.height, 1) : '–') + '</td><td>' + r.pol + '</td><td>' + r.N + '</td></tr>').join('');
   $$('#resTbl td.nm').forEach((td, i) => td.textContent = S.history[i].name || '');
   const r = S.last;
   if (r && (r.sources.length > 1 || r.sources.some(s => s.ratio !== 1))) {
@@ -1071,6 +1082,28 @@ function renderResults() {
     $('#srcRes').innerHTML = '<div class="tscroll"><table class="results"><thead><tr><th>Source</th><th>R Ω</th><th>jX Ω</th><th>SWR ' + (+r.z0).toFixed(0) + ' Ω</th>' + (xf ? '<th>Balun</th><th>At the antenna Ω</th>' : '') + '<th>|I| A</th><th>Power W</th></tr></thead><tbody>' +
       r.sources.map(s => '<tr><td>' + s.spec.replace(/</g, '') + '</td><td>' + fmt(s.R, 2) + '</td><td>' + fmt(s.X, 2) + '</td><td>' + sw(s) + '</td>' + (xf ? '<td>' + (s.ratio !== 1 ? +s.ratio.toFixed(3) + ':1' : '–') + '</td><td>' + z(s.Rant, s.Xant) + '</td>' : '') + '<td>' + fmt(Math.hypot(s.Ir, s.Ii), 4) + '</td><td>' + fmt(s.P, 4) + '</td></tr>').join('') + '</tbody></table></div>';
   } else $('#srcRes').innerHTML = '';
+  renderEffBreakdown(r);
+}
+const effPct = x => (x >= 0.995 ? fmt(100 * x, 1) : x >= 0.1 ? fmt(100 * x, 1) : fmt(100 * x, 2));
+// where the power fed to the antenna goes
+function renderEffBreakdown(r) {
+  const box = $('#effRes'), e = r && r.eff;
+  if (!e || !(e.Pin > 0)) { box.innerHTML = ''; return; }
+  const rows = [['Radiated', e.rad, true]];
+  if (e.wire > 0) rows.push(['Wires (conductor loss)', e.wire]);
+  if (e.ins > 0) rows.push(['Wire insulation', e.ins]);
+  e.loads.forEach(l => { if (l.f > 0) rows.push(['Load at ' + String(l.pos).replace(/</g, ''), l.f]); });
+  if (e.line > 1e-6) rows.push(['Transmission lines', e.line]);
+  if (e.realGround) rows.push(['Ground (absorbed, and the ground wave)', e.ground]);
+  const db = x => (x > 1e-9 ? fmt(10 * Math.log10(x), 2) : '–');
+  const bar = (x, main) => '<span class="effbar' + (main ? ' main' : '') + '" style="width:' + Math.max(0.5, Math.min(100, 100 * x)).toFixed(1) + '%"></span>';
+  box.innerHTML = '<h3>Where the power goes</h3><div class="tscroll"><table class="results eff"><thead><tr><th>Part</th><th>%</th><th>dB</th><th style="width:40%"></th></tr></thead><tbody>' +
+    rows.map(([k, x, main]) => '<tr' + (main ? ' class="latest"' : '') + '><td>' + k + '</td><td>' + (e.approx && (main || k.startsWith('Ground')) ? '≈ ' : '') + effPct(x) + '</td><td>' + db(x) + '</td><td>' + bar(x, main) + '</td></tr>').join('') +
+    '</tbody></table></div><p class="hint">Share of the power the source' + (r.sources.length > 1 ? 's deliver' : ' delivers') + ' at the feed point. ' +
+    (e.realGround ? 'Over real ground the radiated part is the sky-wave pattern integrated over the hemisphere; the rest after wire, load and line losses is put down to the ground. ' : 'With ' + (r.ground === 1 ? 'a perfect ground' : 'free space') + ' nothing is lost to the ground, so radiated power is the input minus the wire, load and line losses. ') +
+    (e.approx && !e.coarse ? 'Approximate: the currents come from the perfect mirror, so the soil under the antenna is not accounted for (see the warning above). ' : '') +
+    (e.coarse ? 'Approximate: this model is large and high for its wavelength, so the pattern was integrated on a coarser grid than its ground-reflection lobes need. ' : '') +
+    'Feed line, balun and tuner losses come before the feed point and are not included.</p>';
 }
 $('#clearRes').onclick = () => { S.history = S.last ? [S.last] : []; renderResults(); };
 
@@ -1924,6 +1957,9 @@ function drawSweep() {
   lineChart(cv, xs, [{ ys: d.map(p => Math.min(p.swr, 10)), color: acc }], { clamp: { left: [1, 10] }, floor: { left: 1 }, minMark: true, marker: mk, bands, bandColor, segs });
   lineChart($('#chZ'), xs, [{ ys: d.map(p => p.R), color: acc }, { ys: d.map(p => p.X), color: tr2 }], { zeroLine: 'left', marker: mk, bands, bandColor, segs });
   lineChart($('#chG'), xs, [{ ys: d.map(p => p.gain), color: acc }, { ys: d.map(p => p.fb), color: tr2, axis: 'right' }], { right: true, marker: mk, bands, bandColor, segs });
+  const ef = (p, k) => (p.eff ? 100 * p.eff[k] : NaN);
+  lineChart($('#chEff'), d.some(p => p.eff) ? xs : [], [{ ys: d.map(p => ef(p, 'rad')), color: acc }, { ys: d.map(p => ef(p, 'ground')), color: tr2 },
+    { ys: d.map(p => (p.eff ? 100 * (p.eff.cond + p.eff.load + p.eff.line) : NaN)), color: css('--trace3') }], { clamp: { left: [0, 100] }, floor: { left: 0 }, marker: mk, bands, bandColor, segs });
   renderBandTable();
   drawSmith();
 }
@@ -2041,6 +2077,11 @@ function dualPlan() {
   segs.forEach(([lo, hi]) => { for (let i = 0; i < per; i++) fl.push(+(lo + (hi - lo) * i / (per - 1)).toFixed(6)); });
   return { fl, segs };
 }
+function effRange(pts) {
+  const v = pts.filter(p => p.eff).map(p => 100 * p.eff.rad); if (!v.length) return '–';
+  const lo = Math.min(...v), hi = Math.max(...v), f = x => fmt(x, x < 10 ? 1 : 0);
+  return (pts.some(p => p.eff && p.eff.approx) ? '≈ ' : '') + (f(lo) === f(hi) ? f(lo) : f(lo) + '–' + f(hi));
+}
 function renderBandTable() {
   const box = $('#swBands'), d = S.sweep || [];
   const sw = x => (x < 100 ? fmt(x, 2) : '> 99');
@@ -2050,9 +2091,9 @@ function renderBandTable() {
     const best = pts.reduce((a, b) => (b.swr < a.swr ? b : a));
     return '<tr><td>' + lab + '</td><td>' + fmt(lo, 3) + '–' + fmt(hi, 3) + '</td><td class="' + swrClass(best.swr) + '">' + sw(best.swr) + ' at ' + fmt(best.f, 3) + '</td>' +
       '<td>' + sw(pts[0].swr) + ' / ' + sw(pts[pts.length - 1].swr) + '</td><td>' + fmt(best.R, 1) + (best.X >= 0 ? ' + j' : ' − j') + fmt(Math.abs(best.X), 1) + '</td>' +
-      '<td>' + (pts.some(p => p.approx) ? '≈ ' : '') + fmt(Math.max(...pts.map(p => p.gain)), 2) + '</td><td>' + fmt(Math.max(...pts.map(p => p.fb)), 1) + '</td><td>' + pts.length + '</td></tr>';
+      '<td>' + (pts.some(p => p.approx) ? '≈ ' : '') + fmt(Math.max(...pts.map(p => p.gain)), 2) + '</td><td>' + effRange(pts) + '</td><td>' + fmt(Math.max(...pts.map(p => p.fb)), 1) + '</td><td>' + pts.length + '</td></tr>';
   }).join('');
-  box.innerHTML = rows ? '<h3>Per band</h3><div class="tscroll"><table class="results"><thead><tr><th>Band</th><th>MHz</th><th>Best SWR</th><th>SWR at band edges</th><th>Z at best SWR (Ω)</th><th>Max gain dBi</th><th>Max F/B dB</th><th>Points</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '';
+  box.innerHTML = rows ? '<h3>Per band</h3><div class="tscroll"><table class="results"><thead><tr><th>Band</th><th>MHz</th><th>Best SWR</th><th>SWR at band edges</th><th>Z at best SWR (Ω)</th><th>Max gain dBi</th><th>Efficiency %</th><th>Max F/B dB</th><th>Points</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '';
 }
 // Range dropdown: custom, whole HF, then each amateur band of the chosen region ("band:10m")
 function fillRangeOptions() {
@@ -2470,7 +2511,7 @@ $('#closeDlg').onclick = () => $('#saveDlg').close();
 
 /* ---------------- boot ---------------- */
 // bump with every published change, so people can see which version their browser is showing
-const SW_VERSION = '1.4.6', SW_DATE = '2026-11-27';
+const SW_VERSION = '1.5.0', SW_DATE = '2026-11-30';
 $('#swVer').textContent = 'v' + SW_VERSION + ' · ' + SW_DATE; $('#swVerFoot').textContent = 'version ' + SW_VERSION + ' (' + SW_DATE + ')';
 startWorker().finally(() => {
   loadModel(clone(EXAMPLES[0]));

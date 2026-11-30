@@ -65,6 +65,7 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f
   <a class="sub" href="#m-seg">Segmentation</a>
   <a class="sub" href="#m-ground">Ground models</a>
   <a class="sub" href="#m-ff">Far field and gain</a>
+  <a class="sub" href="#m-eff">Antenna efficiency</a>
   <a class="sub" href="#m-loss">Wire loss and loads</a>
   <a class="sub" href="#m-tl">Transmission lines</a>
   <a class="sub" href="#m-tube">Tube elements</a>
@@ -110,7 +111,7 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f
 </ul>
 
 <h3 id="h-readout">The readout strip</h3>
-<p>After every calculation the strip at the top shows the frequency, feed impedance R + jX of the first source (after its balun, if it has one), SWR against the reference impedance, maximum gain (dBi), F/B, the elevation of the main lobe and the dominant polarization. The status line underneath gives the number of segments and unknowns, the time taken and how many warnings were raised; warnings are listed on the Calculate tab and should be read, because they flag situations where the numbers are not trustworthy.</p>
+<p>After every calculation the strip at the top shows the frequency, feed impedance R + jX of the first source (after its balun, if it has one), SWR against the reference impedance, maximum gain (dBi), the antenna's efficiency (see <a href="#m-eff">Antenna efficiency</a>), F/B, the elevation of the main lobe and the dominant polarization. The status line underneath gives the number of segments and unknowns, the time taken and how many warnings were raised; warnings are listed on the Calculate tab and should be read, because they flag situations where the numbers are not trustworthy.</p>
 
 <h3 id="h-geometry">Geometry tab</h3>
 <p>The top section holds the antenna name, the design frequency and an editable <b>comment</b>: the comment section of a <code>.maa</code> file is shown there when you open it, and whatever you type is written back on <b>Save .maa</b>.</p>
@@ -148,7 +149,7 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f
   <li><b>SWR reference</b>: the impedance of the feed line SWR is measured against (50 Ω, or 75 Ω for 75 Ω coax). For a balun or unun, set its ratio on the source (Balun n:1, for example 4 or 49) and keep the reference at the coax impedance; the end-fed, OCF, sky-loop, LPDA and Beverage examples work that way.</li>
   <li><b>DM1, DM2, SC</b>: segmentation density, as in MMANA-GAL (see <a href="#m-seg">Segmentation</a>).</li>
   <li><b>Recalculate on every edit</b> keeps results current while you type.</li>
-  <li><b>Results</b> keeps one row per calculation so you can compare changes; <b>Clear list</b> empties it.</li>
+  <li><b>Results</b> keeps one row per calculation so you can compare changes; <b>Clear list</b> empties it. Under it, <b>Where the power goes</b> splits the power at the feed point into radiated power and the losses in the wires, insulation, each load, the transmission lines and the ground.</li>
 </ul>
 
 <h3 id="h-pattern">Far field tab</h3>
@@ -162,7 +163,7 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f
 <ul>
   <li><b>Range</b>: a custom range with a number of points; <b>Whole HF, 1.8–30 MHz</b> with dense points inside every amateur band (points per band) and coarse steps in between; <b>2 m + 70 cm</b>, points per band in both bands and none in between, for dual-band antennas, drawn on a split frequency axis (one panel per band); or one amateur band: the HF bands, and the VHF/UHF bands 6 m, 4 m (Region 1), 2 m, 1.25 m (Region 2), 70 cm, 33 cm (Region 2) and 23 cm. Band edges follow the chosen IARU region (1, 2 or 3); national allocations can be narrower or wider, so check yours.</li>
   <li><b>Run sweep</b> spreads the points over all processor cores; <b>Stop</b> ends it early. <b>Find resonance</b> searches for jX = 0 near the calculation frequency and makes that the calculation frequency.</li>
-  <li>Graphs: SWR, R and jX, gain and F/B, with amateur bands shaded, and a Smith chart (hover to read a point; the dashed circle is SWR 2). A table summarises each band: best SWR, SWR at the band edges, impedance and maximum gain and F/B.</li>
+  <li>Graphs: SWR, R and jX, gain and F/B, efficiency (radiated share, ground loss, and wire, load and line loss together), with amateur bands shaded, and a Smith chart (hover to read a point; the dashed circle is SWR 2). A table summarises each band: best SWR, SWR at the band edges, impedance, maximum gain, the range of efficiency and F/B.</li>
 </ul>
 
 <h3 id="h-opt">Optimize</h3>
@@ -231,6 +232,16 @@ Two workable stand-ins: leave the radials out, put the vertical on the ground an
   <li>A load is a lumped impedance in series at its position. The coil is Z<sub>L</sub> = ωL/Q + jωL, in parallel with its self-capacitance C<sub>p</sub> when one is given; the capacitor is Z<sub>C</sub> = 1/(ωC·Q<sub>C</sub>) − j/(ωC). A series load is Z<sub>L</sub> + Z<sub>C</sub>, a trap Z<sub>L</sub>·Z<sub>C</sub> / (Z<sub>L</sub> + Z<sub>C</sub>). A fixed R + jX is the same at every frequency.</li>
   <li>A balun or unun at a source is an ideal impedance transformer: the feed line sees Z<sub>antenna</sub>/n. It changes nothing in the currents or the pattern.</li>
 </ul>
+
+<h3 id="m-eff">Antenna efficiency</h3>
+<p>Efficiency is the share of the power at the feed point that leaves as radiation. Sommerwire accounts for every loss it models:</p>
+<ul>
+  <li><b>Wires</b>: |I|²R/2 summed over all half segments, with the skin-effect resistance of the chosen material; <b>insulation</b> the same with the loss part of the sheath impedance.</li>
+  <li><b>Loads</b>: |I|²R/2 of every coil, capacitor, trap or fixed R + jX, listed one by one, so the cost of a loading coil with Q 200 or a terminating resistor is visible.</li>
+  <li><b>Transmission lines</b>: the power that goes into a lossy line at both ends and does not come out.</li>
+  <li><b>Ground</b>: in free space and over perfect ground nothing is lost, and the radiated power is the input minus the losses above (exact within the method). Over real ground the radiated power is the sky-wave pattern integrated over the hemisphere, on a grid that follows the antenna's height and size so the ground-reflection lobes are sampled; what is left after the other losses is ground loss. That includes the power carried off along the surface (the ground wave), which is not in the sky-wave pattern.</li>
+</ul>
+<p>Checked against NEC-2 (average gain over the hemisphere, Sommerfeld ground): a 20 m copper dipole at 3 m radiates 53.1 % in both programs, at 10 m 73.8 % (NEC-2 73.9 %), and a 40 m ground plane with four sloping radials 28.5 % (29.0 %); wire loss agrees within 0.01 %. Over a near-perfect real ground (10⁷ S/m) every example loses less than 0.3 % to the ground, as it should. Limits: when the impedance falls back to the perfect mirror (a wire touching the ground), the soil under the antenna is not accounted for and the efficiency is marked ≈; very large, high models (such as the UHF Yagi pair) are integrated on a coarser grid and marked ≈ too. Efficiency stops at the feed point: coax, balun or unun and tuner losses come before it and are not included.</p>
 
 <h3 id="m-ins">Insulated wire</h3>
 <p>A plastic jacket around a wire slows the wave along it, so an insulated dipole resonates lower than a bare one of the same length (or must be cut shorter). Sommerwire models the jacket as a series impedance per metre of wire, the thin-sheath approximation that NEC-4's insulated-wire option also uses:</p>
