@@ -2416,7 +2416,9 @@ function updateSweepControls() {
   const mode = $('#swMode').value, dual = mode === 'dual', hf = mode === 'hf' || dual;
   if (mode.startsWith('band:')) {
     const b = bandsFor().find(x => 'band:' + x[2] === mode);
-    if (b) { $('#swFrom').value = +b[0].toFixed(4); $('#swTo').value = +b[1].toFixed(4); }
+    // sweep a little beyond the band, so trends toward and past the edges show: half the band width on each side,
+    // and at least 1 % of the frequency for the narrow bands (60 m, 30 m)
+    if (b) { const m = Math.max(0.5 * (b[1] - b[0]), 0.01 * (b[0] + b[1]) / 2); $('#swFrom').value = +(b[0] - m).toFixed(4); $('#swTo').value = +(b[1] + m).toFixed(4); }
   }
   $$('.sw-c').forEach(el => { el.hidden = hf; }); $$('.sw-h').forEach(el => { el.hidden = !hf; }); $('#swStepLab').hidden = !hf || dual;
   $('#swRegionLab').textContent = $('#swRegion').selectedOptions[0].textContent;
@@ -2849,7 +2851,7 @@ $('#closeDlg').onclick = () => $('#saveDlg').close();
 
 /* ---------------- boot ---------------- */
 // bump with every published change, so people can see which version their browser is showing
-const SW_VERSION = '1.8.2', SW_DATE = '2026-11-30';
+const SW_VERSION = '1.8.3', SW_DATE = '2026-11-30';
 $('#swVer').textContent = 'v' + SW_VERSION + ' · ' + SW_DATE; $('#swVerFoot').textContent = 'version ' + SW_VERSION + ' (' + SW_DATE + ')';
 startWorker().finally(() => {
   loadModel(clone(EXAMPLES[0]));
