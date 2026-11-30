@@ -746,7 +746,7 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
       <ul>
         <li>Modelled the EFHW16080 and EFHW8040 inverted-Ls from published dimensions, with results on both bands
           for each. Added the RF.Guru EFOC29 flat top with a 4:1 unun and a 12 m coax-shield return. Adding 30 m
-          brought its readout to eight bands.
+          first brought its readout to eight bands.
           <a href="https://github.com/Guru-RF/sommerwire/pull/2" target="_blank" rel="noopener">Inverted-Ls</a> ·
           <a href="https://github.com/Guru-RF/sommerwire/pull/4" target="_blank" rel="noopener">EFOC29 preset</a> ·
           <a href="https://github.com/Guru-RF/sommerwire/pull/5" target="_blank" rel="noopener">Eighth band</a>.</li>
@@ -760,17 +760,51 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
         <li>Made impedance and SWR appear before the far-field pattern finishes. Repeated solves can reuse matching
           Sommerfeld tables, and large matrices use a blocked factorization.
           <a href="https://github.com/Guru-RF/sommerwire/pull/6" target="_blank" rel="noopener">Calculation changes and regression tests</a>.</li>
-        <li>Added SWR colour thresholds for operation without a tuner, with an internal tuner or with an external
-          tuner. Added share links that carry the editable antenna model in the URL fragment and recalculate it
-          when opened. <a href="https://github.com/Guru-RF/sommerwire/pull/8" target="_blank" rel="noopener">Tuner colours</a> ·
+        <li>Added SWR colour profiles including External tuner, then removed that profile. No tuner and Internal
+          tuner remain, with Internal tuner the default and always used in embeds. Added share links that carry
+          the editable antenna model in the URL fragment and recalculate it when opened.
+          <a href="https://github.com/Guru-RF/sommerwire/pull/8" target="_blank" rel="noopener">Original tuner colours</a> ·
+          <a href="https://github.com/Guru-RF/sommerwire/pull/74" target="_blank" rel="noopener">Current tuner options</a> ·
           <a href="https://github.com/Guru-RF/sommerwire/pull/9" target="_blank" rel="noopener">Model sharing</a>.</li>
         <li>Added the RF.Guru theme, with the Sommerwire mark adapted to RF.Guru colours. It is now the only theme
           in this edition, and a fresh visit opens the RF.Guru EFOC29 example.</li>
-        <li>Added an embeddable 3D view for product pages: <code>?embed=1</code> shows only the band pickers and the
-          turning antenna, for the EFOC29 or any share link. Put the band strip in aligned columns under the antenna
-          name.</li>
+        <li>Added a read-only embeddable 3D view for product pages. For the default EFOC29 or a shared model,
+          <code>?embed=1</code> shows the rotating antenna, band pickers, the selected band’s results, solved
+          feedpoint and top heights, and a link to the full app. Aligned the full app’s band strip under the antenna name.
+          <a href="https://github.com/Guru-RF/sommerwire/pull/14" target="_blank" rel="noopener">Original embed</a> ·
+          <a href="https://github.com/Guru-RF/sommerwire/pull/34" target="_blank" rel="noopener">Band results</a> ·
+          <a href="https://github.com/Guru-RF/sommerwire/pull/38" target="_blank" rel="noopener">Full app link</a> ·
+          <a href="https://github.com/Guru-RF/sommerwire/pull/52" target="_blank" rel="noopener">Solved heights</a>.</li>
         <li>Joeri supplied the share model used for the EFOC29 inverted-U preset, with a 29 m radiator and a 13 m
-          modeled coax shield counterpoise. <a href="help.html#change-efoc29-inverted-u" target="_blank" rel="noopener">Geometry and simulated SWR</a>.</li>
+          modeled coax shield counterpoise. The fork restored all eight bands across the flat top, sloper,
+          inverted U and feed-end inverted L.
+          <a href="help.html#change-efoc29-inverted-u" target="_blank" rel="noopener">Geometry and simulated SWR</a> ·
+          <a href="https://github.com/Guru-RF/sommerwire/pull/66" target="_blank" rel="noopener">Eight-band restoration</a>.</li>
+        <li>Added EFOC17 and EFOC8 flat tops, EFOC17 sloper and inverted L, EFOC30 and EFOC1712 flat tops,
+          the EFOC1712 sloper and the EFOC8040 centre-stub sloper.
+          <a href="https://github.com/Guru-RF/sommerwire/pull/52" target="_blank" rel="noopener">EFOC17 and EFOC8</a> ·
+          <a href="https://github.com/Guru-RF/sommerwire/pull/56" target="_blank" rel="noopener">EFOC17 layouts</a> ·
+          <a href="https://github.com/Guru-RF/sommerwire/pull/60" target="_blank" rel="noopener">Centre-stub sloper</a> ·
+          <a href="https://github.com/Guru-RF/sommerwire/pull/64" target="_blank" rel="noopener">EFOC30, EFOC1712 and EFOC8040</a> ·
+          <a href="https://github.com/Guru-RF/sommerwire/pull/68" target="_blank" rel="noopener">EFOC1712 sloper</a>.</li>
+        <li>Added the TermiLoop approximations, including two 12 m layouts with far-end and feed-end terminations.
+          The original 8 m built-in was later retired, and its saved shares still open.
+          <a href="https://github.com/Guru-RF/sommerwire/pull/54" target="_blank" rel="noopener">Original TermiLoop</a> ·
+          <a href="https://github.com/Guru-RF/sommerwire/pull/58" target="_blank" rel="noopener">12 m layouts</a> ·
+          <a href="https://github.com/Guru-RF/sommerwire/pull/62" target="_blank" rel="noopener">8 m retirement</a>.</li>
+        <li>Added simulated 160, 80 and 40 m monoband EFHW inverted-L variants and ideal 49:1 flat tops for
+          40/20 m (EFHW4020) and 20 m (EFHW20) to the app and MCP, with reproducible SWR sweeps.
+          <a href="https://github.com/Guru-RF/sommerwire/pull/70" target="_blank" rel="noopener">Monoband inverted-Ls</a> ·
+          <a href="https://github.com/Guru-RF/sommerwire/pull/76" target="_blank" rel="noopener">49:1 flat tops</a>.</li>
+        <li>Added read-only local MCP over stdio, then integrated the public hosted MCP service on Cloud Run
+          with setup instructions. Local stdio remains available for offline and private use.
+          <a href="https://github.com/Guru-RF/sommerwire/pull/18" target="_blank" rel="noopener">Local MCP</a> ·
+          <a href="https://github.com/Guru-RF/sommerwire/pull/72" target="_blank" rel="noopener">Hosted MCP</a>.</li>
+        <li>Added junction diagnostics, power accounting, opt-in browser mesh convergence and support for measured
+          one-port Z(f) loads. Reproducible simulations, analytic controls and NEC-2 reference comparisons check
+          the modelling. The field protocol provides capture templates and registered holdouts awaiting measurements.
+          <a href="https://github.com/Guru-RF/sommerwire/pull/78" target="_blank" rel="noopener">Modelling accuracy</a> ·
+          <a href="validation/field/README.md" target="_blank" rel="noopener">Field protocol</a>.</li>
       </ul>
       <h2>What the initial release got wrong</h2>
       <ul>

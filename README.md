@@ -18,8 +18,21 @@ agree with NEC-2, ground loss included. That is where the name comes from.
 This RF.Guru edition of Sommerwire was made by **ON9PK Koen Van den Heuvel** and
 **[ON6URE](https://on6ure.be) Joeri Van Dooren** ([RF.Guru](https://shop.rf.guru)).
 Koen created Sommerwire with Claude Opus 5.5 in November 2026 and maintains the
-[upstream project](https://github.com/KoenVdH/sommerwire). Joeri co-developed this edition, including its RF.Guru antenna
-presets, polarization readouts, calculation improvements and editable model links.
+[upstream project](https://github.com/KoenVdH/sommerwire). Joeri contributed the upstream fixes for stale sweep results
+and unsupported buried wires, and reported issues Koen addressed separately. [Upstream PR #2](https://github.com/KoenVdH/sommerwire/pull/2) ·
+[Upstream PR #6](https://github.com/KoenVdH/sommerwire/pull/6) · [Upstream reports and outcomes](CONTRIBUTION-HISTORY.md#joeris-upstream-reports-and-fixes)
+
+Joeri co-developed the RF.Guru edition, including its antenna presets, polarization readouts, faster calculations,
+editable model links and read-only hosted MCP on Cloud Run alongside local stdio. The fork added SWR colour profiles
+including External tuner, then removed that profile. No tuner and Internal tuner remain, with Internal tuner the
+default and always used in embeds.
+[Hosted MCP #72](https://github.com/Guru-RF/sommerwire/pull/72) · [Tuner colours #8](https://github.com/Guru-RF/sommerwire/pull/8) ·
+[Tuner options #74](https://github.com/Guru-RF/sommerwire/pull/74)
+
+The fork added junction diagnostics, power accounting, opt-in browser mesh convergence and support for measured
+one-port Z(f) loads. The evidence includes reproducible simulations, analytic controls and NEC-2 reference
+comparisons. The field protocol includes capture templates and registered holdouts awaiting measurements.
+[Modelling accuracy #78](https://github.com/Guru-RF/sommerwire/pull/78) · [Field protocol](validation/field/README.md)
 
 The [contribution history](CONTRIBUTION-HISTORY.md) documents the original app, upstream fixes and RF.Guru additions.
 GitHub lists [every pull request merged into RF.Guru main](https://github.com/Guru-RF/sommerwire/pulls?q=is%3Apr+is%3Amerged+base%3Amain).
@@ -938,10 +951,22 @@ Sommerwire was written from published methods; no code from MMANA-GAL, MININEC o
 work behind MININEC (Julian, Logan and Rockway), NEC-2 (Burke and Poggio), Sommerfeld's half-space solution, and
 MMANA-GAL, whose `.maa` format it shares. The hexbeam example follows Steve Hunt G3TXQ's broadband design.
 
-The RF.Guru EFHW inverted-L and EFOC29 examples were modelled and contributed by [ON6URE](https://on6ure.be) Joeri Van Dooren
-([RF.Guru](https://shop.rf.guru)) from RF.Guru's
-published dimensions; see [provenance and assumptions](#rfguru-efhw-inverted-l-examples-provenance-and-assumptions) and
-[the EFOC29 example](#rfguru-efoc29-example-provenance-and-assumptions).
+[ON6URE](https://on6ure.be) Joeri Van Dooren ([RF.Guru](https://shop.rf.guru)) modelled and contributed the original
+RF.Guru EFHW inverted-L and EFOC29 examples from published dimensions. Later fork additions included simulated
+160, 80 and 40 m EFHW inverted-L variants and flat tops for 40/20 m (EFHW4020) and 20 m (EFHW20) using ideal
+49:1 ununs. The presets are in the app and MCP, with reproducible simulated SWR sweeps.
+[Provenance and assumptions](#rfguru-efhw-inverted-l-examples-provenance-and-assumptions) ·
+[The EFOC29 example](#rfguru-efoc29-example-provenance-and-assumptions) ·
+[Monoband inverted-Ls #70](https://github.com/Guru-RF/sommerwire/pull/70) · [49:1 flat tops #76](https://github.com/Guru-RF/sommerwire/pull/76)
+
+The fork restored all eight bands across the four EFOC29 layouts and added EFOC17 and EFOC8, EFOC30, EFOC1712
+flat top and sloper, and the EFOC8040 centre-stub sloper. The TermiLoop approximations gained two 12 m termination
+layouts, and the original 8 m built-in was later retired while its saved shares remained usable.
+[EFOC29 and EFOC8 grouping #66](https://github.com/Guru-RF/sommerwire/pull/66) ·
+[EFOC17 and EFOC8 flat tops #52](https://github.com/Guru-RF/sommerwire/pull/52) · [EFOC17 layouts #56](https://github.com/Guru-RF/sommerwire/pull/56) ·
+[Centre-stub sloper #60](https://github.com/Guru-RF/sommerwire/pull/60) · [EFOC30, EFOC1712 and EFOC8040 #64](https://github.com/Guru-RF/sommerwire/pull/64) ·
+[EFOC1712 sloper #68](https://github.com/Guru-RF/sommerwire/pull/68) ·
+[12 m TermiLoops #58](https://github.com/Guru-RF/sommerwire/pull/58) · [8 m retirement #62](https://github.com/Guru-RF/sommerwire/pull/62)
 
 ## Licence
 
