@@ -1506,6 +1506,10 @@
     if (X && res.sources.length === 1) {
       const xa = xfmrAnalyze(X, f * 1e6, [s0.Rant, s0.Xant]);
       xfmr = Object.assign({ name: X.id || 'Transformer', ratio: xfmrRatio(X) }, xa);
+      // a design whose ratio does not fit what the source was set up for is almost always a mistake
+      const want = +(model.sources[0] || {}).ratio > 0 ? +model.sources[0].ratio : 1, lab = r => +r.toFixed(r < 10 ? 2 : 1) + ':1';
+      if (want !== 1 && Math.abs(Math.log(xfmr.ratio / want)) > Math.log(1.25))
+        res.warnings.push('The unun or balun (' + xfmr.name + ') is ' + lab(xfmr.ratio) + ', but the source is set up for ' + lab(want) + ' (its Balun ratio). The antenna is the same, but the coax sees a very different impedance, so the SWR is far off. Choose a ' + lab(want) + ' design, or set the Balun ratio to match.');
       s0.R = xa.R; s0.X = xa.X; s0.ratio = xfmr.ratio;
     } else if (X) res.warnings.push('The unun or balun is left out because the model has more than one source; it applies to a single source only.');
     const z0 = +(model.z0 || 50);

@@ -369,6 +369,7 @@ footer a { color: var(--accent); }
         </div>
         <p class="hint" id="xInfo"></p>
       </details>
+      <p class="box warn" id="xWarn" hidden></p>
       <div class="row">
         <label class="fld"><span>DM1 (fine)</span><input id="sDm1" inputmode="decimal"></label>
         <label class="fld"><span>DM2 (coarse)</span><input id="sDm2" inputmode="decimal"></label>
@@ -1033,6 +1034,7 @@ document.addEventListener('input', e => {
   const arr = { w: S.model.wires, s: S.model.sources, l: S.model.loads, t: S.model.tls, o: S.model.objects }[t.dataset.t];
   arr[i][c] = t.type === 'checkbox' ? t.checked : t.value;
   if (t.dataset.t === 'l' && c === 'type') { arr[i].type = +t.value; renderTables(); }
+  if (t.dataset.t === 's' && c === 'ratio' && i === 0) renderXfmrFields();
   changed();
 });
 document.addEventListener('click', e => {
@@ -1111,7 +1113,12 @@ function feedEdit() {
 $('#fDuty').onchange = e => { S.model.feed.duty = +e.target.value || 1; renderResults(); };
 /* unun or balun with losses at the first source (unun_model.py): a preset, or your own winding */
 const MIXES = Object.keys(MM.FERRITE), CORES = Object.keys(MM.TOROIDS);
-$('#xPre').innerHTML = '<option value="">Ideal: the Balun ratio on the source, lossless</option>' + MM.XFMR_PRESETS.map((p, i) => '<option value="' + i + '">' + p.id + '</option>').join('') + '<option value="custom">Your own…</option>';
+// the designs grouped by impedance ratio, lowest first, so the one that fits the antenna is easy to find
+const xRatioLabel = r => (Math.abs(r - Math.round(r)) < 0.05 ? String(Math.round(r)) : fmt(r, 1)) + ':1';
+$('#xPre').innerHTML = '<option value="">Ideal: the Balun ratio on the source, lossless</option>' +
+  [...new Set(MM.XFMR_PRESETS.map(p => Math.round(MM.xfmrRatio(p))))].sort((a, b) => a - b).map(r =>
+    '<optgroup label="' + r + ':1">' + MM.XFMR_PRESETS.map((p, i) => [p, i]).filter(([p]) => Math.round(MM.xfmrRatio(p)) === r).map(([p, i]) => '<option value="' + i + '">' + p.id + '</option>').join('') + '</optgroup>').join('') +
+  '<option value="custom">Your own…</option>';
 $('#xCore').innerHTML = CORES.map(c => '<option>' + c + '</option>').join('');
 $('#xMix').innerHTML = MIXES.map(m => '<option value="' + m + '">' + m + ' material</option>').join('');
 const XF = { xTopo: 'topo', xCore: 'core', xMix: 'mix', xStack: 'stack', xNp: 'Np', xNs: 'Ns', xN: 'N', xLk: 'lleak', xCs: 'cs', xCc: 'ccomp', xW: 'wire', xZ0: 'z0', xVf: 'vf', xLl: 'lineLoss' };
@@ -1125,6 +1132,9 @@ function renderXfmrFields() {
   $$('#xDet .xa').forEach(el => { el.hidden = x.topo !== 'auto'; });
   $$('#xDet .xl').forEach(el => { el.hidden = x.topo === 'auto'; });
   const r = x.topo === 'auto' ? Math.pow((+x.Ns || 1) / (+x.Np || 1), 2) : 4;
+  const src = S.model.sources[0], sr = src && +src.ratio > 0 ? +src.ratio : 1, off = sr !== 1 && Math.abs(Math.log(r / sr)) > Math.log(1.25);
+  $('#xWarn').hidden = !off;
+  $('#xWarn').textContent = off ? 'This is a ' + xRatioLabel(r) + ' design, but the source is set up for a ' + xRatioLabel(sr) + ' balun (Balun ratio on the Sources table). The antenna does not change, but the coax sees its impedance divided by ' + xRatioLabel(r).replace(':1', '') + ' instead of ' + xRatioLabel(sr).replace(':1', '') + ', so the SWR will be far off. Choose a ' + xRatioLabel(sr) + ' design, or change the Balun ratio if the antenna is meant for this one.' : '';
   $('#xInfo').textContent = 'Impedance ratio ' + fmt(r, r < 10 ? 2 : 1) + ':1. It replaces the Balun ratio of the first source. Model after unun_model.py by ON9PK (method of Owen Duffy, VK1OD; Fair-Rite permeability data). Leakage and winding capacitance depend on how it is wound: measure yours (VNA, secondary shorted and open) for the best result.';
 }
 $('#xPre').onchange = e => {
@@ -2701,7 +2711,7 @@ $('#closeDlg').onclick = () => $('#saveDlg').close();
 
 /* ---------------- boot ---------------- */
 // bump with every published change, so people can see which version their browser is showing
-const SW_VERSION = '1.7.0', SW_DATE = '2026-11-30';
+const SW_VERSION = '1.7.1', SW_DATE = '2026-11-30';
 $('#swVer').textContent = 'v' + SW_VERSION + ' · ' + SW_DATE; $('#swVerFoot').textContent = 'version ' + SW_VERSION + ' (' + SW_DATE + ')';
 startWorker().finally(() => {
   loadModel(clone(EXAMPLES[0]));
