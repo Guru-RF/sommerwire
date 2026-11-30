@@ -18,7 +18,7 @@ if (location.hostname === 'koenvdh.github.io') {
 /* Layout: instrument bench — readout strip on top, tabbed work area below, tables scroll inside their own frames. */
 :root {
   --bg: #eef1f4; --panel: #ffffff; --ink: #18212b; --muted: #5b6876; --line: #d5dce3; --grid: #e6eaef;
-  --accent: #0d5c8c; --accent-ink: #ffffff; --trace2: #b86200; --trace3: #2f7d4f;
+  --accent: #0d5c8c; --accent-ink: #ffffff; --trace2: #b86200; --trace3: #2f7d4f; --trace4: #7a3fb0;
   --good: #1f7a4a; --warn: #9a6a00; --bad: #b42318; --field: #f7f9fb; --sel: #dcebf5;
   --f-display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
   --f-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -28,11 +28,11 @@ if (location.hostname === 'koenvdh.github.io') {
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --bg: #0f151b; --panel: #161e27; --ink: #e3e9ef; --muted: #93a1b0; --line: #2a3642; --grid: #1d2731;
-  --accent: #4fa8dc; --accent-ink: #08131c; --trace2: #f0a040; --trace3: #5cc28a;
+  --accent: #4fa8dc; --accent-ink: #08131c; --trace2: #f0a040; --trace3: #5cc28a; --trace4: #b98ef0;
   --good: #5cc28a; --warn: #e5b74a; --bad: #f07060; --field: #111921; --sel: #1c3446; --cur-light: 62%; --logo-a: #3b82f6; --logo-b: #22d3ee; --logo-gnd: #56677a; color-scheme: dark; } }
 :root[data-theme="dark"] {
   --bg: #0f151b; --panel: #161e27; --ink: #e3e9ef; --muted: #93a1b0; --line: #2a3642; --grid: #1d2731;
-  --accent: #4fa8dc; --accent-ink: #08131c; --trace2: #f0a040; --trace3: #5cc28a;
+  --accent: #4fa8dc; --accent-ink: #08131c; --trace2: #f0a040; --trace3: #5cc28a; --trace4: #b98ef0;
   --good: #5cc28a; --warn: #e5b74a; --bad: #f07060; --field: #111921; --sel: #1c3446; --cur-light: 62%; --logo-a: #3b82f6; --logo-b: #22d3ee; --logo-gnd: #56677a; color-scheme: dark; }
 
 * { box-sizing: border-box; }
@@ -162,7 +162,10 @@ kbd { font-family: var(--f-mono); font-size: 10.5px; padding: 0 4px; border: 1px
 .fld.chk { grid-auto-flow: column; align-items: center; gap: 6px; align-self: center; }
 .fld.chk input { width: auto; }
 .coord { position: absolute; left: 8px; top: 8px; font-family: var(--f-mono); font-size: 11.5px; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 3px 7px; pointer-events: none; max-width: calc(100% - 16px); }
-.legend i.bandkey { border: 0; height: 10px; width: 16px; background: var(--trace3); opacity: 0.3; border-radius: 2px; }
+.legend i.bandkey { border: 0; height: 10px; width: 16px; background: var(--muted); opacity: 0.3; border-radius: 2px; }
+.charthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; }
+.charthead > span:first-child { font-weight: 600; }
+.charthead .legend i { width: 20px; border-top-width: 3px; }
 .bandsum { display: grid; gap: 8px; }
 .bandsum h3 { margin: 0; font-family: var(--f-display); font-size: 14px; font-weight: 600; }
 table.results td.good { color: var(--good); } table.results td.warn { color: var(--warn); } table.results td.bad { color: var(--bad); }
@@ -408,10 +411,10 @@ footer a { color: var(--accent); }
         <span class="status" id="swStatus"></span>
       </div>
       <div class="stack">
-        <div class="fld"><span id="swrTitle">SWR</span><div class="canvasbox chart"><canvas id="chSwr"></canvas></div></div>
-        <div class="fld"><span>Impedance R and jX (Ω)</span><div class="canvasbox chart"><canvas id="chZ"></canvas></div></div>
-        <div class="fld"><span>Gain (dBi) and F/B (dB)</span><div class="canvasbox chart"><canvas id="chG"></canvas></div></div>
-        <div class="fld"><span id="effTitle">Efficiency (%): radiated, ground loss, wire, load and line loss</span><div class="canvasbox chart"><canvas id="chEff"></canvas></div></div>
+        <div class="fld"><div class="charthead"><span>SWR</span><div class="legend" id="lgSwr"></div></div><div class="canvasbox chart"><canvas id="chSwr"></canvas></div></div>
+        <div class="fld"><div class="charthead"><span>Impedance (Ω)</span><div class="legend" id="lgZ"></div></div><div class="canvasbox chart"><canvas id="chZ"></canvas></div></div>
+        <div class="fld"><div class="charthead"><span>Gain and F/B</span><div class="legend" id="lgG"></div></div><div class="canvasbox chart"><canvas id="chG"></canvas></div></div>
+        <div class="fld"><div class="charthead"><span id="effTitle">Efficiency (%)</span><div class="legend" id="lgEff"></div></div><div class="canvasbox chart"><canvas id="chEff"></canvas></div></div>
         <div class="fld"><span id="smithTitle">Smith chart</span>
           <div class="smithwrap">
             <div class="canvasbox smith"><canvas id="chSmith"></canvas></div>
@@ -419,7 +422,7 @@ footer a { color: var(--accent); }
           </div>
         </div>
       </div>
-      <div class="legend"><span><i style="border-color:var(--accent)"></i>SWR · R · Gain · Radiated</span><span><i style="border-color:var(--trace2)"></i>jX · F/B · Ground loss · SWR at the radio</span><span><i style="border-color:var(--trace3)"></i>Wire, load and line loss</span><span><i style="border-color:var(--bad)"></i>Feed line loss</span><span><i class="bandkey"></i>Amateur bands (<span id="swRegionLab">IARU Region 1</span>)</span><span id="swPlan"></span></div>
+      <div class="legend"><span><i class="bandkey"></i>Amateur bands (<span id="swRegionLab">IARU Region 1</span>)</span><span id="swPlan"></span></div>
       <div id="swBands" class="bandsum"></div>
     </div>
   </section>
@@ -1959,7 +1962,7 @@ function lineChart(cv, xs, series, opt) {
     for (const [lo, hi, lab] of opt.bands) for (const [ra, rb] of ranges) {
       if (hi < ra || lo > rb) continue;
       const xa = X(Math.max(lo, ra)), xb = X(Math.min(hi, rb)), xm = (xa + xb) / 2;
-      c.globalAlpha = 0.16; c.fillStyle = opt.bandColor; c.fillRect(xa, T, Math.max(2, xb - xa), ph);
+      c.globalAlpha = opt.bandAlpha || 0.16; c.fillStyle = opt.bandColor; c.fillRect(xa, T, Math.max(2, xb - xa), ph);
       const tw = c.measureText(lab).width;
       if (xm - tw / 2 > lastRight + 3) { c.globalAlpha = 1; c.fillStyle = muted; c.fillText(lab, xm, T + 10); lastRight = xm + tw / 2; }
     }
@@ -1994,30 +1997,49 @@ function lineChart(cv, xs, series, opt) {
   if (opt.marker !== undefined && segOf(opt.marker) >= 0 && opt.marker >= ranges[0][0] && opt.marker <= ranges[ranges.length - 1][1]) { const x = X(opt.marker); c.strokeStyle = muted; c.setLineDash([4, 4]); c.beginPath(); c.moveTo(x, T); c.lineTo(x, T + ph); c.stroke(); c.setLineDash([]); }
   for (const s of series) {
     const side = s.axis || 'left';
-    c.strokeStyle = s.color; c.lineWidth = 2; c.beginPath();
+    c.strokeStyle = s.color; c.lineWidth = s.width || 2; c.setLineDash(s.dash ? [6, 4] : []); c.beginPath();
     let pk = null;
-    xs.forEach((x, i) => { const y = Y(side, s.ys[i]), k = segOf(x); (i && k === pk) ? c.lineTo(X(x), y) : c.moveTo(X(x), y); pk = k; }); c.stroke();
+    xs.forEach((x, i) => { const y = Y(side, s.ys[i]), k = segOf(x); (i && k === pk) ? c.lineTo(X(x), y) : c.moveTo(X(x), y); pk = k; }); c.stroke(); c.setLineDash([]); c.lineWidth = 2;
     let bi = 0; s.ys.forEach((y, i) => { if (opt.minMark && y < s.ys[bi]) bi = i; });
     if (opt.minMark && s === series[0]) { c.fillStyle = s.color; c.beginPath(); c.arc(X(xs[bi]), Y(side, s.ys[bi]), 3.5, 0, 2 * Math.PI); c.fill(); c.fillStyle = muted; c.fillText(fmt(s.ys[bi], 2) + ' @ ' + fmt(xs[bi], 3), Math.min(X(xs[bi]) + 6, L + pw - 90), Y(side, s.ys[bi]) - 6); }
   }
 }
+// every sweep chart draws its series from one list, and the legend above it is made from the same list
+function chartLegend(el, series) {
+  el.innerHTML = series.map(s => '<span><i' + (s.dash ? ' class="dash"' : '') + ' style="border-color:var(' + s.v + ')"></i>' + s.label + '</span>').join('');
+}
+function sweepChart(cv, lg, xs, series, opt) {
+  const ss = series.filter(Boolean).map(s => Object.assign({ color: css(s.v) }, s));
+  lineChart(cv, xs, ss, opt); chartLegend(lg, ss);
+}
 function drawSweep() {
   const cv = $('#chSwr'); if (!cv.offsetParent) return;
   const d = S.sweep || [];
-  const xs = d.map(p => p.f), acc = css('--accent'), tr2 = css('--trace2');
-  const mk = S.calcFreq, bands = bandsFor(), bandColor = css('--trace3');
+  const xs = d.map(p => p.f);
+  const mk = S.calcFreq, bands = bandsFor(), bandColor = css('--muted');
   const segs = S.sweepSegs && d.length && d.every(p => S.sweepSegs.some(([a, b]) => p.f >= a - 1e-9 && p.f <= b + 1e-9)) ? S.sweepSegs : null;
-  const hasFeed = d.some(p => p.feed);
-  lineChart(cv, xs, [{ ys: d.map(p => Math.min(p.swr, 10)), color: acc }].concat(hasFeed ? [{ ys: d.map(p => (p.feed ? Math.min(p.feed.swr, 10) : NaN)), color: tr2 }] : []), { clamp: { left: [1, 10] }, floor: { left: 1 }, minMark: true, marker: mk, bands, bandColor, segs });
-  $('#swrTitle').textContent = hasFeed ? 'SWR at the feed point and, second colour, at the radio' : 'SWR';
-  lineChart($('#chZ'), xs, [{ ys: d.map(p => p.R), color: acc }, { ys: d.map(p => p.X), color: tr2 }], { zeroLine: 'left', marker: mk, bands, bandColor, segs });
-  lineChart($('#chG'), xs, [{ ys: d.map(p => p.gain), color: acc }, { ys: d.map(p => p.fb), color: tr2, axis: 'right' }], { right: true, marker: mk, bands, bandColor, segs });
+  const hasFeed = d.some(p => p.feed), base = { marker: mk, bands, bandColor, bandAlpha: 0.1, segs }, z0 = S.model ? (+S.model.z0 || 50).toFixed(0) : '50';
+  sweepChart(cv, $('#lgSwr'), xs, [
+    { ys: d.map(p => Math.min(p.swr, 10)), v: '--accent', label: (hasFeed ? 'At the feed point' : 'SWR') + ' (' + z0 + ' Ω)' },
+    hasFeed && { ys: d.map(p => (p.feed ? Math.min(p.feed.swr, 10) : NaN)), v: '--trace4', dash: true, label: 'At the radio, through the feed line' }
+  ], Object.assign({ clamp: { left: [1, 10] }, floor: { left: 1 }, minMark: true }, base));
+  sweepChart($('#chZ'), $('#lgZ'), xs, [
+    { ys: d.map(p => p.R), v: '--accent', label: 'R, resistance' },
+    { ys: d.map(p => p.X), v: '--trace2', dash: true, label: 'jX, reactance' }
+  ], Object.assign({ zeroLine: 'left' }, base));
+  sweepChart($('#chG'), $('#lgG'), xs, [
+    { ys: d.map(p => p.gain), v: '--accent', label: 'Gain dBi (left axis)' },
+    { ys: d.map(p => p.fb), v: '--trace2', dash: true, axis: 'right', label: 'F/B dB (right axis)' }
+  ], Object.assign({ right: true }, base));
   // shares of the radio's power when there is a feed line, else of the power at the feed point
   const kf = p => (p.feed ? p.feed.eta : 1), ef = (p, k) => (p.eff ? 100 * kf(p) * p.eff[k] : NaN);
-  lineChart($('#chEff'), d.some(p => p.eff) ? xs : [], [{ ys: d.map(p => ef(p, 'rad')), color: acc }, { ys: d.map(p => ef(p, 'ground')), color: tr2 },
-    { ys: d.map(p => (p.eff ? 100 * kf(p) * (p.eff.cond + p.eff.load + p.eff.line) : NaN)), color: css('--trace3') }]
-    .concat(hasFeed ? [{ ys: d.map(p => (p.feed ? 100 * (1 - p.feed.eta) : NaN)), color: css('--bad') }] : []), { clamp: { left: [0, 100] }, floor: { left: 0 }, marker: mk, bands, bandColor, segs });
-  $('#effTitle').textContent = hasFeed ? 'Efficiency (% of the radio\'s power): radiated, ground loss, wire, load and line loss, feed line loss' : 'Efficiency (%): radiated, ground loss, wire, load and line loss';
+  sweepChart($('#chEff'), $('#lgEff'), d.some(p => p.eff) ? xs : [], [
+    { ys: d.map(p => ef(p, 'rad')), v: '--accent', width: 3, label: 'Radiated' },
+    { ys: d.map(p => ef(p, 'ground')), v: '--trace2', label: 'Ground loss' },
+    { ys: d.map(p => (p.eff ? 100 * kf(p) * (p.eff.cond + p.eff.load + p.eff.line) : NaN)), v: '--trace3', label: 'Wire, load and line loss' },
+    hasFeed && { ys: d.map(p => (p.feed ? 100 * (1 - p.feed.eta) : NaN)), v: '--trace4', dash: true, label: 'Feed line loss' }
+  ], Object.assign({ clamp: { left: [0, 100] }, floor: { left: 0 } }, base));
+  $('#effTitle').textContent = hasFeed ? "Efficiency (% of the radio's power)" : 'Efficiency (% of the power at the feed point)';
   renderBandTable();
   drawSmith();
 }
@@ -2569,7 +2591,7 @@ $('#closeDlg').onclick = () => $('#saveDlg').close();
 
 /* ---------------- boot ---------------- */
 // bump with every published change, so people can see which version their browser is showing
-const SW_VERSION = '1.6.1', SW_DATE = '2026-11-30';
+const SW_VERSION = '1.6.2', SW_DATE = '2026-11-30';
 $('#swVer').textContent = 'v' + SW_VERSION + ' · ' + SW_DATE; $('#swVerFoot').textContent = 'version ' + SW_VERSION + ' (' + SW_DATE + ')';
 startWorker().finally(() => {
   loadModel(clone(EXAMPLES[0]));
