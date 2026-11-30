@@ -1,0 +1,232 @@
+// The page side of the opt-in convergence check (convergence-ui.js): the controller that starts a run only on
+// request, cancels it, drops the messages of a run it has given up and marks a result stale when the model
+// changes; the worker bundle; and what the check must not touch (shares, embed, the hosted MCP).
+// Run: node --test tests/
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const ROOT = path.join(__dirname, '..');
+require(path.join(ROOT, 'engine.js'));
+require(path.join(ROOT, 'convergence.js'));
+require(path.join(ROOT, 'convergence-ui.js'));
+const UI = globalThis.SWConvergenceUI, SC = globalThis.SWConvergence;
+const FX = require('./fixtures/convergence-fixtures.js');
+const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+const MIB = 1024 * 1024;
+
+function rig(over) {
+  const jobs = [], renders = [], timers = [];
+  const world = { model: { wires: [{ x1: 0 }] }, f: 14.2, fail: null };
+  const ctl = UI.createController(Object.assign({
+    input: () => { if (world.fail) throw new Error(world.fail); return { model: world.model, f: world.f }; },
+    options: () => ({ policy: 'uniform', window: null, budget: { timeMs: 120000 } }),
+    runner: (job, deliver) => { const j = { job, deliver, cancels: 0, cancel() { this.cancels++; } }; jobs.push(j); return j; },
+    render: st => renders.push(JSON.parse(JSON.stringify(st))),
+    setTimer: (fn, ms) => { timers.push({ fn, ms, cleared: false }); return timers.length - 1; },
+    clearTimer: h => { if (timers[h]) timers[h].cleared = true; }
+  }, over));
+  return { ctl, jobs, renders, timers, world };
+}
+const report = (verdict, extra) => Object.assign({ kind: 'sommerwire-convergence', verdict, reasons: ['r'], notes: [], levels: [], plan: { levels: [] } }, extra);
+
+test('opt-in: nothing runs until start() is called; a model edit never starts a run', () => {
+  const r = rig();
+  assert.equal(r.ctl.state().phase, 'idle');
+  r.ctl.invalidate(); r.ctl.cancel();
+  assert.equal(r.jobs.length, 0, 'no runner was started');
+  assert.equal(r.ctl.start(), true);
+  assert.equal(r.jobs.length, 1);
+  assert.deepEqual(r.jobs[0].job, { kind: 'convergence', run: 1, model: r.world.model, f: 14.2, options: { policy: 'uniform', window: null, budget: { timeMs: 120000 } } });
+  assert.equal(r.ctl.state().phase, 'running');
+  assert.equal(r.ctl.start(), false, 'one run at a time');
+  assert.equal(r.jobs.length, 1);
+});
+
+test('progress and the final report of the current run are shown, and the runner is released at the end', () => {
+  const r = rig();
+  r.ctl.start();
+  assert.equal(r.ctl.state().where, null);
+  r.jobs[0].deliver({ run: 1, where: 'worker' });
+  assert.equal(r.ctl.state().where, 'worker', 'the runner says where the check runs: in a worker, or in the page itself');
+  r.jobs[0].deliver({ run: 1, progress: 'plan', report: report('unavailable', { plan: { levels: [{ unknowns: 5 }] } }) });
+  assert.equal(r.ctl.state().phase, 'running');
+  assert.deepEqual(r.ctl.state().progress, { type: 'plan' });
+  assert.equal(r.ctl.state().report.plan.levels[0].unknowns, 5);
+  r.jobs[0].deliver({ run: 1, progress: 'solving', index: 1, report: report('unavailable') });
+  assert.deepEqual(r.ctl.state().progress, { type: 'solving', index: 1 });
+  r.jobs[0].deliver({ run: 1, done: true, report: report('converged') });
+  const st = r.ctl.state();
+  assert.equal(st.phase, 'done'); assert.equal(st.report.verdict, 'converged'); assert.equal(st.stale, false);
+  assert.equal(r.jobs[0].cancels, 1, 'the worker is let go, and its matrices with it');
+  assert.equal(r.timers[0].cleared, true);
+  assert.ok(r.renders.length >= 4);
+  assert.equal(r.ctl.start(), true, 'a finished check can be run again');
+});
+
+test('cancel stops the runner at once; messages of a run that was given up are dropped', () => {
+  const r = rig();
+  r.ctl.start();
+  r.jobs[0].deliver({ run: 1, progress: 'level', index: 0, report: report('unavailable', { levels: [{ ok: true }] }) });
+  r.ctl.cancel();
+  assert.equal(r.jobs[0].cancels, 1);
+  let st = r.ctl.state();
+  assert.equal(st.phase, 'done'); assert.equal(st.cancelled, true); assert.match(st.message, /cancel/i);
+  assert.equal(st.report.levels.length, 1, 'what was solved before the cancel stays visible');
+  r.jobs[0].deliver({ run: 1, done: true, report: report('converged') });
+  assert.equal(r.ctl.state().cancelled, true, 'a late result of the cancelled run is not shown');
+  assert.notEqual(r.ctl.state().report.verdict, 'converged');
+  // a second run: the first run's late messages must not touch it
+  r.ctl.start();
+  r.jobs[0].deliver({ run: 1, done: true, report: report('converged') });
+  r.jobs[1].deliver({ run: 1, done: true, report: report('converged') });
+  st = r.ctl.state();
+  assert.equal(st.phase, 'running'); assert.equal(st.run, 2); assert.equal(st.report, null);
+  r.jobs[1].deliver({ run: 2, done: true, report: report('unconverged') });
+  assert.equal(r.ctl.state().report.verdict, 'unconverged');
+});
+
+test('stale-result protection: a model change stops a running check and marks a finished one', () => {
+  const r = rig();
+  r.ctl.start();
+  r.world.model = { wires: [{ x1: 1 }] };
+  r.ctl.invalidate();
+  let st = r.ctl.state();
+  assert.equal(st.phase, 'idle'); assert.equal(st.report, null); assert.match(st.message, /model changed/i);
+  assert.equal(r.jobs[0].cancels, 1);
+  r.jobs[0].deliver({ run: 1, done: true, report: report('converged') });
+  assert.equal(r.ctl.state().report, null, 'the result for the old model never appears');
+  assert.equal(r.jobs.length, 1, 'and no new run is started');
+  // finished, then edited
+  r.ctl.start();
+  r.jobs[1].deliver({ run: 2, done: true, report: report('converged') });
+  r.ctl.invalidate();
+  assert.equal(r.ctl.state().stale, false, 'an edit that leaves the solved model as it was is not a change');
+  r.world.f = 14.3;
+  r.ctl.invalidate();
+  st = r.ctl.state();
+  assert.equal(st.phase, 'done'); assert.equal(st.stale, true); assert.equal(st.report.verdict, 'converged');
+  // a model that changed without a notice is caught when the result arrives
+  r.ctl.start();
+  r.world.model = { wires: [{ x1: 2 }] };
+  r.jobs[2].deliver({ run: 3, done: true, report: report('converged') });
+  assert.equal(r.ctl.state().stale, true);
+  // a model that no longer evaluates counts as changed
+  r.ctl.start();
+  r.jobs[3].deliver({ run: 4, done: true, report: report('converged') });
+  r.world.fail = 'Wire 1 has a value that is not a number or valid expression.';
+  r.ctl.invalidate();
+  assert.equal(r.ctl.state().stale, true);
+});
+
+test('a new name is not a new model: it neither stops a running check nor marks a result stale', () => {
+  const r = rig();
+  r.world.model = { name: 'Dipole', wires: [{ x1: 0 }] };
+  r.ctl.start();
+  r.world.model = { name: 'Dipole for the garden', wires: [{ x1: 0 }] };
+  r.ctl.invalidate();
+  assert.equal(r.ctl.state().phase, 'running'); assert.equal(r.jobs[0].cancels, 0);
+  r.jobs[0].deliver({ run: 1, done: true, report: report('converged') });
+  assert.equal(r.ctl.state().stale, false);
+  r.world.model = { name: 'Another name', wires: [{ x1: 0 }] };
+  r.ctl.invalidate();
+  assert.equal(r.ctl.state().stale, false);
+  r.world.model = { name: 'Another name', wires: [{ x1: 0.5 }] };
+  r.ctl.invalidate();
+  assert.equal(r.ctl.state().stale, true, 'a wire that moved is a new model');
+});
+
+test('a run past its hard time limit is stopped; a model that cannot be read, or a runner error, is an error', () => {
+  const r = rig();
+  r.ctl.start();
+  assert.equal(r.timers.length, 1);
+  assert.ok(r.timers[0].ms > 120000 && r.timers[0].ms <= 200000, 'a margin over the time budget: ' + r.timers[0].ms);
+  r.timers[0].fn();
+  let st = r.ctl.state();
+  assert.equal(st.phase, 'done'); assert.equal(st.timedOut, true); assert.match(st.message, /time limit/i);
+  assert.equal(r.jobs[0].cancels, 1);
+  r.timers[0].fn();
+  assert.equal(r.jobs[0].cancels, 1, 'the timer of an ended run does nothing');
+  const bad = rig(); bad.world.fail = 'Wire 3 has a value that is not a number or valid expression.';
+  assert.equal(bad.ctl.start(), false);
+  assert.equal(bad.jobs.length, 0); assert.equal(bad.ctl.state().phase, 'error'); assert.match(bad.ctl.state().message, /Wire 3/);
+  const err = rig();
+  err.ctl.start();
+  err.jobs[0].deliver({ run: 1, done: true, error: 'Array buffer allocation failed' });
+  assert.equal(err.ctl.state().phase, 'error'); assert.match(err.ctl.state().message, /allocation failed/);
+});
+
+test('memory budget follows the device, within 256 MiB and 1 GiB', () => {
+  assert.equal(UI.memoryBudget(undefined), 512 * MIB);
+  assert.equal(UI.memoryBudget(8), 1024 * MIB);
+  assert.equal(UI.memoryBudget(4), 512 * MIB);
+  assert.equal(UI.memoryBudget(2), 256 * MIB);
+  assert.equal(UI.memoryBudget(0.5), 256 * MIB);
+  assert.equal(UI.memoryBudget(64), 1024 * MIB);
+});
+
+test('worker bundle: engine.js, convergence.js and the serve call run a check in a bare worker scope', () => {
+  const src = UI.workerSource(fs.readFileSync(path.join(ROOT, 'engine.js'), 'utf8'), fs.readFileSync(path.join(ROOT, 'convergence.js'), 'utf8'));
+  // a worker's global scope is `self`; the bundle needs nothing else from it than postMessage
+  const out = [], scope = vm.createContext({ performance, postMessage: m => out.push(m) });
+  vm.runInContext('var self = globalThis;\n' + src, scope);
+  assert.equal(typeof scope.onmessage, 'function');
+  scope.onmessage({ data: { kind: 'convergence', run: 3, model: FX.teeSplit(), f: 14.175, options: { policy: 'uniform' } } });
+  const last = out[out.length - 1];
+  assert.equal(last.done, true); assert.equal(last.run, 3); assert.equal(last.report.verdict, 'unconverged');
+  assert.equal(last.report.levels.length, 3);
+  // further sources (the topology lane's signature and the line that installs it) go in before the serve call
+  const adapter = "SWConvergence.use({ signature: function () { return { key: 'stable' }; } });";
+  const src2 = UI.workerSource(fs.readFileSync(path.join(ROOT, 'engine.js'), 'utf8'), fs.readFileSync(path.join(ROOT, 'convergence.js'), 'utf8'), adapter);
+  assert.ok(src2.indexOf(adapter) > 0 && src2.indexOf(adapter) < src2.lastIndexOf('SWConvergence.serve(self);'));
+  const out2 = [], scope2 = vm.createContext({ performance, postMessage: m => out2.push(m) });
+  vm.runInContext('var self = globalThis;\n' + src2, scope2);
+  scope2.onmessage({ data: { kind: 'convergence', run: 4, model: FX.tee({ main: -1, feed: -1, branch: -1 }), f: 14.175, options: {} } });
+  const rep2 = out2[out2.length - 1].report;
+  assert.equal(rep2.levels.map(l => l.signature).join(), 'stable,stable,stable');
+  assert.notEqual(rep2.verdict, 'topology-changed', 'the installed signature decides, also inside the worker');
+});
+
+test('main-thread fallback: the same job runs without a worker and stops between solves on cancel', async () => {
+  const msgs = [];
+  await new Promise(done => UI.inlineRunner({ kind: 'convergence', run: 5, model: FX.teeSplit(), f: 14.175, options: {} }, m => { msgs.push(m); if (m.done) done(); }));
+  assert.equal(msgs[msgs.length - 1].report.verdict, 'unconverged');
+  assert.ok(msgs.every(m => m.run === 5));
+  assert.deepEqual(msgs[0], { run: 5, where: 'page' });
+  const seen = [];
+  await new Promise(done => {
+    const job = UI.inlineRunner({ kind: 'convergence', run: 6, model: FX.teeSplit(), f: 14.175, options: {} }, m => {
+      seen.push(m);
+      if (m.progress === 'level' && m.index === 0) job.cancel();
+      if (m.done) done();
+    });
+  });
+  const end = seen[seen.length - 1];
+  assert.equal(end.report.cancelled, true);
+  assert.equal(end.report.levels.length, 1, 'no solve after the cancel');
+});
+
+test('index.html: the check is wired in three narrow, labelled places and nowhere the MCP loader or a share reads', () => {
+  assert.match(html, /<script src="convergence\.js"><\/script>\s*<script src="convergence-ui\.js"><\/script>/);
+  assert.match(html, /<div class="card" id="convCard" hidden><\/div>/, 'an empty, hidden card: the module fills it, and the presentation never shows it');
+  const hook = html.split('\n').filter(l => l.includes('SWConvergenceUI'));
+  assert.equal(hook.length, 2, 'one notice in changed(), one mount');
+  assert.ok(hook.every(l => l.includes("typeof SWConvergenceUI !== 'undefined'")), 'both guarded, so page sections still run where the module is not loaded');
+  assert.ok(hook.some(l => /isEmbed\(\)/.test(l) && /mount\(/.test(l)), 'not mounted in the presentation');
+  // the sections the hosted MCP server loads from the page do not mention the check
+  const section = (start, end) => { const i = html.indexOf(start), j = html.indexOf(end, i + start.length); assert.ok(i >= 0 && j > i, start); return html.slice(i, j); };
+  const mcp = [section('const NF_MODES', '/* ---------------- worker'), section('const WORKER_SRC = `', '`;\nlet worker'),
+    section('// G3TXQ dimension table', "$('#exampleSel').onchange"), section('function maaFile()', 'function downloadMaa')].join('\n');
+  assert.doesNotMatch(mcp, /onvergence/);
+  const loader = fs.readFileSync(path.join(ROOT, 'mcp', 'src', 'app.js'), 'utf8');
+  assert.doesNotMatch(loader, /convergence/, 'the MCP loader does not load the module');
+  assert.doesNotMatch(fs.readFileSync(path.join(ROOT, 'Dockerfile'), 'utf8'), /convergence/, 'and the hosted image does not ship it');
+  // nothing of the check is written into a share or the solver
+  assert.doesNotMatch(fs.readFileSync(path.join(ROOT, 'share.js'), 'utf8'), /onvergence/);
+  assert.doesNotMatch(fs.readFileSync(path.join(ROOT, 'engine.js'), 'utf8'), /SWConvergence/);
+  const first = f => fs.readFileSync(path.join(ROOT, f), 'utf8').split('\n')[0];
+  assert.equal(first('convergence.js'), first('engine.js'), 'the licence line of the root scripts');
+  assert.equal(first('convergence-ui.js'), first('engine.js'));
+});

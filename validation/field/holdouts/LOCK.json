@@ -1,0 +1,10 @@
+{
+  "format": "sommerwire-field-holdout-lock",
+  "version": 1,
+  "locked": "2026-11-29",
+  "what": "The registered text of each holdout, by the sha256 of its JSON written without spaces. Checked by: node validation/field/fieldwork.js lock",
+  "files": {
+    "dx-commander.holdout.json": "7fc2b8b0fad12b0380f28557b9eced744c64332d493a44eec289317e1cc7c461",
+    "termiloop.holdout.json": "218e6740eff864833ede46fb743f5b6d6c667098461fbb499ca24627481df33f"
+  }
+}

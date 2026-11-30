@@ -20,21 +20,43 @@ Every tool takes **exactly one model source**:
 
 | argument | what it is |
 |---|---|
-| `model` | a Sommerwire model as JSON: the share-link model schema (`name`, `freq`, `wires`, `sources`, `loads`, `tls`, `objects`, `seg`, `ground`, `material`, `z0`, `ins`, `boom`, `bands`, `comment`), with cells as numbers or expressions (`R/4`) |
+| `model` | a Sommerwire model as JSON: the share-link model schema (`name`, `freq`, `wires`, `sources`, `loads`, `tls`, `objects`, `seg`, `ground`, `material`, `z0`, `ins`, `boom`, `bands`, `comment`, `junctions`), with cells as numbers or expressions (`R/4`) |
 | `share_link` | a Sommerwire share link (`https://sommerwire.app/#sw=1.d.…`, with or without `?embed=1`) or just its `#sw=` fragment |
 | `maa` | the text of an MMANA-GAL `.maa` file |
 | `example` | a built-in example by its full model name, for example `RF.Guru EFOC17 end-fed off-centre, 40/20/17/15/10 m, 4:1, flat top`. The app opens with `RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, flat top`. |
 
 | tool | does | extra arguments |
 |---|---|---|
-| `validate_model` | checks the model without solving: schema, share-link bounds, expressions, wire positions, ground, and the mesh the solver would build at each frequency (segments, unknowns, mesh warnings); returns the cleaned model and its assumptions | `frequency` |
-| `solve` | solves at the calculation frequency and, unless `include_bands: false`, at each of the model's bands: feed R + jX and SWR (first source), gain (total, H, V), F/B, take-off elevation and azimuth, polarization, the page's angle summary (RDF, low/high-angle windows, H/V peaks), every solver warning, and `flags`; once per call, `geometry`: the page's geometry box (wire lengths with IDs and their total, house wires left out; side lengths only for a feed point inside a wire; feed points; line lengths from the line entries; feed-point spacing) | `frequency`, `include_bands` |
+| `validate_model` | checks the model without solving: schema, share-link bounds, expressions, wire positions, ground, and the mesh the solver would build at each frequency (segments, unknowns, mesh warnings), with `topology`: the junction report of that mesh; returns the cleaned model and its assumptions | `frequency` |
+| `solve` | solves at the calculation frequency and, unless `include_bands: false`, at each of the model's bands: feed R + jX and SWR (first source), gain (total, H, V), F/B, take-off elevation and azimuth, polarization, the page's angle summary (RDF, low/high-angle windows, H/V peaks), every solver warning, `flags`, and `power`: where the accepted power goes (below); once per call, `geometry`: the page's geometry box (wire lengths with IDs and their total, house wires left out; side lengths only for a feed point inside a wire; feed points; line lengths from the line entries; feed-point spacing) and `topology`: the junction report of the solved mesh | `frequency`, `include_bands`, `include_branch_currents` |
 | `share_link` | makes a `https://sommerwire.app/#sw=1.d.…` link that opens the model in the app (made by the server, never stored; the link carries the model, the calculation frequency and the pattern view, never results) | `frequency`, `pol` (`tot`, `h`, `v`, `hv`, `all`) |
 | `export_maa` | returns the `.maa` text exactly as the app's **Save .maa** writes it, plus `format_loss`: what the file does not keep | `frequency` |
 
 When the numeric endpoints and source match the EFOC17 or EFOC8 flat top or the feed-end EFOC29 inverted L, `geometry.wires` includes each wire's
 `role` and each radiator's `orientation`. `geometry.radiatorLength` sums just the radiator wires, while `geometry.total`
 sums all the modelled wires. The retired far-end drop is still accepted as a saved model or share link.
+
+`topology` is the page's junction report ([topology.js](../topology.js)) for the mesh the solver uses at the calculation
+frequency: which wires are actually joined. It is an added field; no figure of `solve` depends on it.
+
+| field | what it is |
+|---|---|
+| `rule` | `legacy` (wires are joined wherever mesh nodes coincide, the default) or `explicit` (at wire ends only) |
+| `frequency`, `signature` | the frequency of that mesh, and a hash of its electrical graph: equal signatures mean the same wires joined the same way |
+| `stable`, `signatures` | whether the graph is the same at every frequency of the call, with the signature at each |
+| `counts` | totals of `junctions`, `open_ends`, `warnings` and `advisories`; `house_junctions` and `house_open_ends` are counted, not listed |
+| `junctions` | each electrical node where conductors meet: `id` (`w1e+w2b+w8b`; `w2*` is the inside of wire 2), `at`, `degree` (conductors on it), `kind` (`ends`, `mesh`, `centre`, `ground`) |
+| `open_ends` | wire ends joined to nothing |
+| `warnings` | probable slips, each with `code`, `short` and `text`: `near-miss` (not connected, closer than the wire radii), `mesh-junction` and `mesh-crossing` (joined, or not, only by where mesh nodes fall), `near-ground`, `open-port`, `frequency-dependent` |
+| `advisories` | open and taken as intended: `gap`, and with the `explicit` rule `open-tee` and `open-crossing` |
+| `truncated`, `approximate` | a list was cut at 60 entries (the totals are in `counts`); the model has more than 2500 unknowns and the report is for the mesh before the solver cuts long wires coarser |
+| `notes` | how to read the report |
+
+Nothing is joined, moved or split. `"junctions": "explicit"` in the `model` is the opt-in that joins wires at wire ends
+only, at every segmentation; `share_link` carries it and `export_maa` writes it as a `Sommerwire JUNCTIONS` line.
+Without it a model is solved as before. If the report cannot be made, `topology` holds one field, `unavailable`, and
+the rest of the output is as usual. The rule, the distances and the signature are described in
+[Electrical topology and junction diagnostics](../README.md#electrical-topology-and-junction-diagnostics).
 
 The calculation frequency is `frequency` if given, else the share link's, else the model's design frequency.
 
@@ -66,6 +88,38 @@ given and not checked). Each entry of `results` carries the page's own result fi
 
 An SWR of a total mismatch is returned as the string `"Infinity"`; JSON has no infinite numbers.
 
+<!-- [power] energy account -->
+### Where the power goes: `power`
+
+Each entry of `results` also carries `power`, the page's power box as data: the account of that same solve. Powers are
+in watts for the source voltages as given (peak volts); a `share` is the power over `accepted`, the total the sources
+accept.
+
+| field | meaning |
+|---|---|
+| `accepted`, `passive` | total accepted power (the sum over the sources, signed) and whether it is positive |
+| `sources` | `items` with `pos`, `power`, `share` per source. With several sources a figure can be negative: that source takes power. Only the total decides whether a result is passive. `why` is present when the figures per source are not to be read as a power flow |
+| `loads` | total, and `items` per load: `index`, `pos`, `connected`, `power`, `share`; `house_earth: true` for an earth resistor on a house wire; `why` for a load that does nothing (on a free wire end, or not on a wire) |
+| `conductor`, `insulation` | skin-effect loss in the wire material (`lossless: true` for lossless wire) and loss in the wire insulation |
+| `lines` | total, and `items` per transmission line (`index`, `power`, `share`); exactly zero for a lossless line |
+| `known`, `field` | the sum of the parts above, and the rest: the power the currents hand to the field |
+| `radiated` | the far field integrated over the sky (`domain: "sky"`) or over all directions in free space (`"sphere"`) |
+| `remainder` | `field` minus `radiated`, with `kind`, `label` and `why`: `unresolved` (free space or perfect ground: numerical error), `ground+unresolved` (real ground: ground loss and numerical error together, by difference) or `inconsistent` (mirror currents with a real-ground pattern: not an energy balance) |
+| `ground` | `power: null` with a reason over real ground: ground loss is never a figure of its own. Zero in free space and over perfect ground |
+| `transformer` | present when a feed has a ratio: `power: null`, because the transformer is ideal in the model |
+| `flags`, `notes` | `non-passive`, `source-absorbs`, `over-unity`, `unresolved`, `mirror-mix`, `not-integrated`, `load-unconnected`, each with a sentence in `notes` |
+
+Nothing is clamped and nothing is invented: a term the model does not hold is `null` with a `why`, and a result
+whose total is not positive has `share: null` everywhere. Lists hold at most 32 entries per kind (the largest), with
+`omitted` for the rest; the totals always cover everything. These are figures of the simulation, not measurements.
+An account that adds up says the currents and their far field agree; it does not say the segmentation is fine enough.
+
+`include_branch_currents: true` adds `branch_currents` to each result: for at most 32 of the model's own wires
+(house wires left out), the current at both ends (`begin`, `end`) and the largest current (`peak`), in amperes, relative
+to the first source's current (`rel`) and with its phase against that current in degrees. A current is positive from
+the wire's first end to its second. It is off by default.
+<!-- [power] end -->
+
 ### What `.maa` loses
 
 `export_maa` lists, in `format_loss`, what reopening the file would not give back: the soil (`.maa` keeps no
@@ -75,6 +129,30 @@ Sommerwire-only extensions (transformer ratios, trap extras, lines, insulation, 
 `Sommerwire …` comment lines which Sommerwire reads back and MMANA-GAL ignores. It also reopens its own output and
 compares the solver input, so any other change (for example a phase with more decimals than `.maa` keeps) is
 reported too. An empty list means the file reopens in Sommerwire as the same model.
+
+### Measured loads
+
+A load in `model` may be a measured one-port: `type: 3` with `zf`, rows of `[frequency MHz, R ohm, X ohm]` (the
+series impedance between the two terminals of the gap, an inductive X positive, frequencies increasing, R not
+negative), and optionally `plane`, the reference plane in words. Share links and `.maa` text carry the same load.
+There is no new tool: the four tools take it as part of the model.
+
+- At most 1001 rows per table, 0.01 to 10 000 MHz, |R| and |X| up to 10⁹ ohm, `plane` up to 200 characters. `zf` and
+  `plane` on a load of another type are refused, as any unknown key is.
+- R and X are interpolated linearly between rows. A frequency outside the rows is never extrapolated:
+  `validate_model` and `solve` refuse a calculation frequency outside a table, with the load, its range and the
+  frequency named. A band outside a table is listed in `validate_model`'s `notes` and comes back from `solve` as
+  `{ f, error }` with the same message (also on the hosted server, where other solver errors are not shown), while
+  the bands inside it are solved. `share_link` still makes a link that opens at such a frequency.
+- A row with R below 0 is refused, never repaired. A malformed row is refused with the load and the row named.
+- `assumptions` names each measured load: its rows and range, the reference plane as described, that the data are
+  not verified, the interpolation, and that it is a one-port series impedance in that gap: not a transformer and
+  not a mixed-mode choke.
+- `export_maa` writes MMANA-GAL a fixed R + jX (the table's value at the design frequency, or its nearest end row
+  when the design frequency is outside the table) and says so in `format_loss`; the table and the plane text travel
+  in `Sommerwire ZF` comment lines that Sommerwire reads back.
+- The hosted limits are unchanged: a request holds at most 48 000 JSON values and 1 MiB, so eleven full tables fit
+  one request and twelve do not.
 
 ## Local stdio limits
 
@@ -413,14 +491,24 @@ messages; the server under Node's permission model; the EFOC29 default bands aga
 engine and page code loaded independently (as `tests/` loads them); ground-contact and complex-image warnings and
 flags; the time budget (the worker is killed and the next call works) and the concurrency limit; strict-schema, share-bound and
 ill-formed-model refusals; share links of every example decoded by `share.js` to the same solver input; `.maa` export
-against the bundled model files and the format-loss report. `test/http.test.js` covers the HTTP transport: Host and
+against the bundled model files and the format-loss report; the junction report and the opt-in junction rule
+(`test/topology.test.js`). `test/power.test.js` covers `power` (equal to the app
+pipeline, bounded, no shares for a non-passive result), the opt-in `branch_currents`, and the hosted limits staying
+as they were. `test/http.test.js` covers the HTTP transport: Host and
 Origin checks, body, JSON and mesh limits, admission and solve quotas, the `public-native` profile, and SDK calls over
 loopback. `test/smoke.test.js` runs the deployment smoke test (`deploy/cloudrun/smoke.mjs --public-native`) against a
-loopback `public-native` server.
+loopback `public-native` server. `test/feed-network.test.js` covers measured loads (load type 3) over stdio and over
+the hosted transport: the schema, validation and solve against the engine, refusals, share links, `.maa` export and
+the unchanged request bounds. `test/integration.test.js` covers one model with the junction rule, a fixed resistor
+and a measured load through all four tools, over stdio and the hosted transport (the page's figures, the loss of the
+same solve on the measured load, a band outside the table refused by name, links and `.maa` files that carry both
+fields), and the runtime files: the loader, the Dockerfile, `.dockerignore` and the deploy check name the same
+files, and a tree of only those files gives the same answers as the checkout. The mesh convergence check of the page
+is not a tool and no code of it is on the server.
 
 ## How it reuses the app
 
-`src/app.js` loads `engine.js`, `structgen.js`, `hexgen.js`, `efhwgen.js` and `share.js` unchanged into a `vm`
+`src/app.js` loads `engine.js`, `structgen.js`, `hexgen.js`, `efhwgen.js`, `share.js` and `topology.js` unchanged into a `vm`
 context, and takes the app's own model code from `index.html` by its section markers, the way the repository's tests
 do: the examples, `normalize()` and `numericModel()`, the hexbeam table, `modelFromMAA()` and `maaFile()`, and the
 worker's `packZ()` / `finish()`. The only browser-file change made for the server is the `.maa` row-count check in

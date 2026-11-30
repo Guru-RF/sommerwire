@@ -427,6 +427,17 @@
       }
       return id;
     }
+    /* --- junction opt-in (topology.js; README "Electrical topology and junction diagnostics") ---
+     * Default (legacy): every mesh node goes through nodeId(), so a node inside a wire that lands in the grid cell of
+     * another node is joined to it; whether one lands there depends on the segment count.
+     * model.junctions === 'explicit': only wire ends go through nodeId(); a node inside a wire is always a node of its
+     * own. Wires then join where wire ends meet and nowhere else, at every segmentation. Never adds a connection. */
+    const explicitJunctions = model.junctions === 'explicit';
+    function innerNode(p) {
+      nodes.push({ p: p.slice(), inc: [], ground: hasGround && Math.abs(p[2]) < GROUND_CONTACT_TOL });
+      return nodes.length - 1;
+    }
+    /* --- end junction opt-in --- */
 
     const segs = [];       // {n0, n1, p0, p1, len, dir, a, wire}
     const wireSegs = [];
@@ -443,7 +454,7 @@
       lens.forEach((dl, k) => {
         t += dl;
         const pt = k === lens.length - 1 ? B : add(A, scl(u, t));
-        const nx = nodeId(pt);
+        const nx = explicitJunctions && k < lens.length - 1 ? innerNode(pt) : nodeId(pt);   // junction opt-in, see above
         const si = segs.length;
         segs.push({ n0: prev, n1: nx, len: dl, dir: u, a, wire: wi });
         nodes[prev].inc.push({ seg: si, isEnd: false });
@@ -727,6 +738,46 @@
     return s;
   }
 
+  /* ---------- [feed-network lane] measured one-port termination: load type 3 ----------
+   * ld.zf = [[f MHz, R ohm, X ohm], ...]: the series impedance R + jX between the two terminals of the gap at ld.pos,
+   * as measured at those two terminals (e^{jwt}: an inductive reactance is positive), frequencies strictly increasing.
+   * Between two rows R and X are each interpolated linearly in frequency, so two passive rows stay passive in between.
+   * Outside the first and last row nothing is extrapolated: the solve is refused (a relative 1e-9 at the two end rows
+   * is rounding, and takes the end row as it is). The whole table is checked on every use: a malformed row, or a row
+   * with R < 0 (not passive), is refused and never repaired. A two-terminal series element has no orientation.
+   * It is a one-port: not a transformer, and on a drawn feed-line shield only the series common-mode impedance of that
+   * conductor, not a mixed-mode choke. feednet.js holds the import of measured files and the bounds a model may carry. */
+  const ZF_EDGE = 1e-9;
+  // a frequency in a message: to the hertz (a computed 3.4495999999999998 reads 3.4496), unless that would put it inside lo..hi
+  const zfMHz = (f, lo, hi) => { const r = +(+f).toFixed(6); return r >= lo && r <= hi ? f : r; };
+  // the table's own rules; who names the load in the message. Returns the number of rows.
+  function checkZf(zf, who) {
+    const n = Array.isArray(zf) ? zf.length : 0;
+    if (!n) throw new Error(who + ' has no measured Z(f) table: load type 3 needs zf, a list of [frequency MHz, R ohm, X ohm] rows.');
+    const row = k => who + ': measured Z(f) table row ' + (k + 1);
+    for (let k = 0; k < n; k++) {
+      const p = zf[k];
+      if (!Array.isArray(p) || p.length !== 3 || !p.every(v => typeof v === 'number' && Number.isFinite(v))) throw new Error(row(k) + ' must be [frequency MHz, R ohm, X ohm], three finite numbers.');
+      if (!(p[0] > 0)) throw new Error(row(k) + ': the frequency must be above 0 MHz.');
+      if (k && !(p[0] > zf[k - 1][0])) throw new Error(row(k) + ': frequencies must increase (' + p[0] + ' MHz after ' + zf[k - 1][0] + ' MHz).');
+      if (p[1] < 0) throw new Error(row(k) + ' (' + p[0] + ' MHz) has R = ' + p[1] + ' ohm. A negative resistance is not passive; measured data is not repaired here: correct it or measure again.');
+    }
+    return n;
+  }
+  // [R, X] of the load's table at f MHz. index: the load's place in model.loads, for the message (or who, a name to use instead).
+  function measuredZ(ld, f, index, who) {
+    if (who === undefined) who = 'Load ' + ((index | 0) + 1) + ' (' + (ld && ld.pos) + ')';
+    const zf = ld && ld.zf, n = checkZf(zf, who), a = zf[0], b = zf[n - 1];
+    if (!(f >= a[0] * (1 - ZF_EDGE) && f <= b[0] * (1 + ZF_EDGE))) throw new Error(who + ': the measured Z(f) table covers ' + (n > 1 ? a[0] + ' to ' + b[0] + ' MHz' : a[0] + ' MHz only') + '; ' + zfMHz(f, a[0], b[0]) + ' MHz is outside it. Measured data is not extrapolated.');
+    if (f <= a[0]) return [a[1], a[2]];
+    if (f >= b[0]) return [b[1], b[2]];
+    let k = 1; while (zf[k][0] < f) k++;
+    const hi = zf[k], lo = zf[k - 1];
+    if (hi[0] === f) return [hi[1], hi[2]];
+    const t = (f - lo[0]) / (hi[0] - lo[0]);
+    return [lo[1] + (hi[1] - lo[1]) * t, lo[2] + (hi[2] - lo[2]) * t];
+  }
+
   /* ---------- main solve ---------- */
   /* Sommerfeld remainder: for every pair of half segments (test i, source j), with unit directions u,
    *   G_ij = int_i int_j u_i . E_rem(r_i; r_j, u_j) dl dl,   E_rem from the interpolation table,
@@ -804,7 +855,7 @@
    * mostly changes the results little, but a passive wire close to the antenna carries induced current and
    * the effect depends on that coupling; the warning gives the counts so it can be checked. Models that fit are untouched. */
   const MAX_UNKNOWNS = 2500;
-  function fitMesh(model, f) {
+  function fitMesh(model, f, budget) {   // budget: topology diagnostics only (solvedMesh below); solve() gives none
     const mesh = buildMesh(model, f);
     if (mesh.bases.length <= MAX_UNKNOWNS) return mesh;
     const lambda = lambdaOf(f);
@@ -817,6 +868,8 @@
     const segs = (model.wires || []).map(w => w.seg), done = [];
     for (const per of [20, 10]) {
       for (const c of cand) {
+        // topology diagnostics only: stop when the allowed extra mesh work (in segments) is used up
+        if (budget) { if (!(budget.left > 0)) { mesh.unfitted = true; return mesh; } budget.left -= mesh.segs.length; }
         segs[c.i] = Math.max(2, Math.ceil(c.L / (lambda / per)));
         if (!done.includes(c.i)) done.push(c.i);
         const m2 = Object.assign({}, model, { wires: model.wires.map((w, i) => (segs[i] === w.seg ? w : Object.assign({}, w, { seg: segs[i] }))) });
@@ -831,6 +884,12 @@
     }
     return mesh;
   }
+
+  /* Topology diagnostics (topology.js): the mesh solve() builds for this model and frequency (boom correction and the
+   * coarser long passive wires included), without solving. budget = { left: segments } bounds the extra meshes built
+   * to fit an over-size model (one per long passive wire tried): when it runs out, the mesh as first built comes back
+   * with unfitted: true. Without a budget it is exactly the mesh of solve(). */
+  function solvedMesh(model, f, budget) { return fitMesh(applyBoom(model, f), f, budget); }
 
   function checkGroundGeometry(model) {
     if (!model.ground || !(model.ground.type > 0)) return;
@@ -919,6 +978,8 @@
     if (!segs.length) throw new Error('No wires defined.');
     if (!N) throw new Error('No connected current paths — every wire has two free ends and no source can drive it.');
     if (N > MAX_UNKNOWNS) throw new Error('Model too large (' + N + ' unknowns, maximum ' + MAX_UNKNOWNS + '), even with long passive wires cut into λ/10 segments. Reduce segment density.');
+    // [feed-network lane] a measured Z(f) table (load type 3) that cannot be used at this frequency is refused here, before the matrix is built
+    (model.loads || []).forEach((ld, i) => { if (ld.type === 3) measuredZ(ld, f, i); });
     const k = 2 * Math.PI / mesh.lambda;
     const omega = 2 * Math.PI * f * 1e6;
     const S = segs.length, Hn = halves.length;
@@ -1039,6 +1100,9 @@
       bases.forEach((b, i) => [b.a, b.b].forEach(pp => { if (pp) { if (!hMap.has(pp.half)) hMap.set(pp.half, []); hMap.get(pp.half).push([i, pp.d]); } }));
       return hMap;
     };
+    // [power hook] the real series resistance stamped on each half segment (skin effect, insulation loss) and the
+    // impedance of each lumped load, recorded as stamped for MM.power; nothing below reads them
+    const pwSkin = new Float64Array(Hn), pwIns = new Float64Array(Hn), pwLoads = [];
     const mat = MATERIALS[model.material | 0] || MATERIALS[0];
     if (isFinite(mat.sigma)) {
       const Rs = Math.sqrt(omega * MU0 * (mat.mu || 1) / (2 * mat.sigma));
@@ -1046,6 +1110,7 @@
       const Xs = mat.mu > 1 ? Rs : 0;
       byHalf().forEach((list, hi) => {
         const h = halves[hi]; const r = Rs / (2 * Math.PI * h.seg.a) * h.len, x = Xs / (2 * Math.PI * h.seg.a) * h.len;
+        pwSkin[hi] = r;   // [power hook]
         for (const [i, di] of list) for (const [j, dj] of list) { const d = dot(di, dj); Zr[i * N + j] += r * d; Zi[i * N + j] += x * d; }
       });
     }
@@ -1060,15 +1125,20 @@
         const a = h.seg.a, b = a + ins.t / 1000;
         const X0 = omega * MU0 / (2 * Math.PI) * Math.log(b / a) * h.len;
         const r = X0 * B, x = X0 * A;
+        pwIns[hi] = r;   // [power hook]
         for (const [i, di] of list) for (const [j, dj] of list) { const d = dot(di, dj); Zr[i * N + j] += r * d; Zi[i * N + j] += x * d; }
       });
     }
 
     // lumped loads
     const loadsUsed = [];
-    (model.loads || []).forEach(ld => {
+    (model.loads || []).forEach((ld, li) => {   // [power hook] li: the load's place in model.loads
+      // [feed-network lane] load type 3: the measured Z(f) table at this frequency (measuredZ), checked even where it cannot be placed
+      const zm = ld.type === 3 ? measuredZ(ld, f, li) : null;   // li is the [power hook] index above: one load number for the table, its messages and its power
+      if (zm && !locate(mesh, ld.pos)) mesh.warnings.push('Load ' + (li + 1) + ' (' + ld.pos + '), a measured Z(f) table, is not a position on a wire of this model. It was left out.');
       const loc = locate(mesh, ld.pos); if (!loc) return;
       let zr, zi;
+      if (zm) { zr = zm[0]; zi = zm[1]; } else   // [feed-network lane]
       if (ld.type === 1) { zr = +ld.R || 0; zi = +ld.X || 0; }
       else {
         // coil: omega*L/Q in series with jwL, optionally across its own self-capacitance Cp;
@@ -1086,7 +1156,10 @@
         if (+ld.R) zr += +ld.R;
       }
       const sg = bases.map(b => partSign(b, loc.half, loc.dir));
+      // [feed-network lane] no current path through the gap: say so (legacy load types stay silent, as they always were)
+      if (zm && !sg.some(x => x)) mesh.warnings.push('Load ' + (li + 1) + ' (' + ld.pos + '), a measured Z(f) table, sits on a free wire end: no current can flow through it, so it has no effect. Put it inside a wire or where two wires meet.');
       for (let i = 0; i < N; i++) if (sg[i]) for (let j = 0; j < N; j++) if (sg[j]) { Zr[i * N + j] += zr * sg[i] * sg[j]; Zi[i * N + j] += zi * sg[i] * sg[j]; }
+      pwLoads.push({ index: li, half: loc.half, zr, zi, on: sg.some(x => x) });   // [power hook]
       loadsUsed.push(ld);
     });
 
@@ -1122,7 +1195,7 @@
       if (!(L > 0)) { mesh.warnings.push('Transmission line ' + (ti + 1) + ' has zero length. It was left out.'); return; }
       // matched loss in dB per 100 m, given at lossF MHz and scaled with sqrt(f) (skin effect), or as is without lossF
       const dbm = +t.loss > 0 ? +t.loss / 100 * (+t.lossF > 0 ? Math.sqrt(f / +t.lossF) : 1) : 0;
-      lines.push({ a, b, z0: +t.z0 > 0 ? +t.z0 : 50, vf: +t.vf > 0 ? Math.min(1, +t.vf) : 1, L, rev: !!t.rev, alpha: dbm / (20 / Math.LN10) });
+      lines.push({ a, b, z0: +t.z0 > 0 ? +t.z0 : 50, vf: +t.vf > 0 ? Math.min(1, +t.vf) : 1, L, rev: !!t.rev, alpha: dbm / (20 / Math.LN10), index: ti });   // [power hook] index
     });
 
     // ---- sources: on a line port they drive the network, elsewhere they are series gap sources ----
@@ -1166,6 +1239,7 @@
         const shr = Math.sinh(al) * Math.cos(th), shi = Math.cosh(al) * Math.sin(th);
         const chr = Math.cosh(al) * Math.cos(th), chi = Math.sinh(al) * Math.sin(th);
         const [ctr, cti] = divC(chr, chi, shr, shi), [csr, csi] = divC(1, 0, shr, shi), sg = l.rev ? -1 : 1;
+        l.g11 = ctr / l.z0; l.g12 = -sg * csr / l.z0;   // [power hook] Re(Y11) = Re(Y22) and Re(Y12) = Re(Y21) of this line
         Ytr[l.a * P + l.a] += ctr / l.z0; Yti[l.a * P + l.a] += cti / l.z0;
         Ytr[l.b * P + l.b] += ctr / l.z0; Yti[l.b * P + l.b] += cti / l.z0;
         Ytr[l.a * P + l.b] -= sg * csr / l.z0; Yti[l.a * P + l.b] -= sg * csi / l.z0;
@@ -1225,7 +1299,11 @@
     // currents solved over a perfect mirror while the pattern uses real-ground (Fresnel) reflection, as MMANA does:
     // the two do not conserve energy, and close to the ground the gain comes out too high
     const mirrorMix = hasGround && gnd.type === 2 && (allPec || (!wantSomm && !wantComplex) || gnd.nf === 'somm-pec-test');
-    return { f, lambda: mesh.lambda, k, mesh, sources: sourceResults, Pin, halfRe: hr, halfIm: hiA, segCur, N, warnings: mesh.warnings, mirrorMix, earthed: [...earthed].sort((a, b) => a - b) };
+    // [power hook] what MM.power needs beyond the currents: the recorded resistances, the loads as placed, and for each
+    // line the real part of its admittance with the voltages at its two ends. One extra field; nothing else changes.
+    const powerTerms = { skin: pwSkin, ins: pwIns, loads: pwLoads, lossless: !isFinite(mat.sigma),
+      lines: lines.map(l => ({ index: l.index, g11: l.g11, g12: l.g12, va: [Vr[l.a], Vi[l.a]], vb: [Vr[l.b], Vi[l.b]] })) };
+    return { f, lambda: mesh.lambda, k, mesh, sources: sourceResults, Pin, halfRe: hr, halfIm: hiA, segCur, N, warnings: mesh.warnings, mirrorMix, earthed: [...earthed].sort((a, b) => a - b), powerTerms };
   }
 
   /* ---------- far field ---------- */
@@ -1622,7 +1700,10 @@
             model.objects.push({ type: 'house', x: +v[0] || 0, y: +v[1] || 0, len: +v[2] || 10, wid: +v[3] || 8, eave: +v[4] || 0, ridge: +v[5] || 0, rot: +v[6] || 0, roof: v[7] === 'metal' ? 'metal' : 'none', grid: +v[8] || 1, gutters: v[9] === 'metal' ? 'metal' : 'none', pipes: +v[10] || 0, rEarth: v[11] !== undefined ? +v[11] || 0 : 50 });
             return;
           }
-          const ex = /^\s*Sommerwire (SRC|LOAD|INS|MAT|BOOM):\s*(.*)$/i.exec(line);
+          // [feed-network lane] the reference plane of a measured table: the load number, then free text to the end of the line
+          const zp = /^\s*Sommerwire ZFPLANE:\s*(\d+)\s*,(.*)$/i.exec(line);
+          if (zp) { extra.push(['ZFPLANE', [zp[1], zp[2].trim()]]); return; }
+          const ex = /^\s*Sommerwire (SRC|LOAD|INS|MAT|BOOM|JUNCTIONS|ZF):\s*(.*)$/i.exec(line);
           if (ex) { extra.push([ex[1].toUpperCase(), ex[2].split(/[,\t]+/).map(x => x.trim())]); return; }
           const mm = /^\s*(?:Sommerwire|WireModel) TL:\s*(.*)$/i.exec(line);
           if (!mm) { keep.push(line); return; }
@@ -1637,6 +1718,17 @@
           else if (kind === 'INS') model.ins = { t: +v[0] || 0, er: +v[1] || 1, tand: +v[2] || 0, wires: v.slice(3).join(',') };
           else if (kind === 'BOOM') model.boom = { d: +v[0] || 0, mount: ['bonded', 'insulated'].includes(v[1]) ? v[1] : 'none', axis: ['x', 'y', 'z'].includes(v[2]) ? v[2] : 'x' };
           else if (kind === 'MAT') { const m = parseInt(v[0], 10); if (m >= 0 && m < MATERIALS.length) model.material = m; }
+          else if (kind === 'JUNCTIONS') { if (String(v[0]).toLowerCase() === 'explicit') model.junctions = 'explicit'; }   // junction opt-in (topology.js)
+          // [feed-network lane] One row of a measured Z(f) table per line: load number, f MHz, R ohm, X ohm. The load
+          // (written for MMANA as a fixed R + jX) becomes a measured one. Rows are taken as they are written, never
+          // repaired: a field that is not a number stays not a number, and the solver refuses the table by row.
+          else if (kind === 'ZF' || kind === 'ZFPLANE') {
+            const n = parseInt(v[0], 10), d = model.loads[n - 1];
+            if (!d) { if (kind === 'ZF') throw new Error('The .maa file holds measured Z(f) rows for load ' + v[0] + ', but it has ' + model.loads.length + (model.loads.length === 1 ? ' load.' : ' loads.')); return; }
+            if (kind === 'ZFPLANE') { if (v[1]) d.plane = v[1]; return; }
+            if (d.type !== 3) { d.type = 3; d.R = 0; d.X = 0; d.zf = []; }
+            if (v.length > 1) d.zf.push(v.slice(1).map(x => (/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(x) ? +x : NaN)));
+          }
         });
       }
     }
@@ -1644,6 +1736,14 @@
     return model;
   }
 
+  // [feed-network lane] What an .maa file gives MMANA in place of a measured Z(f) table, which MMANA does not have: the
+  // table's value at the design frequency, or its nearest end row when the design frequency is outside it (a table
+  // that cannot be used gives 0 + j0). The table itself is in 'Sommerwire ZF' comment lines, which only Sommerwire reads.
+  function zfFallback(d, f) {
+    const short = z => z.map(v => +v.toPrecision(9));
+    try { return short(measuredZ(d, f, 0)); } catch (e) { /* outside the table, or no usable table */ }
+    try { const n = checkZf(d.zf, ''), end = d.zf[f < d.zf[0][0] ? 0 : n - 1]; return short([end[1], end[2]]); } catch (e) { return [0, 0]; }
+  }
   function toMAA(model) {
     const L = [];
     const f = x => (typeof x === 'number' ? (+x.toFixed(6)).toString() : String(x));
@@ -1652,7 +1752,9 @@
     L.push('*** Source ***', model.sources.length + ',\t1');
     model.sources.forEach(s => L.push(s.pos + ',\t' + (+s.phase).toFixed(1) + ',\t' + (+s.mag).toFixed(1)));
     L.push('*** Load ***', model.loads.length + ',\t1');
-    model.loads.forEach(d => L.push(d.type === 1 ? d.pos + ',\t1,\t' + d.R + ',\t' + d.X : d.pos + ',\t' + (d.type === 2 ? 2 : 0) + ',\t' + d.L + ',\t' + d.C + ',\t' + (d.Q || 0)));
+    model.loads.forEach(d => L.push(
+      d.type === 3 ? d.pos + ',\t1,\t' + zfFallback(d, +model.freq).join(',\t') :   // [feed-network lane] MMANA has no measured table: a fixed R + jX stands in
+      d.type === 1 ? d.pos + ',\t1,\t' + d.R + ',\t' + d.X : d.pos + ',\t' + (d.type === 2 ? 2 : 0) + ',\t' + d.L + ',\t' + d.C + ',\t' + (d.Q || 0)));
     L.push('*** Segmentation ***', [model.seg.dm1, model.seg.dm2, model.seg.sc, model.seg.ec].join(',\t'));
     // MMANA gets its nearest material (steel as iron, brass as copper); Sommerwire's own is named in a separate line
     const mat = model.material | 0;
@@ -1662,8 +1764,18 @@
     if (mat > 3) ext.push('Sommerwire MAT: ' + mat);
     model.sources.forEach((s, i) => { if (+s.ratio > 0 && +s.ratio !== 1) ext.push('Sommerwire SRC: ' + (i + 1) + ', ' + +s.ratio); });
     model.loads.forEach((d, i) => { if (d.type !== 1 && (+d.Qc > 0 || +d.Cp > 0)) ext.push('Sommerwire LOAD: ' + (i + 1) + ', ' + (+d.Qc || 0) + ', ' + (+d.Cp || 0)); });
+    // [feed-network lane] measured Z(f) tables, one row per line, and the description of their reference plane
+    model.loads.forEach((d, i) => {
+      if (d.type !== 3) return;
+      const rows = Array.isArray(d.zf) ? d.zf.filter(Array.isArray) : [];
+      if (!rows.length) ext.push('Sommerwire ZF: ' + (i + 1));
+      rows.forEach(p => ext.push('Sommerwire ZF: ' + (i + 1) + ', ' + p.join(', ')));
+      const plane = String(d.plane == null ? '' : d.plane).replace(/\s*[\r\n]+\s*/g, ' ').trim();
+      if (plane) ext.push('Sommerwire ZFPLANE: ' + (i + 1) + ', ' + plane);
+    });
     const bm = model.boom; if (bm && +bm.d > 0 && (bm.mount === 'bonded' || bm.mount === 'insulated')) ext.push('Sommerwire BOOM: ' + [+bm.d, bm.mount, bm.axis || 'x'].join(', '));
     const ins = model.ins; if (ins && +ins.t > 0) ext.push('Sommerwire INS: ' + [+ins.t, +ins.er || 1, +ins.tand || 0].join(', ') + (ins.wires && String(ins.wires).trim() ? ', ' + String(ins.wires).trim() : ''));
+    if (model.junctions === 'explicit') ext.push('Sommerwire JUNCTIONS: explicit');   // junction opt-in (topology.js): written only when chosen
     const ho = (model.objects || []).filter(o => o.type === 'house').map(o => 'Sommerwire HOUSE: ' + [o.x, o.y, o.len, o.wid, o.eave, o.ridge, o.rot, o.roof, o.grid, o.gutters || 'none', +o.pipes || 0, +o.rEarth || 0].map(v => (typeof v === 'number' ? +(+v).toFixed(4) : v)).join(', '));
     L.push('### Comment ###', [model.comment || ''].concat(tl, ho, ext).filter(x => x !== '').join('\r\n'));
     return L.join('\r\n') + '\r\n';
@@ -1937,7 +2049,198 @@
       sides, noSides, lines, layout };
   }
 
-  root.MM = { geometrySummary, skyGrid, bandStats, angleSummary, rdf, polarization, componentPeak, componentPeaks, patternSummary, ANGLE_BANDS, PEAK_WINDOWS, RDF_BACKGROUNDS, POL_RULE, boomFraction, straightGroups, complexDepth, portPoint, evalExpr, buildMesh, solve, makePattern, analyze, analyzeSolved, feedpoint, parseMAA, toMAA, parsePos, MATERIALS, lambdaOf, dB, C0,
+  /* ---------- [power] energy accounting: MM.power ----------
+   * Reads a finished solve; it changes no result and adds no warning. Kept apart from the solver and from any mesh or
+   * convergence diagnostics: the only link to solve() is the result field powerTerms (the [power hook] lines there).
+   *
+   * For the solved currents the account is exact algebra, not an estimate. With Z I = V and
+   * Z = Z_field + Z_wire + Z_insulation + Z_loads, and the lines as a network across their ports:
+   *   accepted = sum over the sources of 1/2 Re(V I*)
+   *            = loads + conductor + insulation + lines + field,
+   *   load       1/2 Re(Z_load) |I|^2 with the current through its gap,
+   *   conductor  1/2 sum over the half segments of Rs/(2 pi a) * length * |I|^2 (skin effect),
+   *   insulation 1/2 sum over the insulated half segments of the loss part of the sheath impedance * |I|^2,
+   *   line       1/2 Re(V^H Y_line V) with the voltages at its two ends (exactly zero without loss),
+   *   field      what is left: the power the currents hand to the field.
+   * The far field is a second, independent path: radiated = the radiation intensity integrated over the sky (the whole
+   * sphere in free space). field - radiated is the remainder, and what it means depends on the model:
+   *   'unresolved'         free space or perfect ground: nothing can absorb it, so it is numerical error;
+   *   'ground+unresolved'  real ground with consistent currents: absorbed by the soil, plus numerical error. The two
+   *                        are not separated: ground loss is never computed on its own (ground.power is null);
+   *   'inconsistent'       currents over a perfect mirror with a real-ground pattern (res.mirrorMix): not an energy
+   *                        balance at all. The radiated figure is then the raw pattern, without the cap of analyze().
+   * Nothing is clamped: a negative term stays negative and is flagged. Powers are in watts for the source voltages as
+   * entered (peak volts); a share is the power over the total accepted power, and null when that total is not
+   * positive (flag 'non-passive'), because then no split means anything. With several sources the power at one source
+   * is signed: a source can take power from the others, and only the total decides passivity. Where the far field
+   * does not confirm that total, the split between the sources is said to be unreliable (sources.why) instead.
+   * What the model does not hold is null with a reason (why): ground loss, the loss of a real feed transformer (the
+   * ratio is an ideal transformer), a load that is not on a wire. A load on a free wire end carries no current. */
+  const power = (() => {
+    const LIST = 32;      // entries listed per kind (sources, loads, lines, wires); the totals always cover all of them
+    const CLOSE = 0.01;   // a remainder beyond 1 % of the accepted power is flagged where nothing can absorb it
+    const i2 = (res, h) => res.halfRe[h] * res.halfRe[h] + res.halfIm[h] * res.halfIm[h];
+    const terms = res => { if (!res || !res.powerTerms) throw new Error('Power: this result does not come from solve()'); return res.powerTerms; };
+    // the `max` largest entries by |power|, in model order
+    function bound(items, max) {
+      if (items.length <= max) return { items, omitted: 0 };
+      const keep = new Set(items.map((it, i) => [Math.abs(it.power) || 0, i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).slice(0, max).map(x => x[1]));
+      return { items: items.filter((_, i) => keep.has(i)), omitted: items.length - max };
+    }
+    const some = (list, n = 6) => list.slice(0, n).join(', ') + (list.length > n ? ' and ' + (list.length - n) + ' more' : '');
+
+    /* Far-field power in watts: the radiation intensity integrated over the sky, on the grid of patternSummary
+     * (1 x 4 degrees unless opts.de / opts.da say otherwise) with the elevation weights of bandStats, so for a passive
+     * result power / accepted equals patternSummary().skyPower. It works on the raw pattern (a cap applied for mirror
+     * currents is taken out again) and does not depend on the sign of the input power. v and h are the theta and phi
+     * parts. opts.pat: a pattern already made for this solve. */
+    function radiated(res, model, opts) {
+      const o = opts || {}, hasGround = ((model.ground || {}).type | 0) > 0, de = o.de || 1, da = o.da || 4;
+      const e0 = hasGround ? 0 : -90, nE = Math.round((90 - e0) / de) + 1, nA = Math.round(360 / da);
+      if (!(de > 0 && da > 0) || Math.abs((nE - 1) * de - (90 - e0)) > 1e-9 || Math.abs(nA * da - 360) > 1e-9) throw new Error('Power: the steps must divide 90 and 360 degrees');
+      const domain = hasGround ? 'sky' : 'sphere';
+      if (!Number.isFinite(res.Pin) || res.Pin === 0) return { power: null, v: null, h: null, domain, de, da, why: 'the accepted power is zero, so the pattern has no scale' };
+      const pat = o.pat || makePattern(res, model), hR = de * RAD;
+      let v = 0, h = 0;
+      for (let i = 0; i < nE; i++) {
+        const el = e0 + i * de, e = el * RAD, c = Math.cos(e);
+        const w = ((i > 0 ? c - Math.cos(e - hR) : 0) + (i < nE - 1 ? c - Math.cos(e + hR) : 0)) / hR + (i === 0 ? -Math.sin(e) : 0) + (i === nE - 1 ? Math.sin(e) : 0);
+        let rv = 0, rh = 0;
+        for (let j = 0; j < nA; j++) { const G = pat.gain(el, j * da); rv += G.v; rh += G.h; }
+        v += w * rv; h += w * rh;
+      }
+      // gain = 4 pi U / Pin * scale, so the integral of U is Pin / (4 pi scale) times the integral of the gain
+      const q = res.Pin / (4 * Math.PI) / pat.scale * da * RAD; v *= q; h *= q;
+      if (!Number.isFinite(v + h)) return { power: null, v: null, h: null, domain, de, da, why: 'the pattern is not finite' };
+      return { power: v + h, v, h, domain, de, da };
+    }
+
+    /* The account of one solve. model: the numeric model that was solved. opts:
+     *   sky    radiated / accepted already integrated over the sky, as patternSummary().skyPower (no second integration);
+     *   pat    the pattern of this solve: its cap is taken out of `sky`, and without `sky` it is integrated here;
+     *   scale  the cap alone, when `sky` is given without `pat` (1 when the pattern was not capped);
+     *   max    entries listed per kind (default LIST).
+     * Without sky and pat the radiated power and the remainder are null (flag 'not-integrated'). */
+    function budget(res, model, opts) {
+      const o = opts || {}, t = terms(res), Pin = res.Pin, max = o.max > 0 ? Math.floor(o.max) : LIST;
+      const passive = Pin > 0, share = p => (passive && p != null ? p / Pin : null), term = p => ({ power: p, share: share(p) });
+      const flags = [], notes = [];
+      const g = model.ground || {}, gt = g.type | 0, kind = res.mirrorMix ? 'inconsistent' : gt === 2 ? 'ground+unresolved' : 'unresolved';
+
+      // sources: signed
+      const srcItems = res.sources.map(s => ({ pos: s.spec, power: s.P, share: share(s.P) }));
+      // loads, in the order of model.loads
+      const placed = new Map(t.loads.map(l => [l.index, l]));
+      let pLoads = 0; const idle = [], gone = [];
+      const loadItems = (model.loads || []).map((ld, i) => {
+        const l = placed.get(i), pos = String(ld.pos);
+        if (!l) { gone.push(pos); return { index: i, pos, connected: false, power: null, share: null, why: 'not on a wire of the model, so the solver left it out' }; }
+        if (!l.on) { idle.push(pos); return { index: i, pos, connected: false, power: 0, share: share(0), why: 'on a free wire end, where no current flows' }; }
+        const p = 0.5 * l.zr * i2(res, l.half) + 0; pLoads += p;
+        return { index: i, pos, connected: true, power: p, share: share(p) };
+      });
+      // conductor and insulation: the resistances as stamped, with the half-segment currents
+      let pSkin = 0, pIns = 0;
+      for (let h = 0; h < t.skin.length; h++) { const m2 = i2(res, h); pSkin += t.skin[h] * m2; pIns += t.ins[h] * m2; }
+      pSkin *= 0.5; pIns *= 0.5;
+      // lines
+      let pLines = 0;
+      const lineItems = t.lines.map(l => {
+        const p = 0.5 * (l.g11 * (l.va[0] * l.va[0] + l.va[1] * l.va[1] + l.vb[0] * l.vb[0] + l.vb[1] * l.vb[1]) + 2 * l.g12 * (l.va[0] * l.vb[0] + l.va[1] * l.vb[1])) + 0;
+        pLines += p; return { index: l.index, power: p, share: share(p) };
+      });
+      const known = pLoads + pSkin + pIns + pLines, field = Pin - known;
+
+      // radiated: the far field, as a ratio handed in or integrated here
+      const domain = gt > 0 ? 'sky' : 'sphere';
+      let rad = { power: null, share: null, domain, why: 'the far field was not integrated' };
+      if (Number.isFinite(o.sky) && Pin !== 0) {
+        const scale = o.pat ? o.pat.scale : o.scale > 0 ? o.scale : 1;
+        rad = { power: o.sky / scale * Pin, share: null, domain };
+      } else if (o.pat) {
+        const r = radiated(res, model, { pat: o.pat });
+        rad = r.power == null ? { power: null, share: null, domain, why: r.why } : { power: r.power, share: null, domain };
+      }
+      rad.share = share(rad.power);
+      const remP = rad.power == null ? null : field - rad.power;
+      const remainder = { power: remP, share: share(remP), kind,
+        label: kind === 'unresolved' ? 'Unresolved' : kind === 'ground+unresolved' ? 'Ground and unresolved' : 'Not an energy balance',
+        why: remP == null ? rad.why
+          : kind === 'unresolved' ? 'Nothing in this model can absorb power outside the listed parts, so this is the difference between the power the solved currents accept and the power found in the far field: numerical error.'
+          : kind === 'ground+unresolved' ? 'Accepted power that is neither dissipated in the listed parts nor radiated to the sky: absorbed in the ground, together with any numerical error. The two are not separated.'
+          : 'The currents were solved over a perfect mirror while the far field uses real-ground reflection. The two do not conserve energy, so this is neither ground loss nor an error estimate.' };
+      const ground = gt === 2
+        ? { power: null, share: null, why: kind === 'inconsistent' ? 'Ground loss is not computed: the currents were solved over a perfect mirror, which absorbs nothing.' : 'Ground loss is not computed on its own; it is part of the remainder.' }
+        : { power: 0, share: share(0) };
+
+      let doubt = false;
+      if (!passive) {
+        flags.push('non-passive');
+        notes.push('The sources together accept ' + Pin.toExponential(3) + ' W: a system of wires and loads cannot return more than it takes, so this solution is not passive and no shares are given.');
+        notes.push('Known causes: wires that run very close together with different segment lengths (give such wires the same number of segments), or a ground approximation stretched too far (see any ground warning).');
+      } else {
+        const neg = srcItems.filter(s => s.power < 0);
+        const over = remainder.share != null && remainder.share < -CLOSE, open = kind === 'unresolved' && remainder.share != null && Math.abs(remainder.share) > CLOSE;
+        // a source that takes power is a finding only where the far field confirms the total; where it does not (and the
+        // two are a balance at all), the split between the sources is no better than the total
+        doubt = kind !== 'inconsistent' && (over || open);
+        if (neg.length) { flags.push('source-absorbs'); notes.push('Source ' + some(neg.map(s => s.pos)) + ' takes power out of the system instead of supplying it'
+          + (doubt ? ' in this solution, but the far field does not confirm its total (see the next note): the split between the sources is not reliable.'
+            : '. With several sources this can be a real condition (the others drive it through the coupling); the total accepted power is positive.')); }
+        if (over) { flags.push('over-unity'); notes.push('The far field and the listed losses hold ' + ((1 - remainder.share) * 100).toFixed(1) + ' % of the accepted power, more than the sources supply.'); }
+        if (open) { flags.push('unresolved'); notes.push((Math.abs(remainder.share) * 100).toFixed(1) + ' % of the accepted power is not accounted for although nothing in this model can absorb it: the solution is numerically unreliable (segmentation, very close wires).'); }
+      }
+      if (res.mirrorMix) flags.push('mirror-mix');
+      if (rad.power == null) flags.push('not-integrated');
+      if (idle.length || gone.length) {
+        flags.push('load-unconnected');
+        if (idle.length) notes.push('Load at ' + some(idle) + ' sits on a free wire end and carries no current: it has no effect on this result.');
+        if (gone.length) notes.push('Load at ' + some(gone) + ' is not on a wire of the model and was left out.');
+      }
+      const out = { unit: 'W', accepted: Pin, passive, sources: bound(srcItems, max),
+        loads: Object.assign(term(pLoads), bound(loadItems, max)), conductor: term(pSkin), insulation: term(pIns), lines: Object.assign(term(pLines), bound(lineItems, max)),
+        known: term(known), field: term(field), radiated: rad, remainder, ground };
+      // figures per source that are not to be read as a flow of power say so themselves
+      if (!passive) out.sources.why = 'The solution is not passive, so the figure at each source is that of the solved equations, not a flow of power.';
+      else if (doubt && srcItems.length > 1) out.sources.why = 'The far field does not confirm the total of this result, so the split between the sources is not reliable.';
+      if (t.lossless) out.conductor.lossless = true;
+      const tr = res.sources.filter(s => s.ratio !== 1);
+      if (tr.length) out.transformer = { power: null, share: null, why: 'The feed transformer is ideal in this model (an impedance ratio only); the loss of a real transformer is not included.' };
+      out.flags = flags; out.notes = notes;
+      return out;
+    }
+
+    /* Optional diagnostics, never part of budget(): the current at the two ends of each wire and the largest current
+     * on it, as amperes for the source voltages as entered, relative to the current of one source (opts.ref, the index
+     * into res.sources, default 0), with the phase against that source current in degrees. A current is positive
+     * when it flows from the first end of the wire (x1, y1, z1) to the second; at a free end it is zero.
+     * opts.userWires: only the first so many wires (the page appends house wires); opts.max: wires listed (default
+     * LIST, the largest by peak current, in model order). */
+    function branchCurrents(res, model, opts) {
+      const o = opts || {}, mesh = res.mesh, all = mesh.wireSegs.length, n = Math.max(0, Math.min(all, o.userWires != null ? o.userWires : all));
+      const max = o.max > 0 ? Math.floor(o.max) : LIST, s = res.sources[o.ref | 0] || res.sources[0];
+      const d = s.Ir * s.Ir + s.Ii * s.Ii, deg = 180 / Math.PI;
+      const at = h => {
+        const re = res.halfRe[h], im = res.halfIm[h], amps = Math.hypot(re, im);
+        if (!(amps > 0) || !(d > 0)) return { amps, rel: d > 0 ? 0 : null, phase: null };
+        const qr = (re * s.Ir + im * s.Ii) / d, qi = (im * s.Ir - re * s.Ii) / d;
+        return { amps, rel: Math.hypot(qr, qi), phase: Math.atan2(qi, qr) * deg + 0 };
+      };
+      const wires = [];
+      for (let w = 0; w < n; w++) {
+        const list = mesh.wireSegs[w]; if (!list || !list.length) continue;
+        let peak = 0; for (const si of list) peak = Math.max(peak, Math.sqrt(i2(res, 2 * si)), Math.sqrt(i2(res, 2 * si + 1)));
+        wires.push({ id: 'w' + (w + 1), begin: at(2 * list[0]), end: at(2 * list[list.length - 1] + 1), peak: { amps: peak, rel: d > 0 ? peak / Math.sqrt(d) : null }, power: peak });
+      }
+      const b = bound(wires, max); b.items.forEach(x => { delete x.power; });
+      return { ref: { pos: s.spec, amps: Math.sqrt(d) }, wires: b.items, omitted: b.omitted };
+    }
+    return { budget, radiated, branchCurrents, LIST, CLOSE };
+  })();
+
+  root.MM = { geometrySummary, skyGrid, bandStats, angleSummary, rdf, polarization, componentPeak, componentPeaks, patternSummary, ANGLE_BANDS, PEAK_WINDOWS, RDF_BACKGROUNDS, POL_RULE, boomFraction, straightGroups, complexDepth, portPoint, evalExpr, buildMesh, solvedMesh, solve, makePattern, analyze, analyzeSolved, feedpoint, parseMAA, toMAA, parsePos, MATERIALS, lambdaOf, dB, C0,
     varValue, applyVars, evalGoals, makeOptimizer,
     _lu: { luFactor, luFactorSimple, luFactorBlocked, luSolve, LU_BLOCK_MIN } };   // internal, for tests and benchmarks
+  root.MM.power = power;   // [power] energy accounting, one namespace
+  Object.assign(root.MM, { measuredZ, checkZf, locate });   // [feed-network lane] the measured Z(f) table of a load and its rules; where a position's gap sits in a mesh
 })(typeof globalThis !== 'undefined' ? globalThis : self);

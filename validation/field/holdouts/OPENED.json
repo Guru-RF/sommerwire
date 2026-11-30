@@ -1,0 +1,6 @@
+{
+  "format": "sommerwire-field-holdout-openings",
+  "version": 1,
+  "what": "Every opening of a holdout case: { \"antenna\", \"case\", \"date\" (YYYY-MM-DD), \"capture\" (its id), \"model_sha256\" (the frozen model) }. Empty: no case has been opened; the holdouts are untouched.",
+  "openings": []
+}

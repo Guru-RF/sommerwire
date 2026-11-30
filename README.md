@@ -103,6 +103,16 @@ Original RF.Guru fork contributions are offered under [Apache-2.0](LICENSES/Apac
   same object as `geometry`. Checked by [tests/geometry-summary.test.js](tests/geometry-summary.test.js), in Chromium by
   [tests/geometry-summary-browser.test.js](tests/geometry-summary-browser.test.js), and for MCP parity by
   [mcp/test/geometry.test.js](mcp/test/geometry.test.js).
+- **Junction report** in the Geometry box (full app only): which wires the solver actually joined, read from the mesh
+  of the calculated model ([topology.js](topology.js)). **Junctions** lists every electrical node with the number of
+  conductors that meet on it (`w1e+w2b+w8b ×3`), **Open ends** the wire ends joined to nothing, and **Junction
+  warnings** what is probably a slip: wire ends closer than their radii that are not connected, a wire end or a
+  crossing that is joined only where a mesh node happens to fall, a wire end just above the ground, a source or load
+  on an open end, and wires joined differently on another band of the model. Gaps wide enough to be meant are notes
+  under **Open, taken as intended**. The warnings are in full on the Calculate tab. Nothing is joined, moved or
+  split. **Calculate → Junctions → Wire ends only** is an opt-in rule that joins wires at wire ends only; the default
+  and every saved link are unchanged. The MCP `validate_model` and `solve` tools return the same report as
+  `topology`. See [Electrical topology and junction diagnostics](#electrical-topology-and-junction-diagnostics).
 - **Band strip**: under the readout, the antenna name, then **Bands** and one button per band with SWR, impedance,
   F/B and RDF. A button makes that band the calculation frequency. In the 3D editor and on the Geometry tab, the
   strip stays pinned while you scroll through the model and wire controls. On a phone it pins under the tab bar
@@ -132,6 +142,28 @@ Original RF.Guru fork contributions are offered under [Apache-2.0](LICENSES/Apac
   with the hosted server address `https://mcp.sommerwire.app/mcp` to copy, and explains how to add it to Claude Code,
   Claude (web, Desktop, mobile) and OpenAI Codex. It also covers what the hosted server receives, its public limits,
   plan-dependent ChatGPT support, and local stdio as the offline and private option. It is hidden in `?embed=1` mode.
+- **Mesh convergence check** (opt-in, at the end of the Calculate tab): solves the model on three meshes in your
+  browser, as modelled and with segments half and a quarter as long, and reports **Converged**, **Not converged**,
+  **Topology changed**, **Unstable** or **Unavailable** for the feed impedance (magnitude and phase) and the peak
+  gain, and for the resonance when you tick a frequency window. Converged means the same wire connections on all three
+  levels and, at the last refinement, under 2 % in |Z|, under 2° in its phase and under 0.15 dB in gain, with the
+  change shrinking (at least a tenth smaller than at the refinement before) or too small for a trend to be judged.
+  Levels that connect the wires differently are never called converged, and a model whose wires cannot be cut finer is
+  refused, because a level that is no finer than the one before compares a mesh with itself. It runs only when you
+  press **Check convergence**: unknowns and matrix memory are checked against a budget before anything is solved, the
+  solves run in a worker that **Cancel** stops, and a model or frequency edit stops the check or marks its result as
+  belonging to the earlier model and withdraws its verdict. A normal calculation is unchanged; nothing is added to the
+  results list, the model or a share link; the card is absent from `?embed=1` and the check is not part of the MCP
+  server. **Targeted** refines only the feed, the wires that carry current and wires that run close together, and says
+  which wires it left alone: on the DX Commander at 14.175 MHz its level 3 (1044 unknowns) is 0.06 Ω from the
+  all-wires level 3, where the all-wires level 2 (1102 unknowns) is 0.57 Ω away. The levels are compared on the
+  connection graph of the junction report, and a difference is named as that report names it (`w3b on w2`). With
+  **Junctions → Wire ends only** that rule holds on every level; where the wire pieces of Targeted would join what the
+  rule keeps apart, Targeted is **Unavailable** after one solve and says to use the check on all wires. A measured
+  Z(f) load is read from its table at the frequency of every solve, and a resonance window that leaves the table is
+  not searched. Level 3 is a fine comparison of the same solver, not ground truth. Controls and figures:
+  [validation/convergence](validation/convergence); code: [convergence.js](convergence.js) and
+  [convergence-ui.js](convergence-ui.js).
 - **What changed**: dated change notes in Help (linked under the name and from the footer). The edition carries no
   version number.
 
@@ -214,7 +246,8 @@ with its own Content Security Policy must allow `https://sommerwire.app` in `fra
 Claude Code, Claude or OpenAI Codex can use Sommerwire as a tool. It uses the same engine and model code as the page
 and offers four tools: `validate_model`, `solve`, `share_link` (a `https://sommerwire.app/#sw=…` link) and
 `export_maa` (the `.maa` text, with what the format loses). The tools write no files and fetch no URLs, and `solve`
-labels its figures as simulation, not measurement, with the model's assumptions and every solver warning. The app
+labels its figures as simulation, not measurement, with the model's assumptions, every solver warning and, per
+result, where the accepted power goes (`power`). The app
 itself is unchanged and still has no dependencies.
 
 **Hosted:** `https://mcp.sommerwire.app/mcp`, Streamable HTTP, no login. It is an MCP address, not a web page: a
@@ -635,6 +668,45 @@ every proxy and soil), that best height sits on an edge of the searched 0.75–9
 flips between the two edges with the proxy height, and the truncated bound gives a different antenna altogether. No mast preset was added
 for that reason.
 
+## Measured loads and field validation
+
+A load can carry the measured impedance of a real part in place of ideal component values: **load type 3**, a table
+of `[frequency MHz, R Ω, X Ω]` rows with the series impedance between the part's two terminals (an inductive
+reactance is positive), plus a line of the user's own words about the reference plane. It is optional; every other
+load, every saved link and every `.maa` file works as before.
+
+- In the app: Loads, type **Measured Z(f) table**, then **Table…** to paste or open a Touchstone `.s1p` file (S, Z or
+  Y, any stated unit and reference resistance) or a table headed `MHz,R,X`. [feednet.js](feednet.js) holds the import
+  and its limits; the solver part is in [engine.js](engine.js).
+- Between rows R and X follow straight lines. Outside the rows the data is never extrapolated: the solve is refused
+  with the load, its range and the frequency named. Rows that are not passive (R < 0, |Γ| > 1) are refused and never
+  repaired. A table holds at most 1001 rows.
+- It is a one-port. It is not a transformer and does not replace the ideal balun ratio, and on a drawn feed-line
+  shield wire it is that conductor's series common-mode impedance, not a mixed-mode choke. A solver element for real
+  transformers and chokes is deferred, with the interface proposed in
+  [validation/feed-network/INTERFACE-PROPOSAL.md](validation/feed-network/INTERFACE-PROPOSAL.md).
+- Share links and Save .maa carry the table. A copy of the app from before this change refuses a link that holds one,
+  with a message. MMANA-GAL gets a fixed R + jX at the design frequency.
+- The MCP tools take the same load (`type: 3`, `zf`, `plane`) with no new tool and unchanged hosted limits.
+- The power box, and `power` in the MCP output, list a measured load like any other load, with the loss of that same
+  solve: half the table's resistance at that frequency times the squared current through the gap. The junction rule
+  of the model applies to that solve as to any other, and a share link or `.maa` file carries the rule and the table
+  together ([tests/integration-mixed-model.test.js](tests/integration-mixed-model.test.js),
+  [mcp/test/integration.test.js](mcp/test/integration.test.js)).
+
+How the table is placed in the model is checked against analytic controls in
+[validation/feed-network/README.md](validation/feed-network/README.md): the loaded solve equals the two-port
+reduction of the unloaded wires to 1.2 × 10⁻¹⁴, a two-wire line ended in a complex table stays within 2 % of line
+theory up to 14.2 MHz (largest difference 1.86 %; above that the difference grows to 13.8 % and is reported, not
+claimed), and the power balance of a loaded dipole closes within 0.11 %. Those controls use formulas for ideal
+parts.
+
+**No measurement exists in this repository.** Whether a model agrees with a built antenna can only be shown by
+calibrated measurements. [validation/field/README.md](validation/field/README.md) holds the protocol for that, capture
+templates for calibrated complex S11 sweeps and for branch currents, registered and untouched holdouts for the
+TermiLoop and the DX Commander, and a tool that compares a model with a capture in complex quantities at the
+capture's reference plane. It reports a synthetic self-test as what it is and never as evidence.
+
 ## How it works
 
 - **Wires**: thin-wire method of moments in the MININEC style: pulse currents at the nodes, constant charge per
@@ -646,8 +718,134 @@ for that reason.
   with the formulas derived independently and written without numerical cancellation.
 - **Far field**: sum over all segments with Fresnel reflection; gain relative to input power, so wire, load and
   ground losses lower it.
+- **Where the power goes**: a power box under the geometry box gives the shares of the power the sources accept:
+  each load, the wire and its insulation, each lossy line, and the far field. What is left is named for what it is:
+  numerical error in free space and over perfect ground, "ground and unresolved" over real ground (ground loss is
+  never computed on its own), and no energy balance at all with mirror currents. With several sources the power per
+  source is signed and only the total decides; a result that is not passive shows no shares. Nothing is clamped. <!-- [power] energy account -->
 
 The Help tab describes every model in detail, with references.
+
+## Electrical topology and junction diagnostics
+
+Which wires are joined is part of the model, and the solver decides it in the mesh: mesh nodes that fall in the same
+0.01 mm grid cell are one node ([engine.js](engine.js) `buildMesh`). A wire end is always a mesh node, so wire ends
+that share a point are always joined. A point inside a wire is a mesh node only where a segment boundary happens to
+fall, so a wire end that rests on the inside of another wire, and two wires that cross, are joined at one segment
+count and not at the next, and the solve says nothing either way. [topology.js](topology.js) (`SWTopology`) reads
+the graph the solver built and reports it. It never joins, moves or splits anything.
+
+**Two reproductions**, each pinned by a test:
+
+- *The parity-dependent T.* A 10 m wire with a branch from its middle, fed on a 2 m wire in line with it, in free
+  space at 14.175 MHz, lossless. With 20 segments on the 10 m wire the branch is joined (three conductors on that
+  node): 708.83 − j2563.15 Ω. With 21 it is open, with no current at its foot: 743.50 − j2517.79 Ω. With 22 it is
+  joined again: 709.62 − j2563.36 Ω. The solver gives no warning in any of the three.
+- *The grounded DX Commander built-in.* Its 2.49 m (10 m band) element w12 starts at z 0.01 m; the hub corner its
+  neighbours share (w1e, w2b, w8b) is at z 0.00995 m. The 0.050 mm between them is less than the two radii together
+  (1.60 mm) and more than the grid, so w12 is not connected and carries no current at its foot: 40.89 + j10.39 Ω at
+  7.15 MHz, 32.66 − j118.79 Ω at 28.5 MHz. The external file
+  [models/DX Commander 16 radials.maa](models/DX%20Commander%2016%20radials.maa) is a separate model and has no such
+  slip: all six elements start on their corners (six junctions of four conductors, the sixteen radials on one
+  node of seventeen), no warning, 48.53 − j17.56 Ω at 7.15 MHz.
+
+**The report** (in the Geometry box, and as `topology` in the MCP `validate_model` and `solve` output): every
+junction with the number of conductors that meet on it (`w1e+w2b+w8b ×3`; a wire that passes through counts twice),
+the open ends, and:
+
+| code | level | what it means |
+|---|---|---|
+| `mesh-junction` | warning | a wire end on the inside of another wire, where the mesh can put a node: joined (`connected: true`) or not at this segmentation, and another segment count or frequency can change it |
+| `mesh-crossing` | warning | two wire axes that meet inside both wires: the same, for a node of each |
+| `near-miss` | warning | not connected, and closer than the two wire radii together (at least 0.5 mm, at most 5 mm): a slip in a coordinate far more often than a design |
+| `near-ground` | warning | a wire end above the ground by no more than its radius (at least 0.5 mm, at most 5 mm), outside the 0.1 mm ground contact: not earthed |
+| `open-port` | warning | a source or load on an open wire end (the solver warns of the source itself; a load there silently does nothing) |
+| `frequency-dependent` | warning | the wires are joined differently at two frequencies of the model: those results are for different antennas |
+| `gap` | advisory | not connected, wider than a near miss, up to 5 mm or the two radii together: taken as intended |
+| `open-tee`, `open-crossing` | advisory | with the opt-in below: a wire end on another wire, or wires that cross, open by the rule the model asked for |
+
+Warnings are probable slips or joints that depend on the mesh. Advisories are open and taken as meant: intentional
+gaps are told apart from near misses by their width. Wider gaps are not listed. A junction made on the centre of a
+wire that has a source or load at its centre is kind `centre`, not a warning: the solver gives such a wire an even
+segment count, so that node is there at every segmentation (a feed line drawn from the middle of a centre-fed
+dipole). House wires count with radius zero and are not searched against each other; their junctions and open ends
+carry `house: true` in the report, and the Geometry box and the MCP output count them without listing them.
+
+**The opt-in: junctions at wire ends only.** `junctions: 'explicit'` in the model (**Calculate → Junctions → Wire
+ends only**; a share link carries the field, a `.maa` file a `Sommerwire JUNCTIONS: explicit` comment line, the MCP
+`model` an optional `junctions`). Only wire ends then go through the node grid; a mesh node inside a wire is always
+a node of its own. Tested properties:
+
+- *Closed.* A junction made of wire ends is meshed and solved bit for bit as before.
+- *Open.* A gap stays open, and the T on an unbroken wire is open at every count: 743.91 − j2517.02 Ω (20),
+  743.50 − j2517.79 Ω (21), 743.85 − j2517.18 Ω (22), 740.82 − j2516.19 Ω (40), 740.46 − j2516.39 Ω (41). That is the
+  ordinary drift of a finer mesh, without the steps of 35 Ω in resistance and 45 Ω in reactance between 20 and 21.
+- *No auto-weld.* Crossing wires whose mesh nodes coincide are not joined, whichever wire comes first.
+- *Refinement.* One signature from 4 to 80 segments and from 3.5 to 50 MHz, and one graph on three bands for each of
+  400 random models with tees, crossings and wires on the ground (the default rule changes its graph on some of them).
+- *It only removes joints the mesh made.* A model without them has the very same mesh under both rules; that holds
+  for every built-in example and bundled `.maa`.
+
+The default is unchanged: a model without the field has the solver input, link payload and `.maa` text it always
+had, and links saved before this work decode, re-encode and solve the same
+([tests/fixtures/topology-tee-legacy.share](tests/fixtures/topology-tee-legacy.share),
+[tests/fixtures/topology-dx-commander-grounded.share](tests/fixtures/topology-dx-commander-grounded.share)). Under
+the opt-in a branch needs wire ends: split the wire where another one should join it. That includes the centre
+node of a centre-fed wire.
+
+**Built-ins.** Of the 52 built-in examples and bundled `.maa` files, 47 raise nothing. The grounded DX Commander
+has the near miss above. The EFHW-8010 inverted V (example and file) has w1 and w3 crossing beside the 0.2 m link
+that carries its loads, not joined. The dual-band Yagi pair (example and file) has 15 crossings where the parasitic
+elements pass through the axis of the boom wires, not joined, and two gaps of 10 and 15 mm as advisories. No
+built-in changes its graph across its own bands, and none gets another mesh from the opt-in. **No built-in is changed.** For the DX Commander the connection is probable (its five other
+elements are on their corners, and so are all six in the 16-radial file) but the file alone does not prove it, and
+the repair is not isolated: w12 on the corner (z1 0.01 → 0.00995) moves every band, by 0.18 Ω at 7.15 MHz and 46 Ω
+at 28.5 MHz (32.66 − j118.79 Ω → 5.95 − j81.39 Ω, SWR 10.7 → 30.7). The built-in keeps its geometry, default results
+and saved links, and shows the warning.
+
+**API** (for other code, such as a convergence check; plain JSON results; `model` is the numeric model given to
+`MM.solve`):
+
+| call | returns |
+|---|---|
+| `SWTopology.analyze(model, f, opts)` | the report for the mesh `MM.solve(model, f)` uses: `{ mode, f, tolerance, junctions, openEnds, warnings, advisories, counts, canonical, signature, approximate }`; with `opts.freqs` also `stable` and `frequencies: [{ f, signature }]` |
+| `SWTopology.ofMesh(model, mesh, opts)` | the same report for a mesh already built: `MM.solve(model, f).mesh` or `MM.solvedMesh(model, f)` |
+| `SWTopology.signature(model, f, opts)` | `report.signature` only |
+| `SWTopology.graph(mesh, wireMap)` | `{ canonical, signature }` of a mesh alone, without the report. With `wireMap` (one `{ wire, first, last }` per wire of the mesh) the pieces of a wire that was cut are named as that wire, so a mesh of wire pieces compares with the model's own |
+| `SWTopology.compare(a, b)` | `{ same, onlyA, onlyB }` for two reports or canonical texts: the nodes that differ |
+| `SWTopology.across(model, freqs, opts)` | `{ same, signatures, diff, text, approximate }`: one model at several frequencies |
+| `MM.solvedMesh(model, f, budget)` | the mesh `solve()` builds (boom correction and the coarser cut of long passive wires included), without solving |
+
+`canonical` is the text `swt1` followed by one line per electrical node, in wire order:
+`N|<members>|<conductors>[|G][|O]`, with members `w3b` (begin of wire 3), `w3e` (its end) and `w2*` (inside wire 2),
+`G` for a ground contact and `O` for an open end. Two wire ends joined: `N|w1e+w2b|2`; the T joined by the mesh:
+`N|w2*+w3b|3`; a wire lying on the ground: `N|w2*|G`, once, however it is cut. `signature` is `swt1-` and the 64-bit FNV-1a hash of that text as 16 hex digits. It depends on which
+conductors are joined and on nothing else: not on segment counts, frequency, coordinates or the junction rule.
+Equal signatures mean the same electrical graph of the same wire list (reordering or splitting wires renames them).
+Compare electrical results of two meshes or two frequencies only when their signatures are equal:
+
+```js
+require('./engine.js'); require('./topology.js');
+const { SWTopology } = globalThis;
+const coarse = SWTopology.analyze(model, f), fine = SWTopology.analyze(refined, f);
+if (coarse.signature !== fine.signature) console.log(SWTopology.compare(coarse, fine));   // not one antenna
+```
+
+**Limits.** Distances are between wire axes and wire ends, and the widths above are a judgement: a deliberate gap
+narrower than the two radii is reported as a near miss. Parallel wires that overlap along their length are seen
+only where a wire end rests on the other wire; an overlap with no end near is not reported. Nothing is split or
+joined for you. For a model with more than 2500 unknowns the solver cuts long passive wires coarser, one whole mesh
+per wire it tries; the report repeats that only within a work bound and otherwise describes the mesh before the
+cut, marked `approximate` (wire ends are joined the same way in both). The solver's worker and `?embed=1` are
+untouched: the page makes the report beside the geometry summary.
+
+Checked by [tests/topology.test.js](tests/topology.test.js) (the T, the report, distances, signature),
+[tests/topology-explicit.test.js](tests/topology-explicit.test.js) (closed, open, no auto-weld, refinement),
+[tests/topology-builtins.test.js](tests/topology-builtins.test.js) (DX Commander, the 16-radial file, every
+built-in, saved links), [tests/topology-optin.test.js](tests/topology-optin.test.js) (share, `.maa`, app fields),
+in Chromium by [tests/topology-browser.test.js](tests/topology-browser.test.js), for the MCP output by
+[mcp/test/topology.test.js](mcp/test/topology.test.js), and for the file lists and these notes by
+[tests/topology-docs.test.js](tests/topology-docs.test.js).
 
 ## Validation
 
@@ -669,28 +867,69 @@ balance over perfect ground shows NEC-2 losing about 20 % of the input power the
 which points to NEC-2 but does not prove either result. These are comparisons between programs, not measurements.
 The decks, outputs and scripts are in [validation/nec2c](validation/nec2c).
 
+<!-- [power] energy account -->
+The power box has its own fixtures in [validation/power](validation/power): free-space controls with known losses
+close within 0.07 % (resistor, copper, steel, lossy insulation, a lossy mismatched line against the textbook
+formula); a lossless antenna over perfect ground approaches 100 % in the far field as the angular grid is refined; a
+terminated two-wire line agrees with line theory within 1 % in resistance; the TermiLoop approximations are pinned
+as shipped and close within 0.05 % in free space. nec2c is compared both raw and normalised by its own power balance,
+with the feed at the same point in both programs. Two things the fixtures record rather than hide: two wires 50 mm
+apart with 20 and 80 segments give a two-port that is 3 % non-reciprocal and returns power under one drive (the box
+then shows no shares), and a power balance that closes does not show that the segmentation is fine enough.
+<!-- [power] end -->
+
+**Mesh convergence.** The opt-in check on the Calculate tab compares three meshes of one model. Its controls are in
+[validation/convergence](validation/convergence): a feed point where five wires meet converges (0.06 Ω at the last
+refinement); a branch that ends on an unbroken wire is reported as a changed topology, although its last
+refinement alone (0.83 %, 0.12°, 0.002 dB) would pass every gate; the weakly radiating mode of two wires 50 mm
+apart on unequal meshes is reported as unstable; a sixteen-sided loop whose sides stay one segment at any density
+is refused (its three meshes would be identical, at j64.32 Ω where sixteen segments per side give j66.01 Ω); an
+evenly divided dipole whose impedance moves by 1.099 Ω and then by 1.065 Ω is not called converged, although both
+steps are inside the gates. These compare meshes of the same solver. They show whether a result still depends on
+the segmentation, not whether it is right.
+
+With the junction rule and measured loads ([tests/integration-convergence.test.js](tests/integration-convergence.test.js),
+in Chromium [tests/integration-browser.test.js](tests/integration-browser.test.js)): with Junctions at wire ends only
+the same branch is open on all three levels, so the check compares one antenna and gives its verdict on it. Targeted
+refinement on that model, where a mesh node of the unbroken wire lies at the branch, is reported as unavailable after
+one solve: its finer levels are meshes of wire pieces, and the solver joins the ends of pieces wherever they meet. A
+dipole with a measured part in one arm is resonant at 14.203 MHz on all three levels with the table read at every
+solve; the same part held at its value at 14.175 MHz (7.5 − j6.25 Ω) would give 14.293 to 14.295 MHz. A window that leaves the
+table is not searched and costs no solve. On a quarter-wave vertical over sixteen radials the share of a measured
+load in the power account is 12.05 %, 11.99 % and 11.98 % on the three levels, each account closing within 0.15 %.
+
 ## Limitations
 
 Thin wires only; a wire touching the ground switches the impedance to the perfect mirror, and the gain is then
 approximate (marked ≈, and limited so the pattern never holds more power than the feed supplies); no buried wires, layered
 soil or ground wave; walls and other dielectrics apart from wire insulation are not modelled; baluns are ideal
-transformers; at most 2500 unknowns. The
+transformers; wires are joined only where their mesh nodes coincide, which the junction report lists and warns of
+but never repairs; at most 2500 unknowns. Ground loss is not computed on its own: the power box gives it only together
+with the numerical error, by difference. The
 Help tab lists these and the open questions in full.
+
+The mesh convergence check shares all of these limits: every level uses the same thin-wire kernel, source and ground
+model, so its finest level is a fine comparison, not ground truth.
 
 ## Repository layout
 
 ```
-index.html           the application, with engine.js, structgen.js, hexgen.js, efhwgen.js and help.html beside it
+index.html           the application, with engine.js, topology.js, structgen.js, hexgen.js, efhwgen.js, feednet.js and help.html beside it
+convergence.js       the opt-in mesh-convergence check, with convergence-ui.js for its card (loaded by index.html only, not by the MCP server)
 brand/               logo and icon (light, dark and auto-switching SVG)
 tools/               make_logo.py, which generates the logo files
 models/              example model files (.maa)
-tests/               node --test regression tests (embedded presentation and band strip layout, RF.Guru presets and Antennas menu groups, feed and top height tiles, geometry box, and far-field and polarization results)
+tests/               node --test regression tests (embedded presentation and band strip layout, RF.Guru presets and Antennas menu groups, feed and top height tiles, geometry box, junction report, power box and energy account, the accuracy features together in tests/integration-*.test.js, and far-field and polarization results)
 mcp/                 read-only MCP server (local stdio and hosted Streamable HTTP) over the same engine and model code, with its own node --test tests
 deploy/cloudrun/     container checks, native Cloud Run deployment, smoke test and runbook for mcp.sommerwire.app
 Dockerfile           the hosted MCP container image (.dockerignore keeps it to the runtime files)
 validation/nec2c/    comparison with NEC-2: decks, outputs, scripts
 validation/efoc29-mast/  EFOC29 on a 10 m mast with a buried return: feed-height study on above-soil proxies, with a nec2c check
 validation/efhw-monoband/  monoband EFHW inverted-Ls for 160, 80 and 40 m: horizontal-length sweep for the widest in-band SWR 2 window
+validation/power/    energy account fixtures: closure controls, two-wire line, TermiLoop, the close-wire defect, nec2c raw and normalised
+validation/convergence/  opt-in mesh-convergence check: junction, close-pair and DX Commander controls, targeted against all-wires refinement
+validation/feed-network/  measured Z(f) load (type 3): analytic controls with stored results, and the deferred multiport interface proposal
+validation/field/    field-validation protocol, capture templates, registered holdouts and the comparison tool (no measured data)
 ```
 
 ## Acknowledgements

@@ -1,0 +1,65 @@
+{
+  "format": "sommerwire-field-holdout",
+  "version": 1,
+  "antenna": "termiloop",
+  "registered": "2026-11-29",
+  "what": "Data held back from every adjustment of a TermiLoop model. Registered before any measurement existed; a model is judged on these cases once, after it is frozen.",
+  "models": [
+    "Built-in example (a starting point, not an as-built model): RF.Guru TermiLoop far end terminated, allband, flat top loop",
+    "Built-in example (a starting point, not an as-built model): RF.Guru TermiLoop cold side terminated, allband, flat top loop"
+  ],
+  "cases": [
+    {
+      "id": "frequency",
+      "kind": "frequency",
+      "what": "In the installation used for fitting: every measured row inside these bands (60 m, 17 m and 12 m). They lie between the bands a model may be adjusted to, low, middle and high in the range.",
+      "bands_mhz": [
+        [
+          5,
+          5.7
+        ],
+        [
+          17.6,
+          18.6
+        ],
+        [
+          24.4,
+          25.4
+        ]
+      ]
+    },
+    {
+      "id": "geometry",
+      "kind": "geometry",
+      "what": "The same antenna in the same installation with the common-mode choke moved to the second of two positions on the feed line. Both positions are chosen and written into the fit capture (installation.choke) before any sweep is looked at; fitting uses the first position only. All frequencies."
+    },
+    {
+      "id": "installation",
+      "kind": "installation",
+      "what": "The antenna taken down and put up again with the flat top at least 2 m higher or lower than in the fit installation, its geometry measured again. No row from this installation is used for fitting. All frequencies."
+    }
+  ],
+  "measurands": [
+    "Complex S11 at the declared reference plane (capture kind vna-s11). Where the termination's own impedance was measured at its leads, the model carries it as a load of type 3.",
+    "Complex ratios of branch currents to the feed current (capture kind branch-current): the feed-line shield on the antenna side and on the station side of the choke, the termination, the return run."
+  ],
+  "acceptance": {
+    "share": 0.95,
+    "impedance": "The complex reflection coefficient at the capture's reference plane and reference resistance: |Γ model − Γ measured| is within the capture's declared expanded uncertainty (k = 2) at 95 % or more of the held-out points.",
+    "current": "The complex ratio of each branch current to the reference branch current: the magnitude within the declared expanded uncertainty in dB and, where phase was measured, the phase within the declared expanded uncertainty in degrees, at 95 % or more of the held-out points.",
+    "improvement": "A model with measured feed-network data is an improvement over the ideal-component model only if, on the same held-out points, its median |Γ model − Γ measured| and its largest current-ratio difference are both smaller. Both figures are reported for both models.",
+    "not_a_criterion": [
+      "SWR",
+      "return loss magnitude alone",
+      "gain, efficiency or pattern figures (not measured in this workflow)"
+    ]
+  },
+  "rules": [
+    "No capture with role holdout, and no row inside a held-out band, is plotted, compared or otherwise looked at before the model is frozen (templates/model.freeze.json). The comparison tool leaves held-out bands out of every fit comparison.",
+    "A model is frozen by the sha256 of its share-link file. The freeze record lists the captures the model was fitted to; none of them is a holdout capture.",
+    "A holdout case is opened once. The opening is recorded in holdouts/OPENED.json; from then on the case is fit data for every later model, and a new holdout is registered before any further fitting.",
+    "This registration is never edited. holdouts/LOCK.json holds its hash, and the comparison tool refuses to run when the two differ. A different holdout is a new registration, with the reason.",
+    "A capture labelled synthetic-self-test is never evidence and opens no holdout.",
+    "Whatever the outcome, it is reported: the points inside and outside the uncertainty, for the ideal-component model and for the model with measured data."
+  ]
+}

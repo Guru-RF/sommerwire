@@ -1,7 +1,7 @@
 /* Sommerwire MCP — RF.Guru fork contribution, Apache-2.0. The upstream Sommerwire app by ON9PK Koen Van den Heuvel remains under the Unlicense. See the repository LICENSE for scope. */
 /* The Sommerwire app code, loaded for Node without changing it.
  *
- * The browser files (engine.js, structgen.js, hexgen.js, efhwgen.js, share.js) run as they are, and the app's own
+ * The browser files (engine.js, structgen.js, hexgen.js, efhwgen.js, share.js, topology.js) run as they are, and the app's own
  * model helpers are taken from index.html: the examples, normalize() and numericModel() (the solver input), the
  * hexbeam table, modelFromMAA() and maaFile() (.maa open and save), and the worker's packZ() / finish() (the result
  * payload the page shows). They run in one vm context, the way the repository's tests load them, so the MCP server
@@ -12,7 +12,7 @@ import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const FILES = ['engine.js', 'structgen.js', 'hexgen.js', 'efhwgen.js', 'share.js'];
+const FILES = ['engine.js', 'structgen.js', 'hexgen.js', 'efhwgen.js', 'share.js', 'topology.js'];
 
 function section(html, start, end) {
   const i = html.indexOf(start), j = html.indexOf(end, i + start.length);
@@ -48,7 +48,7 @@ globalThis.__sommerwire = {
 };`;
   vm.runInContext(src, ctx, { filename: 'index.html (app sections)' });
   const app = ctx.__sommerwire;
-  return { MM: ctx.MM, WMStruct: ctx.WMStruct, SWShare: ctx.SWShare, app, ctx };
+  return { MM: ctx.MM, WMStruct: ctx.WMStruct, SWShare: ctx.SWShare, SWTopology: ctx.SWTopology, app, ctx };
 }
 
 // values from the vm context as plain objects of this realm

@@ -43,7 +43,7 @@ sw_run() {
 sw_bundle() {
   local root=$1 file
   local files=(Dockerfile .dockerignore LICENSE LICENSES/Apache-2.0.txt LICENSES/Unlicense.txt
-    index.html engine.js structgen.js hexgen.js efhwgen.js share.js mcp/package.json mcp/package-lock.json
+    index.html engine.js structgen.js hexgen.js efhwgen.js share.js topology.js mcp/package.json mcp/package-lock.json
     mcp/src/{app,core,http,http-budget,http-server,server,solve-worker,solver,tools}.js)
   for file in "${files[@]}"; do
     [[ -f "$root/$file" && ! -L "$root/$file" ]] || sw_die "Missing or symlinked runtime file: $file"

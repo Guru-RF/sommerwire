@@ -1,0 +1,66 @@
+{
+  "format": "sommerwire-field-holdout",
+  "version": 1,
+  "antenna": "dx-commander",
+  "registered": "2026-11-29",
+  "what": "Data held back from every adjustment of a DX Commander model. Registered before any measurement existed; a model is judged on these cases once, after it is frozen.",
+  "models": [
+    "models/DX Commander 16 radials.maa (a starting point, not an as-built model)",
+    "Built-in example (a starting point, not an as-built model): DX Commander vertical, 16 × 5 m radials",
+    "Built-in example (a starting point, not an as-built model): DX Commander vertical, fed against the ground"
+  ],
+  "cases": [
+    {
+      "id": "frequency",
+      "kind": "frequency",
+      "what": "In the installation used for fitting: every measured row inside these bands (30 m, 17 m and 12 m). Each has its own element, so a model adjusted on 40, 20, 15 and 10 m is judged on elements it was not adjusted to.",
+      "bands_mhz": [
+        [
+          10,
+          10.3
+        ],
+        [
+          17.9,
+          18.3
+        ],
+        [
+          24.7,
+          25.2
+        ]
+      ]
+    },
+    {
+      "id": "geometry",
+      "kind": "geometry",
+      "what": "The same antenna in the same place with the radials raised from the fit height to a second measured height at least 0.3 m away, and nothing else changed: the fan-out of the elements stays as it was (one variable at a time). All frequencies."
+    },
+    {
+      "id": "installation",
+      "kind": "installation",
+      "what": "The antenna put up at a second position with other ground (another part of the site, or another site), the radials laid again and the geometry measured again. No row from this installation is used for fitting. All frequencies."
+    }
+  ],
+  "measurands": [
+    "Complex S11 at the declared reference plane (capture kind vna-s11).",
+    "Complex ratios of branch currents to the feed-conductor current (capture kind branch-current): the base of each element, one radial, and the common-mode current on the feed line."
+  ],
+  "acceptance": {
+    "share": 0.95,
+    "impedance": "The complex reflection coefficient at the capture's reference plane and reference resistance: |Γ model − Γ measured| is within the capture's declared expanded uncertainty (k = 2) at 95 % or more of the held-out points.",
+    "current": "The complex ratio of each branch current to the reference branch current: the magnitude within the declared expanded uncertainty in dB and, where phase was measured, the phase within the declared expanded uncertainty in degrees, at 95 % or more of the held-out points.",
+    "improvement": "A model with measured feed-network data is an improvement over the ideal-component model only if, on the same held-out points, its median |Γ model − Γ measured| and its largest current-ratio difference are both smaller. Both figures are reported for both models.",
+    "not_a_criterion": [
+      "SWR",
+      "return loss magnitude alone",
+      "gain, efficiency or pattern figures (not measured in this workflow)"
+    ]
+  },
+  "rules": [
+    "No capture with role holdout, and no row inside a held-out band, is plotted, compared or otherwise looked at before the model is frozen (templates/model.freeze.json). The comparison tool leaves held-out bands out of every fit comparison.",
+    "A model is frozen by the sha256 of its share-link file. The freeze record lists the captures the model was fitted to; none of them is a holdout capture.",
+    "A holdout case is opened once. The opening is recorded in holdouts/OPENED.json; from then on the case is fit data for every later model, and a new holdout is registered before any further fitting.",
+    "This registration is never edited. holdouts/LOCK.json holds its hash, and the comparison tool refuses to run when the two differ. A different holdout is a new registration, with the reason.",
+    "A capture labelled synthetic-self-test is never evidence and opens no holdout.",
+    "Whatever the outcome, it is reported: the points inside and outside the uncertainty, for the ideal-component model and for the model with measured data."
+  ]
+}

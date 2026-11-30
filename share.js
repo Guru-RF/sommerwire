@@ -26,7 +26,11 @@
     coord: 1e5,           // metres, any evaluated coordinate
     segments: 25000,      // estimated segments at the highest frequency solved on opening
     houseWires: 4000,     // estimated grid, gutter and downpipe wires of all houses
-    fMin: 0.01, fMax: 10000   // MHz
+    fMin: 0.01, fMax: 10000,  // MHz
+    // [feed-network lane] a measured Z(f) table of a load (type 3); the same bounds as SWFeed.LIMITS in feednet.js
+    zfRows: 1001,         // rows of one table
+    zfOhm: 1e9,           // largest |R| and |X| of a row
+    plane: 200            // characters of the reference-plane description
   };
   const POL = ['tot', 'h', 'v', 'hv', 'all'];
 
@@ -69,6 +73,20 @@
     keys.forEach(k => { if (own(src, k) && src[k] !== undefined && src[k] !== null) out[k] = cell(src[k], what + ' ' + k); });
     return out;
   }
+  // [feed-network lane] The measured Z(f) table of load i (type 3) as fresh rows of three numbers: the solver's own rules
+  // (MM.checkZf: shape, finite numbers, increasing frequency, R >= 0: a non-passive row is refused, never repaired),
+  // then the bounds a model may carry.
+  function tableOf(zf, i, pos) {
+    const what = 'Load ' + (i + 1), who = what + ' (' + pos + ')';
+    if (zf !== undefined && zf !== null) arr(zf, LIMITS.zfRows, what + ' measured Z(f) table');
+    try { MMx().checkZf(zf, who); } catch (e) { if (e instanceof ShareError) throw e; fail(e.message); }
+    return zf.map((p, k) => {
+      const row = who + ': measured Z(f) table row ' + (k + 1);
+      if (!(p[0] >= LIMITS.fMin && p[0] <= LIMITS.fMax)) fail(row + ': the frequency must be from ' + LIMITS.fMin + ' to ' + LIMITS.fMax + ' MHz.');
+      if (!(Math.abs(p[1]) <= LIMITS.zfOhm && Math.abs(p[2]) <= LIMITS.zfOhm)) fail(row + ': R and X must stay within ' + LIMITS.zfOhm.toExponential() + ' ohm.');
+      return [p[0], p[1], p[2]];
+    });
+  }
   const WIRE = ['x1', 'y1', 'z1', 'x2', 'y2', 'z2', 'r', 'seg'];
   function sanitizeModel(m) {
     if (!isObj(m)) fail('The link holds no model.');
@@ -90,7 +108,13 @@
     out.loads = arr(own(m, 'loads') ? m.loads : [], LIMITS.loads, 'Loads').map((l, i) => {
       const o = cells(l, ['L', 'C', 'Q', 'Qc', 'Cp', 'R', 'X'], 'Load ' + (i + 1));
       o.pos = str(l.pos, LIMITS.pos, 'Load ' + (i + 1) + ' position');
-      o.type = intOf(own(l, 'type') ? l.type : 0, [0, 1, 2], 'Load ' + (i + 1) + ' type');
+      o.type = intOf(own(l, 'type') ? l.type : 0, [0, 1, 2, 3], 'Load ' + (i + 1) + ' type');
+      // [feed-network lane] a measured termination carries its table and, if given, the description of its reference plane;
+      // every other load keeps exactly the fields it always had
+      if (o.type === 3) {
+        o.zf = tableOf(own(l, 'zf') ? l.zf : undefined, i, o.pos);
+        if (own(l, 'plane') && l.plane != null && l.plane !== '') o.plane = str(l.plane, LIMITS.plane, 'Load ' + (i + 1) + ' reference plane');
+      }
       return o;
     });
     out.tls = arr(own(m, 'tls') ? m.tls : [], LIMITS.tls, 'Transmission lines').map((t, i) => {
@@ -138,6 +162,8 @@
     if (own(boom, 'mount')) out.boom.mount = oneOf(boom.mount, ['none', 'bonded', 'insulated'], 'Boom mount');
     if (own(boom, 'axis')) out.boom.axis = oneOf(boom.axis, ['x', 'y', 'z'], 'Boom axis');
     out.bands = arr(own(m, 'bands') ? m.bands : [], LIMITS.bands, 'Band frequencies').map((f, i) => freqOf(f, 'Band frequency ' + (i + 1)));
+    // junction opt-in (topology.js): present only as 'explicit', so a model without it keeps the payload it always had
+    if (own(m, 'junctions') && m.junctions != null && oneOf(m.junctions, ['legacy', 'explicit'], 'Junctions') === 'explicit') out.junctions = 'explicit';
     return out;
   }
 

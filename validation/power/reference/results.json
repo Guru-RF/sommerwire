@@ -1,0 +1,118 @@
+{
+ "kind": "program comparison, not measurement",
+ "program": "nec2c 1.3",
+ "repository": "https://github.com/KJ7LNW/nec2c",
+ "commit": "55be1e0e3fe5ee9dad4ce6050711450d19c562fd",
+ "reported": "nec2c",
+ "binarySha256": "4418bd1cf215ca82a06dad7681a293a67a3e96ab51f0233fa5359a23489d060b",
+ "generated": "2026-11-29",
+ "pattern": "RP 0 91 73 1000 0 0 2 5 (whole sphere, 2 x 5 degrees), integrated with the trapezoid rule in theta",
+ "balance": "far-field integral / input power + structure loss / input power; 1 for a consistent solution",
+ "cases": {
+  "line-1.85": {
+   "deck": "line-1.85.nec",
+   "f": 1.85,
+   "fixture": "line",
+   "feed": "centre of the near jumper (0, 0.1, 0)",
+   "load": "centre of the far jumper (13.4, 0.1, 0)",
+   "z": [
+    553.56,
+    117.34
+   ],
+   "inputW": 0.0008644,
+   "lossFrac": 1,
+   "radFrac": 9.988172882776795e-7,
+   "balance": 1.0000009988172882
+  },
+  "line-3.6": {
+   "deck": "line-3.6.nec",
+   "f": 3.6,
+   "fixture": "line",
+   "feed": "centre of the near jumper (0, 0.1, 0)",
+   "load": "centre of the far jumper (13.4, 0.1, 0)",
+   "z": [
+    694.69,
+    150.82
+   ],
+   "inputW": 0.00068735,
+   "lossFrac": 0.9999854513712083,
+   "radFrac": 0.000012303183046613937,
+   "balance": 0.9999977545542549
+  },
+  "line-7.1": {
+   "deck": "line-7.1.nec",
+   "f": 7.1,
+   "fixture": "line",
+   "feed": "centre of the near jumper (0, 0.1, 0)",
+   "load": "centre of the far jumper (13.4, 0.1, 0)",
+   "z": [
+    729.27,
+    -141.41
+   ],
+   "inputW": 0.00066077,
+   "lossFrac": 0.9999091968461038,
+   "radFrac": 0.00010209054327957472,
+   "balance": 1.0000112873893834
+  },
+  "line-14.175": {
+   "deck": "line-14.175.nec",
+   "f": 14.175,
+   "fixture": "line",
+   "feed": "centre of the near jumper (0, 0.1, 0)",
+   "load": "centre of the far jumper (13.4, 0.1, 0)",
+   "z": [
+    648.11,
+    151.26
+   ],
+   "inputW": 0.00073162,
+   "lossFrac": 0.9996992974494956,
+   "radFrac": 0.0002986807265362325,
+   "balance": 0.9999979781760319
+  },
+  "line-28.5": {
+   "deck": "line-28.5.nec",
+   "f": 28.5,
+   "fixture": "line",
+   "feed": "centre of the near jumper (0, 0.1, 0)",
+   "load": "centre of the far jumper (13.4, 0.1, 0)",
+   "z": [
+    785.61,
+    -95.698
+   ],
+   "inputW": 0.00062715,
+   "lossFrac": 0.9985968269154109,
+   "radFrac": 0.0014125921870619925,
+   "balance": 1.0000094191024729
+  },
+  "term-7.1": {
+   "deck": "term-7.1.nec",
+   "f": 7.1,
+   "fixture": "termiloop-matched",
+   "feed": "centre of the 0.2 m feed piece (0.1, 0, 12)",
+   "load": "centre of the far jumper (13.4, 0.1, 12)",
+   "z": [
+    203.55,
+    -16.046
+   ],
+   "inputW": 0.0024413,
+   "lossFrac": 0.256019333961414,
+   "radFrac": 0.67162425607641,
+   "balance": 0.9276435900378239
+  },
+  "term-14.175": {
+   "deck": "term-14.175.nec",
+   "f": 14.175,
+   "fixture": "termiloop-matched",
+   "feed": "centre of the 0.2 m feed piece (0.1, 0, 12)",
+   "load": "centre of the far jumper (13.4, 0.1, 12)",
+   "z": [
+    414.67,
+    195.7
+   ],
+   "inputW": 0.00098615,
+   "lossFrac": 0.7282563504537848,
+   "radFrac": 0.24207768904159377,
+   "balance": 0.9703340394953786
+  }
+ }
+}

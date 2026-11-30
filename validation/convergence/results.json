@@ -1,0 +1,1509 @@
+{
+ "about": "Opt-in mesh-convergence check (convergence.js): three levels at 1x, 2x and 4x the model's segmentation density. Simulated figures of one solver on finer meshes; none of them is a measurement.",
+ "gates": {
+  "magPct": 2,
+  "phaseDeg": 2,
+  "gainDb": 0.15,
+  "resonancePct": 0.1,
+  "floor": 0.25,
+  "shrink": 0.9
+ },
+ "junction": {
+  "groundPlane": {
+   "policy": "uniform",
+   "verdict": "converged",
+   "reasons": [
+    "The last refinement changed the impedance magnitude by 0.09 %, its phase by 0.03° and the peak gain by 0.000 dB: inside the gates (2 %, 2°, 0.15 dB). The impedance change went from 0.367 Ω to 0.056 Ω, under 0.5 % of |Z|, where a trend is not judged."
+   ],
+   "levels": [
+    {
+     "unknowns": 84,
+     "segments": 85,
+     "MiB": 0,
+     "Z": [
+      [
+       52.5705889,
+       -0.568722448
+      ]
+     ],
+     "pin": 0.00950990849,
+     "gain": 1.89010965,
+     "minSegRadius": 26.4367247,
+     "equivalent": true,
+     "diff": []
+    },
+    {
+     "unknowns": 134,
+     "segments": 135,
+     "MiB": 0,
+     "Z": [
+      [
+       52.6906428,
+       -0.915775002
+      ]
+     ],
+     "pin": 0.00948648531,
+     "gain": 1.89047755,
+     "minSegRadius": 13.2183623,
+     "equivalent": true,
+     "diff": []
+    },
+    {
+     "unknowns": 229,
+     "segments": 230,
+     "MiB": 1,
+     "Z": [
+      [
+       52.738509,
+       -0.944354132
+      ]
+     ],
+     "pin": 0.00947769935,
+     "gain": 1.89054981,
+     "minSegRadius": 6.60918117,
+     "equivalent": true,
+     "diff": []
+    }
+   ],
+   "steps": [
+    {
+     "dZ": 0.367230761,
+     "magPct": 0.237638668,
+     "phaseDeg": -0.375896419,
+     "gainDb": 0.000367903518
+    },
+    {
+     "dZ": 0.0557488922,
+     "magPct": 0.0917726388,
+     "phaseDeg": -0.0301355313,
+     "gainDb": 0.0000722561894
+    }
+   ],
+   "unrefined": ""
+  },
+  "teeSplit": {
+   "policy": "uniform",
+   "verdict": "unconverged",
+   "reasons": [
+    "The impedance change did not shrink with refinement: 19.112 Ω, then 21.784 Ω.",
+    "The last refinement is inside the gates, but three levels that do not settle are not evidence of convergence."
+   ],
+   "levels": [
+    {
+     "unknowns": 59,
+     "segments": 60,
+     "MiB": 0,
+     "Z": [
+      [
+       689.729646,
+       -2509.95764
+      ]
+     ],
+     "pin": 0.0000508979417,
+     "gain": 2.16529769,
+     "minSegRadius": 26.4367247,
+     "equivalent": true,
+     "diff": []
+    },
+    {
+     "unknowns": 89,
+     "segments": 90,
+     "MiB": 0,
+     "Z": [
+      [
+       681.751793,
+       -2492.59012
+      ]
+     ],
+     "pin": 0.000051046206,
+     "gain": 2.167006,
+     "minSegRadius": 13.2183623,
+     "equivalent": true,
+     "diff": []
+    },
+    {
+     "unknowns": 149,
+     "segments": 150,
+     "MiB": 0,
+     "Z": [
+      [
+       671.388649,
+       -2473.42901
+      ]
+     ],
+     "pin": 0.0000511058093,
+     "gain": 2.16779606,
+     "minSegRadius": 6.60918117,
+     "equivalent": true,
+     "diff": []
+    }
+   ],
+   "steps": [
+    {
+     "dZ": 19.1122141,
+     "magPct": -0.724502248,
+     "phaseDeg": -0.0685279877,
+     "gainDb": 0.00170831383
+    },
+    {
+     "dZ": 21.7840049,
+     "magPct": -0.820833966,
+     "phaseDeg": -0.110456378,
+     "gainDb": 0.00079005888
+    }
+   ],
+   "unrefined": ""
+  },
+  "teeUnbrokenTapered": {
+   "policy": "uniform",
+   "verdict": "topology-changed",
+   "reasons": [
+    "Levels 2 and 3 connect the wires differently than level 1. The meshes are different antennas, so their results are not a convergence series."
+   ],
+   "levels": [
+    {
+     "unknowns": 51,
+     "segments": 52,
+     "MiB": 0,
+     "Z": [
+      [
+       685.727718,
+       -2510.89104
+      ]
+     ],
+     "pin": 0.0000506087333,
+     "gain": 2.19255826,
+     "minSegRadius": 26.4367247,
+     "equivalent": true,
+     "diff": []
+    },
+    {
+     "unknowns": 81,
+     "segments": 83,
+     "MiB": 0,
+     "Z": [
+      [
+       702.737068,
+       -2451.38235
+      ]
+     ],
+     "pin": 0.000054030806,
+     "gain": 2.11438482,
+     "minSegRadius": 13.2183623,
+     "equivalent": false,
+     "diff": [
+      "level 1 only: w2 interior + w3 start",
+      "level 2 only: free w3 start"
+     ]
+    },
+    {
+     "unknowns": 141,
+     "segments": 143,
+     "MiB": 0,
+     "Z": [
+      [
+       691.747444,
+       -2432.40155
+      ]
+     ],
+     "pin": 0.0000540842464,
+     "gain": 2.11622852,
+     "minSegRadius": 6.60918117,
+     "equivalent": false,
+     "diff": [
+      "level 1 only: w2 interior + w3 start",
+      "level 3 only: free w3 start"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "dZ": 61.8918575,
+     "magPct": -2.02560517,
+     "phaseDeg": 0.720927736,
+     "gainDb": -0.0781734372
+    },
+    {
+     "dZ": 21.9326826,
+     "magPct": -0.834026001,
+     "phaseDeg": -0.120842028,
+     "gainDb": 0.0018436955
+    }
+   ],
+   "unrefined": ""
+  },
+  "teeUnbroken21": {
+   "policy": "uniform",
+   "verdict": "topology-changed",
+   "reasons": [
+    "Levels 2 and 3 connect the wires differently than level 1. The meshes are different antennas, so their results are not a convergence series."
+   ],
+   "levels": [
+    {
+     "unknowns": 35,
+     "segments": 37,
+     "MiB": 0,
+     "Z": [
+      [
+       743.504304,
+       -2517.7904
+      ]
+     ],
+     "pin": 0.0000539391368,
+     "gain": 2.11035998,
+     "minSegRadius": 311.804782,
+     "equivalent": true,
+     "diff": []
+    },
+    {
+     "unknowns": 73,
+     "segments": 74,
+     "MiB": 0,
+     "Z": [
+      [
+       692.420805,
+       -2519.48527
+      ]
+     ],
+     "pin": 0.0000507100619,
+     "gain": 2.1697842,
+     "minSegRadius": 155.902391,
+     "equivalent": false,
+     "diff": [
+      "level 1 only: free w3 start",
+      "level 2 only: w2 interior + w3 start"
+     ]
+    },
+    {
+     "unknowns": 147,
+     "segments": 148,
+     "MiB": 0,
+     "Z": [
+      [
+       676.75184,
+       -2486.81013
+      ]
+     ],
+     "pin": 0.0000509432146,
+     "gain": 2.16924069,
+     "minSegRadius": 77.9511956,
+     "equivalent": false,
+     "diff": [
+      "level 1 only: free w3 start",
+      "level 3 only: w2 interior + w3 start"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "dZ": 51.1116082,
+     "magPct": -0.471321754,
+     "phaseDeg": -1.08488926,
+     "gainDb": 0.0594242227
+    },
+    {
+     "dZ": 36.2378465,
+     "magPct": -1.36442841,
+     "phaseDeg": -0.143388724,
+     "gainDb": -0.000543512648
+    }
+   ],
+   "unrefined": ""
+  }
+ },
+ "closePair": {
+  "weakMode20and80": {
+   "policy": "uniform",
+   "verdict": "unstable",
+   "reasons": [
+    "Level 1 is not physical: the antenna takes no net power from its sources (negative feed resistance).",
+    "The feed resistance of source 1 changes sign between levels.",
+    "The feed resistance of source 2 changes sign between levels."
+   ],
+   "levels": [
+    {
+     "unknowns": 98,
+     "segments": 100,
+     "MiB": 0,
+     "Z": [
+      [
+       0.0733462707,
+       -40.1068519
+      ],
+      [
+       -0.083478643,
+       -38.9139752
+      ]
+     ],
+     "pin": -0.00000157023135,
+     "gain": -300,
+     "minSegRadius": 125,
+     "equivalent": true,
+     "diff": []
+    },
+    {
+     "unknowns": 198,
+     "segments": 200,
+     "MiB": 1,
+     "Z": [
+      [
+       -0.0796091722,
+       -40.3087446
+      ],
+      [
+       0.0822987072,
+       -38.9997911
+      ]
+     ],
+     "pin": 4.46780379e-7,
+     "gain": 12.4362216,
+     "minSegRadius": 62.5,
+     "equivalent": true,
+     "diff": []
+    },
+    {
+     "unknowns": 398,
+     "segments": 400,
+     "MiB": 2,
+     "Z": [
+      [
+       -0.112763582,
+       -40.2085747
+      ],
+      [
+       0.118552834,
+       -38.8764977
+      ]
+     ],
+     "pin": 9.78170443e-7,
+     "gain": 8.31074381,
+     "minSegRadius": 31.25,
+     "equivalent": true,
+     "diff": []
+    }
+   ],
+   "steps": [
+    {
+     "dZ": 0.253290405,
+     "magPct": 0.503414999,
+     "phaseDeg": 0.243818637,
+     "gainDb": 312.436222
+    },
+    {
+     "dZ": 0.128513105,
+     "magPct": -0.315897011,
+     "phaseDeg": 0.0538140412,
+     "gainDb": -4.12547779
+    }
+   ],
+   "unrefined": ""
+  },
+  "weakMode80and80": {
+   "policy": "uniform",
+   "verdict": "converged",
+   "reasons": [
+    "The last refinement changed the impedance magnitude by 0.46 %, its phase by 0.00° and the peak gain by 0.008 dB: inside the gates (2 %, 2°, 0.15 dB). The impedance change of source 2 went from 0.173 Ω to 0.178 Ω, under 0.5 % of |Z|, where a trend is not judged."
+   ],
+   "levels": [
+    {
+     "unknowns": 158,
+     "segments": 160,
+     "MiB": 0,
+     "Z": [
+      [
+       -0.0215932377,
+       -40.378705
+      ],
+      [
+       0.0335555253,
+       -39.0720161
+      ]
+     ],
+     "pin": 0.00000190010047,
+     "gain": 7.17367409,
+     "minSegRadius": 125,
+     "equivalent": true,
+     "diff": []
+    },
+    {
+     "unknowns": 318,
+     "segments": 320,
+     "MiB": 2,
+     "Z": [
+      [
+       -0.0224037116,
+       -40.203791
+      ],
+      [
+       0.0342436549,
+       -38.8990585
+      ]
+     ],
+     "pin": 0.00000189831836,
+     "gain": 7.20584035,
+     "minSegRadius": 62.5,
+     "equivalent": true,
+     "diff": []
+    },
+    {
+     "unknowns": 638,
+     "segments": 640,
+     "MiB": 6,
+     "Z": [
+      [
+       -0.0231833839,
+       -40.0217772
+      ],
+      [
+       0.0349633906,
+       -38.7210733
+      ]
+     ],
+     "pin": 0.00000190668391,
+     "gain": 7.21359364,
+     "minSegRadius": 31.25,
+     "equivalent": true,
+     "diff": []
+    }
+   ],
+   "steps": [
+    {
+     "dZ": 0.174915855,
+     "magPct": -0.442661691,
+     "phaseDeg": -0.00128833801,
+     "gainDb": 0.0321662578
+    },
+    {
+     "dZ": 0.182015443,
+     "magPct": -0.45755459,
+     "phaseDeg": 0.00129684205,
+     "gainDb": 0.0077532901
+    }
+   ],
+   "unrefined": ""
+  },
+  "oneFeed20and80": {
+   "policy": "uniform",
+   "verdict": "converged",
+   "reasons": [
+    "The last refinement changed the impedance magnitude by 0.09 %, its phase by 0.17° and the peak gain by 0.067 dB: inside the gates (2 %, 2°, 0.15 dB). The impedance change went from 0.556 Ω to 0.221 Ω, under 0.5 % of |Z|, where a trend is not judged."
+   ],
+   "levels": [
+    {
+     "unknowns": 98,
+     "segments": 100,
+     "MiB": 0,
+     "Z": [
+      [
+       16.7827197,
+       -69.3274371
+      ]
+     ],
+     "pin": 0.00164926042,
+     "gain": 2.56012893,
+     "minSegRadius": 125,
+     "equivalent": true,
+     "diff": []
+    },
+    {
+     "unknowns": 198,
+     "segments": 200,
+     "MiB": 1,
+     "Z": [
+      [
+       17.0824779,
+       -69.7961632
+      ]
+     ],
+     "pin": 0.00165421598,
+     "gain": 2.43982636,
+     "minSegRadius": 62.5,
+     "equivalent": true,
+     "diff": []
+    },
+    {
+     "unknowns": 398,
+     "segments": 400,
+     "MiB": 2,
+     "Z": [
+      [
+       17.2713875,
+       -69.6822137
+      ]
+     ],
+     "pin": 0.00167556105,
+     "gain": 2.37302656,
+     "minSegRadius": 31.25,
+     "equivalent": true,
+     "diff": []
+    }
+   ],
+   "steps": [
+    {
+     "dZ": 0.556380342,
+     "magPct": 0.737872472,
+     "phaseDeg": 0.144371164,
+     "gainDb": -0.120302569
+    },
+    {
+     "dZ": 0.220615856,
+     "magPct": -0.0911042522,
+     "phaseDeg": 0.168065458,
+     "gainDb": -0.066799803
+    }
+   ],
+   "unrefined": ""
+  },
+  "oneFeed80and80": {
+   "policy": "uniform",
+   "verdict": "converged",
+   "reasons": [
+    "The last refinement changed the impedance magnitude by 0.28 %, its phase by 0.02° and the peak gain by 0.001 dB: inside the gates (2 %, 2°, 0.15 dB). The impedance change went from 0.121 Ω to 0.204 Ω, under 0.5 % of |Z|, where a trend is not judged."
+   ],
+   "levels": [
+    {
+     "unknowns": 158,
+     "segments": 160,
+     "MiB": 0,
+     "Z": [
+      [
+       17.649989,
+       -69.5792329
+      ]
+     ],
+     "pin": 0.00171266275,
+     "gain": 2.33444324,
+     "minSegRadius": 125,
+     "equivalent": true,
+     "diff": []
+    },
+    {
+     "unknowns": 318,
+     "segments": 320,
+     "MiB": 2,
+     "Z": [
+      [
+       17.6487899,
+       -69.4587267
+      ]
+     ],
+     "pin": 0.00171814728,
+     "gain": 2.33636183,
+     "minSegRadius": 62.5,
+     "equivalent": true,
+     "diff": []
+    },
+    {
+     "unknowns": 638,
+     "segments": 640,
+     "MiB": 6,
+     "Z": [
+      [
+       17.5785959,
+       -69.2674377
+      ]
+     ],
+     "pin": 0.00172103462,
+     "gain": 2.33779629,
+     "minSegRadius": 31.25,
+     "equivalent": true,
+     "diff": []
+    }
+   ],
+   "steps": [
+    {
+     "dZ": 0.120512141,
+     "magPct": -0.163124884,
+     "phaseDeg": 0.0227595473,
+     "gainDb": 0.00191859206
+    },
+    {
+     "dZ": 0.203761332,
+     "magPct": -0.282813967,
+     "phaseDeg": -0.0167762536,
+     "gainDb": 0.0014344613
+    }
+   ],
+   "unrefined": ""
+  }
+ },
+ "refinement": {
+  "loop16sidesEven": {
+   "policy": "uniform",
+   "verdict": "unavailable",
+   "reasons": [
+    "Level 2 is no finer than level 1: no wire gets more segments, so the levels cannot be compared. A wire keeps its segments when it has Seg 0 and is shorter than the longest segment, or when it is too short or too thick to cut further; give such wires a taper (Seg -1) or a fixed segment count.",
+    "Nothing was solved."
+   ],
+   "levels": [],
+   "steps": [],
+   "unrefined": ""
+  },
+  "loop16sidesEvenReference": {
+   "note": "single solves of the same loop: X of source 1 with 1, 4 and 16 segments per side",
+   "X": [
+    64.3216357,
+    65.7665083,
+    66.0085935
+   ]
+  },
+  "loop16sidesTapered": {
+   "policy": "uniform",
+   "verdict": "converged",
+   "reasons": [
+    "The last refinement changed the impedance magnitude by 0.26 %, its phase by 0.00° and the peak gain by 0.000 dB: inside the gates (2 %, 2°, 0.15 dB). The impedance change went from 1.386 Ω to 0.173 Ω, under 0.5 % of |Z|, where a trend is not judged."
+   ],
+   "levels": [
+    {
+     "unknowns": 17,
+     "segments": 17,
+     "MiB": 0,
+     "Z": [
+      [
+       0.00038494041,
+       64.3216357
+      ]
+     ],
+     "pin": 4.65210329e-8,
+     "gain": 1.76133239,
+     "minSegRadius": 19.5090322,
+     "equivalent": true,
+     "diff": []
+    },
+    {
+     "unknowns": 49,
+     "segments": 49,
+     "MiB": 0,
+     "Z": [
+      [
+       0.000385596911,
+       65.7072879
+      ]
+     ],
+     "pin": 4.46556553e-8,
+     "gain": 1.75748679,
+     "minSegRadius": 9.09957185,
+     "equivalent": true,
+     "diff": []
+    },
+    {
+     "unknowns": 79,
+     "segments": 79,
+     "MiB": 0,
+     "Z": [
+      [
+       0.000385571877,
+       65.8799525
+      ]
+     ],
+     "pin": 4.44190022e-8,
+     "gain": 1.7571722,
+     "minSegRadius": 5.20473017,
+     "equivalent": true,
+     "diff": []
+    }
+   ],
+   "steps": [
+    {
+     "dZ": 1.38565222,
+     "magPct": 2.15425526,
+     "phaseDeg": 0.00000665856362,
+     "gainDb": -0.0038456019
+    },
+    {
+     "dZ": 0.172664601,
+     "magPct": 0.262778463,
+     "phaseDeg": 9.03009245e-7,
+     "gainDb": -0.000314586466
+    }
+   ],
+   "unrefined": ""
+  },
+  "dipoleAndOneSegmentStub": {
+   "policy": "uniform",
+   "verdict": "converged",
+   "reasons": [
+    "The last refinement changed the impedance magnitude by 0.01 %, its phase by 0.06° and the peak gain by 0.001 dB: inside the gates (2 %, 2°, 0.15 dB). The impedance change went from 0.286 Ω to 0.083 Ω, under 0.5 % of |Z|, where a trend is not judged."
+   ],
+   "levels": [
+    {
+     "unknowns": 25,
+     "segments": 27,
+     "MiB": 0,
+     "Z": [
+      [
+       66.6232674,
+       -34.5294129
+      ]
+     ],
+     "pin": 0.00591582099,
+     "gain": 2.11643656,
+     "minSegRadius": 26.3901812,
+     "equivalent": true,
+     "diff": []
+    },
+    {
+     "unknowns": 45,
+     "segments": 47,
+     "MiB": 0,
+     "Z": [
+      [
+       66.821635,
+       -34.7352874
+      ]
+     ],
+     "pin": 0.00589082423,
+     "gain": 2.12000231,
+     "minSegRadius": 13.1950906,
+     "equivalent": true,
+     "diff": []
+    },
+    {
+     "unknowns": 83,
+     "segments": 85,
+     "MiB": 0,
+     "Z": [
+      [
+       66.8693037,
+       -34.6667367
+      ]
+     ],
+     "pin": 0.00589334813,
+     "gain": 2.12112491,
+     "minSegRadius": 6.59754529,
+     "equivalent": true,
+     "diff": []
+    }
+   ],
+   "steps": [
+    {
+     "dZ": 0.285891549,
+     "magPct": 0.361019443,
+     "phaseDeg": -0.069616687,
+     "gainDb": 0.00356574883
+    },
+    {
+     "dZ": 0.0834955712,
+     "magPct": 0.0142392993,
+     "phaseDeg": 0.0629923583,
+     "gainDb": 0.00112260261
+    }
+   ],
+   "unrefined": "w2"
+  }
+ },
+ "trend": {
+  "dipoleEven": {
+   "policy": "uniform",
+   "verdict": "unconverged",
+   "reasons": [
+    "The impedance change did not shrink with refinement: 1.099 Ω, then 1.065 Ω.",
+    "The last refinement is inside the gates, but three levels that do not settle are not evidence of convergence."
+   ],
+   "levels": [
+    {
+     "unknowns": 19,
+     "segments": 20,
+     "MiB": 0,
+     "Z": [
+      [
+       66.0682758,
+       -38.4692453
+      ]
+     ],
+     "pin": 0.00565178847,
+     "gain": 2.11420365,
+     "minSegRadius": 500,
+     "equivalent": true,
+     "diff": []
+    },
+    {
+     "unknowns": 37,
+     "segments": 38,
+     "MiB": 0,
+     "Z": [
+      [
+       66.4228628,
+       -37.4286684
+      ]
+     ],
+     "pin": 0.00571339958,
+     "gain": 2.11854772,
+     "minSegRadius": 263.157895,
+     "equivalent": true,
+     "diff": []
+    },
+    {
+     "unknowns": 75,
+     "segments": 76,
+     "MiB": 0,
+     "Z": [
+      [
+       66.6187401,
+       -36.3817812
+      ]
+     ],
+     "pin": 0.00578117999,
+     "gain": 2.12023921,
+     "minSegRadius": 131.578947,
+     "equivalent": true,
+     "diff": []
+    }
+   ],
+   "steps": [
+    {
+     "dZ": 1.09933267,
+     "magPct": -0.274101383,
+     "phaseDeg": 0.809889194,
+     "gainDb": 0.00434406302
+    },
+    {
+     "dZ": 1.06505432,
+     "magPct": -0.441472097,
+     "phaseDeg": 0.761050206,
+     "gainDb": 0.00169149194
+    }
+   ],
+   "unrefined": ""
+  },
+  "dipole21": {
+   "policy": "uniform",
+   "verdict": "unconverged",
+   "reasons": [
+    "The impedance change did not shrink with refinement: 1.130 Ω, then 1.018 Ω.",
+    "The last refinement is inside the gates, but three levels that do not settle are not evidence of convergence."
+   ],
+   "levels": [
+    {
+     "unknowns": 21,
+     "segments": 22,
+     "MiB": 0,
+     "Z": [
+      [
+       66.1383642,
+       -38.3423375
+      ]
+     ],
+     "pin": 0.00565825061,
+     "gain": 2.115154,
+     "minSegRadius": 454.545455,
+     "equivalent": true,
+     "diff": []
+    },
+    {
+     "unknowns": 41,
+     "segments": 42,
+     "MiB": 0,
+     "Z": [
+      [
+       66.4596215,
+       -37.258502
+      ]
+     ],
+     "pin": 0.00572426675,
+     "gain": 2.11891395,
+     "minSegRadius": 238.095238,
+     "equivalent": true,
+     "diff": []
+    },
+    {
+     "unknowns": 83,
+     "segments": 84,
+     "MiB": 0,
+     "Z": [
+      [
+       66.6381651,
+       -36.2567375
+      ]
+     ],
+     "pin": 0.00578939139,
+     "gain": 2.12037472,
+     "minSegRadius": 119.047619,
+     "equivalent": true,
+     "diff": []
+    }
+   ],
+   "steps": [
+    {
+     "dZ": 1.13044492,
+     "magPct": -0.337135636,
+     "phaseDeg": 0.826317231,
+     "gainDb": 0.0037599416
+    },
+    {
+     "dZ": 1.0175509,
+     "magPct": -0.430561145,
+     "phaseDeg": 0.725912375,
+     "gainDb": 0.00146077541
+    }
+   ],
+   "unrefined": ""
+  },
+  "dipole41": {
+   "policy": "uniform",
+   "verdict": "converged",
+   "reasons": [
+    "The last refinement changed the impedance magnitude by 0.31 %, its phase by 0.49° and the peak gain by 0.001 dB: inside the gates (2 %, 2°, 0.15 dB), and the impedance change shrank from 0.987 Ω to 0.692 Ω."
+   ],
+   "levels": [
+    {
+     "unknowns": 41,
+     "segments": 42,
+     "MiB": 0,
+     "Z": [
+      [
+       66.4596215,
+       -37.258502
+      ]
+     ],
+     "pin": 0.00572426675,
+     "gain": 2.11891395,
+     "minSegRadius": 238.095238,
+     "equivalent": true,
+     "diff": []
+    },
+    {
+     "unknowns": 81,
+     "segments": 82,
+     "MiB": 0,
+     "Z": [
+      [
+       66.6336346,
+       -36.2869554
+      ]
+     ],
+     "pin": 0.00578740057,
+     "gain": 2.12034016,
+     "minSegRadius": 121.95122,
+     "equivalent": true,
+     "diff": []
+    },
+    {
+     "unknowns": 163,
+     "segments": 164,
+     "MiB": 0,
+     "Z": [
+      [
+       66.7330108,
+       -35.6021714
+      ]
+     ],
+     "pin": 0.00583247989,
+     "gain": 2.1209486,
+     "minSegRadius": 60.9756098,
+     "equivalent": true,
+     "diff": []
+    }
+   ],
+   "steps": [
+    {
+     "dZ": 0.987007229,
+     "magPct": -0.416822367,
+     "phaseDeg": 0.704233055,
+     "gainDb": 0.00142621778
+    },
+    {
+     "dZ": 0.691957277,
+     "magPct": -0.312947613,
+     "phaseDeg": 0.491574637,
+     "gainDb": 0.000608434909
+    }
+   ],
+   "unrefined": ""
+  },
+  "dipoleTapered": {
+   "policy": "uniform",
+   "verdict": "converged",
+   "reasons": [
+    "The last refinement changed the impedance magnitude by 0.01 %, its phase by 0.06° and the peak gain by 0.001 dB: inside the gates (2 %, 2°, 0.15 dB). The impedance change went from 0.286 Ω to 0.083 Ω, under 0.5 % of |Z|, where a trend is not judged."
+   ],
+   "levels": [
+    {
+     "unknowns": 25,
+     "segments": 26,
+     "MiB": 0,
+     "Z": [
+      [
+       66.6232674,
+       -34.5294129
+      ]
+     ],
+     "pin": 0.00591582099,
+     "gain": 2.11643656,
+     "minSegRadius": 26.3901812,
+     "equivalent": true,
+     "diff": []
+    },
+    {
+     "unknowns": 45,
+     "segments": 46,
+     "MiB": 0,
+     "Z": [
+      [
+       66.821635,
+       -34.7352874
+      ]
+     ],
+     "pin": 0.00589082423,
+     "gain": 2.12000231,
+     "minSegRadius": 13.1950906,
+     "equivalent": true,
+     "diff": []
+    },
+    {
+     "unknowns": 83,
+     "segments": 84,
+     "MiB": 0,
+     "Z": [
+      [
+       66.8693037,
+       -34.6667367
+      ]
+     ],
+     "pin": 0.00589334813,
+     "gain": 2.12112491,
+     "minSegRadius": 6.59754529,
+     "equivalent": true,
+     "diff": []
+    }
+   ],
+   "steps": [
+    {
+     "dZ": 0.285891549,
+     "magPct": 0.361019443,
+     "phaseDeg": -0.069616687,
+     "gainDb": 0.00356574883
+    },
+    {
+     "dZ": 0.0834955712,
+     "magPct": 0.0142392993,
+     "phaseDeg": 0.0629923583,
+     "gainDb": 0.00112260261
+    }
+   ],
+   "unrefined": ""
+  }
+ },
+ "resonance": {
+  "dipole10m": {
+   "policy": "uniform",
+   "verdict": "converged",
+   "window": {
+    "from": 13.5,
+    "to": 15
+   },
+   "points": 5,
+   "iterations": 6,
+   "resonanceVerdict": "converged",
+   "levels": [
+    {
+     "status": "ok",
+     "MHz": 14.5423358,
+     "solves": 7
+    },
+    {
+     "status": "ok",
+     "MHz": 14.543102,
+     "solves": 6
+    },
+    {
+     "status": "ok",
+     "MHz": 14.5424433,
+     "solves": 6
+    }
+   ],
+   "steps": [
+    {
+     "pct": 0.00526900182
+    },
+    {
+     "pct": -0.00452970095
+    }
+   ]
+  },
+  "dxCommanderTargeted": {
+   "policy": "targeted",
+   "verdict": "converged",
+   "window": {
+    "from": 7,
+    "to": 7.8
+   },
+   "points": 5,
+   "iterations": 6,
+   "resonanceVerdict": "converged",
+   "levels": [
+    {
+     "status": "ok",
+     "MHz": 7.29426029,
+     "solves": 9
+    },
+    {
+     "status": "ok",
+     "MHz": 7.28710266,
+     "solves": 9
+    },
+    {
+     "status": "ok",
+     "MHz": 7.28533455,
+     "solves": 9
+    }
+   ],
+   "steps": [
+    {
+     "pct": -0.0981269511
+    },
+    {
+     "pct": -0.0242635419
+    }
+   ]
+  }
+ },
+ "dxCommander": {
+  "7.15": {
+   "f": 7.15,
+   "uniform": {
+    "policy": "uniform",
+    "verdict": "converged",
+    "reasons": [
+     "The last refinement changed the impedance magnitude by 0.08 %, its phase by 0.24° and the peak gain by 0.000 dB: inside the gates (2 %, 2°, 0.15 dB). The impedance change went from 0.882 Ω to 0.218 Ω, under 0.5 % of |Z|, where a trend is not judged."
+    ],
+    "levels": [
+     {
+      "unknowns": 419,
+      "segments": 414,
+      "MiB": 13,
+      "Z": [
+       [
+        48.5246131,
+        -17.5620082
+       ]
+      ],
+      "pin": 0.0091106796,
+      "gain": -1.12013378,
+      "minSegRadius": 32.7570431,
+      "equivalent": true,
+      "diff": []
+     },
+     {
+      "unknowns": 651,
+      "segments": 646,
+      "MiB": 31,
+      "Z": [
+       [
+        48.5671811,
+        -16.6807638
+       ]
+      ],
+      "pin": 0.00920872808,
+      "gain": -1.11935324,
+      "minSegRadius": 16.3785215,
+      "equivalent": true,
+      "diff": []
+     },
+     {
+      "unknowns": 1119,
+      "segments": 1114,
+      "MiB": 93,
+      "Z": [
+       [
+        48.5954372,
+        -16.4644457
+       ]
+      ],
+      "pin": 0.00922957133,
+      "gain": -1.11891886,
+      "minSegRadius": 8.18926076,
+      "equivalent": true,
+      "diff": []
+     }
+    ],
+    "steps": [
+     {
+      "dZ": 0.88227193,
+      "magPct": -0.490173232,
+      "phaseDeg": 0.940762918,
+      "gainDb": 0.000780542485
+     },
+     {
+      "dZ": 0.218155685,
+      "magPct": -0.0839268458,
+      "phaseDeg": 0.238709898,
+      "gainDb": 0.000434380182
+     }
+    ],
+    "unrefined": ""
+   },
+   "targeted": {
+    "policy": "targeted",
+    "verdict": "converged",
+    "reasons": [
+     "The last refinement changed the impedance magnitude by 0.06 %, its phase by 0.23° and the peak gain by 0.000 dB: inside the gates (2 %, 2°, 0.15 dB). The impedance change went from 0.868 Ω to 0.213 Ω, under 0.5 % of |Z|, where a trend is not judged."
+    ],
+    "levels": [
+     {
+      "unknowns": 419,
+      "segments": 414,
+      "MiB": 13,
+      "Z": [
+       [
+        48.5246131,
+        -17.5620082
+       ]
+      ],
+      "pin": 0.0091106796,
+      "gain": -1.12013378,
+      "minSegRadius": 32.7570431,
+      "equivalent": true,
+      "diff": []
+     },
+     {
+      "unknowns": 505,
+      "segments": 500,
+      "MiB": 18,
+      "Z": [
+       [
+        48.5798468,
+        -16.6961722
+       ]
+      ],
+      "pin": 0.00920503931,
+      "gain": -1.12013655,
+      "minSegRadius": 16.3785215,
+      "equivalent": true,
+      "diff": []
+     },
+     {
+      "unknowns": 651,
+      "segments": 646,
+      "MiB": 31,
+      "Z": [
+       [
+        48.6161831,
+        -16.4866619
+       ]
+      ],
+      "pin": 0.00922388052,
+      "gain": -1.12013535,
+      "minSegRadius": 8.18926076,
+      "equivalent": true,
+      "diff": []
+     }
+    ],
+    "steps": [
+     {
+      "dZ": 0.867595937,
+      "magPct": -0.457259552,
+      "phaseDeg": 0.929097576,
+      "gainDb": -0.00000277305035
+     },
+     {
+      "dZ": 0.212637952,
+      "magPct": -0.0648316863,
+      "phaseDeg": 0.234321049,
+      "gainDb": 0.0000012082748
+     }
+    ],
+    "unrefined": "",
+    "targeted": {
+     "refined": "w1–w8, w10–w19",
+     "quiet": "w9, w20–w35",
+     "beside": "w20–w35"
+    }
+   },
+   "comparableCost": {
+    "fineComparison": "uniform level 3, 1119 unknowns: a finer mesh of the same solver, not ground truth",
+    "uniformLevel2": {
+     "unknowns": 651,
+     "ohmFromFine": 0.218155685
+    },
+    "targetedLevel3": {
+     "unknowns": 651,
+     "ohmFromFine": 0.030396588
+    }
+   },
+   "targetedTimes8": {
+    "unknowns": 919,
+    "Z": [
+     48.6363989,
+     -16.390372
+    ],
+    "minSegRadius": 4.09463038,
+    "ohmFromFine": 0.0846450307,
+    "ohmFromTargetedLevel3": 0.0983891419
+   }
+  },
+  "14.175": {
+   "f": 14.175,
+   "uniform": {
+    "policy": "uniform",
+    "verdict": "converged",
+    "reasons": [
+     "The last refinement changed the impedance magnitude by 0.76 %, its phase by 0.62° and the peak gain by 0.000 dB: inside the gates (2 %, 2°, 0.15 dB), and the impedance change shrank from 1.126 Ω to 0.569 Ω."
+    ],
+    "levels": [
+     {
+      "unknowns": 651,
+      "segments": 646,
+      "MiB": 31,
+      "Z": [
+       [
+        41.7263295,
+        5.89949684
+       ]
+      ],
+      "pin": 0.0117480009,
+      "gain": -0.180421208,
+      "minSegRadius": 16.5229529,
+      "equivalent": true,
+      "diff": []
+     },
+     {
+      "unknowns": 1102,
+      "segments": 1097,
+      "MiB": 91,
+      "Z": [
+       [
+        42.1822681,
+        6.92959355
+       ]
+      ],
+      "pin": 0.0115418414,
+      "gain": -0.178281587,
+      "minSegRadius": 8.26147647,
+      "equivalent": true,
+      "diff": []
+     },
+     {
+      "unknowns": 1968,
+      "segments": 1963,
+      "MiB": 292,
+      "Z": [
+       [
+        42.4251323,
+        7.44400664
+       ]
+      ],
+      "pin": 0.0114334652,
+      "gain": -0.177854484,
+      "minSegRadius": 4.13073823,
+      "equivalent": true,
+      "diff": []
+     }
+    ],
+    "steps": [
+     {
+      "dZ": 1.12648979,
+      "magPct": 1.43884746,
+      "phaseDeg": 1.28162475,
+      "gainDb": 0.00213962034
+     },
+     {
+      "dZ": 0.568861863,
+      "magPct": 0.761645773,
+      "phaseDeg": 0.622862076,
+      "gainDb": 0.000427103204
+     }
+    ],
+    "unrefined": ""
+   },
+   "targeted": {
+    "policy": "targeted",
+    "verdict": "converged",
+    "reasons": [
+     "The last refinement changed the impedance magnitude by 0.76 %, its phase by 0.59° and the peak gain by 0.002 dB: inside the gates (2 %, 2°, 0.15 dB), and the impedance change shrank from 1.099 Ω to 0.550 Ω."
+    ],
+    "levels": [
+     {
+      "unknowns": 651,
+      "segments": 646,
+      "MiB": 31,
+      "Z": [
+       [
+        41.7263295,
+        5.89949684
+       ]
+      ],
+      "pin": 0.0117480009,
+      "gain": -0.180421208,
+      "minSegRadius": 16.5229529,
+      "equivalent": true,
+      "diff": []
+     },
+     {
+      "unknowns": 790,
+      "segments": 785,
+      "MiB": 46,
+      "Z": [
+       [
+        42.1900282,
+        6.89585646
+       ]
+      ],
+      "pin": 0.0115427753,
+      "gain": -0.176510303,
+      "minSegRadius": 8.26147647,
+      "equivalent": true,
+      "diff": []
+     },
+     {
+      "unknowns": 1044,
+      "segments": 1039,
+      "MiB": 81,
+      "Z": [
+       [
+        42.4342992,
+        7.38879396
+       ]
+      ],
+      "pin": 0.0114361888,
+      "gain": -0.174527404,
+      "minSegRadius": 4.13073823,
+      "equivalent": true,
+      "diff": []
+     }
+    ],
+    "steps": [
+     {
+      "dZ": 1.09897631,
+      "magPct": 1.44407373,
+      "phaseDeg": 1.23532048,
+      "gainDb": 0.00391090416
+     },
+     {
+      "dZ": 0.550141541,
+      "magPct": 0.755339763,
+      "phaseDeg": 0.594719659,
+      "gainDb": 0.00198289909
+     }
+    ],
+    "unrefined": "",
+    "targeted": {
+     "refined": "w1–w6, w10–w17, w19",
+     "quiet": "w7–w9, w18, w20–w35",
+     "beside": "w20–w35"
+    }
+   },
+   "comparableCost": {
+    "fineComparison": "uniform level 3, 1968 unknowns: a finer mesh of the same solver, not ground truth",
+    "uniformLevel2": {
+     "unknowns": 1102,
+     "ohmFromFine": 0.568861863
+    },
+    "targetedLevel3": {
+     "unknowns": 1044,
+     "ohmFromFine": 0.0559685009
+    }
+   },
+   "targetedTimes8": {
+    "unknowns": 1554,
+    "Z": [
+     42.6504022,
+     7.78722265
+    ],
+    "minSegRadius": 2.06536912,
+    "ohmFromFine": 0.410540843,
+    "ohmFromTargetedLevel3": 0.453261453
+   }
+  }
+ }
+}
