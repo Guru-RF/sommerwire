@@ -34,6 +34,8 @@ Sommerwire was made by **ON9PK Koen Van den Heuvel** with the help of Claude Opu
 - **Far field**: azimuth and elevation plots, horizontal/vertical/total polarization, a rotatable 3D pattern.
 - **Antenna efficiency**: radiated share of the feed-point power, with the losses in wires, insulation, each load,
   transmission lines and the ground (checked against NEC-2); also over a frequency sweep.
+- **Feed line from the radio**: a coax library (RG-58 to Ecoflex 15) or your own cable; impedance, SWR and system
+  efficiency at the radio, with the extra loss from SWR on the line.
 - **HF, VHF and UHF**: the same solver from 160 m to 23 cm; long passive wires such as masts are coarsened automatically
   when a VHF/UHF model would otherwise exceed the 2500-unknown limit.
 - **Frequency sweep** over a custom range, one HF or VHF/UHF amateur band, both 2 m and 70 cm at once (split axis), or the whole

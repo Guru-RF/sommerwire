@@ -193,10 +193,10 @@ footer a { color: var(--accent); }
 
   <section class="readout" aria-label="Latest result">
     <div class="ro"><div class="k">Frequency</div><div class="v" id="roF">–</div></div>
-    <div class="ro wide"><div class="k">Impedance (Ω)</div><div class="v" id="roZ">–</div></div>
+    <div class="ro wide"><div class="k" id="roZK">Impedance (Ω)</div><div class="v" id="roZ">–</div></div>
     <div class="ro"><div class="k" id="roSwrK">SWR 50 Ω</div><div class="v" id="roSWR">–</div></div>
     <div class="ro"><div class="k">Gain</div><div class="v" id="roG">–</div></div>
-    <div class="ro"><div class="k">Efficiency</div><div class="v" id="roEff">–</div></div>
+    <div class="ro"><div class="k" id="roEffK">Efficiency</div><div class="v" id="roEff">–</div></div>
     <div class="ro"><div class="k">F/B</div><div class="v" id="roFB">–</div></div>
     <div class="ro"><div class="k">Elevation</div><div class="v" id="roEl">–</div></div>
     <div class="ro"><div class="k">Polarization</div><div class="v" id="roPol">–</div></div>
@@ -331,6 +331,15 @@ footer a { color: var(--accent); }
         <label class="fld"><span>Boom along</span><select id="bAx"><option value="x">X axis</option><option value="y">Y axis</option><option value="z">Z axis</option></select></label>
       </div>
       <div class="row">
+        <label class="fld"><span>Feed line from the radio</span><select id="fCab"></select></label>
+        <label class="fld"><span>Length (m)</span><input id="fLen" inputmode="decimal"></label>
+        <label class="fld"><span>Z0 (Ω)</span><input id="fZ0" inputmode="decimal"></label>
+        <label class="fld"><span>Velocity factor</span><input id="fVf" inputmode="decimal"></label>
+        <label class="fld"><span>Loss at 10 MHz (dB/100 m)</span><input id="fA10" inputmode="decimal" title="Matched loss from the datasheet"></label>
+        <label class="fld"><span>Loss at 100 MHz (dB/100 m)</span><input id="fA100" inputmode="decimal" title="Matched loss from the datasheet"></label>
+        <label class="fld"><span>Transmit power (W)</span><input id="fPw" inputmode="decimal" title="Used to show the power lost in each part in watts"></label>
+      </div>
+      <div class="row">
         <label class="fld"><span>DM1 (fine)</span><input id="sDm1" inputmode="decimal"></label>
         <label class="fld"><span>DM2 (coarse)</span><input id="sDm2" inputmode="decimal"></label>
         <label class="fld"><span>SC</span><input id="sSc" inputmode="decimal"></label>
@@ -342,7 +351,7 @@ footer a { color: var(--accent); }
     <div class="card">
       <div class="row" style="justify-content:space-between;align-items:center"><h2>Results</h2><button type="button" id="clearRes" class="ghost">Clear list</button></div>
       <p class="hint">Each calculation adds a row so you can compare changes. The newest row is highlighted.</p>
-      <div class="tscroll"><table class="results" id="resTbl"><thead><tr><th>#</th><th>Antenna</th><th>MHz</th><th>R Ω</th><th>jX Ω</th><th>SWR</th><th>Gain dBi</th><th>Eff %</th><th>F/B dB</th><th>Elev °</th><th>Ground</th><th>H m</th><th>Pol</th><th>Unknowns</th></tr></thead><tbody></tbody></table></div>
+      <div class="tscroll"><table class="results" id="resTbl"><thead><tr><th>#</th><th>Antenna</th><th>MHz</th><th>R Ω</th><th>jX Ω</th><th>SWR</th><th>Gain dBi</th><th>Eff %</th><th>SWR radio</th><th>System %</th><th>F/B dB</th><th>Elev °</th><th>Ground</th><th>H m</th><th>Pol</th><th>Unknowns</th></tr></thead><tbody></tbody></table></div>
       <div id="srcRes"></div>
       <div id="effRes"></div>
     </div>
@@ -399,10 +408,10 @@ footer a { color: var(--accent); }
         <span class="status" id="swStatus"></span>
       </div>
       <div class="stack">
-        <div class="fld"><span>SWR</span><div class="canvasbox chart"><canvas id="chSwr"></canvas></div></div>
+        <div class="fld"><span id="swrTitle">SWR</span><div class="canvasbox chart"><canvas id="chSwr"></canvas></div></div>
         <div class="fld"><span>Impedance R and jX (Ω)</span><div class="canvasbox chart"><canvas id="chZ"></canvas></div></div>
         <div class="fld"><span>Gain (dBi) and F/B (dB)</span><div class="canvasbox chart"><canvas id="chG"></canvas></div></div>
-        <div class="fld"><span>Efficiency (%): radiated, ground loss, wire, load and line loss</span><div class="canvasbox chart"><canvas id="chEff"></canvas></div></div>
+        <div class="fld"><span id="effTitle">Efficiency (%): radiated, ground loss, wire, load and line loss</span><div class="canvasbox chart"><canvas id="chEff"></canvas></div></div>
         <div class="fld"><span id="smithTitle">Smith chart</span>
           <div class="smithwrap">
             <div class="canvasbox smith"><canvas id="chSmith"></canvas></div>
@@ -410,7 +419,7 @@ footer a { color: var(--accent); }
           </div>
         </div>
       </div>
-      <div class="legend"><span><i style="border-color:var(--accent)"></i>SWR · R · Gain · Radiated</span><span><i style="border-color:var(--trace2)"></i>jX · F/B · Ground loss</span><span><i style="border-color:var(--trace3)"></i>Wire, load and line loss</span><span><i class="bandkey"></i>Amateur bands (<span id="swRegionLab">IARU Region 1</span>)</span><span id="swPlan"></span></div>
+      <div class="legend"><span><i style="border-color:var(--accent)"></i>SWR · R · Gain · Radiated</span><span><i style="border-color:var(--trace2)"></i>jX · F/B · Ground loss · SWR at the radio</span><span><i style="border-color:var(--trace3)"></i>Wire, load and line loss</span><span><i style="border-color:var(--bad)"></i>Feed line loss</span><span><i class="bandkey"></i>Amateur bands (<span id="swRegionLab">IARU Region 1</span>)</span><span id="swPlan"></span></div>
       <div id="swBands" class="bandsum"></div>
     </div>
   </section>
@@ -696,6 +705,7 @@ function normalize(m) {
   m.material = m.material | 0; m.z0 = +m.z0 || 50; m.comment = m.comment || '';
   m.ins = Object.assign({ t: 0, er: 3.5, tand: 0.02, wires: '' }, m.ins || {});
   m.boom = Object.assign({ d: 50, mount: 'none', axis: 'x' }, m.boom || {});
+  m.feed = Object.assign({ cable: '', len: 20, z0: 50, vf: 0.66, k1: 0, k2: 0, custom: false, pw: 100 }, m.feed || {});
   return m;
 }
 
@@ -733,6 +743,7 @@ function numericModel() {
     loads: m.loads.map(l => ({ pos: l.pos, type: +l.type | 0, L: +l.L || 0, C: +l.C || 0, Q: +l.Q || 0, Qc: +l.Qc || 0, Cp: +l.Cp || 0, R: +l.R || 0, X: +l.X || 0 })).concat(objLoads),
     tls: (m.tls || []).map(t => { const L = MM.evalExpr(t.len, lam); return { p1: t.p1, p2: t.p2, z0: +t.z0 || 50, vf: +t.vf || 1, len: Number.isFinite(L) && L > 0 ? L : '', rev: !!t.rev, loss: +t.loss > 0 ? +t.loss : 0, lossF: +t.lossF > 0 ? +t.lossF : 0 }; }),
     boom: m.boom && m.boom.mount !== 'none' && +m.boom.d > 0 ? { d: +m.boom.d, mount: m.boom.mount, axis: m.boom.axis || 'x' } : null,
+    feed: m.feed && m.feed.cable && +m.feed.len > 0 ? { cable: m.feed.cable, len: +m.feed.len, z0: +m.feed.z0 || 50, vf: +m.feed.vf || 0.66, k1: +m.feed.k1 || 0, k2: +m.feed.k2 || 0, custom: !!m.feed.custom } : null,
     ins: m.ins && +m.ins.t > 0 ? { t: +m.ins.t, er: Math.max(1, +m.ins.er || 1), tand: Math.max(0, +m.ins.tand || 0), wires: insWires(m.ins.wires, base) } : null,
     seg: { dm1: +m.seg.dm1 || 400, dm2: +m.seg.dm2 || 40, sc: +m.seg.sc || 2, ec: +m.seg.ec || 1 },
     ground: { type: +m.ground.type | 0, height: +m.ground.height || 0, eps: +m.ground.eps || 13, sigma: Number.isFinite(+m.ground.sigma) && m.ground.sigma !== '' ? +m.ground.sigma : 0.005, nf: NF_MODES.includes(m.ground.nf) ? m.ground.nf : 'sommerfeld' },
@@ -760,7 +771,7 @@ self.onmessage = (e) => {
       const pts = [];
       for (const fi of fl) {
         const a = MM.analyze(model, fi, { eff: true });
-        const pt = { f: fi, R: a.R, X: a.X, swr: a.swr, gain: a.gain, fb: a.fb, el: a.el, approx: a.approx, eff: effPt(a.eff) };
+        const pt = { f: fi, R: a.R, X: a.X, swr: a.swr, gain: a.gain, fb: a.fb, el: a.el, approx: a.approx, eff: effPt(a.eff), feed: feedPt(a.feed) };
         pts.push(pt); self.postMessage({ id, progress: { pt, done: pts.length, of: fl.length } });
       }
       self.postMessage({ id, ok: true, data: pts });
@@ -777,6 +788,7 @@ self.onmessage = (e) => {
     }
   } catch (err) { self.postMessage({ id, ok: false, error: err.message || String(err) }); }
 };
+function feedPt(d) { return d && { R: d.R, X: d.X, swr: d.swr, eta: d.eta }; }
 function effPt(e) { return e && { rad: e.rad, ground: e.ground, cond: e.wire + e.ins, load: e.load, line: e.line, approx: e.approx }; }
 function pack(model, f) {
   const a = MM.analyze(model, f, { eff: true });
@@ -797,7 +809,7 @@ function pack(model, f) {
   for (const e of gEls) for (const d of gAzs) { const G = a.pat.gain(e, d); gT.push(toDb(G.tot)); gH.push(toDb(G.h)); gV.push(toDb(G.v)); }
   const grid = { els: gEls, azs: gAzs, tot: gT, h: gH, v: gV };
   return { grid, f, R: a.R, X: a.X, swr: a.swr, z0: a.z0, approx: a.approx, capDb: a.capDb, gain: a.gain, gainH: a.gainH, gainV: a.gainV, fb: a.fb, el: a.el, az: a.az, pol: a.pol,
-    N: r.N, nseg: r.mesh.segs.length, sources: r.sources, Pin: r.Pin, eff: a.eff, segs, cutAz: az, cutEl: el, warnings: r.warnings, earthed: r.earthed, ground: g, height: model.ground.height };
+    N: r.N, nseg: r.mesh.segs.length, sources: r.sources, Pin: r.Pin, eff: a.eff, feed: a.feed, segs, cutAz: az, cutEl: el, warnings: r.warnings, earthed: r.earthed, ground: g, height: model.ground.height };
 }`;
 let worker = null, workerUrl = null;
 const pending = new Map();
@@ -818,7 +830,7 @@ async function startWorker() {
 }
 const snapOpt = (o, maxEval) => ({ evals: o.evals, maxEval, best: o.best && { cost: o.best.cost, vals: o.best.vals, per: o.best.per }, start: o.start, history: o.history, switched: o.switched || 0 });
 // main-thread fallback mirrors the worker
-const fallback = (() => { const self = { postMessage: () => {} }; let fn; try { fn = new Function('self', 'MM', WORKER_SRC + '; return { pack, effPt };')(self, MM); } catch (e) { fn = null; } return fn; })();
+const fallback = (() => { const self = { postMessage: () => {} }; let fn; try { fn = new Function('self', 'MM', WORKER_SRC + '; return { pack, effPt, feedPt };')(self, MM); } catch (e) { fn = null; } return fn; })();
 function job(msg, onProgress, w) {
   const id = ++S.seq;
   w = w || worker;
@@ -840,7 +852,7 @@ function job(msg, onProgress, w) {
       if (msg.kind === 'calc') return resolve(fallback.pack(msg.model, msg.f));
       if (msg.kind === 'sweep') {
         const pts = [];
-        for (const fi of msg.freqs) { const a = MM.analyze(msg.model, fi, { eff: true }); pts.push({ f: fi, R: a.R, X: a.X, swr: a.swr, gain: a.gain, fb: a.fb, el: a.el, approx: a.approx, eff: fallback.effPt(a.eff) }); }
+        for (const fi of msg.freqs) { const a = MM.analyze(msg.model, fi, { eff: true }); pts.push({ f: fi, R: a.R, X: a.X, swr: a.swr, gain: a.gain, fb: a.fb, el: a.el, approx: a.approx, eff: fallback.effPt(a.eff), feed: fallback.feedPt(a.feed) }); }
         return resolve(pts);
       }
       if (msg.kind === 'res') {
@@ -865,14 +877,21 @@ function renderReadout() {
   const set = (id, html, cls) => { const el = $(id); el.innerHTML = html; el.className = 'v' + (cls ? ' ' + cls : ''); };
   if (!r) { ['#roF', '#roZ', '#roSWR', '#roG', '#roEff', '#roFB', '#roEl', '#roPol'].forEach(i => set(i, '–')); return; }
   set('#roF', fmt(r.f, 3) + ' <small>MHz</small>');
-  set('#roZ', fmt(r.R, 1) + (r.X >= 0 ? ' + j' : ' − j') + fmt(Math.abs(r.X), 1));
-  $('#roSwrK').textContent = 'SWR ' + (+r.z0).toFixed(0) + ' Ω';
-  set('#roSWR', Number.isFinite(r.swr) && r.swr < 100 ? fmt(r.swr, 2) : '> 99', swrClass(r.swr));
+  // with a feed line, the strip shows what the radio sees
+  const fdl = r.feed, zR = fdl ? fdl.R : r.R, zX = fdl ? fdl.X : r.X, sw = fdl ? fdl.swr : r.swr;
+  $('#roZK').textContent = fdl ? 'Impedance at the radio (Ω)' : 'Impedance (Ω)';
+  set('#roZ', fmt(zR, 1) + (zX >= 0 ? ' + j' : ' − j') + fmt(Math.abs(zX), 1));
+  $('#roZ').title = fdl ? 'Through ' + fdl.len + ' m of ' + fdl.cable + '. At the feed point: ' + fmt(r.R, 1) + (r.X >= 0 ? ' + j' : ' − j') + fmt(Math.abs(r.X), 1) + ' Ω, SWR ' + (r.swr < 100 ? fmt(r.swr, 2) : '> 99') + '.' : '';
+  $('#roSwrK').textContent = (fdl ? 'SWR at radio ' : 'SWR ') + (+r.z0).toFixed(0) + ' Ω';
+  set('#roSWR', Number.isFinite(sw) && sw < 100 ? fmt(sw, 2) : '> 99', swrClass(sw));
   set('#roG', (r.approx ? '≈ ' : '') + fmt(r.gain, 2) + ' <small>dBi</small>');
   $('#roG').title = r.approx ? 'Approximate: currents over a perfect mirror, pattern over real ground' + (r.capDb > 0 ? '; limited by ' + r.capDb.toFixed(1) + ' dB so radiated power does not exceed input power' : '') + '. See the warning on the Calculate tab.' : '';
   if (r.eff) {
-    set('#roEff', (r.eff.approx ? '≈ ' : '') + effPct(r.eff.rad) + ' <small>%</small>');
-    $('#roEff').title = 'Radiated power over the power at the feed point (' + fmt(10 * Math.log10(Math.max(r.eff.rad, 1e-9)), 2) + ' dB). Feed line, balun and tuner losses are not included. The breakdown is on the Calculate tab.';
+    const sys = r.feed ? r.eff.rad * r.feed.eta : r.eff.rad;
+    $('#roEffK').textContent = r.feed ? 'Efficiency, system' : 'Efficiency';
+    set('#roEff', (r.eff.approx ? '≈ ' : '') + effPct(sys) + ' <small>%</small>');
+    $('#roEff').title = (r.feed ? 'Radiated power over the power the radio puts into the feed line (' : 'Radiated power over the power at the feed point (') + fmt(10 * Math.log10(Math.max(sys, 1e-9)), 2) + ' dB). ' +
+      (r.feed ? 'The antenna alone: ' + effPct(r.eff.rad) + ' %; the feed line passes on ' + effPct(r.feed.eta) + ' %. ' : 'Feed line, balun and tuner losses are not included. ') + 'The breakdown is on the Calculate tab.';
   } else set('#roEff', '–');
   set('#roFB', r.ground === 0 && Math.abs(r.fb) < 0.05 ? fmt(r.fb, 1) + ' <small>dB</small>' : fmt(r.fb, 1) + ' <small>dB</small>');
   set('#roEl', fmt(r.el, 1) + '<small>°</small>');
@@ -925,6 +944,7 @@ function renderModelFields() {
   $('#cEps').value = m.ground.eps; $('#cSig').value = +(m.ground.sigma * 1000).toFixed(3); $('#cNf').value = NF_MODES.includes(m.ground.nf) ? m.ground.nf : 'sommerfeld'; $('#cNf').disabled = m.ground.type !== 2;
   $('#cMat').value = m.material; $('#cZ0').value = m.z0;
   $('#bMount').value = m.boom.mount; $('#bD').value = m.boom.d; $('#bAx').value = m.boom.axis; $('#bD').disabled = $('#bAx').disabled = m.boom.mount === 'none';
+  renderFeedFields();
   $('#iT').value = m.ins.t || 0; $('#iEr').value = m.ins.er; $('#iTd').value = m.ins.tand; $('#iW').value = m.ins.wires || '';
   $('#sDm1').value = m.seg.dm1; $('#sDm2').value = m.seg.dm2; $('#sSc').value = m.seg.sc;
   const gOn = m.ground.type > 0; $('#cHeight').disabled = !gOn; $('#cEps').disabled = m.ground.type !== 2; $('#cSig').disabled = m.ground.type !== 2;
@@ -1012,6 +1032,34 @@ $('#cZ0').oninput = e => { S.model.z0 = +e.target.value || 50; changed(); };
 $('#bMount').onchange = e => { S.model.boom.mount = e.target.value; renderModelFields(); changed(); };
 $('#bD').oninput = e => { const v = +e.target.value; if (v > 0) { S.model.boom.d = v; changed(); } };
 $('#bAx').onchange = e => { S.model.boom.axis = e.target.value; changed(); };
+/* feed line from the radio: a cable from the library, or one described by Z0, velocity factor and two loss figures */
+$('#fCab').innerHTML = '<option value="">None (power at the feed point)</option>' + MM.CABLES.map(c => '<option value="' + c.id + '">' + c.id + (c.z0 !== 50 ? ' (' + c.z0 + ' Ω)' : '') + '</option>').join('') + '<option value="custom">Other cable…</option>';
+function feedCable(fd) { return fd.custom || fd.cable === 'custom' ? fd : MM.CABLES.find(c => c.id === fd.cable) || fd; }
+function renderFeedFields() {
+  const fd = S.model.feed, on = !!fd.cable, c = feedCable(fd);
+  $('#fCab').value = fd.custom ? 'custom' : fd.cable;
+  $('#fLen').value = fd.len; $('#fPw').value = fd.pw;
+  $('#fZ0').value = on ? c.z0 : ''; $('#fVf').value = on ? c.vf : '';
+  $('#fA10').value = on ? +MM.cableLoss(c, 10).toFixed(2) : ''; $('#fA100').value = on ? +MM.cableLoss(c, 100).toFixed(2) : '';
+  ['#fLen', '#fZ0', '#fVf', '#fA10', '#fA100'].forEach(i => { $(i).disabled = !on; });
+}
+$('#fCab').onchange = e => {
+  const fd = S.model.feed, v = e.target.value;
+  if (v === 'custom') { const c = feedCable(fd); Object.assign(fd, { cable: fd.custom ? fd.cable : (c.id ? c.id + ' (edited)' : 'Other cable'), z0: c.z0 || 50, vf: c.vf || 0.66, k1: c.k1 || 0.6455, k2: c.k2 || 0.006926, custom: true }); }
+  else Object.assign(fd, { cable: v, custom: false });
+  renderFeedFields(); changed();
+};
+$('#fLen').oninput = e => { S.model.feed.len = Math.max(0, +e.target.value || 0); changed(); };
+$('#fPw').oninput = e => { S.model.feed.pw = Math.max(0, +e.target.value || 0); renderResults(); };
+// editing a cable's figures turns it into one of your own
+function feedEdit() {
+  const fd = S.model.feed, c = feedCable(fd);
+  const a10 = +$('#fA10').value, a100 = +$('#fA100').value;
+  const k = a10 >= 0 && a100 >= 0 && (a10 > 0 || a100 > 0) ? MM.cableFit(a10, 10, a100, 100) : { k1: c.k1, k2: c.k2 };
+  Object.assign(fd, { cable: fd.custom ? fd.cable : c.id + ' (edited)', z0: +$('#fZ0').value > 0 ? +$('#fZ0').value : c.z0, vf: +$('#fVf').value > 0 ? Math.min(1, +$('#fVf').value) : c.vf, k1: k.k1, k2: k.k2, custom: true });
+  $('#fCab').value = 'custom'; changed();
+}
+['#fZ0', '#fVf', '#fA10', '#fA100'].forEach(i => { $(i).onchange = feedEdit; });
 $('#tbAdd').onclick = () => {
   const msg = $('#tbMsg'), x = +$('#tbX').value || 0, z = +$('#tbZ').value || 0;
   const secs = $('#tbS').value.split(/[,;]+/).map(t => t.trim()).filter(Boolean).map(t => t.split(/\s*[x×*]\s*/i).map(Number));
@@ -1073,7 +1121,7 @@ $('#calcBtn').onclick = calculate;
 const GNAME = ['Free', 'Perfect', 'Real'];
 function renderResults() {
   $('#resTbl tbody').innerHTML = S.history.map((r, i) => '<tr class="' + (i === 0 ? 'latest' : '') + '"><td>' + (S.history.length - i) + '</td><td class="nm"></td><td>' + fmt(r.f, 3) + '</td><td>' + fmt(r.R, 2) + '</td><td>' + fmt(r.X, 2) + '</td><td>' + (r.swr < 100 ? fmt(r.swr, 2) : '> 99') +
-    '</td><td>' + (r.approx ? '≈ ' : '') + fmt(r.gain, 2) + '</td><td>' + (r.eff ? (r.eff.approx ? '≈ ' : '') + effPct(r.eff.rad) : '–') + '</td><td>' + fmt(r.fb, 2) + '</td><td>' + fmt(r.el, 1) + '</td><td>' + GNAME[r.ground] + '</td><td>' + (r.ground ? fmt(r.height, 1) : '–') + '</td><td>' + r.pol + '</td><td>' + r.N + '</td></tr>').join('');
+    '</td><td>' + (r.approx ? '≈ ' : '') + fmt(r.gain, 2) + '</td><td>' + (r.eff ? (r.eff.approx ? '≈ ' : '') + effPct(r.eff.rad) : '–') + '</td><td>' + (r.feed ? (r.feed.swr < 100 ? fmt(r.feed.swr, 2) : '> 99') : '–') + '</td><td>' + (r.feed && r.eff ? (r.eff.approx ? '≈ ' : '') + effPct(r.eff.rad * r.feed.eta) : '–') + '</td><td>' + fmt(r.fb, 2) + '</td><td>' + fmt(r.el, 1) + '</td><td>' + GNAME[r.ground] + '</td><td>' + (r.ground ? fmt(r.height, 1) : '–') + '</td><td>' + r.pol + '</td><td>' + r.N + '</td></tr>').join('');
   $$('#resTbl td.nm').forEach((td, i) => td.textContent = S.history[i].name || '');
   const r = S.last;
   if (r && (r.sources.length > 1 || r.sources.some(s => s.ratio !== 1))) {
@@ -1089,21 +1137,25 @@ const effPct = x => (x >= 0.995 ? fmt(100 * x, 1) : x >= 0.1 ? fmt(100 * x, 1) :
 function renderEffBreakdown(r) {
   const box = $('#effRes'), e = r && r.eff;
   if (!e || !(e.Pin > 0)) { box.innerHTML = ''; return; }
-  const rows = [['Radiated', e.rad, true]];
-  if (e.wire > 0) rows.push(['Wires (conductor loss)', e.wire]);
-  if (e.ins > 0) rows.push(['Wire insulation', e.ins]);
-  e.loads.forEach(l => { if (l.f > 0) rows.push(['Load at ' + String(l.pos).replace(/</g, ''), l.f]); });
-  if (e.line > 1e-6) rows.push(['Transmission lines', e.line]);
-  if (e.realGround) rows.push(['Ground (absorbed, and the ground wave)', e.ground]);
+  // with a feed line every share is of the power the radio puts in; without, of the power at the feed point
+  const fl = r.feed, k = fl ? fl.eta : 1, pw = S.model && S.model.feed ? +S.model.feed.pw || 0 : 0;
+  const rows = [['Radiated', k * e.rad, true]];
+  if (fl) rows.push(['Feed line: ' + fl.len + ' m of ' + String(fl.cable).replace(/</g, '') + ' (' + fmt(fl.matchedDb, 2) + ' dB matched, ' + fmt(fl.lossDb, 2) + ' dB at this SWR)', 1 - fl.eta]);
+  if (e.wire > 0) rows.push(['Wires (conductor loss)', k * e.wire]);
+  if (e.ins > 0) rows.push(['Wire insulation', k * e.ins]);
+  e.loads.forEach(l => { if (l.f > 0) rows.push(['Load at ' + String(l.pos).replace(/</g, ''), k * l.f]); });
+  if (e.line > 1e-6) rows.push(['Transmission lines in the model', k * e.line]);
+  if (e.realGround) rows.push(['Ground (absorbed, and the ground wave)', k * e.ground]);
   const db = x => (x > 1e-9 ? fmt(10 * Math.log10(x), 2) : '–');
   const bar = (x, main) => '<span class="effbar' + (main ? ' main' : '') + '" style="width:' + Math.max(0.5, Math.min(100, 100 * x)).toFixed(1) + '%"></span>';
-  box.innerHTML = '<h3>Where the power goes</h3><div class="tscroll"><table class="results eff"><thead><tr><th>Part</th><th>%</th><th>dB</th><th style="width:40%"></th></tr></thead><tbody>' +
-    rows.map(([k, x, main]) => '<tr' + (main ? ' class="latest"' : '') + '><td>' + k + '</td><td>' + (e.approx && (main || k.startsWith('Ground')) ? '≈ ' : '') + effPct(x) + '</td><td>' + db(x) + '</td><td>' + bar(x, main) + '</td></tr>').join('') +
-    '</tbody></table></div><p class="hint">Share of the power the source' + (r.sources.length > 1 ? 's deliver' : ' delivers') + ' at the feed point. ' +
+  const wcol = pw > 0;
+  box.innerHTML = '<h3>Where the power goes</h3><div class="tscroll"><table class="results eff"><thead><tr><th>Part</th><th>%</th><th>dB</th>' + (wcol ? '<th>W at ' + fmt(pw, pw < 10 ? 1 : 0) + ' W</th>' : '') + '<th style="width:40%"></th></tr></thead><tbody>' +
+    rows.map(([lab, x, main]) => '<tr' + (main ? ' class="latest"' : '') + '><td>' + lab + '</td><td>' + (e.approx && (main || lab.startsWith('Ground')) ? '≈ ' : '') + effPct(x) + '</td><td>' + db(x) + '</td>' + (wcol ? '<td>' + fmt(pw * x, pw * x < 10 ? 2 : 1) + '</td>' : '') + '<td>' + bar(x, main) + '</td></tr>').join('') +
+    '</tbody></table></div><p class="hint">' + (fl ? 'Share of the power the radio puts into the feed line, which ends at the first source' + (r.sources[0].ratio !== 1 ? ' after its ideal balun' : '') + '. At the radio: ' + fmt(fl.R, 1) + (fl.X >= 0 ? ' + j' : ' − j') + fmt(Math.abs(fl.X), 1) + ' Ω, SWR ' + (fl.swr < 100 ? fmt(fl.swr, 2) : '> 99') + ' against ' + (+r.z0).toFixed(0) + ' Ω; at the feed point SWR ' + (r.swr < 100 ? fmt(r.swr, 2) : '> 99') + '. A mismatched radio without a tuner would deliver less than its rated power; that is not included. ' : 'Share of the power the source' + (r.sources.length > 1 ? 's deliver' : ' delivers') + ' at the feed point. ') +
     (e.realGround ? 'Over real ground the radiated part is the sky-wave pattern integrated over the hemisphere; the rest after wire, load and line losses is put down to the ground. ' : 'With ' + (r.ground === 1 ? 'a perfect ground' : 'free space') + ' nothing is lost to the ground, so radiated power is the input minus the wire, load and line losses. ') +
     (e.approx && !e.coarse ? 'Approximate: the currents come from the perfect mirror, so the soil under the antenna is not accounted for (see the warning above). ' : '') +
     (e.coarse ? 'Approximate: this model is large and high for its wavelength, so the pattern was integrated on a coarser grid than its ground-reflection lobes need. ' : '') +
-    'Feed line, balun and tuner losses come before the feed point and are not included.</p>';
+    (fl ? 'Balun and tuner losses are not included yet.</p>' : 'Feed line, balun and tuner losses come before the feed point and are not included; choose a feed line on the Calculate tab to add one.</p>');
 }
 $('#clearRes').onclick = () => { S.history = S.last ? [S.last] : []; renderResults(); };
 
@@ -1954,12 +2006,17 @@ function drawSweep() {
   const xs = d.map(p => p.f), acc = css('--accent'), tr2 = css('--trace2');
   const mk = S.calcFreq, bands = bandsFor(), bandColor = css('--trace3');
   const segs = S.sweepSegs && d.length && d.every(p => S.sweepSegs.some(([a, b]) => p.f >= a - 1e-9 && p.f <= b + 1e-9)) ? S.sweepSegs : null;
-  lineChart(cv, xs, [{ ys: d.map(p => Math.min(p.swr, 10)), color: acc }], { clamp: { left: [1, 10] }, floor: { left: 1 }, minMark: true, marker: mk, bands, bandColor, segs });
+  const hasFeed = d.some(p => p.feed);
+  lineChart(cv, xs, [{ ys: d.map(p => Math.min(p.swr, 10)), color: acc }].concat(hasFeed ? [{ ys: d.map(p => (p.feed ? Math.min(p.feed.swr, 10) : NaN)), color: tr2 }] : []), { clamp: { left: [1, 10] }, floor: { left: 1 }, minMark: true, marker: mk, bands, bandColor, segs });
+  $('#swrTitle').textContent = hasFeed ? 'SWR at the feed point and, second colour, at the radio' : 'SWR';
   lineChart($('#chZ'), xs, [{ ys: d.map(p => p.R), color: acc }, { ys: d.map(p => p.X), color: tr2 }], { zeroLine: 'left', marker: mk, bands, bandColor, segs });
   lineChart($('#chG'), xs, [{ ys: d.map(p => p.gain), color: acc }, { ys: d.map(p => p.fb), color: tr2, axis: 'right' }], { right: true, marker: mk, bands, bandColor, segs });
-  const ef = (p, k) => (p.eff ? 100 * p.eff[k] : NaN);
+  // shares of the radio's power when there is a feed line, else of the power at the feed point
+  const kf = p => (p.feed ? p.feed.eta : 1), ef = (p, k) => (p.eff ? 100 * kf(p) * p.eff[k] : NaN);
   lineChart($('#chEff'), d.some(p => p.eff) ? xs : [], [{ ys: d.map(p => ef(p, 'rad')), color: acc }, { ys: d.map(p => ef(p, 'ground')), color: tr2 },
-    { ys: d.map(p => (p.eff ? 100 * (p.eff.cond + p.eff.load + p.eff.line) : NaN)), color: css('--trace3') }], { clamp: { left: [0, 100] }, floor: { left: 0 }, marker: mk, bands, bandColor, segs });
+    { ys: d.map(p => (p.eff ? 100 * kf(p) * (p.eff.cond + p.eff.load + p.eff.line) : NaN)), color: css('--trace3') }]
+    .concat(hasFeed ? [{ ys: d.map(p => (p.feed ? 100 * (1 - p.feed.eta) : NaN)), color: css('--bad') }] : []), { clamp: { left: [0, 100] }, floor: { left: 0 }, marker: mk, bands, bandColor, segs });
+  $('#effTitle').textContent = hasFeed ? 'Efficiency (% of the radio\'s power): radiated, ground loss, wire, load and line loss, feed line loss' : 'Efficiency (%): radiated, ground loss, wire, load and line loss';
   renderBandTable();
   drawSmith();
 }
@@ -2078,7 +2135,7 @@ function dualPlan() {
   return { fl, segs };
 }
 function effRange(pts) {
-  const v = pts.filter(p => p.eff).map(p => 100 * p.eff.rad); if (!v.length) return '–';
+  const v = pts.filter(p => p.eff).map(p => 100 * p.eff.rad * (p.feed ? p.feed.eta : 1)); if (!v.length) return '–';
   const lo = Math.min(...v), hi = Math.max(...v), f = x => fmt(x, x < 10 ? 1 : 0);
   return (pts.some(p => p.eff && p.eff.approx) ? '≈ ' : '') + (f(lo) === f(hi) ? f(lo) : f(lo) + '–' + f(hi));
 }
@@ -2090,10 +2147,10 @@ function renderBandTable() {
     if (pts.length < 2) return '';
     const best = pts.reduce((a, b) => (b.swr < a.swr ? b : a));
     return '<tr><td>' + lab + '</td><td>' + fmt(lo, 3) + '–' + fmt(hi, 3) + '</td><td class="' + swrClass(best.swr) + '">' + sw(best.swr) + ' at ' + fmt(best.f, 3) + '</td>' +
-      '<td>' + sw(pts[0].swr) + ' / ' + sw(pts[pts.length - 1].swr) + '</td><td>' + fmt(best.R, 1) + (best.X >= 0 ? ' + j' : ' − j') + fmt(Math.abs(best.X), 1) + '</td>' +
+      '<td>' + sw(pts[0].swr) + ' / ' + sw(pts[pts.length - 1].swr) + '</td>' + (d.some(p => p.feed) ? '<td>' + (pts.every(p => p.feed) ? sw(Math.min(...pts.map(p => p.feed.swr))) : '–') + '</td>' : '') + '<td>' + fmt(best.R, 1) + (best.X >= 0 ? ' + j' : ' − j') + fmt(Math.abs(best.X), 1) + '</td>' +
       '<td>' + (pts.some(p => p.approx) ? '≈ ' : '') + fmt(Math.max(...pts.map(p => p.gain)), 2) + '</td><td>' + effRange(pts) + '</td><td>' + fmt(Math.max(...pts.map(p => p.fb)), 1) + '</td><td>' + pts.length + '</td></tr>';
   }).join('');
-  box.innerHTML = rows ? '<h3>Per band</h3><div class="tscroll"><table class="results"><thead><tr><th>Band</th><th>MHz</th><th>Best SWR</th><th>SWR at band edges</th><th>Z at best SWR (Ω)</th><th>Max gain dBi</th><th>Efficiency %</th><th>Max F/B dB</th><th>Points</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '';
+  box.innerHTML = rows ? '<h3>Per band</h3><div class="tscroll"><table class="results"><thead><tr><th>Band</th><th>MHz</th><th>Best SWR</th><th>SWR at band edges</th>' + (d.some(p => p.feed) ? '<th>Best SWR at radio</th>' : '') + '<th>Z at best SWR (Ω)</th><th>Max gain dBi</th><th>Efficiency %</th><th>Max F/B dB</th><th>Points</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '';
 }
 // Range dropdown: custom, whole HF, then each amateur band of the chosen region ("band:10m")
 function fillRangeOptions() {
@@ -2511,7 +2568,7 @@ $('#closeDlg').onclick = () => $('#saveDlg').close();
 
 /* ---------------- boot ---------------- */
 // bump with every published change, so people can see which version their browser is showing
-const SW_VERSION = '1.5.0', SW_DATE = '2026-11-30';
+const SW_VERSION = '1.6.0', SW_DATE = '2026-11-30';
 $('#swVer').textContent = 'v' + SW_VERSION + ' · ' + SW_DATE; $('#swVerFoot').textContent = 'version ' + SW_VERSION + ' (' + SW_DATE + ')';
 startWorker().finally(() => {
   loadModel(clone(EXAMPLES[0]));

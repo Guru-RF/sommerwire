@@ -1221,6 +1221,69 @@
 
   const dB = x => (x > 1e-30 ? 10 * Math.log10(x) : -300);
 
+  /* ---------- feed line from the radio ----------
+     Matched loss in dB/100 m = k1 sqrt(f) + k2 f (f in MHz): the first term is conductor loss (skin effect), the second
+     dielectric loss. Fitted to published tables: W2VA (qsl.net/w2va/coax.htm, converted from dB/100 ft), VK5BAR
+     (qsl.net/vk5bar) for LMR-400, SV1BSX (qsl.net/sv1bsx/coaxial_data.htm, 50 MHz and up) for the Messi & Paoloni
+     and Ecoflex cables; within about 7 % of the tables from 10 MHz up. Velocity factors are typical datasheet values. */
+  const CABLES = [
+    { id: 'RG-58', z0: 50, vf: 0.66, k1: 1.3138, k2: 0.02874 },
+    { id: 'RG-8X', z0: 50, vf: 0.78, k1: 1.1595, k2: 0.00688 },
+    { id: 'RG-213', z0: 50, vf: 0.66, k1: 0.6455, k2: 0.006926 },
+    { id: 'H155', z0: 50, vf: 0.79, k1: 0.9113, k2: 0.001702 },
+    { id: 'Aircell 7', z0: 50, vf: 0.83, k1: 0.6487, k2: 0.001898 },
+    { id: 'LMR-400', z0: 50, vf: 0.85, k1: 0.3897, k2: 0.001279 },
+    { id: 'Ecoflex 10', z0: 50, vf: 0.86, k1: 0.3737, k2: 0.002405 },
+    { id: 'H2000 Flex', z0: 50, vf: 0.83, k1: 0.3732, k2: 0.001766 },
+    { id: 'Ecoflex 15', z0: 50, vf: 0.86, k1: 0.2669, k2: 0.001357 },
+    { id: 'RG-174', z0: 50, vf: 0.66, k1: 3.1369, k2: 0 },
+    { id: 'RG-6', z0: 75, vf: 0.82, k1: 0.6464, k2: 0.000628 },
+    { id: 'RG-11', z0: 75, vf: 0.78, k1: 0.4717, k2: 0.003877 }
+  ];
+  // matched loss in dB/100 m at f MHz
+  const cableLoss = (c, fMHz) => (+c.k1 || 0) * Math.sqrt(fMHz) + (+c.k2 || 0) * fMHz;
+  // k1, k2 from the matched loss at two frequencies (dB/100 m), for a cable the user describes
+  function cableFit(a1, f1, a2, f2) {
+    const s1 = Math.sqrt(f1), s2 = Math.sqrt(f2), d = s1 * f2 - s2 * f1;
+    let k1 = (a1 * f2 - a2 * f1) / d, k2 = (s1 * a2 - s2 * a1) / d;
+    if (k2 < 0) { k2 = 0; k1 = (a1 * s1 + a2 * s2) / (f1 + f2); }
+    if (k1 < 0) { k1 = 0; k2 = (a1 * f1 + a2 * f2) / (f1 * f1 + f2 * f2); }
+    return { k1, k2 };
+  }
+  const cmul = (a, b) => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]];
+  const cdiv = (a, b) => divC(a[0], a[1], b[0], b[1]);
+  const csqrt = a => sqrtC(a[0], a[1]);
+  const cexp = a => { const e = Math.exp(a[0]); return [e * Math.cos(a[1]), e * Math.sin(a[1])]; };
+  /* A lossy line of length len (m) loaded by ZL = [R, X]. R, L, G, C per metre follow from Z0, the velocity factor and
+     the split of the matched loss into conductor (R = 2 Z0 alpha_c) and dielectric (G = 2 alpha_d / Z0) parts, so the
+     characteristic impedance turns slightly complex at low frequencies, as in real coax. Returns the impedance at the
+     input, the power that reaches the load over the power put in, and the matched loss. */
+  function feedLine(line, fMHz, ZL) {
+    const w = 2 * Math.PI * fMHz * 1e6, z0 = +line.z0 > 0 ? +line.z0 : 50, v = C0 * 1e6 * Math.min(1, Math.max(0.1, +line.vf || 0.66));
+    const np = 1 / (20 / Math.LN10) / 100;   // dB/100 m to Np/m
+    const ac = (+line.k1 || 0) * Math.sqrt(fMHz) * np, ad = (+line.k2 || 0) * fMHz * np;
+    const Zs = [2 * z0 * ac, w * z0 / v], Yp = [2 * ad / z0, w / (z0 * v)];
+    const g = csqrt(cmul(Zs, Yp)), Zc = csqrt(cdiv(Zs, Yp)), gl = [g[0] * line.len, g[1] * line.len];
+    // cosh and sinh of gamma*l
+    const ep = cexp(gl), em = cexp([-gl[0], -gl[1]]);
+    const ch = [(ep[0] + em[0]) / 2, (ep[1] + em[1]) / 2], sh = [(ep[0] - em[0]) / 2, (ep[1] - em[1]) / 2];
+    // load end: V2 = ZL, I2 = 1; input: V1 = ch V2 + Zc sh I2, I1 = sh/Zc V2 + ch I2
+    const V2 = [ZL[0], ZL[1]], I2 = [1, 0];
+    const t = cmul(Zc, sh), V1 = [cmul(ch, V2)[0] + t[0], cmul(ch, V2)[1] + t[1]];
+    const u = cmul(cdiv(sh, Zc), V2), I1 = [u[0] + ch[0], u[1] + ch[1]];
+    const Zin = cdiv(V1, I1);
+    const Pin = 0.5 * (V1[0] * I1[0] + V1[1] * I1[1]), Pout = 0.5 * ZL[0];
+    return { R: Zin[0], X: Zin[1], eta: Pin > 0 ? Math.max(0, Math.min(1, Pout / Pin)) : 0, matchedDb: cableLoss(line, fMHz) * line.len / 100, Zc };
+  }
+  const swrOf = (R, X, z0) => { const g = Math.hypot(R - z0, X) / Math.hypot(R + z0, X); return g >= 1 ? Infinity : (1 + g) / (1 - g); };
+  // the feed line described on the model, or null when there is none
+  function feedOf(model) {
+    const fd = model.feed; if (!fd || !fd.cable || !(+fd.len > 0)) return null;
+    const c = CABLES.find(x => x.id === fd.cable);
+    return c && !fd.custom ? { id: c.id, z0: c.z0, vf: c.vf, k1: c.k1, k2: c.k2, len: +fd.len }
+      : { id: fd.cable || 'custom', z0: +fd.z0 || 50, vf: +fd.vf || 0.66, k1: +fd.k1 || 0, k2: +fd.k2 || 0, len: +fd.len };
+  }
+
   /* Where the input power goes: wires, insulation, loads, lines, ground, and what radiates.
      Free space and perfect ground: radiated = input minus the losses the solver accounts for (exact).
      Real ground: radiated = the space-wave pattern integrated over the hemisphere; the rest is ground loss,
@@ -1278,8 +1341,14 @@
       ? 'Gain is approximate and was limited: the currents are solved over a perfect mirror while the pattern uses real-ground reflection. The pattern held ' + pat.ratio.toFixed(2) + ' times the input power, which is impossible, so all gains were lowered by ' + capDb.toFixed(1) + ' dB to make radiated power equal input power. The real gain is lower still, because the soil absorbs power. Impedance and SWR are those over the perfect mirror.'
       : 'Gain is approximate: the currents are solved over a perfect mirror while the pattern uses real-ground reflection, as MMANA-GAL does. Close to the ground this overstates gain.');
     const eff = opts && opts.eff ? efficiency(res, pat, model) : null;
+    // feed line from the radio: it starts after the balun of the first source; with several sources it is left out
+    let feed = null; const line = feedOf(model);
+    if (line && res.sources.length === 1) {
+      const fl = feedLine(line, f, [s0.R, s0.X]);
+      feed = { cable: line.id, len: line.len, z0line: line.z0, R: fl.R, X: fl.X, swr: swrOf(fl.R, fl.X, z0), eta: fl.eta, lossDb: -dB(fl.eta), matchedDb: fl.matchedDb };
+    } else if (line) res.warnings.push('The feed line is left out because the model has more than one source; it applies to a single source only.');
     return {
-      res, pat, f, R: s0.R, X: s0.X, swr, z0, approx: !!res.mirrorMix, capDb, eff,
+      res, pat, f, R: s0.R, X: s0.X, swr, z0, approx: !!res.mirrorMix, capDb, eff, feed,
       gain: dB(mx.g), el: mx.el, az: mx.az, fb: (fbRaw => (Math.abs(fbRaw) < 1e-9 ? 0 : fbRaw))(dB(front.tot) - dB(back.tot)),
       pol: front.h >= front.v ? 'Horizontal' : 'Vertical',
       gainH: dB(front.h), gainV: dB(front.v)
@@ -1338,7 +1407,7 @@
             model.objects.push({ type: 'house', x: +v[0] || 0, y: +v[1] || 0, len: +v[2] || 10, wid: +v[3] || 8, eave: +v[4] || 0, ridge: +v[5] || 0, rot: +v[6] || 0, roof: v[7] === 'metal' ? 'metal' : 'none', grid: +v[8] || 1, gutters: v[9] === 'metal' ? 'metal' : 'none', pipes: +v[10] || 0, rEarth: v[11] !== undefined ? +v[11] || 0 : 50 });
             return;
           }
-          const ex = /^\s*Sommerwire (SRC|LOAD|INS|MAT|BOOM):\s*(.*)$/i.exec(line);
+          const ex = /^\s*Sommerwire (SRC|LOAD|INS|MAT|BOOM|FEED):\s*(.*)$/i.exec(line);
           if (ex) { extra.push([ex[1].toUpperCase(), ex[2].split(/[,\t]+/).map(x => x.trim())]); return; }
           const mm = /^\s*(?:Sommerwire|WireModel) TL:\s*(.*)$/i.exec(line);
           if (!mm) { keep.push(line); return; }
@@ -1352,6 +1421,10 @@
           else if (kind === 'LOAD') { const d = model.loads[(+v[0] || 0) - 1]; if (d) { d.Qc = +v[1] || 0; d.Cp = +v[2] || 0; } }
           else if (kind === 'INS') model.ins = { t: +v[0] || 0, er: +v[1] || 1, tand: +v[2] || 0, wires: v.slice(3).join(',') };
           else if (kind === 'BOOM') model.boom = { d: +v[0] || 0, mount: ['bonded', 'insulated'].includes(v[1]) ? v[1] : 'none', axis: ['x', 'y', 'z'].includes(v[2]) ? v[2] : 'x' };
+          else if (kind === 'FEED') {
+            const c = CABLES.find(x => x.id === v[0]);
+            model.feed = { cable: v[0] || 'custom', len: +v[1] || 0, z0: +v[2] || (c ? c.z0 : 50), vf: +v[3] || (c ? c.vf : 0.66), k1: +v[4] || 0, k2: +v[5] || 0, custom: !c || v[6] === 'custom', pw: +v[7] || 100 };
+          }
           else if (kind === 'MAT') { const m = parseInt(v[0], 10); if (m >= 0 && m < MATERIALS.length) model.material = m; }
         });
       }
@@ -1379,6 +1452,7 @@
     model.sources.forEach((s, i) => { if (+s.ratio > 0 && +s.ratio !== 1) ext.push('Sommerwire SRC: ' + (i + 1) + ', ' + +s.ratio); });
     model.loads.forEach((d, i) => { if (d.type !== 1 && (+d.Qc > 0 || +d.Cp > 0)) ext.push('Sommerwire LOAD: ' + (i + 1) + ', ' + (+d.Qc || 0) + ', ' + (+d.Cp || 0)); });
     const bm = model.boom; if (bm && +bm.d > 0 && (bm.mount === 'bonded' || bm.mount === 'insulated')) ext.push('Sommerwire BOOM: ' + [+bm.d, bm.mount, bm.axis || 'x'].join(', '));
+    const fl = feedOf(model); if (fl) ext.push('Sommerwire FEED: ' + [fl.id, fl.len, fl.z0, fl.vf, fl.k1, fl.k2, model.feed.custom ? 'custom' : 'lib', +model.feed.pw || 100].join(', '));
     const ins = model.ins; if (ins && +ins.t > 0) ext.push('Sommerwire INS: ' + [+ins.t, +ins.er || 1, +ins.tand || 0].join(', ') + (ins.wires && String(ins.wires).trim() ? ', ' + String(ins.wires).trim() : ''));
     const ho = (model.objects || []).filter(o => o.type === 'house').map(o => 'Sommerwire HOUSE: ' + [o.x, o.y, o.len, o.wid, o.eave, o.ridge, o.rot, o.roof, o.grid, o.gutters || 'none', +o.pipes || 0, +o.rEarth || 0].map(v => (typeof v === 'number' ? +(+v).toFixed(4) : v)).join(', '));
     L.push('### Comment ###', [model.comment || ''].concat(tl, ho, ext).filter(x => x !== '').join('\r\n'));
@@ -1530,6 +1604,6 @@
     const sg = mesh.segs[loc.seg]; return loc.half % 2 ? sg.p1 : sg.p0;
   }
 
-  root.MM = { efficiency, boomFraction, straightGroups, complexDepth, portPoint, evalExpr, buildMesh, solve, makePattern, analyze, parseMAA, toMAA, parsePos, MATERIALS, lambdaOf, dB, C0,
+  root.MM = { efficiency, CABLES, cableLoss, cableFit, feedLine, feedOf, boomFraction, straightGroups, complexDepth, portPoint, evalExpr, buildMesh, solve, makePattern, analyze, parseMAA, toMAA, parsePos, MATERIALS, lambdaOf, dB, C0,
     varValue, applyVars, evalGoals, makeOptimizer };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
