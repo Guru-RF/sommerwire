@@ -190,6 +190,7 @@ footer a { color: var(--accent); }
   <g stroke="url(#swhg)" stroke-width="5.00" stroke-linecap="round" fill="none"><path d="M41.00,86.00 A19.00,19.00 0 0 1 52.50,68.54 M67.50,68.54 A19.00,19.00 0 0 1 79.00,86.00 M30.00,86.00 A30.00,30.00 0 0 1 52.50,56.95 M67.50,56.95 A30.00,30.00 0 0 1 90.00,86.00 M19.00,86.00 A41.00,41.00 0 0 1 52.50,45.69 M67.50,45.69 A41.00,41.00 0 0 1 101.00,86.00 M8.00,86.00 A52.00,52.00 0 0 1 52.50,34.54 M67.50,34.54 A52.00,52.00 0 0 1 112.00,86.00"/><path d="M60.00,86.00 L60.00,30.00"/><circle cx="60.00" cy="23.50" r="6.00"/></g>
 </svg><div class="brand-text"><h1>Sommerwire</h1><span>Wire Antenna Modeler</span><small class="ver" id="swVer"></small></div></div>
     <div class="toolbar">
+      <button type="button" id="newBtn" title="Start a new design">New</button>
       <select id="exampleSel" aria-label="Load an example antenna">
         <option value="">Examples…</option>
       </select>
@@ -520,6 +521,28 @@ footer a { color: var(--accent); }
     <p>Sommerwire is an independent thin-wire moment-method solver in the MININEC style (pulse currents at nodes, reduced kernel, image ground). It reads and writes the plain-text .maa layout used by MMANA-GAL so you can bring models across, but it is not MMANA-GAL and its numbers can differ slightly. The optimizer is a bounded Nelder–Mead search, restarted with smaller steps.</p>
   </footer>
 </div>
+
+<dialog id="newDlg">
+  <form method="dialog" style="display:grid;gap:12px" id="newForm">
+    <h2 style="margin:0;font-family:var(--f-display);font-size:16px">New design</h2>
+    <div class="row">
+      <label class="fld"><span>Name</span><input id="nName" class="wide" value="New antenna" spellcheck="false" autocomplete="off"></label>
+      <label class="fld"><span>Design frequency (MHz)</span><input id="nFreq" inputmode="decimal"></label>
+    </div>
+    <div class="row">
+      <label class="fld"><span>Start from</span><select id="nStart">
+        <option value="dipole">Half-wave dipole, 10 m up</option>
+        <option value="vertical">Quarter-wave vertical, 4 radials, 3 m up</option>
+        <option value="loop">Full-wave square loop, 10 m up</option>
+        <option value="empty">Nothing: draw it yourself</option>
+      </select></label>
+      <label class="fld"><span>Ground</span><select id="nGround"><option value="2">Real ground (average)</option><option value="0">Free space</option><option value="1">Perfect ground</option></select></label>
+    </div>
+    <p class="hint" id="nHint" style="margin:0;color:var(--muted)"></p>
+    <p class="hint" style="margin:0;color:var(--muted)">The current model is replaced. Save it first (<b>Save .maa</b>) if you want to keep it.</p>
+    <div class="row" style="justify-content:flex-end"><button type="submit" value="ok" class="primary" id="nOk">Start</button><button type="submit" value="cancel" formnovalidate>Cancel</button></div>
+  </form>
+</dialog>
 
 <dialog id="saveDlg">
   <div style="display:grid;gap:10px">
@@ -932,8 +955,8 @@ function job(msg, onProgress, w) {
 
 /* ---------------- status / readout ---------------- */
 function setStatus(kind, text) {
-  const cls = { ok: 'ok', stale: 'stale', err: 'err', busy: 'busy' }[kind];
-  const lab = { ok: 'Calculated', stale: 'Model changed', err: 'Error', busy: 'Calculating' }[kind];
+  const cls = { ok: 'ok', stale: 'stale', err: 'err', busy: 'busy', idle: 'stale' }[kind];
+  const lab = { ok: 'Calculated', stale: 'Model changed', err: 'Error', busy: 'Calculating', idle: 'Empty' }[kind];
   $('#status').innerHTML = '<span class="pill ' + cls + '">' + lab + '</span><span></span>';
   $('#status span:last-child').textContent = text || '';
 }
@@ -1230,6 +1253,8 @@ async function calculate(opts) {
   clearTimeout(calcTimer);
   if (S.calcBusy) { if (S.calcAgain !== 'full') S.calcAgain = live ? 'live' : 'full'; return; }
   let model;
+  // a new, empty design: nothing to solve yet, and the old numbers must not linger in the strip
+  if (!S.model.wires.length) { S.last = null; renderReadout(); renderResults(); setStatus('idle', 'No wires yet: add them on the Geometry tab or draw them in the 3D editor, then add a source.'); return; }
   try { model = numericModel(); } catch (e) { setStatus('err', e.message); return; }
   const key = JSON.stringify(model);
   S.calcBusy = true;
@@ -2723,6 +2748,41 @@ function modelFromMAA(text) {
   if (!m.wires.length) throw new Error('No wires found in this file.');
   return m;
 }
+/* a new design: a starting antenna sized with R (one wavelength at the design frequency), or nothing at all */
+const NEW_HINTS = {
+  dipole: 'A straight 1 mm copper wire, 0.485 λ long, fed at its centre: close to resonance at 10 m on the HF bands. Its lengths are written with R, so they follow the design frequency.',
+  vertical: 'A 0.25 λ radiator with four horizontal 0.25 λ radials, fed at the base, 3 m above the ground: close to resonance, about 25–35 Ω.',
+  loop: 'A vertical square of 1.05 λ around, fed at the middle of the bottom side: close to resonance, about 100–130 Ω.',
+  empty: 'No wires yet: add them on the Geometry tab, or draw them in the 3D editor (and add a source there).'
+};
+function newModel(kind, name, freq, gtype) {
+  const w = (x1, y1, z1, x2, y2, z2, r) => ({ x1, y1, z1, x2, y2, z2, r: r || '1', seg: '-1' });
+  const m = { name, freq, wires: [], sources: [], loads: [], tls: [], objects: [], material: 1, z0: 50, comment: '',
+    ground: { type: gtype, height: 0, eps: 13, sigma: 0.005, nf: 'sommerfeld' } };
+  if (kind === 'dipole') { m.wires = [w('0', '-0.2425*R', '10', '0', '0.2425*R', '10')]; m.sources = [{ pos: 'w1c', phase: 0, mag: 1 }]; }
+  if (kind === 'vertical') {
+    m.wires = [w('0', '0', '3', '0', '0', '3+0.25*R', '2')].concat([['0.25*R', '0'], ['0', '0.25*R'], ['-0.25*R', '0'], ['0', '-0.25*R']].map(([x, y]) => w('0', '0', '3', x, y, '3')));
+    m.sources = [{ pos: 'w1b', phase: 0, mag: 1 }];
+  }
+  if (kind === 'loop') {
+    const a = '0.263*R', h = '0.1315*R';
+    m.wires = [w('0', '-' + h, '10', '0', h, '10'), w('0', h, '10', '0', h, '10+' + a), w('0', h, '10+' + a, '0', '-' + h, '10+' + a), w('0', '-' + h, '10+' + a, '0', '-' + h, '10')];
+    m.sources = [{ pos: 'w1c', phase: 0, mag: 1 }];
+  }
+  return m;
+}
+$('#newBtn').onclick = () => {
+  $('#nFreq').value = S.calcFreq || 14.15; $('#nHint').textContent = NEW_HINTS[$('#nStart').value];
+  $('#newDlg').showModal(); $('#nName').select();
+};
+$('#nStart').onchange = e => { $('#nHint').textContent = NEW_HINTS[e.target.value]; };
+$('#newDlg').addEventListener('close', () => {
+  if ($('#newDlg').returnValue !== 'ok') return;
+  const f = +$('#nFreq').value > 0 ? +$('#nFreq').value : 14.15, kind = $('#nStart').value;
+  S.history = []; loadModel(newModel(kind, $('#nName').value.trim() || 'New antenna', f, +$('#nGround').value));
+  renderResults();
+  if (kind === 'empty') { const t = $('button[data-tab=geometry]'); if (t) t.click(); }
+});
 $('#exampleSel').onchange = e => {
   if (e.target.value === '') return;
   const ex = EXAMPLES[+e.target.value];
@@ -2789,7 +2849,7 @@ $('#closeDlg').onclick = () => $('#saveDlg').close();
 
 /* ---------------- boot ---------------- */
 // bump with every published change, so people can see which version their browser is showing
-const SW_VERSION = '1.8.1', SW_DATE = '2026-11-30';
+const SW_VERSION = '1.8.2', SW_DATE = '2026-11-30';
 $('#swVer').textContent = 'v' + SW_VERSION + ' · ' + SW_DATE; $('#swVerFoot').textContent = 'version ' + SW_VERSION + ' (' + SW_DATE + ')';
 startWorker().finally(() => {
   loadModel(clone(EXAMPLES[0]));

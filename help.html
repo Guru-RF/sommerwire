@@ -86,7 +86,7 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f
 <h2 id="h-start">Quick start</h2>
 <ol>
   <li>The first time you open Sommerwire it shows the 3-element Yagi, already calculated, turning in the 3D editor; after that it reopens the tab you used last.</li>
-  <li>Pick a model from <b>Examples…</b> at the top, or open your own <code>.maa</code> file with <b>Open .maa</b>.</li>
+  <li>Pick a model from <b>Examples…</b> at the top, open your own <code>.maa</code> file with <b>Open .maa</b>, or start from scratch with <b>New</b>.</li>
   <li>Press <b>Calculate</b>. The readout strip shows impedance, SWR, gain and the main-lobe angle at the calculation frequency.</li>
   <li>Look at the antenna and its currents on the <b>3D editor</b> tab; drag a wire end and watch the pattern change.</li>
   <li>Run a <b>Frequency sweep</b> to see SWR, impedance, gain and the Smith chart over a band or the whole HF range.</li>
@@ -108,6 +108,7 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f
 
 <h3 id="h-files">Examples, opening and exporting</h3>
 <ul>
+  <li><b>New</b> starts a new design: give it a name and a design frequency, and start from a half-wave dipole, a quarter-wave vertical with four radials, a full-wave square loop (all close to resonance, with lengths written with <code>R</code> so they follow the design frequency), or nothing at all, to draw it yourself. The current model is replaced, so save it first if you want to keep it.</li>
   <li><b>Examples…</b> loads a ready model, grouped by band (160, 80, 40 and 20 m, multi-band HF, VHF/UHF). The list covers dipoles and inverted Vs (plain, loaded, trapped, fan and off-centre fed), ladder-line fed multiband dipoles, end-fed wires, wire and tube Yagis, a Moxon, quads, delta and horizontal loops, a hexbeam, a log-periodic, verticals on radials or ground (including a phased 4-square), a magnetic loop, a Beverage receive antenna and a VHF/UHF Yagi pair. Each example has a short description of what it shows.</li>
   <li><b>Open .maa</b> reads an MMANA-GAL file: wires, sources, loads, segmentation, ground, frequency and comment. Sommerwire's own additions (transmission lines, houses) travel in the comment section, so MMANA-GAL still opens the file and simply ignores them.</li>
   <li><b>Save .maa</b> saves the model as a <code>.maa</code> file named after the antenna: Chrome and Edge ask where to save it, other browsers download it. When Sommerwire runs inside another page (such as a preview frame) it shows the file text instead, with <b>Download</b> and <b>Copy</b> buttons; in the claude.ai viewer, Download saves it as <code>.maa.txt</code> (that viewer does not allow <code>.maa</code>), so remove the <code>.txt</code> afterwards.</li>
