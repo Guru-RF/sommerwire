@@ -1223,7 +1223,7 @@
   const dB = x => (x > 1e-30 ? 10 * Math.log10(x) : -300);
 
   /* ---------- ferrite: ununs, baluns and chokes ----------
-     Ported from unun_model.py by ON9PK, after Owen Duffy (VK1OD, owenduffy.net): a winding of N turns on a toroid has
+     Based on the work of Owen Duffy (VK1OD, owenduffy.net): a winding of N turns on a toroid has
      Zw = j w mu0 N^2 (A/l) (mu' - j mu''), so any voltage across it loses |V|^2 Re(1/Zw) in the core.
      Complex permeability: Fair-Rite "Complex Permeability vs. Frequency" data for 31, 43, 52 and 61 material
      (small signal, B < 1 mT, 25 degC), 0.1-120 MHz, interpolated linearly in log f. Toroid sizes: Fair-Rite nominal. */
@@ -1323,7 +1323,7 @@
     const ch = [(ep[0] + em[0]) / 2, (ep[1] + em[1]) / 2], sh = [(ep[0] - em[0]) / 2, (ep[1] - em[1]) / 2];
     return [ch, [z0 * sh[0], z0 * sh[1]], [sh[0] / z0, sh[1] / z0], ch];
   }
-  /* One transformer at fHz loaded by ZL ([R, X]); RMS convention with 1 V at the input, as in unun_model.py.
+  /* One transformer at fHz loaded by ZL ([R, X]); RMS convention with 1 V at the input.
      Returns the input impedance, the share of the input power that reaches the load, the shares lost in core, copper
      and line, and what is needed to scale flux and heating to a real power. */
   function xfmrAnalyze(x, fHz, ZL) {
@@ -1374,7 +1374,7 @@
     const core = toroid(ld.core, ld.mix, ld.stack), Zw = windingZ(core, Math.max(1, +ld.N || 1), fHz);
     return +ld.Cs > 0 ? cpar(Zw, capC(fHz, ld.Cs * 1e-12)) : Zw;
   }
-  // the designs of unun_model.py (its 1:1 chokes are a choke load on the shield wire here)
+  // twelve common designs (1:1 chokes are a choke load on the shield wire instead)
   const XFMR_PRESETS = [
     { id: 'EFHW 49:1, FT240-43, 2:14, 100 pF', topo: 'auto', core: 'FT240', mix: '43', stack: 1, Np: 2, Ns: 14, ccomp: 100 },
     { id: 'EFHW 49:1, FT240-43, 3:21, auto C', topo: 'auto', core: 'FT240', mix: '43', stack: 1, Np: 3, Ns: 21, ccomp: 'auto', lleak: 35 },

@@ -1,10 +1,11 @@
-// Ununs, baluns and ferrite chokes: the port of unun_model.py (ON9PK, after Owen Duffy VK1OD, Fair-Rite data).
+// Ununs, baluns and ferrite chokes (after Owen Duffy VK1OD, Fair-Rite data), checked against reference values
+// computed independently while the model was developed.
 const assert = require('node:assert/strict');
 const test = require('node:test');
 require('../engine.js');
-const ref = require('./ferrite/unun-model-reference.json');
+const ref = require('./ferrite/reference.json');
 
-test('every preset gives the same numbers as unun_model.py (120 cases)', () => {
+test('every preset gives the reference numbers (120 cases)', () => {
   for (const r of ref) {
     const a = MM.xfmrAnalyze(MM.XFMR_PRESETS[r.i], r.f, [r.ZLr, r.ZLi]);
     const where = MM.XFMR_PRESETS[r.i].id + ' at ' + r.f / 1e6 + ' MHz';
