@@ -5,7 +5,7 @@ This RF.Guru edition of Sommerwire was made by **ON9PK Koen Van den Heuvel** and
 Koen created Sommerwire with Claude Opus 5.5 in November 2026 and maintains the upstream project.
 Joeri co-developed the RF.Guru edition and contributed fixes and reviews upstream. [Upstream repository](https://github.com/KoenVdH/sommerwire) · [RF.Guru repository](https://github.com/Guru-RF/sommerwire)
 
-The RF.Guru entries follow the first-parent merge history through 28 November 2026. The upstream entries use the
+The RF.Guru entries follow the first-parent merge history through the latest entry below. The upstream entries use the
 GitHub PR states and closure times recorded on 26–27 November and the merge and adoption commits included in this
 checkout. Dates and times are UTC. GitHub updates the PR lists as work lands.
 [Verified RF.Guru base](https://github.com/Guru-RF/sommerwire/commit/f3d0362d) · [Live merges into RF.Guru main](https://github.com/Guru-RF/sommerwire/pulls?q=is%3Apr+is%3Amerged+base%3Amain) · [All upstream PRs](https://github.com/KoenVdH/sommerwire/pulls?q=is%3Apr)
