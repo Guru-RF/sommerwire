@@ -11,13 +11,12 @@ EFHW-8010
 1,	1
 w4b,	0.0,	1.0
 *** Load ***
-2,	1
-w4b,	0,	0,	100,	0
+1,	1
 w4c,	0,	1.5,	0,	0
 *** Segmentation ***
 800,	80,	2,	2
 *** G/H/M/R/AzEl/X ***
 2,	10.00,	1,	50.0,	120,	60,	0
 ### Comment ###
-EFHW-8010 end-fed half-wave for 80-10 m as an inverted V, fed through a 49:1 unun: the source's Balun 49 (ideal, lossless), so the impedance and SWR shown are those the 50 ohm coax sees. The unun's own loss, often 0.5-1 dB, is not included.
-Sommerwire SRC: 1, 49
+EFHW-8010 end-fed half-wave for 80-10 m as an inverted V, fed through a 49:1 unun on an FT240-43 core (2:14 turns, 100 pF across the 50 ohm side), modelled with its core and copper loss (Unun or balun on the Calculate tab), so the impedance, SWR and efficiency shown are those at the 50 ohm side. Earlier versions used an ideal 49:1 and put the 100 pF in series on the 2450 ohm side; the capacitor belongs across the primary, where it compensates the leakage inductance. The 1.5 uH coil near the feed is part of the antenna. Leakage (70 nH per turn squared) and winding capacitance (4 pF) are typical values, not measured on this product.
+Sommerwire XFMR: auto, FT240, 43, 1, 2, 14, 0, 70, 4, 100, 1, 50, 0.7, 0.05, 0, EFHW 49:1; FT240-43; 2:14; 100 pF

@@ -937,6 +937,7 @@
       const loc = locate(mesh, ld.pos); if (!loc) return;
       let zr, zi;
       if (ld.type === 1) { zr = +ld.R || 0; zi = +ld.X || 0; }
+      else if (ld.type === 3) [zr, zi] = chokeZ(ld, f * 1e6);
       else {
         // coil: omega*L/Q in series with jwL, optionally across its own self-capacitance Cp;
         // capacitor: -j/(wC) with loss 1/(wC Qc) in series. Type 0 puts them in series, type 2 in parallel (trap).
@@ -954,7 +955,7 @@
       }
       const sg = bases.map(b => partSign(b, loc.half, loc.dir));
       for (let i = 0; i < N; i++) if (sg[i]) for (let j = 0; j < N; j++) if (sg[j]) { Zr[i * N + j] += zr * sg[i] * sg[j]; Zi[i * N + j] += zi * sg[i] * sg[j]; }
-      loadsUsed.push({ ld, sg, zr });
+      loadsUsed.push({ ld, sg, zr, zi });
     });
 
     // ---- transmission lines ----
@@ -1094,7 +1095,7 @@
     for (let h = 0; h < Hn; h++) { const m2 = hr[h] * hr[h] + hiA[h] * hiA[h]; pW += 0.5 * hRw[h] * m2; pI += 0.5 * hRi[h] * m2; }
     const loadLoss = loadsUsed.map(u => {
       let ir = 0, ii = 0; for (let i = 0; i < N; i++) if (u.sg[i]) { ir += u.sg[i] * Ir[i]; ii += u.sg[i] * Ii[i]; }
-      return { pos: u.ld.pos, P: 0.5 * u.zr * (ir * ir + ii * ii) };
+      return { pos: u.ld.pos, P: 0.5 * u.zr * (ir * ir + ii * ii), I: Math.hypot(ir, ii), Z: Math.hypot(u.zr, u.zi), choke: u.ld.type === 3 ? { core: u.ld.core, mix: u.ld.mix, stack: u.ld.stack, N: u.ld.N } : null };
     });
     const lineLoss = lines.map(l => {
       if (!l.y) return 0;
@@ -1221,6 +1222,174 @@
 
   const dB = x => (x > 1e-30 ? 10 * Math.log10(x) : -300);
 
+  /* ---------- ferrite: ununs, baluns and chokes ----------
+     Ported from unun_model.py by ON9PK, after Owen Duffy (VK1OD, owenduffy.net): a winding of N turns on a toroid has
+     Zw = j w mu0 N^2 (A/l) (mu' - j mu''), so any voltage across it loses |V|^2 Re(1/Zw) in the core.
+     Complex permeability: Fair-Rite "Complex Permeability vs. Frequency" data for 31, 43, 52 and 61 material
+     (small signal, B < 1 mT, 25 degC), 0.1-120 MHz, interpolated linearly in log f. Toroid sizes: Fair-Rite nominal. */
+  const FERRITE = {
+    '31': [
+    [1.00e5,1401.93,41.61],[2.00e5,1386.57,72.67],[3.00e5,1387.50,106.76],[5.00e5,1390.55,183.07],
+    [6.67e5,1390.14,260.16],[1.00e6,1400.65,463.22],[2.00e6,980.76,734.77],[2.33e6,854.67,752.33],
+    [2.68e6,757.67,728.33],[3.09e6,668.67,696.33],[3.56e6,590.00,657.67],[4.09e6,520.67,616.00],
+    [4.71e6,460.33,571.33],[5.43e6,409.00,527.00],[6.25e6,365.67,484.33],[7.20e6,329.0,444.33],
+    [8.29e6,299.0,408.33],[9.54e6,272.0,375.33],[1.10e7,248.0,346.67],[1.26e7,227.0,321.67],
+    [1.46e7,206.0,299.00],[1.68e7,187.0,278.67],[1.93e7,168.0,260.00],[2.22e7,149.67,242.33],
+    [2.56e7,132.33,226.33],[2.95e7,115.67,210.33],[3.39e7,100.7,195.0],[3.91e7,86.2,180.0],
+    [4.50e7,73.33,165.33],[5.18e7,61.8,151.67],[5.96e7,51.27,138.67],[6.87e7,43.0,130.0],
+    [7.56e7,39.06,125.0],[1.24e8,14.7,86.5],
+    ],
+    '43': [
+    [1.17e5,788.0,6.0],[3.00e5,790.6,10.9],[5.48e5,795.1,17.9],[7.00e5,787.8,24.9],
+    [1.00e6,747.1,62.8],[1.17e6,713.5,83.0],[1.36e6,673.6,107.3],[1.60e6,637.4,131.6],
+    [1.84e6,608.7,155.2],[2.15e6,572.3,176.3],[2.50e6,544.2,194.4],[2.92e6,513.4,208.9],
+    [3.40e6,480.6,219.6],[3.96e6,446.9,226.8],[4.62e6,413.5,230.6],[5.38e6,380.8,231.5],
+    [6.27e6,349.2,230.3],[7.31e6,318.9,227.4],[8.51e6,289.8,223.5],[9.92e6,261.7,218.7],
+    [1.16e7,234.3,212.7],[1.35e7,207.7,205.8],[1.57e7,182.0,197.6],[1.83e7,157.5,188.2],
+    [2.13e7,134.6,177.5],[2.48e7,113.8,165.8],[2.89e7,94.9,153.5],[3.37e7,78.7,140.9],
+    [3.93e7,64.2,128.3],[4.58e7,51.9,116.0],[5.34e7,41.5,104.2],[6.22e7,32.8,92.9],
+    [7.25e7,25.7,82.3],[8.44e7,19.9,72.6],[9.84e7,15.3,63.8],[1.15e8,11.6,55.9],
+    ],
+    '52': [
+    [1.00e5,268.08,3.14],[3.00e5,266.51,2.74],[5.00e5,265.73,2.74],[9.60e5,265.25,3.01],
+    [3.00e6,268.44,5.62],[5.00e6,293.51,18.88],[5.29e6,290.76,24.42],[5.74e6,295.23,33.27],
+    [6.19e6,298.26,43.80],[6.64e6,299.66,55.65],[7.16e6,298.92,70.27],[7.77e6,295.43,87.04],
+    [8.38e6,288.51,103.16],[8.99e6,278.83,117.07],[9.69e6,265.16,129.99],[1.05e7,249.12,139.81],
+    [1.13e7,233.44,145.57],[1.22e7,217.14,148.73],[1.32e7,200.97,149.32],[1.42e7,186.96,148.17],
+    [1.53e7,174.90,145.94],[1.65e7,162.89,142.49],[1.79e7,151.28,137.95],[1.93e7,141.63,133.21],
+    [2.07e7,133.64,128.53],[2.23e7,126.05,123.35],[2.41e7,119.14,118.07],[2.59e7,113.54,113.46],
+    [2.80e7,108.44,108.87],[3.04e7,103.41,104.39],[3.27e7,99.30,100.66],[3.51e7,95.63,97.55],
+    [3.79e7,91.73,94.55],[4.11e7,87.85,91.53],[4.43e7,84.32,89.01],[4.75e7,81.03,86.86],
+    [5.13e7,77.51,84.65],[5.55e7,73.90,82.51],[6.43e7,67.17,78.73],[7.53e7,60.20,75.03],
+    [8.71e7,53.85,71.85],[1.02e8,47.02,68.63],[1.18e8,40.44,65.52],
+    ],
+    '61': [
+    [1.00e6,123.63,0.497],[1.49e6,123.60,0.520],[2.06e6,123.69,0.490],[3.07e6,123.83,0.567],
+    [4.06e6,124.19,0.644],[5.16e6,124.68,0.758],[6.06e6,125.19,0.842],[7.11e6,125.98,0.953],
+    [8.02e6,126.72,1.080],[9.04e6,127.70,1.230],[1.02e7,129.10,1.492],[1.11e7,129.14,1.758],
+    [1.23e7,130.88,2.191],[1.34e7,132.62,2.704],[1.44e7,134.62,3.359],[1.55e7,136.86,4.233],
+    [1.66e7,139.62,5.515],[1.80e7,143.43,7.752],[1.94e7,147.58,10.923],[2.08e7,151.80,15.316],
+    [2.16e7,154.11,18.431],[2.25e7,156.53,22.544],[2.34e7,158.61,27.286],[2.43e7,160.14,32.535],
+    [2.52e7,161.01,38.278],[2.62e7,161.11,44.287],[2.71e7,160.39,50.416],[2.81e7,158.30,57.409],
+    [2.93e7,154.55,64.979],[3.05e7,149.89,71.434],[3.17e7,144.33,76.886],[3.29e7,138.30,81.204],
+    [3.41e7,132.23,84.361],[3.53e7,126.29,86.575],[3.65e7,120.52,88.059],[3.79e7,114.38,88.922],
+    [3.95e7,108.09,89.144],[4.27e7,97.31,88.268],[4.59e7,88.67,86.347],[4.93e7,81.28,83.851],
+    [5.35e7,74.11,80.710],[5.77e7,68.43,77.844],[6.66e7,59.39,72.861],[7.77e7,50.96,67.713],
+    [9.01e7,44.08,63.044],[1.01e8,39.42,59.682],[1.17e8,33.81,55.538],
+    ],
+    };
+  // Curie temperature (degC, Fair-Rite minimum)
+  const CURIE = { '31': 130, '43': 130, '52': 250, '61': 300 };
+  // toroid OD, ID, height in mm
+  const TOROIDS = { FT50: [12.70, 7.15, 4.90], FT82: [21.00, 13.20, 6.35], FT114: [29.00, 19.00, 7.50], FT140: [35.55, 22.90, 12.70], FT240: [61.00, 35.55, 12.70] };
+  const MU0F = 4e-7 * Math.PI, RHO_CU = 1.72e-8;
+  function ferriteMu(mix, fHz) {
+    const d = FERRITE[mix] || FERRITE['43'];
+    if (fHz <= d[0][0]) return [d[0][1], -d[0][2]];
+    if (fHz >= d[d.length - 1][0]) return [d[d.length - 1][1], -d[d.length - 1][2]];
+    for (let i = 0; i < d.length - 1; i++) {
+      const [f1, a1, b1] = d[i], [f2, a2, b2] = d[i + 1];
+      if (f1 <= fHz && fHz <= f2) { const t = Math.log(fHz / f1) / Math.log(f2 / f1); return [a1 + t * (a2 - a1), -(b1 + t * (b2 - b1))]; }
+    }
+    return [d[0][1], -d[0][2]];
+  }
+  function toroid(size, mix, stack) {
+    const [OD, ID, h] = (TOROIDS[size] || TOROIDS.FT240).map(x => x * 1e-3), n = Math.max(1, Math.round(+stack || 1));
+    const odc = OD * 100, idc = ID * 100, H = h * 100 * n;
+    return {
+      size, mix: FERRITE[mix] ? mix : '43', stack: n,
+      k: n * h * Math.log(OD / ID) / (2 * Math.PI),          // A/l, m
+      Ae: n * (OD - ID) / 2 * h,                              // m^2
+      surface: 2 * Math.PI / 4 * (odc * odc - idc * idc) + Math.PI * (odc + idc) * H,   // cm^2
+      turn: 2 * (h * n + (OD - ID) / 2) + 0.006               // m of wire per turn
+    };
+  }
+  // winding impedance (series form) of N turns at fHz, as [re, im]
+  function windingZ(core, N, fHz) { const w = 2 * Math.PI * fHz, m = ferriteMu(core.mix, fHz), s = w * MU0F * N * N * core.k; return [-s * m[1], s * m[0]]; }
+  // AC resistance of round copper wire with skin effect, times a proximity factor
+  function rAC(len, dmm, fHz, prox = 2) {
+    const d = dmm * 1e-3, del = Math.sqrt(RHO_CU / (Math.PI * fHz * MU0F));
+    return prox * RHO_CU * len / (d > 2 * del ? Math.PI * d * del : Math.PI * d * d / 4);
+  }
+  const cadd = (...z) => z.reduce((a, b) => [a[0] + b[0], a[1] + b[1]], [0, 0]);
+  const cinv = a => cdiv([1, 0], a);
+  const cpar = (...z) => cinv(cadd(...z.map(cinv)));
+  const cabs2 = a => a[0] * a[0] + a[1] * a[1];
+  const capC = (fHz, C) => [0, -1 / (2 * Math.PI * fHz * C)];
+  // ABCD of a short line: Z0 (real), length, velocity factor, matched loss in dB/m at 10 MHz scaled with sqrt(f)
+  function lineABCD(fHz, z0, len, vf, lossDbM10) {
+    const al = lossDbM10 / 8.686 * Math.sqrt(fHz / 10e6), be = 2 * Math.PI * fHz / (C0 * 1e6 * vf);
+    const ep = cexp([al * len, be * len]), em = cexp([-al * len, -be * len]);
+    const ch = [(ep[0] + em[0]) / 2, (ep[1] + em[1]) / 2], sh = [(ep[0] - em[0]) / 2, (ep[1] - em[1]) / 2];
+    return [ch, [z0 * sh[0], z0 * sh[1]], [sh[0] / z0, sh[1] / z0], ch];
+  }
+  /* One transformer at fHz loaded by ZL ([R, X]); RMS convention with 1 V at the input, as in unun_model.py.
+     Returns the input impedance, the share of the input power that reaches the load, the shares lost in core, copper
+     and line, and what is needed to scale flux and heating to a real power. */
+  function xfmrAnalyze(x, fHz, ZL) {
+    const core = toroid(x.core, x.mix, x.stack), w = 2 * Math.PI * fHz;
+    let Zin, Pin, Pload, Pcore, Pcu = 0, Pline = 0, Vc, Nc;
+    if (x.topo === 'auto') {
+      const n = x.Ns / x.Np, Lk = (+x.lleak || 70) * 1e-9 * x.Np * x.Np;
+      const Zm = windingZ(core, x.Np, fHz);
+      const Rcu = rAC(core.turn * x.Np, +x.wire || 1, fHz) + rAC(core.turn * x.Ns, +x.wire || 1, fHz) / (n * n);
+      const Zser = [Rcu, w * Lk];
+      const Zsec = +x.cs > 0 ? cpar(ZL, capC(fHz, x.cs * 1e-12)) : ZL;
+      const ZM = cpar(Zm, [Zsec[0] / (n * n), Zsec[1] / (n * n)]), Zb = cadd(Zser, ZM);
+      const Cc = x.ccomp === 'auto' ? Lk / 2500 : (+x.ccomp || 0) * 1e-12;
+      Zin = Cc > 0 ? cpar(Zb, capC(fHz, Cc)) : Zb;
+      const I = cinv(Zb), VM = cmul(I, ZM);
+      Pcu = cabs2(I) * Rcu; Pcore = cabs2(VM) * cinv(Zm)[0];
+      const Vs = [VM[0] * n, VM[1] * n]; Pload = cabs2(Vs) * cinv(ZL)[0];
+      Pin = cinv(Zin)[0]; Vc = Math.sqrt(cabs2(VM)); Nc = x.Np;
+    } else {
+      const L = +x.len > 0 ? +x.len : x.N * core.turn, z0 = +x.z0 || 50, vf = +x.vf || 0.7, lo = +x.lineLoss >= 0 ? +x.lineLoss : 0.05;
+      const [A, B, C, D] = lineABCD(fHz, z0, L, vf, lo), Zch = windingZ(core, x.N, fHz);
+      if (x.topo === 'ruthroff') {
+        const I2 = cdiv([1 + A[0], A[1]], cadd(cmul(A, ZL), B));
+        const V2 = cadd(cmul(I2, ZL), [-1, 0]);
+        const I1 = cadd(cmul(C, V2), cmul(D, I2));
+        const Is = cadd(I1, I2, cinv(Zch));
+        Zin = cinv(Is); Pin = Is[0]; Pload = cabs2(I2) * ZL[0]; Pcore = cinv(Zch)[0]; Vc = 1;
+      } else {   // guanella: two lines in parallel at the input, in series at the output
+        const Zh = [ZL[0] / 2, ZL[1] / 2];
+        const Z1 = cdiv(cadd(cmul(A, Zh), B), cadd(cmul(C, Zh), D));
+        const I1 = cinv(Z1), I2 = cinv(cadd(cmul(A, Zh), B)), V2 = cmul(I2, Zh);
+        Pcore = cabs2(V2) * cinv(Zch)[0];
+        const Is = cadd([2 * I1[0], 2 * I1[1]], cdiv(V2, Zch));
+        Zin = cinv(Is); Pin = Is[0]; Pload = cabs2(I2) * ZL[0]; Vc = Math.sqrt(cabs2(V2));
+      }
+      Pline = Math.max(0, Pin - Pload - Pcore); Nc = x.N;
+    }
+    const fr = v => (Pin > 0 ? v / Pin : 0);
+    // flux at 1 W into the transformer, peak, mT: B = sqrt(2) Vrms / (w N Ae)
+    const B1 = Math.sqrt(2) * Vc / Math.sqrt(Math.max(Pin, 1e-30)) / (w * Nc * core.Ae) * 1e3;
+    return { R: Zin[0], X: Zin[1], eta: fr(Pload), core: fr(Pcore), cu: fr(Pcu), line: fr(Pline), B1, surface: core.surface, curie: CURIE[core.mix] };
+  }
+  const xfmrRatio = x => (x.topo === 'auto' ? (x.Ns / x.Np) * (x.Ns / x.Np) : 4);
+  // temperature rise of a core (ferrite-industry rule of thumb, still air, steady state): dT = (P_mW / A_cm2)^0.833
+  const coreRise = (P, surface) => (P > 0 ? Math.pow(P * 1000 / surface, 0.833) : 0);
+  // ferrite choke on a wire: the winding impedance across its own capacitance
+  function chokeZ(ld, fHz) {
+    const core = toroid(ld.core, ld.mix, ld.stack), Zw = windingZ(core, Math.max(1, +ld.N || 1), fHz);
+    return +ld.Cs > 0 ? cpar(Zw, capC(fHz, ld.Cs * 1e-12)) : Zw;
+  }
+  // the designs of unun_model.py (its 1:1 chokes are a choke load on the shield wire here)
+  const XFMR_PRESETS = [
+    { id: 'EFHW 49:1, FT240-43, 2:14, 100 pF', topo: 'auto', core: 'FT240', mix: '43', stack: 1, Np: 2, Ns: 14, ccomp: 100 },
+    { id: 'EFHW 49:1, FT240-43, 3:21, auto C', topo: 'auto', core: 'FT240', mix: '43', stack: 1, Np: 3, Ns: 21, ccomp: 'auto', lleak: 35 },
+    { id: 'EFHW 49:1, 2 × FT240-43, 2:14, 100 pF', topo: 'auto', core: 'FT240', mix: '43', stack: 2, Np: 2, Ns: 14, ccomp: 100, lleak: 90 },
+    { id: 'EFHW 49:1, FT240-52, 3:21, auto C', topo: 'auto', core: 'FT240', mix: '52', stack: 1, Np: 3, Ns: 21, ccomp: 'auto', lleak: 35 },
+    { id: 'EFHW 49:1, FT240-61, 4:28, auto C', topo: 'auto', core: 'FT240', mix: '61', stack: 1, Np: 4, Ns: 28, ccomp: 'auto', lleak: 20 },
+    { id: 'EFHW 64:1, FT140-43, 2:16 (QRP 25 W)', topo: 'auto', core: 'FT140', mix: '43', stack: 1, Np: 2, Ns: 16, ccomp: 'auto', lleak: 50, wire: 0.6 },
+    { id: 'EFHW 49:1, FT82-43, 3:21 (QRP 10 W)', topo: 'auto', core: 'FT82', mix: '43', stack: 1, Np: 3, Ns: 21, ccomp: 'auto', lleak: 20, wire: 0.4 },
+    { id: '9:1 auto, FT240-43, 9 t trifilar', topo: 'auto', core: 'FT240', mix: '43', stack: 1, Np: 9, Ns: 27, lleak: 8, cs: 10 },
+    { id: '9:1 auto, FT140-43, 7 t trifilar', topo: 'auto', core: 'FT140', mix: '43', stack: 1, Np: 7, Ns: 21, lleak: 10, cs: 8, wire: 0.8 },
+    { id: '4:1 Ruthroff, FT140-43, 10 t bifilar', topo: 'ruthroff', core: 'FT140', mix: '43', stack: 1, N: 10, z0: 50 },
+    { id: '4:1 Ruthroff, FT240-61, 12 t (Z0 100)', topo: 'ruthroff', core: 'FT240', mix: '61', stack: 1, N: 12, z0: 100 },
+    { id: '4:1 Guanella, FT240-31, 8 t (Z0 100)', topo: 'guanella', core: 'FT240', mix: '31', stack: 1, N: 8, z0: 100 }
+  ].map(p => Object.assign({ lleak: 70, cs: p.topo === 'auto' ? 4 : 0, ccomp: 0, wire: 1, vf: 0.7, lineLoss: 0.05, len: 0 }, p));
+
   /* ---------- feed line from the radio ----------
      Matched loss in dB/100 m = k1 sqrt(f) + k2 f (f in MHz): the first term is conductor loss (skin effect), the second
      dielectric loss. Fitted to published tables: W2VA (qsl.net/w2va/coax.htm, converted from dB/100 ft), VK5BAR
@@ -1322,7 +1491,7 @@
       ground = Math.max(0, rest - rad);
     }
     const fr = x => (Pin > 0 ? x / Pin : 0);
-    return { Pin, eff: fr(rad), rad: fr(rad), wire: fr(L.wire), ins: fr(L.ins), loads: L.loads.map(x => ({ pos: x.pos, f: fr(x.P) })),
+    return { Pin, eff: fr(rad), rad: fr(rad), wire: fr(L.wire), ins: fr(L.ins), loads: L.loads.map(x => ({ pos: x.pos, f: fr(x.P), I: x.I, Z: x.Z, choke: x.choke })),
       load: fr(pl), line: fr(pt), ground: fr(ground), approx: !!res.mirrorMix || coarse, coarse, realGround: gt === 2 };
   }
 
@@ -1332,6 +1501,13 @@
     const mx = pat.findMax();
     const front = pat.gain(mx.el, mx.az), back = pat.gain(mx.el, (mx.az + 180) % 360);
     const s0 = res.sources[0];
+    // a transformer with losses at the first source replaces its ideal ratio: the feed sees its input impedance
+    let xfmr = null; const X = model.xfmr && model.xfmr.topo ? model.xfmr : null;
+    if (X && res.sources.length === 1) {
+      const xa = xfmrAnalyze(X, f * 1e6, [s0.Rant, s0.Xant]);
+      xfmr = Object.assign({ name: X.id || 'Transformer', ratio: xfmrRatio(X) }, xa);
+      s0.R = xa.R; s0.X = xa.X; s0.ratio = xfmr.ratio;
+    } else if (X) res.warnings.push('The unun or balun is left out because the model has more than one source; it applies to a single source only.');
     const z0 = +(model.z0 || 50);
     const gr = divC(s0.R - z0, s0.X, s0.R + z0, s0.X);
     const gm = Math.hypot(gr[0], gr[1]);
@@ -1348,7 +1524,7 @@
       feed = { cable: line.id, len: line.len, z0line: line.z0, R: fl.R, X: fl.X, swr: swrOf(fl.R, fl.X, z0), eta: fl.eta, lossDb: -dB(fl.eta), matchedDb: fl.matchedDb };
     } else if (line) res.warnings.push('The feed line is left out because the model has more than one source; it applies to a single source only.');
     return {
-      res, pat, f, R: s0.R, X: s0.X, swr, z0, approx: !!res.mirrorMix, capDb, eff, feed,
+      res, pat, f, R: s0.R, X: s0.X, swr, z0, approx: !!res.mirrorMix, capDb, eff, feed, xfmr,
       gain: dB(mx.g), el: mx.el, az: mx.az, fb: (fbRaw => (Math.abs(fbRaw) < 1e-9 ? 0 : fbRaw))(dB(front.tot) - dB(back.tot)),
       pol: front.h >= front.v ? 'Horizontal' : 'Vertical',
       gainH: dB(front.h), gainV: dB(front.v)
@@ -1407,7 +1583,7 @@
             model.objects.push({ type: 'house', x: +v[0] || 0, y: +v[1] || 0, len: +v[2] || 10, wid: +v[3] || 8, eave: +v[4] || 0, ridge: +v[5] || 0, rot: +v[6] || 0, roof: v[7] === 'metal' ? 'metal' : 'none', grid: +v[8] || 1, gutters: v[9] === 'metal' ? 'metal' : 'none', pipes: +v[10] || 0, rEarth: v[11] !== undefined ? +v[11] || 0 : 50 });
             return;
           }
-          const ex = /^\s*Sommerwire (SRC|LOAD|INS|MAT|BOOM|FEED):\s*(.*)$/i.exec(line);
+          const ex = /^\s*Sommerwire (SRC|LOAD|INS|MAT|BOOM|FEED|CHOKE|XFMR|DUTY):\s*(.*)$/i.exec(line);
           if (ex) { extra.push([ex[1].toUpperCase(), ex[2].split(/[,\t]+/).map(x => x.trim())]); return; }
           const mm = /^\s*(?:Sommerwire|WireModel) TL:\s*(.*)$/i.exec(line);
           if (!mm) { keep.push(line); return; }
@@ -1423,8 +1599,18 @@
           else if (kind === 'BOOM') model.boom = { d: +v[0] || 0, mount: ['bonded', 'insulated'].includes(v[1]) ? v[1] : 'none', axis: ['x', 'y', 'z'].includes(v[2]) ? v[2] : 'x' };
           else if (kind === 'FEED') {
             const c = CABLES.find(x => x.id === v[0]);
-            model.feed = { cable: v[0] || 'custom', len: +v[1] || 0, z0: +v[2] || (c ? c.z0 : 50), vf: +v[3] || (c ? c.vf : 0.66), k1: +v[4] || 0, k2: +v[5] || 0, custom: !c || v[6] === 'custom', pw: +v[7] || 100 };
+            model.feed = Object.assign(model.feed || {}, { cable: v[0] || 'custom', len: +v[1] || 0, z0: +v[2] || (c ? c.z0 : 50), vf: +v[3] || (c ? c.vf : 0.66), k1: +v[4] || 0, k2: +v[5] || 0, custom: !c || v[6] === 'custom', pw: +v[7] || 100 });
           }
+          else if (kind === 'CHOKE') {
+            const d = model.loads[(+v[0] || 0) - 1];
+            if (d) Object.assign(d, { type: 3, core: TOROIDS[v[1]] ? v[1] : 'FT240', mix: FERRITE[v[2]] ? v[2] : '31', stack: +v[3] || 1, N: +v[4] || 12, Cs: +v[5] >= 0 ? +v[5] : 3, R: 0, X: 0 });
+          }
+          else if (kind === 'XFMR') {
+            const n = i => +v[i] || 0;
+            model.xfmr = { topo: ['auto', 'ruthroff', 'guanella'].includes(v[0]) ? v[0] : 'auto', core: TOROIDS[v[1]] ? v[1] : 'FT240', mix: FERRITE[v[2]] ? v[2] : '43', stack: n(3) || 1,
+              Np: n(4), Ns: n(5), N: n(6), lleak: n(7), cs: n(8), ccomp: v[9] === 'auto' ? 'auto' : n(9), wire: n(10) || 1, z0: n(11) || 50, vf: n(12) || 0.7, lineLoss: n(13), len: n(14), id: v.slice(15).join(', ').replace(/;/g, ',') || 'Transformer' };
+          }
+          else if (kind === 'DUTY') { model.feed = Object.assign(model.feed || {}, { duty: +v[0] > 0 ? Math.min(1, +v[0]) : 1 }); }
           else if (kind === 'MAT') { const m = parseInt(v[0], 10); if (m >= 0 && m < MATERIALS.length) model.material = m; }
         });
       }
@@ -1441,7 +1627,10 @@
     L.push('*** Source ***', model.sources.length + ',\t1');
     model.sources.forEach(s => L.push(s.pos + ',\t' + (+s.phase).toFixed(1) + ',\t' + (+s.mag).toFixed(1)));
     L.push('*** Load ***', model.loads.length + ',\t1');
-    model.loads.forEach(d => L.push(d.type === 1 ? d.pos + ',\t1,\t' + d.R + ',\t' + d.X : d.pos + ',\t' + (d.type === 2 ? 2 : 0) + ',\t' + d.L + ',\t' + d.C + ',\t' + (d.Q || 0)));
+    model.loads.forEach(d => {
+      if (+d.type === 3) { const z = chokeZ(d, (+model.freq || 14) * 1e6); L.push(d.pos + ',\t1,\t' + +z[0].toFixed(3) + ',\t' + +z[1].toFixed(3)); return; }
+      L.push(d.type === 1 ? d.pos + ',\t1,\t' + d.R + ',\t' + d.X : d.pos + ',\t' + (d.type === 2 ? 2 : 0) + ',\t' + d.L + ',\t' + d.C + ',\t' + (d.Q || 0));
+    });
     L.push('*** Segmentation ***', [model.seg.dm1, model.seg.dm2, model.seg.sc, model.seg.ec].join(',\t'));
     // MMANA gets its nearest material (steel as iron, brass as copper); Sommerwire's own is named in a separate line
     const mat = model.material | 0;
@@ -1452,6 +1641,9 @@
     model.sources.forEach((s, i) => { if (+s.ratio > 0 && +s.ratio !== 1) ext.push('Sommerwire SRC: ' + (i + 1) + ', ' + +s.ratio); });
     model.loads.forEach((d, i) => { if (d.type !== 1 && (+d.Qc > 0 || +d.Cp > 0)) ext.push('Sommerwire LOAD: ' + (i + 1) + ', ' + (+d.Qc || 0) + ', ' + (+d.Cp || 0)); });
     const bm = model.boom; if (bm && +bm.d > 0 && (bm.mount === 'bonded' || bm.mount === 'insulated')) ext.push('Sommerwire BOOM: ' + [+bm.d, bm.mount, bm.axis || 'x'].join(', '));
+    model.loads.forEach((d, i) => { if (+d.type === 3) ext.push('Sommerwire CHOKE: ' + [i + 1, d.core || 'FT240', d.mix || '31', +d.stack || 1, +d.N || 12, +d.Cs >= 0 ? +d.Cs : 3].join(', ')); });
+    const xm = model.xfmr; if (xm && xm.topo) ext.push('Sommerwire XFMR: ' + [xm.topo, xm.core, xm.mix, +xm.stack || 1, +xm.Np || 0, +xm.Ns || 0, +xm.N || 0, +xm.lleak || 0, +xm.cs || 0, String(xm.ccomp).trim().toLowerCase() === 'auto' ? 'auto' : +xm.ccomp || 0, +xm.wire || 1, +xm.z0 || 50, +xm.vf || 0.7, +xm.lineLoss || 0, +xm.len || 0].join(', ') + ', ' + String(xm.id || '').replace(/,/g, ';'));
+    if (model.feed && +model.feed.duty > 0 && +model.feed.duty !== 1) ext.push('Sommerwire DUTY: ' + +model.feed.duty);
     const fl = feedOf(model); if (fl) ext.push('Sommerwire FEED: ' + [fl.id, fl.len, fl.z0, fl.vf, fl.k1, fl.k2, model.feed.custom ? 'custom' : 'lib', +model.feed.pw || 100].join(', '));
     const ins = model.ins; if (ins && +ins.t > 0) ext.push('Sommerwire INS: ' + [+ins.t, +ins.er || 1, +ins.tand || 0].join(', ') + (ins.wires && String(ins.wires).trim() ? ', ' + String(ins.wires).trim() : ''));
     const ho = (model.objects || []).filter(o => o.type === 'house').map(o => 'Sommerwire HOUSE: ' + [o.x, o.y, o.len, o.wid, o.eave, o.ridge, o.rot, o.roof, o.grid, o.gutters || 'none', +o.pipes || 0, +o.rEarth || 0].map(v => (typeof v === 'number' ? +(+v).toFixed(4) : v)).join(', '));
@@ -1604,6 +1796,6 @@
     const sg = mesh.segs[loc.seg]; return loc.half % 2 ? sg.p1 : sg.p0;
   }
 
-  root.MM = { efficiency, CABLES, cableLoss, cableFit, feedLine, feedOf, boomFraction, straightGroups, complexDepth, portPoint, evalExpr, buildMesh, solve, makePattern, analyze, parseMAA, toMAA, parsePos, MATERIALS, lambdaOf, dB, C0,
+  root.MM = { efficiency, FERRITE, TOROIDS, CURIE, XFMR_PRESETS, ferriteMu, toroid, windingZ, xfmrAnalyze, xfmrRatio, coreRise, chokeZ, CABLES, cableLoss, cableFit, feedLine, feedOf, boomFraction, straightGroups, complexDepth, portPoint, evalExpr, buildMesh, solve, makePattern, analyze, parseMAA, toMAA, parsePos, MATERIALS, lambdaOf, dB, C0,
     varValue, applyVars, evalGoals, makeOptimizer };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
