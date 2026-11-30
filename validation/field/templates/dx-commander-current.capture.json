@@ -1,0 +1,161 @@
+{
+  "format": "sommerwire-field-capture",
+  "version": 1,
+  "id": "dx-commander-current",
+  "status": "template",
+  "origin": null,
+  "antenna": "dx-commander",
+  "kind": "branch-current",
+  "role": null,
+  "holdout_case": null,
+  "guide": {
+    "how": "Copy this file next to the raw files, give the copy its own id, set \"status\" to \"measured\" and fill in every null. A field that does not apply says so and why. Check the copy with: node validation/field/fieldwork.js check <file>. The protocol is in validation/field/README.md.",
+    "origin": "\"instrument\": the values come from an instrument. Nothing else is evidence. (\"synthetic-self-test\" is for the tool's own tests.)",
+    "role": "\"fit\": data a model may be adjusted to. \"holdout\": data of a case registered in holdouts/dx-commander.holdout.json, named in holdout_case, and not looked at before the model is frozen.",
+    "model": "The as-built model: a text file beside this one holding its Sommerwire share link (Share in the app), and that file's sha256 (node validation/field/fieldwork.js hash <file>). It is drawn from the measured geometry below; a preset as shipped is not an as-built model.",
+    "installation": "What was built and where, as measured, each in words with numbers and how they were obtained: site, date (YYYY-MM-DD), operator; geometry (length of every element, the fan-out at the top and at the spreader plates, number, length and height of the radials, each with its tolerance); feedline (type, length, route); choke (part and position along the line, or that there is none); termination (not applicable for this antenna: say so); transformer (the part at the feed, or that there is none); ground (soil, and how it was characterised or that it was not); surroundings (conductors and structures within a wavelength); weather.",
+    "instrument": "The receiver the two probe signals went to (two-channel analyser, vector voltmeter or oscilloscope): make, model, serial number, firmware, settings, and the source and power that drove the antenna.",
+    "probe": "type (clamp-on current transformer, shielded loop, ...), make, model, serial. transfer_calibration: how the transfer impedance of each probe was measured over the band, in which jig, and when. insertion_impedance: the series impedance the probe adds to the conductor, as measured, and why it is small against the circuit at that place. balance_check: the reading with the probe closed around nothing, and with it turned round on the same conductor (the phase must turn by 180 degrees).",
+    "calibration": "method (how the two channels were made equal: both probes on one conductor, then swapped), kit and standards (the jig and its reference), date (YYYY-MM-DD), verification (a known current division that was measured, and what it read).",
+    "branches": "One entry per probe position; add or remove entries to match what was measured, and keep the reference. wire: the wire number in the as-built model. from_end_1_m: the distance of the probe from that wire's end 1 (the first end in the wire table), in metres along the wire. sense: \"1to2\" if the probe's arrow pointed from end 1 to end 2, otherwise \"2to1\". The reference branch is measured at the same time as every other branch.",
+    "uncertainty": "ratio_db and phase_deg: the expanded uncertainties (k = 2) of the current ratio to the reference branch, in dB and in degrees; phase_deg stays null when only magnitudes were measured. components: the standard uncertainties (k = 1) they are made of, kept apart: probe transfer calibration, probe insertion (how far the probe changes the current it measures), positioning along the wire, repeatability (probe taken off and put back). basis: how each was obtained.",
+    "reduced": "A table file beside this one. First line: MHz,branch,repeat,ratio,phase_deg. ratio is |I branch| / |I reference| as a plain number (not dB); phase_deg is the phase of the branch current minus that of the reference in degrees (a branch that leads is positive), empty when it was not measured. At least 3 repeats per frequency and branch, the probe taken off and put back between them. method: how the table was made from the raw files.",
+    "raw": "The instrument's own files the table was made from: [{ \"file\", \"sha256\", \"repeat\", \"note\" }], unedited."
+  },
+  "model": {
+    "share": null,
+    "sha256": null
+  },
+  "installation": {
+    "site": null,
+    "date": null,
+    "operator": null,
+    "geometry": null,
+    "feedline": null,
+    "choke": null,
+    "termination": null,
+    "transformer": null,
+    "ground": null,
+    "surroundings": null,
+    "weather": null
+  },
+  "instrument": {
+    "make": null,
+    "model": null,
+    "serial": null,
+    "firmware": null,
+    "settings": null
+  },
+  "probe": {
+    "type": null,
+    "make": null,
+    "model": null,
+    "serial": null,
+    "transfer_calibration": null,
+    "insertion_impedance": null,
+    "balance_check": null
+  },
+  "calibration": {
+    "method": null,
+    "kit": null,
+    "standards": null,
+    "date": null,
+    "verification": null
+  },
+  "reference": "feed",
+  "branches": [
+    {
+      "id": "feed",
+      "what": "The feed conductor between the radial plate and the element plate, which every element current returns through. The reference for every ratio.",
+      "wire": null,
+      "from_end_1_m": null,
+      "sense": null
+    },
+    {
+      "id": "arm-40m",
+      "what": "The 40 m element at its base, just above the element plate.",
+      "wire": null,
+      "from_end_1_m": null,
+      "sense": null
+    },
+    {
+      "id": "arm-30m",
+      "what": "The 30 m element at its base, just above the element plate.",
+      "wire": null,
+      "from_end_1_m": null,
+      "sense": null
+    },
+    {
+      "id": "arm-20m",
+      "what": "The 20 m element at its base, just above the element plate.",
+      "wire": null,
+      "from_end_1_m": null,
+      "sense": null
+    },
+    {
+      "id": "arm-17m",
+      "what": "The 17 m element at its base, just above the element plate.",
+      "wire": null,
+      "from_end_1_m": null,
+      "sense": null
+    },
+    {
+      "id": "arm-12m",
+      "what": "The 12 m element at its base, just above the element plate.",
+      "wire": null,
+      "from_end_1_m": null,
+      "sense": null
+    },
+    {
+      "id": "arm-10m",
+      "what": "The 10 m element at its base, just above the element plate.",
+      "wire": null,
+      "from_end_1_m": null,
+      "sense": null
+    },
+    {
+      "id": "radial",
+      "what": "One radial, half a metre from the radial plate; say which one under installation.geometry.",
+      "wire": null,
+      "from_end_1_m": null,
+      "sense": null
+    },
+    {
+      "id": "shield",
+      "what": "The feed line just below the feed point, the probe closed around the whole cable: it then reads the common-mode current on the outside of the shield.",
+      "wire": null,
+      "from_end_1_m": null,
+      "sense": null
+    }
+  ],
+  "uncertainty": {
+    "coverage_k": 2,
+    "ratio_db": null,
+    "phase_deg": null,
+    "components": {
+      "probe_transfer": {
+        "ratio_db": null,
+        "phase_deg": null
+      },
+      "probe_insertion": {
+        "ratio_db": null,
+        "phase_deg": null
+      },
+      "positioning": {
+        "ratio_db": null,
+        "phase_deg": null
+      },
+      "repeatability": {
+        "ratio_db": null,
+        "phase_deg": null
+      }
+    },
+    "basis": null
+  },
+  "reduced": {
+    "file": null,
+    "sha256": null,
+    "method": null
+  },
+  "raw": []
+}

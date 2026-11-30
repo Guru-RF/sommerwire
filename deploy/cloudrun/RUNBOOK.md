@@ -60,7 +60,7 @@ deploy/cloudrun/check.sh --mode preflight --project customer-mol --region europe
 
 ## Publish a new revision
 
-The image contains `index.html`, `engine.js`, `structgen.js`, `hexgen.js`, `efhwgen.js` and `share.js`, because the MCP
+The image contains `index.html`, `engine.js`, `structgen.js`, `hexgen.js`, `efhwgen.js`, `share.js` and `topology.js`, because the MCP
 tools load the app's examples and model code from them. A change to the presets, the model code or `mcp/src/` reaches
 the hosted server only with a new image and revision.
 

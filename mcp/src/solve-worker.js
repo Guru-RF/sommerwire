@@ -8,7 +8,7 @@ import { loadApp } from './app.js';
 const copy = v => JSON.parse(JSON.stringify(v, (k, x) => (typeof x === 'number' && !Number.isFinite(x) ? (Number.isNaN(x) ? 'NaN' : x > 0 ? 'Infinity' : '-Infinity') : x)));
 
 const { MM, app } = loadApp();
-const { model, freqs } = workerData;
+const { model, freqs, branches } = workerData;
 const results = [];
 for (const f of freqs) {
   const t0 = Date.now();
@@ -16,6 +16,8 @@ for (const f of freqs) {
     const res = MM.solve(model, f), z = app.packZ(res, model, f);
     const out = copy(app.finish(z, res, model, null, null));
     delete out.segs;    // per-segment currents for the 3D view: large, and not needed here
+    // [power] only on request: wire-end currents of the user's wires from this same solve, a bounded list (MM.power.LIST)
+    if (branches) out.branch_currents = copy(MM.power.branchCurrents(res, model, { userWires: branches.userWires }));
     out.ms = Date.now() - t0;
     results.push(out);
   } catch (e) {

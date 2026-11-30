@@ -1,0 +1,20 @@
+{
+  "format": "sommerwire-field-freeze",
+  "version": 1,
+  "antenna": null,
+  "frozen": null,
+  "model": {
+    "share": null,
+    "sha256": null
+  },
+  "fit_captures": [],
+  "statement": null,
+  "guide": {
+    "how": "Fill this in when the model is final and before any holdout capture or held-out band is looked at. Give it to the comparison of a holdout capture: node validation/field/fieldwork.js compare <capture.json> --freeze <this file>.",
+    "antenna": "\"termiloop\" or \"dx-commander\".",
+    "frozen": "The date the model was frozen, YYYY-MM-DD.",
+    "model": "The share-link file of the frozen model and its sha256. The holdout capture must name the same file by the same sha256.",
+    "fit_captures": "The ids of every capture the model was adjusted to (an empty list when nothing was adjusted). No holdout capture may be among them.",
+    "statement": "In words: what was adjusted and to what, and that no held-out band, geometry or installation was used."
+  }
+}

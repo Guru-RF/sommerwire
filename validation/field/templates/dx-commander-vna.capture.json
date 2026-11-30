@@ -1,0 +1,72 @@
+{
+  "format": "sommerwire-field-capture",
+  "version": 1,
+  "id": "dx-commander-vna",
+  "status": "template",
+  "origin": null,
+  "antenna": "dx-commander",
+  "kind": "vna-s11",
+  "role": null,
+  "holdout_case": null,
+  "guide": {
+    "how": "Copy this file next to the raw files, give the copy its own id, set \"status\" to \"measured\" and fill in every null. A field that does not apply says so and why. Check the copy with: node validation/field/fieldwork.js check <file>. The protocol is in validation/field/README.md.",
+    "origin": "\"instrument\": the values come from an instrument. Nothing else is evidence. (\"synthetic-self-test\" is for the tool's own tests.)",
+    "role": "\"fit\": data a model may be adjusted to. \"holdout\": data of a case registered in holdouts/dx-commander.holdout.json, named in holdout_case, and not looked at before the model is frozen.",
+    "model": "The as-built model: a text file beside this one holding its Sommerwire share link (Share in the app), and that file's sha256 (node validation/field/fieldwork.js hash <file>). It is drawn from the measured geometry below; a preset as shipped is not an as-built model. port: the number of the model source whose terminals are the reference plane.",
+    "installation": "What was built and where, as measured, each in words with numbers and how they were obtained: site, date (YYYY-MM-DD), operator; geometry (length of every element, the fan-out at the top and at the spreader plates, number, length and height of the radials, each with its tolerance); feedline (type, length, route); choke (part and position along the line, or that there is none); termination (not applicable for this antenna: say so); transformer (the part at the feed, or that there is none); ground (soil, and how it was characterised or that it was not); surroundings (conductors and structures within a wavelength); weather.",
+    "instrument": "The analyser: make, model, serial number, firmware, and the settings of the sweep (range, points, IF bandwidth, power, averaging).",
+    "calibration": "method (for example SOL at the reference plane), kit and standards (the kit and where its standard definitions come from), date (YYYY-MM-DD), verification (which known device was measured after calibration, and what it read, before the antenna was connected).",
+    "reference_plane": "description: where the plane is, in words a second person could find it by. transformer: \"none\" (the plane is at the wire terminals; the model source has ratio 1), \"in-fixture\" (the transformer, and anything else between the plane and the wire terminals, is the measured two-port file named in fixture; the model source has ratio 1) or \"ideal-ratio-in-model\" (the plane is on the feeder side and the model keeps its ideal ratio: a difference is then not attributable). fixture: null, or { \"file\", \"sha256\" } of a Touchstone .s2p with port 1 at the plane and port 2 at the model source.",
+    "uncertainty": "gamma: the expanded uncertainty (k = 2) of the complex reflection coefficient, one number for the capture: the radius of the circle around each measured point. components: the standard uncertainties (k = 1) it is made of, kept apart: calibration residual, connector repeatability, installation repeatability (taken down and put up again), noise and drift. basis: how each was obtained. gamma may not be smaller than twice the root sum of squares of the components, nor than the spread of the repeat sweeps.",
+    "raw": "At least 3 sweeps, each after the connection was made again: [{ \"file\", \"sha256\", \"repeat\", \"note\" }]. The files as the instrument saved them (Touchstone .s1p, complex data), unedited, all on one frequency list and reference resistance."
+  },
+  "model": {
+    "share": null,
+    "sha256": null,
+    "port": 1
+  },
+  "installation": {
+    "site": null,
+    "date": null,
+    "operator": null,
+    "geometry": null,
+    "feedline": null,
+    "choke": null,
+    "termination": null,
+    "transformer": null,
+    "ground": null,
+    "surroundings": null,
+    "weather": null
+  },
+  "instrument": {
+    "make": null,
+    "model": null,
+    "serial": null,
+    "firmware": null,
+    "settings": null
+  },
+  "calibration": {
+    "method": null,
+    "kit": null,
+    "standards": null,
+    "date": null,
+    "verification": null
+  },
+  "reference_plane": {
+    "description": null,
+    "transformer": null,
+    "fixture": null
+  },
+  "uncertainty": {
+    "coverage_k": 2,
+    "gamma": null,
+    "components": {
+      "calibration": null,
+      "connector_repeatability": null,
+      "installation_repeatability": null,
+      "noise_and_drift": null
+    },
+    "basis": null
+  },
+  "raw": []
+}

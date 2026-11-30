@@ -11,6 +11,7 @@ LICENSES/**
 !hexgen.js
 !efhwgen.js
 !share.js
+!topology.js
 !mcp
 mcp/**
 !mcp/package.json

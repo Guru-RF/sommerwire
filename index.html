@@ -99,6 +99,11 @@ label.file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .geomsum .gl > span { display: inline-block; max-width: 100%; }
 .geomsum > * { transition: opacity 0.15s; }
 .geomsum.stale > * { opacity: 0.5; transition-delay: 0.6s; }
+/* junction report (topology.js): its warning row in the Geometry box, its notes in the warning list */
+.geomsum .gw, .geomsum .gw b { color: var(--warn); }
+.warns li.note { color: var(--muted); }
+/* [power] the power box under the geometry box shares its look; only a flagged line is set apart */
+.powersum .pw, .powersum .pw i, .powersum .pw b { color: var(--warn); }
 .v.good { color: var(--good); } .v.warn { color: var(--warn); } .v.bad { color: var(--bad); }
 #bandAntenna { font-family: var(--f-display); font-size: 14px; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
 #bandAntenna:not([hidden]) + .bandres { margin-top: -8px; }
@@ -175,6 +180,10 @@ table.results tr.latest td { background: var(--sel); }
 
 dialog { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--ink); padding: 16px; width: min(640px, calc(100vw - 32px)); }
 dialog::backdrop { background: rgb(0 0 0 / 0.45); }
+/* [feed-network lane] measured Z(f) table: its row in the loads table and its dialog */
+td.zfcell { padding: 4px 8px; font-size: 12.5px; white-space: normal; } td.zfcell button { margin-left: 6px; }
+td.zfcell .bad, #zfMsg.bad { color: var(--bad); }
+#zfDlg textarea { height: 200px; } #zfPlane { width: 100%; font-size: 13px; background: var(--field); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
 .sharenote { display: flex; align-items: flex-start; gap: 10px; border: 1px solid var(--bad); border-radius: 8px; padding: 8px 12px; font-size: 13px; color: var(--ink); background: var(--panel); }
 .sharenote p { margin: 0; flex: 1; }
 #shareLink { width: 100%; font-family: var(--f-mono); font-size: 12px; background: var(--field); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 8px; height: 96px; word-break: break-all; }
@@ -370,7 +379,7 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
   html:not(.embed) .row:has(> .fld) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; }
   html:not(.embed) .row:has(> .fld) > * { min-width: 0; max-width: none; }
   html:not(.embed) .row > .fld input:not([type="checkbox"]), html:not(.embed) .row > .fld select { width: 100%; }
-  html:not(.embed) .row > .fld:has(> .wide), html:not(.embed) .row > .fld:has(> #tbS), html:not(.embed) .row > .fld:has(> #cNf), html:not(.embed) .row > .fld:has(> #bMount), html:not(.embed) .row > .fld:has(> #autoCalc), html:not(.embed) .row:has(> .fld) > .status { grid-column: 1 / -1; }
+  html:not(.embed) .row > .fld:has(> .wide), html:not(.embed) .row > .fld:has(> #tbS), html:not(.embed) .row > .fld:has(> #cNf), html:not(.embed) .row > .fld:has(> #bMount), html:not(.embed) .row > .fld:has(> #sJn), html:not(.embed) .row > .fld:has(> #autoCalc), html:not(.embed) .row:has(> .fld) > .status { grid-column: 1 / -1; }
   html:not(.embed) .seg { display: flex; flex: 1 1 100%; }
   html:not(.embed) .seg button { flex: 1 1 0; padding-inline: 4px; }
   /* 3D editor: the model comes straight after the mode buttons, its settings after it, then the inspector and cuts */
@@ -438,6 +447,7 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
     <div class="ro wide"><div class="k" id="roHiK" title="Largest H (φ) and largest V (θ) gain inside a fixed high-elevation window, all azimuths, each searched on its own: a high-angle antenna figure for the elevations a local or regional skywave path would use, highlighted like the low-angle tile. It is called NVIS only when the frequency lies inside an amateur band from 160 m to 30 m. It is not a propagation prediction, not ground wave and no promise of coverage.">High-angle 60–90°</div><div class="v" id="roHi">–</div><div class="s" id="roHiS"></div></div>
   </section>
   <section class="geomsum" id="geomSum" aria-label="Geometry of the calculated model"></section>
+  <section class="geomsum powersum" id="powerSum" aria-label="Where the accepted power goes"></section>
   <div id="embedHeader" hidden>
     <span id="embedBandsK">Bands</span>
     <div class="embedHeights">
@@ -495,7 +505,7 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
       </div>
       <div class="card">
         <div class="row" style="justify-content:space-between;align-items:center"><h2>Loads</h2><button type="button" id="addLoad">Add load</button></div>
-        <p class="hint">Series L/C, a parallel L/C trap, or a fixed R + jX. Leave L or C at 0 to leave it out. Q is the coil's, Q C the capacitor's (empty = lossless); Cp is the coil's own self-capacitance, across the coil.</p>
+        <p class="hint">Series L/C, a parallel L/C trap, or a fixed R + jX. Leave L or C at 0 to leave it out. Q is the coil's, Q C the capacitor's (empty = lossless); Cp is the coil's own self-capacitance, across the coil. A measured Z(f) table puts a measured R + jX per frequency in the gap: a one-port, never extrapolated, and not a transformer or a mixed-mode choke (see Help).</p><!-- [feed-network lane] the last sentence of this hint -->
         <div class="tscroll"><table id="loadTbl"><thead><tr><th>#</th><th>Position</th><th>Type</th><th>L µH</th><th>C pF</th><th>Q</th><th>Q C</th><th>Cp pF</th><th>R Ω</th><th>X Ω</th><th></th></tr></thead><tbody></tbody></table></div>
       </div>
     </div>
@@ -585,6 +595,7 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
         <label class="fld"><span>DM1 (fine)</span><input id="sDm1" inputmode="decimal"></label>
         <label class="fld"><span>DM2 (coarse)</span><input id="sDm2" inputmode="decimal"></label>
         <label class="fld"><span>SC</span><input id="sSc" inputmode="decimal"></label>
+        <label class="fld"><span>Junctions</span><select id="sJn" title="Where wires are joined. Mesh nodes (default): wherever two mesh nodes fall on the same point; for a wire end on the inside of another wire, or for two wires that cross, that depends on the segment count. Wire ends only: wires join where wire ends meet and nowhere else, at every segmentation; split a wire where another one should join it. The Geometry box under the results lists the junctions either way."><option value="legacy">Mesh nodes (default)</option><option value="explicit">Wire ends only</option></select></label>
         <label class="fld" style="grid-auto-flow:column;align-items:center;gap:6px;align-self:center"><input type="checkbox" id="autoCalc" checked style="width:auto"><span>Recalculate on every edit</span></label>
       </div>
       <p class="hint">With Real ground, the impedance is solved with Sommerfeld integrals, as NEC-2 does: exact for a flat homogeneous ground, so wires a few centimetres above the soil (radials, low dipoles, feed lines) come out right, ground loss included. "Complex image" is a faster approximation that underestimates ground loss closer to the soil than about 0.2 λ. "Perfect mirror" reproduces MININEC and MMANA-GAL. If any wire touches the ground, the whole impedance is solved over the perfect mirror; buried wires are not supported. The far field uses Fresnel reflection. Tapered segments run from λ/(SC·DM1) at wire ends to λ/DM2 in the middle.</p>
@@ -596,6 +607,8 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
       <div class="tscroll"><table class="results" id="resTbl"><thead><tr><th>#</th><th>Antenna</th><th>MHz</th><th>R Ω</th><th>jX Ω</th><th>SWR</th><th title="Largest total-field gain over all directions">Max gain dBi</th><th title="Total-field maximum against the direction 180° away in azimuth at the same elevation">F/B dB</th><th title="Elevation of the total-field maximum">Elev °</th><th>Ground</th><th>H m</th><th title="Named from the whole pattern: the H / V split of the radiated power over all directions (see the Far field tab)">Polarization</th><th>Unknowns</th></tr></thead><tbody></tbody></table></div>
       <div id="srcRes"></div>
     </div>
+    <!-- CONVERGENCE CHECK (opt-in, local): convergence-ui.js fills this card; it stays hidden in the presentation -->
+    <div class="card" id="convCard" hidden></div>
   </section>
 
   <!-- PATTERN -->
@@ -841,11 +854,30 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
   </div>
 </dialog>
 
+<!-- [feed-network lane] the measured Z(f) table of a load (type 3) -->
+<dialog id="zfDlg">
+  <div style="display:grid;gap:10px">
+    <h2 id="zfTitle" style="margin:0;font-family:var(--f-display);font-size:16px">Measured Z(f) table</h2>
+    <p class="hint" style="margin:0;color:var(--muted)">The series impedance R + jX between the two terminals of this load, per frequency, as measured at those terminals (an inductive X is positive). Paste rows under the header <span class="mono">MHz,R,X</span> or a Touchstone one-port file (<span class="mono">.s1p</span>), or choose a file. Between rows R and X follow straight lines. Outside the table the calculation is refused: nothing is extrapolated. Rows that are not passive are refused, never repaired.</p>
+    <p class="hint" style="margin:0"><b>This is a one-port</b>: not a transformer, and on a feed-line shield wire only that conductor's series common-mode impedance, not a mixed-mode choke. The data is used as given; the program cannot check how it was measured.</p>
+    <textarea id="zfTxt" spellcheck="false" autocomplete="off" aria-label="Measured table: MHz,R,X rows or a Touchstone .s1p file" placeholder="MHz,R,X&#10;3.5,480,12&#10;7.1,400,-50"></textarea>
+    <label class="hint" for="zfPlane" style="margin:0;color:var(--muted)">Reference plane: where the two terminals are and how it was measured (kept with the model as you write it)</label>
+    <input id="zfPlane" maxlength="200" spellcheck="false" autocomplete="off">
+    <p id="zfMsg" role="status" style="margin:0;font-size:12.5px;color:var(--muted)"></p>
+    <div class="row" style="justify-content:flex-end"><input type="file" id="zfFile" accept=".s1p,.csv,.txt,.tsv" hidden><button type="button" id="zfPick">Choose file</button><button type="button" id="zfUse" class="primary">Use this table</button><button type="button" id="zfClose">Cancel</button></div>
+  </div>
+</dialog>
+
 <script src="engine.js"></script>
+<script src="topology.js"></script>
+<script src="feednet.js"></script><!-- [feed-network lane] measured Z(f) tables: import, limits, coverage -->
 <script src="hexgen.js"></script>
 <script src="structgen.js"></script>
 <script src="efhwgen.js"></script>
 <script src="share.js"></script>
+<!-- CONVERGENCE CHECK (opt-in, local): the check and its card on the Calculate tab -->
+<script src="convergence.js"></script>
+<script src="convergence-ui.js"></script>
 <script>
 (() => {
 'use strict';
@@ -1265,6 +1297,7 @@ function normalize(m) {
   m.ins = Object.assign({ t: 0, er: 3.5, tand: 0.02, wires: '' }, m.ins || {});
   m.boom = Object.assign({ d: 50, mount: 'none', axis: 'x' }, m.boom || {});
   m.bands = (Array.isArray(m.bands) ? m.bands : []).map(Number).filter(f => f > 0);
+  if (m.junctions !== 'explicit') delete m.junctions;   // junction opt-in (topology.js): 'explicit' or absent
   return m;
 }
 
@@ -1298,14 +1331,19 @@ function numericModel() {
   // earth resistance of each downpipe: a resistor at its foot (where it meets the ground)
   const objLoads = exp.earth.filter(e => e.R > 0).map(e => ({ pos: 'w' + (base + e.index + 1) + 'b', type: 1, L: 0, C: 0, Q: 0, R: e.R, X: 0 }));
   if (bad >= 0) throw new Error('Wire ' + (bad + 1) + ' has a value that is not a number or valid expression.');
-  return { name: m.name, freq: +m.freq, wires, sources: m.sources.map(s => ({ pos: s.pos, phase: +s.phase || 0, mag: s.mag === '' ? 1 : +s.mag, ratio: +s.ratio > 0 ? +s.ratio : 1 })),
-    loads: m.loads.map(l => ({ pos: l.pos, type: +l.type | 0, L: +l.L || 0, C: +l.C || 0, Q: +l.Q || 0, Qc: +l.Qc || 0, Cp: +l.Cp || 0, R: +l.R || 0, X: +l.X || 0 })).concat(objLoads),
+  const out = { name: m.name, freq: +m.freq, wires, sources: m.sources.map(s => ({ pos: s.pos, phase: +s.phase || 0, mag: s.mag === '' ? 1 : +s.mag, ratio: +s.ratio > 0 ? +s.ratio : 1 })),
+    loads: m.loads.map(l => ({ pos: l.pos, type: +l.type | 0, L: +l.L || 0, C: +l.C || 0, Q: +l.Q || 0, Qc: +l.Qc || 0, Cp: +l.Cp || 0, R: +l.R || 0, X: +l.X || 0 }))
+      .map((o, i) => (o.type === 3 ? Object.assign(o, { zf: m.loads[i].zf }) : o))   // [feed-network lane] a measured load (type 3) carries its Z(f) table; other loads keep exactly these fields
+      .concat(objLoads),
     tls: (m.tls || []).map(t => { const L = MM.evalExpr(t.len, lam); return { p1: t.p1, p2: t.p2, z0: +t.z0 || 50, vf: +t.vf || 1, len: Number.isFinite(L) && L > 0 ? L : '', rev: !!t.rev, loss: +t.loss > 0 ? +t.loss : 0, lossF: +t.lossF > 0 ? +t.lossF : 0 }; }),
     boom: m.boom && m.boom.mount !== 'none' && +m.boom.d > 0 ? { d: +m.boom.d, mount: m.boom.mount, axis: m.boom.axis || 'x' } : null,
     ins: m.ins && +m.ins.t > 0 ? { t: +m.ins.t, er: Math.max(1, +m.ins.er || 1), tand: Math.max(0, +m.ins.tand || 0), wires: insWires(m.ins.wires, base) } : null,
     seg: { dm1: +m.seg.dm1 || 400, dm2: +m.seg.dm2 || 40, sc: +m.seg.sc || 2, ec: +m.seg.ec || 1 },
     ground: { type: +m.ground.type | 0, height: +m.ground.height || 0, eps: +m.ground.eps || 13, sigma: Number.isFinite(+m.ground.sigma) && m.ground.sigma !== '' ? +m.ground.sigma : 0.005, nf: NF_MODES.includes(m.ground.nf) ? m.ground.nf : 'sommerfeld' },
     material: +m.material | 0, z0: +m.z0 || 50 };
+  // junction opt-in (topology.js): passed to the solver only when chosen, so every other model keeps its solver input
+  if (m.junctions === 'explicit') out.junctions = 'explicit';
+  return out;
 }
 
 // Apply preset wire roles only when the numeric endpoints and feed match.
@@ -1426,6 +1464,9 @@ function finish(z, res, model, want, ref) {
   let sum = null; try { sum = MM.patternSummary(a, model); } catch (err) { r.warnings.push('No angle summary or RDF: ' + (err.message || err)); }
   const out = Object.assign({}, z, { stage: 'done', sum, approx: a.approx, capDb: a.capDb, gain: a.gain, gainH: a.gainH, gainV: a.gainV, fb: a.fb, el: a.el, az: a.az, pol: a.pol,
     warnings: r.warnings.slice() }, want && want.cuts ? packCuts(a, model) : null, want && want.grid ? packGrid(a, model) : null);
+  // [power] the energy account of this same solve (MM.power.budget). The far-field figure of the angle summary is reused,
+  // so nothing is integrated twice; only when there is no summary is the pattern integrated for it. Never a warning.
+  try { out.power = MM.power.budget(res, model, sum ? { sky: sum.skyPower, pat: a.pat } : { pat: a.pat }); } catch (err) { out.power = null; }
   if (ref != null) { out.ref = ref; remember(ref, { a, model }); }
   return out;
 }
@@ -1536,6 +1577,9 @@ function setStatus(kind, text) {
   // the geometry box belongs to the same result: dimmed with it, never redrawn from the edited model
   const gs = $('#geomSum');
   if (gs) { const old = !!(S.last && S.dirty); gs.classList.toggle('stale', old); gs.title = old ? 'Geometry of the last calculation: the model has changed since then. Calculate to update.' : ''; }
+  // [power] the power box belongs to the same result and dims with it
+  const ps = $('#powerSum');
+  if (ps) { const old = !!(S.last && S.dirty); ps.classList.toggle('stale', old); ps.title = old ? 'Power of the last calculation: the model has changed since then. Calculate to update.' : ''; }
 }
 function swrClass(s) {
   if ($('#swrTuner').value === 'none' && !isEmbed()) return s <= 1.5 ? 'good' : s <= 2.5 ? 'warn' : 'bad';
@@ -1557,6 +1601,39 @@ function topReadout(r) {
   const w = 'w' + (t.wire + 1);
   if (!t.ground) return { v: 'n/a', s: w + ' · free space', title: 'Free space: no ground to measure a height from (highest z = ' + fmt(t.h, 2) + ' m).' };
   return { v: fmt(t.h, 2) + ' <small>m</small>', s: w, title: 'Highest point of the modelled wires, on ' + w + ': ' + fmt(t.h, 3) + ' m above the ground (wire ends, ground height offset included).' };
+}
+/* ---- junction report (topology.js: SWTopology) ----
+ * The electrical graph of the mesh a calculation solves: which wire ends are joined and how many conductors meet
+ * there, the open ends, warnings (a near miss, a joint made by the mesh alone, a graph that changes with the band)
+ * and advisories (open, and taken as intended). Computed here, beside the geometry summary; never in ?embed=1. */
+function topologyOf(model, f, userWires, bands) {
+  const t = SWTopology.analyze(model, f, bands && bands.length ? { userWires, freqs: bands } : { userWires });
+  // shown: its warnings without the one the solver gives itself (a source on a free wire end), so it is not said twice
+  t.shown = t.warnings.filter(x => !x.solverWarns);
+  return t;
+}
+// rows of the geometry box: junctions with the number of conductors on each (branches, ground contacts and mesh-made
+// joints first, then the plain joints of two wire ends), open ends, warnings and intended opens in short
+function topoHtml(t) {
+  if (!t) return '';
+  const row = (id, k, items, cls, tail, title) => '<div class="gl' + (cls ? ' ' + cls : '') + '" id="' + id + '"' + (title ? ' title="' + esc(title) + '"' : '') + '><b>' + k + '</b> ' +
+    items.map(x => '<span>' + x + '</span>').join(' · ') + (tail || '') + '</div>';
+  // the first n of a list in full, then how many more there are (total: of the user's wires) and how many on house wires
+  const some = (list, n, f, total, house) => list.slice(0, n).map(f).concat(total > n ? ['<i>… and ' + (total - n) + ' more</i>'] : [], house > 0 ? ['<i>+ ' + house + ' on house wires</i>'] : []);
+  const TAG = { ends: '', mesh: ' <i>mesh only</i>', centre: ' <i>centre node</i>', ground: ' <i>ground</i>' };
+  const name = j => SWTopology.describe(j.id) + ' ×' + j.degree + (j.kind === 'ends' ? '' : ' ' + j.kind);
+  const js = t.junctions.filter(j => !j.house), plainJoint = j => j.kind === 'ends' && j.degree === 2;
+  const jn = js.filter(j => !plainJoint(j)).concat(js.filter(plainJoint)), op = t.openEnds.filter(o => !o.house);
+  const out = [], c = t.counts;
+  out.push(row('geomJn', 'Junctions' + (t.mode === 'explicit' ? ' <i>(at wire ends only)</i>' : '') + (t.approximate ? ' <i>(of the mesh before the solver cuts long wires coarser: see the Calculate tab)</i>' : ''),
+    c.junctions ? some(jn, 10, j => '<span class="n">' + esc(SWTopology.describe(j.id)) + '</span> ×' + j.degree + TAG[j.kind], c.junctions - c.houseJunctions, c.houseJunctions) : ['none'], '', '',
+    'Every point where conductors are joined in the mesh the solver uses, with the number of conductors that meet there (× 2: two wire ends; a wire that passes through counts twice).' + (js.length ? ' ' + js.map(name).join(', ') + '.' : '')));
+  out.push(row('geomOpen', 'Open ends', c.openEnds ? some(op, 12, o => '<span class="n">' + esc(o.end) + '</span>', c.openEnds - c.houseOpenEnds, c.houseOpenEnds) : ['none'], '', '',
+    'Wire ends joined to nothing: no other wire and not the ground.' + (op.length ? ' ' + op.map(o => o.end).join(', ') + '.' : '')));
+  const tw = t.shown;
+  if (tw.length) out.push(row('geomJw', 'Junction warnings', some(tw, 4, x => esc(x.short), tw.length, 0), 'gw', ' · <i>in full on the Calculate tab</i>'));
+  if (t.advisories.length) out.push(row('geomJa', 'Open, taken as intended', some(t.advisories, 4, x => esc(x.short), c.advisories, 0), '', '', 'Not connected, and wide enough apart (or, with junctions at wire ends only, by that rule) to be meant. In full on the Calculate tab.'));
+  return out.join('');
 }
 // The geometry box (#geomSum) from a result's geom (MM.geometrySummary of the numeric model that result solved): wire
 // lengths with their IDs and confirmed roles, totals, feed point side lengths, feed points, lines and spacing.
@@ -1595,9 +1672,56 @@ function geomHtml(g) {
   if (g.layout && g.layout.spacing.length) out.push(row('Spacing between feed points', g.layout.spacing.map(s => s.a + '–' + s.b + ' plan ' + n(s.plan) + ' · 3D ' + n(s.d3) + ' m <i>(' + s.via + ')</i>')));
   return out.join('');
 }
+// [power] The power box (#powerSum) from a result's power (MM.power.budget of the same solve, made in finish()): the shares
+// of the power the sources accept, in one line. A part is listed only when it takes power. Ground loss never has a figure
+// of its own (the remainder is by difference), a result that is not passive shows no shares, and mirror currents with a
+// real-ground pattern are not shown as an energy balance. r.geom.count (the user's wires) tells the earth resistors the
+// page puts on house wires from the user's loads. Needs only fmt; nothing here changes a result.
+function powerHtml(r) {
+  const head = '<div class="gk">Power <small>· share of the power the sources accept</small></div>', one = t => head + '<div class="gl">' + t + '</div>';
+  const e = s => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  if (!r) return one('Calculate to see where the accepted power goes.');
+  const p = r.power;
+  if (!p) return one(r.stage === 'z' ? (r.detailError ? 'Not available: ' + e(r.detailError) : 'Computing the far field of this solve…') : 'Not available for this result.');
+  const neg = s => String(s).replace(/-/g, '−');
+  const pc = x => { const v = x * 100, a = Math.abs(v); return (a > 0 && a < 0.005 ? '&lt; 0.01' : neg(fmt(v, a >= 9.95 ? 1 : 2))) + ' %'; };
+  const watts = w => { const a = Math.abs(w), u = a >= 1 ? [1, 'W'] : a >= 1e-3 ? [1e3, 'mW'] : a >= 1e-6 ? [1e6, 'µW'] : [1e9, 'nW']; return neg((w * u[0]).toPrecision(3)) + ' ' + u[1]; };
+  const n = (t, title) => '<span class="n"' + (title ? ' title="' + e(title) + '"' : '') + '>' + t + '</span>';
+  const notes = list => list.map(t => '<div class="gl pw"><i>' + e(t) + '</i></div>').join('');
+  if (!p.passive) return head + '<div class="gl pw"><b>Not passive:</b> the sources together accept ' + n(watts(p.accepted)) + '. No shares are given.</div>' + notes(p.notes.slice(1));
+  const items = [], mix = p.remainder.kind === 'inconsistent', rad = p.radiated, rem = p.remainder;
+  if (!mix && rad.share != null) items.push((rad.domain === 'sky' ? 'Radiated to the sky ' : 'Radiated ') + n(pc(rad.share), 'The far field integrated over ' + (rad.domain === 'sky' ? 'the sky above the ground' : 'all directions') + ', as a share of the accepted power.')
+    + (rad.share > 0 ? ' <i>(' + neg(fmt(10 * Math.log10(rad.share), 2)) + ' dB)</i>' : ''));
+  // loads that take power: the user's by position, earth resistors of house wires together; many loads as one figure
+  const userWires = r.geom && r.geom.count > 0 ? r.geom.count : Infinity, wireOf = pos => +((/^\s*w\s*(\d+)/i.exec(pos) || [0, 0])[1]);
+  const on = p.loads.items.filter(l => l.connected && l.power !== 0), mine = on.filter(l => wireOf(l.pos) <= userWires), house = on.filter(l => wireOf(l.pos) > userWires);
+  if (p.loads.omitted || mine.length > 4) {
+    const top = on.slice().sort((a, b) => b.power - a.power)[0];
+    items.push('Loads (' + (p.loads.items.length + p.loads.omitted) + ') ' + n(pc(p.loads.share)) + (top ? ', largest ' + e(top.pos) + ' ' + n(pc(top.share)) : ''));
+  } else {
+    mine.forEach(l => items.push('Load ' + e(l.pos) + ' ' + n(pc(l.share))));
+    if (house.length) items.push('House earth (' + house.length + ') ' + n(pc(house.reduce((s, l) => s + l.share, 0)), 'Earth resistance at the foot of the house downpipes.'));
+  }
+  if (p.conductor.power !== 0) items.push('Wire ' + n(pc(p.conductor.share), 'Skin-effect loss in the wire material.'));
+  if (p.insulation.power !== 0) items.push('Insulation ' + n(pc(p.insulation.share), 'Loss in the wire insulation (its loss tangent).'));
+  const lossy = p.lines.items.filter(l => l.power !== 0);
+  if (p.lines.omitted || lossy.length > 3) items.push('Lines (' + (p.lines.items.length + p.lines.omitted) + ') ' + n(pc(p.lines.share)));
+  else lossy.forEach(l => items.push('TL' + (l.index + 1) + ' ' + n(pc(l.share), 'Loss in this transmission line.')));
+  if (mix) items.push(rad.share != null ? 'Far field ' + n(pc(rad.share), rem.why) + ' of the accepted power <i>(not an energy balance: mirror currents with a real-ground pattern)</i>' : '<i>Far field not integrated: ' + e(rad.why) + '</i>');
+  else if (rem.share == null) items.push('<i>Far field not integrated: ' + e(rad.why) + '</i>');
+  else items.push(rem.kind === 'unresolved' ? 'Unresolved ' + n(pc(rem.share), rem.why) + ' <i>(numerical)</i>' : 'Ground and unresolved ' + n(pc(rem.share), rem.why) + ' <i>(by difference)</i>');
+  const out = [head, '<div class="gl">' + items.map(t => '<span>' + t + '</span>').join(' · ') + '</div>'];
+  // a source is said to take power only where the account stands by the split (no sources.why)
+  if (p.sources.items.length + p.sources.omitted > 1) out.push('<div class="gl"><b>Sources</b> ' + p.sources.items.map(s => '<span>' + e(s.pos) + ' ' + n(pc(s.share)) + (s.power < 0 && !p.sources.why ? ' <i>(takes power)</i>' : '') + '</span>').join(' · ')
+    + (p.sources.omitted ? ' · <i>and ' + p.sources.omitted + ' more</i>' : '') + (p.sources.why ? ' <i title="' + e(p.sources.why) + '">(split not reliable)</i>' : '') + '</div>');
+  out.push(notes(p.notes));
+  if (p.transformer) out.push('<div class="gl"><i>Feed transformer: ideal in this model, its loss is not included.</i></div>');
+  return out.join('');
+}
 function renderReadout() {
   const r = S.last;
-  $('#geomSum').innerHTML = geomHtml(r && r.geom);
+  $('#geomSum').innerHTML = geomHtml(r && r.geom) + topoHtml(r && r.topo);   // + junction report (topology.js)
+  $('#powerSum').innerHTML = powerHtml(r);   // [power]
   const set = (id, html, cls) => { const el = $(id); el.innerHTML = html; el.className = 'v' + (cls ? ' ' + cls : ''); };
   const sub = (id, o) => { $(id).title = o.title; $(id + 'S').textContent = o.s; };
   const PK = ['#roPkH', '#roPkV', '#roLo', '#roHi'];
@@ -1650,8 +1774,10 @@ function renderTables() {
     '<td class="x"><button type="button" data-del="s" data-i="' + i + '" aria-label="Delete source">×</button></td></tr>').join('');
   $('#loadTbl tbody').innerHTML = m.loads.map((l, i) => '<tr><td class="n">' + (i + 1) + '</td>' +
     '<td>' + cellInput(l.pos, 'id="l' + i + 'pos" data-t="l" data-i="' + i + '" data-c="pos"') + '</td>' +
-    '<td><select id="l' + i + 'type" data-t="l" data-i="' + i + '" data-c="type"><option value="0"' + (l.type == 0 ? ' selected' : '') + '>Series L / C</option><option value="2"' + (l.type == 2 ? ' selected' : '') + '>Parallel L / C (trap)</option><option value="1"' + (l.type == 1 ? ' selected' : '') + '>R + jX</option></select></td>' +
-    ['L', 'C', 'Q', 'Qc', 'Cp', 'R', 'X'].map(c => '<td>' + cellInput(l[c], 'id="l' + i + c + '" data-t="l" data-i="' + i + '" data-c="' + c + '"' + ((l.type == 1) === ['L', 'C', 'Q', 'Qc', 'Cp'].includes(c) ? ' disabled' : '')) + '</td>').join('') +
+    '<td><select id="l' + i + 'type" data-t="l" data-i="' + i + '" data-c="type"><option value="0"' + (l.type == 0 ? ' selected' : '') + '>Series L / C</option><option value="2"' + (l.type == 2 ? ' selected' : '') + '>Parallel L / C (trap)</option><option value="1"' + (l.type == 1 ? ' selected' : '') + '>R + jX</option><option value="3"' + (l.type == 3 ? ' selected' : '') + '>Measured Z(f) table</option></select></td>' +
+    // [feed-network lane] a measured load (type 3) has no L, C, R or X of its own: its row says what its table holds (filled by zfSummaries)
+    (l.type == 3 ? '<td colspan="7" class="zfcell"><span data-zf-sum="' + i + '"></span> <button type="button" data-zf="' + i + '" aria-label="Measured table of load ' + (i + 1) + '">Table…</button></td>' :
+    ['L', 'C', 'Q', 'Qc', 'Cp', 'R', 'X'].map(c => '<td>' + cellInput(l[c], 'id="l' + i + c + '" data-t="l" data-i="' + i + '" data-c="' + c + '"' + ((l.type == 1) === ['L', 'C', 'Q', 'Qc', 'Cp'].includes(c) ? ' disabled' : '')) + '</td>').join('')) +
     '<td class="x"><button type="button" data-del="l" data-i="' + i + '" aria-label="Delete load">×</button></td></tr>').join('');
   $('#objTbl tbody').innerHTML = (m.objects || []).map((o, i) => '<tr><td class="n">' + (i + 1) + '</td>' +
     ['x', 'y', 'len', 'wid', 'eave', 'ridge', 'rot'].map(c => '<td>' + cellInput(o[c], 'id="o' + i + c + '" data-t="o" data-i="' + i + '" data-c="' + c + '"') + '</td>').join('') +
@@ -1673,6 +1799,7 @@ function validateCells() {
   $$('#srcTbl input[data-c="pos"], #loadTbl input[data-c="pos"], #tlTbl input[data-c="p1"], #tlTbl input[data-c="p2"]').forEach(inp => {
     const p = MM.parsePos(inp.value); inp.classList.toggle('bad', !p || p.wire >= S.model.wires.length);
   });
+  zfSummaries();   // [feed-network lane]
 }
 function renderModelFields() {
   const m = S.model;
@@ -1685,6 +1812,7 @@ function renderModelFields() {
   $('#bMount').value = m.boom.mount; $('#bD').value = m.boom.d; $('#bAx').value = m.boom.axis; $('#bD').disabled = $('#bAx').disabled = m.boom.mount === 'none';
   $('#iT').value = m.ins.t || 0; $('#iEr').value = m.ins.er; $('#iTd').value = m.ins.tand; $('#iW').value = m.ins.wires || '';
   $('#sDm1').value = m.seg.dm1; $('#sDm2').value = m.seg.dm2; $('#sSc').value = m.seg.sc;
+  $('#sJn').value = m.junctions === 'explicit' ? 'explicit' : 'legacy';
   const gOn = m.ground.type > 0; $('#cHeight').disabled = !gOn; $('#cEps').disabled = m.ground.type !== 2; $('#cSig').disabled = m.ground.type !== 2;
   $('#swFrom').value = $('#swFrom').value || '';
 }
@@ -1711,6 +1839,7 @@ let calcTimer = null;
 function changed(immediate, modelEdited = true) {
   if (modelEdited) { invalidateSweep(); invalidateBands(); }
   S.dirty = true;
+  if (typeof SWConvergenceUI !== 'undefined') SWConvergenceUI.invalidate();   // CONVERGENCE CHECK: its result belongs to the model as it was
   validateCells();
   setStatus('stale', 'Press Calculate to update the results.');
   drawView();
@@ -1721,6 +1850,8 @@ document.addEventListener('input', e => {
   const t = e.target; if (!t.dataset || !t.dataset.t) return;
   const i = +t.dataset.i, c = t.dataset.c;
   const arr = { w: S.model.wires, s: S.model.sources, l: S.model.loads, t: S.model.tls, o: S.model.objects }[t.dataset.t];
+  // [feed-network lane] a measured load is nothing without its table: ask for it first; the type changes only together with a table
+  if (t.dataset.t === 'l' && c === 'type' && +t.value === 3 && !(Array.isArray(arr[i].zf) && arr[i].zf.length)) { renderTables(); openZf(i); return; }
   arr[i][c] = t.type === 'checkbox' ? t.checked : t.value;
   if (t.dataset.t === 'l' && c === 'type') { arr[i].type = +t.value; renderTables(); }
   changed();
@@ -1756,6 +1887,66 @@ $('#addTl').onclick = () => {
   renderTables(); changed();
 };
 $('#addLoad').onclick = () => { S.model.loads.push({ pos: 'w1c', type: 0, L: 1, C: 0, Q: 0, R: 0, X: 0 }); renderTables(); changed(); };
+
+/* ---------------- [feed-network lane] measured Z(f) table of a load (type 3) ----------------
+ * The table is rows of [f MHz, R ohm, X ohm] (see feednet.js for units, reference plane, interpolation and limits).
+ * A load becomes a measured one only together with a table that passed the import (SWFeed.fromText). */
+const zfOhms = z => z[0].toFixed(1) + (z[1] < 0 ? ' − j' : ' + j') + Math.abs(z[1]).toFixed(1) + ' Ω';
+const zfAt = (zf, f) => (SWFeed.covers(zf, f) ? 'at ' + f + ' MHz: ' + zfOhms(SWFeed.zAt(zf, f)) : f + ' MHz is outside the table');
+// each measured row of the loads table: rows and range of its table and its value at the calculation frequency
+function zfSummaries() {
+  $$('#loadTbl [data-zf-sum]').forEach(el => {
+    const l = S.model.loads[+el.dataset.zfSum]; if (!l) return;
+    let text, bad = false;
+    try { text = SWFeed.describe(l.zf) + ' · ' + zfAt(l.zf, S.calcFreq); bad = !SWFeed.covers(l.zf, S.calcFreq); }
+    catch (e) { text = Array.isArray(l.zf) && l.zf.length ? e.message.replace(/^This load:? /, '') : 'No table yet'; bad = true; }
+    el.textContent = text; el.classList.toggle('bad', bad); el.title = l.plane ? 'Reference plane: ' + l.plane : '';
+  });
+}
+let zfLoad = -1, zfRows = null;
+function zfCheck() {
+  const text = $('#zfTxt').value, msg = $('#zfMsg');
+  let out = 'Paste rows or choose a file.', bad = false;
+  zfRows = null;
+  if (text.trim()) {
+    try {
+      const r = SWFeed.fromText(text), rep = r.report;
+      zfRows = r.zf;
+      out = SWFeed.describe(r.zf) + ' · ' + (rep.kind === 'touchstone' ? 'Touchstone ' + rep.param + ', ' + rep.format + ', ' + rep.z0 + ' Ω' : 'table in ' + rep.unit) + ' · ' + zfAt(r.zf, S.calcFreq) + '. ' + rep.notes.join(' ');
+    } catch (e) { out = e.message; bad = true; }
+  }
+  msg.textContent = out; msg.classList.toggle('bad', bad);
+  $('#zfUse').disabled = !zfRows;
+}
+function openZf(i) {
+  const l = S.model.loads[i]; if (!l) return;
+  zfLoad = i;
+  $('#zfTitle').textContent = 'Measured Z(f) table: Load ' + (i + 1) + ' (' + l.pos + ')';
+  $('#zfTxt').value = Array.isArray(l.zf) && l.zf.length ? SWFeed.toText(l.zf.filter(Array.isArray)) : '';
+  $('#zfPlane').value = l.plane || '';
+  zfCheck();
+  $('#zfDlg').showModal();
+}
+$('#zfTxt').oninput = zfCheck;
+$('#zfPick').onclick = () => $('#zfFile').click();
+$('#zfFile').onchange = e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  if (f.size > SWFeed.LIMITS.text) { $('#zfMsg').textContent = f.name + ' is larger than ' + Math.round(SWFeed.LIMITS.text / 1024 / 1024) + ' MB.'; $('#zfMsg').classList.add('bad'); return; }
+  const rd = new FileReader();
+  rd.onload = () => { $('#zfTxt').value = String(rd.result); zfCheck(); };
+  rd.onerror = () => { $('#zfMsg').textContent = 'Could not read ' + f.name + '.'; $('#zfMsg').classList.add('bad'); };
+  rd.readAsText(f);
+};
+$('#zfUse').onclick = () => {
+  const l = S.model.loads[zfLoad]; if (!l || !zfRows) return;
+  pushUndo();
+  l.type = 3; l.zf = zfRows;
+  const plane = $('#zfPlane').value.replace(/\s+/g, ' ').trim().slice(0, SWFeed.LIMITS.plane);
+  if (plane) l.plane = plane; else delete l.plane;
+  $('#zfDlg').close(); renderTables(); changed();
+};
+$('#zfClose').onclick = () => $('#zfDlg').close();
+document.addEventListener('click', e => { const b = e.target.closest('[data-zf]'); if (b) openZf(+b.dataset.zf); });
 $('#mName').oninput = e => { S.model.name = e.target.value; renderBands(); };
 $('#mComment').oninput = e => { S.model.comment = e.target.value; };
 $('#mFreq').oninput = e => { const v = +e.target.value; if (v > 0) { const sync = Math.abs(S.calcFreq - S.model.freq) < 1e-9; S.model.freq = v; $('#mLambda').textContent = fmt(MM.lambdaOf(v), 3) + ' m'; if (sync) { S.calcFreq = v; $('#cFreq').value = v; setSweepDefaults(); } changed(); } };
@@ -1770,6 +1961,7 @@ $('#cZ0').oninput = e => { S.model.z0 = +e.target.value || 50; changed(); };
 $('#bMount').onchange = e => { S.model.boom.mount = e.target.value; renderModelFields(); changed(); };
 $('#bD').oninput = e => { const v = +e.target.value; if (v > 0) { S.model.boom.d = v; changed(); } };
 $('#bAx').onchange = e => { S.model.boom.axis = e.target.value; changed(); };
+$('#sJn').onchange = e => { if (e.target.value === 'explicit') S.model.junctions = 'explicit'; else delete S.model.junctions; changed(); };
 $('#tbAdd').onclick = () => {
   const msg = $('#tbMsg'), x = +$('#tbX').value || 0, z = +$('#tbZ').value || 0;
   const secs = $('#tbS').value.split(/[,;]+/).map(t => t.trim()).filter(Boolean).map(t => t.split(/\s*[x×*]\s*/i).map(Number));
@@ -1810,9 +2002,11 @@ async function calculate(opts) {
     setStatus('err', e.message); return;
   }
   const key = JSON.stringify(model);
-  let geom = null;
+  let geom = null, topo = null;
   if (!embed) {
     try { geom = geometryOf(model, f, source.wires.length); } catch (e) { /* Geometry is optional to the solve. */ }
+    // junction report (topology.js); the check over the model's bands only for a full calculation, not while dragging
+    try { topo = topologyOf(model, f, source.wires.length, live ? null : source.bands); } catch (e) { /* So is the junction report. */ }
   }
   const edited = () => { let now = null; try { now = JSON.stringify(numericModel()); } catch (e) { now = null; } return now !== key; };
   S.calcBusy = true;
@@ -1827,24 +2021,25 @@ async function calculate(opts) {
       // same solve. Live results (while dragging) come in one piece, so the views do not flicker at drag rate.
       const showZ = z => {
         if (replaced()) return;
-        z.name = S.model.name; z.ms = performance.now() - t0; z.geom = geom;
+        z.name = S.model.name; z.ms = performance.now() - t0; z.geom = geom; z.topo = topo;
         S.last = z; S.dirty = edited();
         renderReadout(); drawView(); drawPatterns(); drawSmith(); drawEdPolar();
         setStatus('busy', 'Impedance and SWR ready (' + z.N + ' unknowns, ' + Math.round(z.ms) + ' ms) · computing the far field…');
-        showWarnings(z.warnings);
+        showWarnings(z.warnings, topo);
       };
       r = await job({ kind: 'calc', model, f: S.calcFreq, want: detailWanted(), early: !live }, live ? null : showZ);
       if (replaced()) return;
       RSRC.set(r, model);
     }
-    r.name = S.model.name; r.ms = performance.now() - t0; r.geom = geom;
+    r.name = S.model.name; r.ms = performance.now() - t0; r.geom = geom; r.topo = topo;
     S.last = r;
     S.dirty = edited();
     if (!live) { S.history.unshift(r); if (S.history.length > 40) S.history.pop(); renderResults(); }
     renderReadout(); drawView(); drawPatterns(); drawSmith(); drawEdPolar();
+    const nWarn = r.warnings.length + (topo ? topo.shown.length : 0);   // solver warnings and junction warnings (topology.js)
     const mirrorNote = r.ground === 2 && r.earthed && r.earthed.length ? ' · impedance over the perfect mirror because ' + r.earthed.slice(0, 4).map(w => 'w' + (w + 1)).join(', ') + (r.earthed.length > 4 ? ' …' : '') + (r.earthed.length > 1 ? ' touch' : ' touches') + ' the ground' : '';
-    setStatus(S.dirty ? 'stale' : 'ok', (live ? 'Live while editing · ' : '') + r.nseg + ' segments, ' + r.N + ' unknowns, ' + (band ? 'from the band results' : Math.round(r.ms) + ' ms') + mirrorNote + (r.warnings.length ? ' · ' + r.warnings.length + ' warning(s) on the Calculate tab' : ''));
-    showWarnings(r.warnings);
+    setStatus(S.dirty ? 'stale' : 'ok', (live ? 'Live while editing · ' : '') + r.nseg + ' segments, ' + r.N + ' unknowns, ' + (band ? 'from the band results' : Math.round(r.ms) + ' ms') + mirrorNote + (nWarn ? ' · ' + nWarn + ' warning(s) on the Calculate tab' : ''));
+    showWarnings(r.warnings, topo);
     if (embed) renderEmbedBandResult(r);
     else if (!live && !S.dirty) await calcBands(model, key, r);
   } catch (e) {
@@ -1858,9 +2053,14 @@ async function calculate(opts) {
     if (S.calcAgain) { const k = S.calcAgain; S.calcAgain = null; calculate(k === 'live' ? { live: true } : undefined); }
   }
 }
-function showWarnings(list) {
-  $('#warnList').innerHTML = list.map(w => '<li></li>').join('');
-  $$('#warnList li').forEach((li, i) => li.textContent = list[i]);
+// The solver's warnings, then the junction report of the same model (topology.js): its warnings in full (li.topo;
+// each kind up to three, then one line for the rest) and what is open and taken as intended, as notes (li.note).
+function showWarnings(list, topo) {
+  const tw = topo ? SWTopology.brief(topo.shown) : [];
+  const notes = topo ? SWTopology.brief(topo.advisories).concat(topo.approximate ? [SWTopology.APPROXIMATE] : []).map(x => 'Note: ' + x) : [];
+  const all = list.concat(tw, notes), n = list.length;
+  $('#warnList').innerHTML = all.map((w, i) => (i < n ? '<li>' : i < n + tw.length ? '<li class="topo">' : '<li class="note">') + '</li>').join('');
+  $$('#warnList li').forEach((li, i) => li.textContent = all[i]);
 }
 /* The cuts and the 3D grid are drawn only on the 3D editor and the Far field tab. A calculation asks for the ones a
    visible view needs; a result without them gets them later from the solve the worker keeps (kind 'detail'), so
@@ -1898,15 +2098,22 @@ function invalidateBands() { bandVersion++; S.bandRes = null; renderBands(); }
 async function calcBands(model, key, main) {
   const fl = S.model.bands || [];
   if (!fl.length) { S.bandRes = null; renderBands(); return; }
-  if (S.bandRes && S.bandRes.key === key) { renderBands(); return; }
-  const version = ++bandVersion, rows = [];
+  // [feed-network lane] notDone: why a band was not calculated (outside a measured Z(f) table); shown with the warnings
+  // (shown again with the junction report of that result, main.topo, which showWarnings lists after the solver's own lines)
+  const notDone = () => { const why = S.bandRes.notDone || []; if (why.length) showWarnings(main.warnings.concat(why), main.topo); };
+  if (S.bandRes && S.bandRes.key === key) { notDone(); renderBands(); return; }
+  const version = ++bandVersion, rows = [], skipped = [];
   for (const f of fl) {
+    // [feed-network lane] measured data is not extrapolated: a band a measured Z(f) table (load type 3) does not cover is left out, its button shows "–"
+    const gap = (model.loads || []).some(l => l && l.type === 3) ? SWFeed.gaps(model.loads, [f])[0] : null;   // a model without a measured load never reaches feednet.js here
+    if (gap) { skipped.push(SWFeed.gapText(gap) + ' That band was not calculated.'); rows.push(null); continue; }
     const r = Math.abs(f - main.f) < 1e-9 ? main : await job({ kind: 'calc', model, f });
     RSRC.set(r, model);
     if (version !== bandVersion) return;
     rows.push(r);
   }
-  S.bandRes = { key, rows };
+  S.bandRes = { key, rows, notDone: skipped };   // [feed-network lane] notDone
+  notDone();   // [feed-network lane]
   renderBands();
   drawPatterns();
 }
@@ -2721,7 +2928,7 @@ function drawPatterns() {
 // the tables under the cuts: they need the angle summary only, not the cuts
 function patTables(r) {
   // the other bands of a multiband example, when they were solved for this same model
-  const bandRows = S.bandRes && S.bandRes.rows;
+  const bandRows = S.bandRes && S.bandRes.rows.filter(x => x);   // [feed-network lane] a band that was not calculated has no row
   const shown = bandRows && bandRows.some(x => Math.abs(x.f - r.f) < 1e-9) ? bandRows.map(x => (Math.abs(x.f - r.f) < 1e-9 ? r : x)) : [r];
   $('#patSum').innerHTML = patSummaryHtml(shown);
   $('#polDetail').innerHTML = polDetailHtml(shown);
@@ -3367,6 +3574,9 @@ $('#swRun').onclick = async () => {
     if (!(from > 0 && to > from)) { $('#swStatus').textContent = 'Set a start frequency below the end frequency.'; return; }
     fl = Array.from({ length: cnt }, (_, i) => from + (to - from) * i / (cnt - 1));
   }
+  // [feed-network lane] measured data is not extrapolated: a sweep that leaves a measured Z(f) table (load type 3) is not started
+  const zfGap = (model.loads || []).some(l => l && l.type === 3) ? SWFeed.gaps(model.loads, fl.slice().sort((a, b) => a - b))[0] : null;
+  if (zfGap) { $('#swStatus').textContent = SWFeed.gapText(zfGap) + ' The sweep was not started: set its range inside the table.'; return; }
   const version = ++sweepVersion;
   const n = fl.length;
   S.sweep = [];
@@ -3518,7 +3728,7 @@ function renderVars() {
   $('#varEmpty').hidden = vs.length > 0;
   $('#varTbl').parentElement.hidden = vs.length === 0;
   $('#varTbl tbody').innerHTML = vs.map((v, i) => {
-    const items = v.type === 'load' ? m.loads.map((l, k) => [k, 'Load ' + (k + 1) + ' (' + l.pos + ')']) : m.wires.map((w, k) => [k, 'Wire ' + (k + 1)]);
+    const items = v.type === 'load' ? m.loads.map((l, k) => [k, 'Load ' + (k + 1) + ' (' + l.pos + ')' + (+l.type === 3 ? ', measured table: nothing to vary' : '')]) : m.wires.map((w, k) => [k, 'Wire ' + (k + 1)]);   // [feed-network lane] a measured table has nothing to vary
     const opt = (list, cur) => list.map(([val, lab]) => '<option value="' + val + '"' + (String(val) === String(cur) ? ' selected' : '') + '>' + lab + '</option>').join('');
     const now = varNow(v), best = bestFor(i);
     return '<tr><td class="n">' + (i + 1) + '</td>' +
@@ -3846,6 +4056,12 @@ function loadEmbedBands(hash) {
   link.hidden = false;
   $('#embedHeader').hidden = false;
 }
+
+/* ---------------- convergence check (opt-in, local; convergence.js and convergence-ui.js) ----------------
+ * The card on the Calculate tab. Nothing is solved until its button is pressed; it is not mounted in the
+ * presentation (?embed=1), writes nothing into the model or a share link, and is not part of the hosted MCP. */
+// (the worker's scripts: topology.js before convergence.js, so the levels are compared on the graph of the junction report, SWTopology.graph)
+if (typeof SWConvergenceUI !== 'undefined' && !isEmbed()) SWConvergenceUI.mount({ card: $('#convCard'), input: () => ({ model: numericModel(), f: S.calcFreq }), sources: ['engine.js', 'topology.js', 'convergence.js'] });
 
 /* ---------------- boot ---------------- */
 // one theme only: forget the theme choice an earlier version of this edition may have stored

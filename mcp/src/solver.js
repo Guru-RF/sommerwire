@@ -8,13 +8,14 @@ import { BUDGET, InputError } from './core.js';
 let running = 0;
 export const activeSolves = () => running;
 
-export function solveInWorker(model, freqs, { signal, timeoutMs = BUDGET.solveMs, heapMb = BUDGET.workerHeapMb } = {}) {
+// branches ([power], opt-in): { userWires } to have the worker add branch_currents to each result; null for none
+export function solveInWorker(model, freqs, { signal, timeoutMs = BUDGET.solveMs, heapMb = BUDGET.workerHeapMb, branches = null } = {}) {
   const cancelled = () => new InputError('The solve was cancelled.');
   if (signal?.aborted) return Promise.reject(cancelled());
   if (running >= BUDGET.concurrency) return Promise.reject(new InputError('The server is already running ' + running + ' solve(s), its limit; try again when it finishes.'));
   return new Promise((resolve, reject) => {
     const w = new Worker(new URL('./solve-worker.js', import.meta.url), {
-      workerData: { model, freqs }, stdout: true, stderr: true,
+      workerData: { model, freqs, branches }, stdout: true, stderr: true,
       resourceLimits: { maxOldGenerationSizeMb: heapMb, maxYoungGenerationSizeMb: 64 }
     });
     running++;
