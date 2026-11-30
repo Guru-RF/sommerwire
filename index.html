@@ -125,6 +125,8 @@ table.results.eff td:last-child { width: 40%; }
 .view3d { aspect-ratio: 16 / 10; max-height: 560px; cursor: grab; }
 .polar { aspect-ratio: 1 / 1; max-width: 100%; }
 .chart { aspect-ratio: 16 / 7; }
+h3.cond { margin: 18px 0 8px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; font-weight: 600; letter-spacing: 0.02em; color: var(--ink); }
+h3.cond:first-of-type { border-top: 0; padding-top: 0; margin-top: 6px; }
 .fld select#tType { width: 22em; max-width: calc(100vw - 64px); } .fld select#tAt { width: 16em; max-width: calc(100vw - 64px); }
 .fld select#xPre { width: 22em; max-width: calc(100vw - 64px); } .fld select#fDuty, .fld select#xTopo, .fld select#fCab { width: 15em; max-width: calc(100vw - 64px); } .fld select#xMix { width: 10em; }
 td.choke { white-space: nowrap; } td.choke select { width: auto; margin-right: 3px; } td.choke input { width: 4.2em; margin-right: 3px; }
@@ -315,6 +317,7 @@ footer a { color: var(--accent); }
   <section class="panel" data-panel="calc" hidden>
     <div class="card">
       <h2>Conditions</h2>
+      <h3 class="cond">Frequency and ground</h3>
       <div class="row">
         <label class="fld"><span>Frequency (MHz)</span><input id="cFreq" inputmode="decimal"></label>
         <label class="fld"><span>Ground</span><select id="cGround"><option value="0">Free space</option><option value="1">Perfect ground</option><option value="2">Real ground</option></select></label>
@@ -322,40 +325,49 @@ footer a { color: var(--accent); }
         <label class="fld"><span>Ground εr</span><input id="cEps" inputmode="decimal"></label>
         <label class="fld"><span>Conductivity (mS/m)</span><input id="cSig" inputmode="decimal"></label>
         <label class="fld"><span>Impedance over real ground</span><select id="cNf"><option value="sommerfeld">Sommerfeld (accurate, as NEC-2)</option><option value="complex">Complex image (fast approximation)</option><option value="perfect">Perfect mirror (as MININEC)</option></select></label>
-        <label class="fld"><span>Wire material</span><select id="cMat"></select></label>
-        <label class="fld"><span>SWR reference (Ω)</span><input id="cZ0" inputmode="decimal"></label>
       </div>
+      <p class="hint">With Real ground, the impedance is solved with Sommerfeld integrals, as NEC-2 does: exact for a flat homogeneous ground, so wires a few centimetres above the soil (radials, low dipoles, feed lines) come out right, ground loss included. "Complex image" is a faster approximation that underestimates ground loss closer to the soil than about 0.2 λ. "Perfect mirror" reproduces MININEC and MMANA-GAL. If any wire touches the ground, the whole impedance is solved over the perfect mirror; buried wires are not supported. The far field uses Fresnel reflection.</p>
+      <h3 class="cond">Wire</h3>
       <div class="row">
+        <label class="fld"><span>Wire material</span><select id="cMat"></select></label>
         <label class="fld"><span>Insulation (mm, 0 = bare)</span><input id="iT" inputmode="decimal"></label>
         <label class="fld"><span>Insulation εr</span><input id="iEr" inputmode="decimal" title="PVC about 3–3.5, polyethylene 2.3, PTFE 2.1"></label>
         <label class="fld"><span>Loss tangent</span><input id="iTd" inputmode="decimal" title="PVC about 0.01–0.05, PE and PTFE below 0.001"></label>
         <label class="fld"><span>Insulated wires</span><input id="iW" placeholder="all" spellcheck="false" autocomplete="off" title="Empty for all wires, or a list such as 1-3, 5"></label>
       </div>
+      <h3 class="cond">Elements through a boom</h3>
       <div class="row">
         <label class="fld"><span>Boom correction</span><select id="bMount"><option value="none">None (elements in free space)</option><option value="bonded">Through a metal boom, bonded</option><option value="insulated">Through a metal boom, insulated</option></select></label>
         <label class="fld"><span>Boom diameter (mm)</span><input id="bD" inputmode="decimal"></label>
         <label class="fld"><span>Boom along</span><select id="bAx"><option value="x">X axis</option><option value="y">Y axis</option><option value="z">Z axis</option></select></label>
       </div>
+      <h3 class="cond">Radio</h3>
       <div class="row">
-        <label class="fld"><span>Feed line from the radio</span><select id="fCab"></select></label>
-        <label class="fld"><span>Length (m)</span><input id="fLen" inputmode="decimal"></label>
-        <label class="fld"><span>Z0 (Ω)</span><input id="fZ0" inputmode="decimal"></label>
-        <label class="fld"><span>Velocity factor</span><input id="fVf" inputmode="decimal"></label>
-        <label class="fld"><span>Loss at 10 MHz (dB/100 m)</span><input id="fA10" inputmode="decimal" title="Matched loss from the datasheet"></label>
-        <label class="fld"><span>Loss at 100 MHz (dB/100 m)</span><input id="fA100" inputmode="decimal" title="Matched loss from the datasheet"></label>
+        <label class="fld"><span>SWR reference (Ω)</span><input id="cZ0" inputmode="decimal"></label>
         <label class="fld"><span>Transmit power (W)</span><input id="fPw" inputmode="decimal" title="Used to show the power lost in each part in watts"></label>
         <label class="fld"><span>Mode (for heating)</span><select id="fDuty" title="Average over peak power: what heats a core"><option value="1">Key down, FM, AM carrier (100 %)</option><option value="0.5">FT8, FT4, RTTY (50 %)</option><option value="0.4">CW (40 %)</option><option value="0.25">SSB, speech processing (25 %)</option><option value="0.15">SSB, no processing (15 %)</option></select></label>
       </div>
+      <h3 class="cond">Tuner</h3>
       <div class="row">
-        <label class="fld"><span>Unun or balun at the source</span><select id="xPre"></select></label>
-      </div>
-      <div class="row">
-        <label class="fld"><span>Tuner</span><select id="tType"><option value="">Not modelled (power accepted by the antenna system)</option><option value="none">None: a 50 Ω radio straight into the line</option><option value="ideal">Ideal tuner, lossless</option><option value="L">L network (two parts)</option><option value="T">T network (high-pass C–L–C)</option></select></label>
+        <label class="fld"><span>Type</span><select id="tType"><option value="">Not modelled (power accepted by the antenna system)</option><option value="none">None: a 50 Ω radio straight into the line</option><option value="ideal">Ideal tuner, lossless</option><option value="L">L network (two parts)</option><option value="T">T network (high-pass C–L–C)</option></select></label>
         <label class="fld tun"><span>Tuner at</span><select id="tAt"><option value="radio">The radio</option><option value="antenna">The antenna (end of the feed line)</option></select></label>
         <label class="fld tun tlc"><span>Coil Q</span><input id="tQL" inputmode="decimal" title="Unloaded Q of the coil: 50–100 for a small roller or toroid coil, 150–300 for a large air coil"></label>
         <label class="fld tun tlc"><span>Capacitor Q</span><input id="tQC" inputmode="decimal" title="Air variable capacitors: 1000 or more"></label>
         <label class="fld tun tlc"><span>Largest C (pF)</span><input id="tCmax" inputmode="decimal"></label>
         <label class="fld tun tlc"><span>Largest L (µH)</span><input id="tLmax" inputmode="decimal"></label>
+      </div>
+      <h3 class="cond">Feed line</h3>
+      <div class="row">
+        <label class="fld"><span>Cable</span><select id="fCab"></select></label>
+        <label class="fld"><span>Length (m)</span><input id="fLen" inputmode="decimal"></label>
+        <label class="fld"><span>Z0 (Ω)</span><input id="fZ0" inputmode="decimal"></label>
+        <label class="fld"><span>Velocity factor</span><input id="fVf" inputmode="decimal"></label>
+        <label class="fld"><span>Loss at 10 MHz (dB/100 m)</span><input id="fA10" inputmode="decimal" title="Matched loss from the datasheet"></label>
+        <label class="fld"><span>Loss at 100 MHz (dB/100 m)</span><input id="fA100" inputmode="decimal" title="Matched loss from the datasheet"></label>
+      </div>
+      <h3 class="cond">Unun or balun at the antenna</h3>
+      <div class="row">
+        <label class="fld"><span>Design (at the first source)</span><select id="xPre"></select></label>
       </div>
       <details class="xfmr" id="xDet" hidden><summary>Transformer details</summary>
         <div class="row">
@@ -379,13 +391,14 @@ footer a { color: var(--accent); }
         <p class="hint" id="xInfo"></p>
       </details>
       <p class="box warn" id="xWarn" hidden></p>
+      <h3 class="cond">Segmentation and calculation</h3>
       <div class="row">
         <label class="fld"><span>DM1 (fine)</span><input id="sDm1" inputmode="decimal"></label>
         <label class="fld"><span>DM2 (coarse)</span><input id="sDm2" inputmode="decimal"></label>
         <label class="fld"><span>SC</span><input id="sSc" inputmode="decimal"></label>
         <label class="fld" style="grid-auto-flow:column;align-items:center;gap:6px;align-self:center"><input type="checkbox" id="autoCalc" checked style="width:auto"><span>Recalculate on every edit</span></label>
       </div>
-      <p class="hint">With Real ground, the impedance is solved with Sommerfeld integrals, as NEC-2 does: exact for a flat homogeneous ground, so wires a few centimetres above the soil (radials, low dipoles, feed lines) come out right, ground loss included. "Complex image" is a faster approximation that underestimates ground loss closer to the soil than about 0.2 λ. "Perfect mirror" reproduces MININEC and MMANA-GAL. If any wire touches the ground, the whole impedance is solved over the perfect mirror; buried wires are not supported. The far field uses Fresnel reflection. Tapered segments run from λ/(SC·DM1) at wire ends to λ/DM2 in the middle.</p>
+      <p class="hint">Tapered segments run from λ/(SC·DM1) at wire ends to λ/DM2 in the middle.</p>
       <ul class="warns" id="warnList"></ul>
     </div>
     <div class="card">
@@ -2776,7 +2789,7 @@ $('#closeDlg').onclick = () => $('#saveDlg').close();
 
 /* ---------------- boot ---------------- */
 // bump with every published change, so people can see which version their browser is showing
-const SW_VERSION = '1.8.0', SW_DATE = '2026-11-30';
+const SW_VERSION = '1.8.1', SW_DATE = '2026-11-30';
 $('#swVer').textContent = 'v' + SW_VERSION + ' · ' + SW_DATE; $('#swVerFoot').textContent = 'version ' + SW_VERSION + ' (' + SW_DATE + ')';
 startWorker().finally(() => {
   loadModel(clone(EXAMPLES[0]));
