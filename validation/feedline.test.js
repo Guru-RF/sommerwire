@@ -51,3 +51,15 @@ test('analyze chains the feed line after the balun and survives a .maa round tri
   const back = MM.parseMAA(MM.toMAA(Object.assign({}, m, { wires: m.wires.map(w => Object.assign({}, w, { r: w.r * 1000 })) })));
   assert.equal(back.feed.cable, 'RG-213'); assert.equal(back.feed.len, 30); assert.equal(back.feed.custom, false);
 });
+
+test('every source of an array gets its own feed line; the shares add up', () => {
+  const v = x => ({ x1: x, y1: 0, z1: 0, x2: x, y2: 0, z2: 10.2, r: 0.01, seg: 21 });
+  const m = { freq: 7.1, wires: [v(0), v(10)], sources: [{ pos: 'w1b', mag: 1, phase: 0 }, { pos: 'w2b', mag: 1, phase: 90 }], loads: [], material: 0, z0: 50,
+    ground: { type: 1 }, feed: { cable: 'RG-213', len: 30 } };
+  const a = MM.analyze(m, 7.1, {});
+  assert.equal(a.feed.n, 2);
+  const ref = a.res.sources.map(s => MM.feedLine(Object.assign({ len: 30 }, MM.CABLES.find(c => c.id === 'RG-213')), 7.1, [s.R, s.X]));
+  const Pa = a.res.sources.reduce((x, s) => x + s.P, 0), Pr = a.res.sources.reduce((x, s, i) => x + (s.P >= 0 ? s.P / ref[i].eta : s.P * ref[i].eta), 0);
+  assert.ok(Math.abs(a.feed.eta - Pa / Pr) < 1e-9 && Math.abs(a.feed.R - ref[0].R) < 1e-9);
+  assert.ok(!a.res.warnings.some(w => /feed line is left out/.test(w)));
+});

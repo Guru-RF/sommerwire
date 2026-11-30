@@ -1629,7 +1629,9 @@
       if (want !== 1 && Math.abs(Math.log(xfmr.ratio / want)) > Math.log(1.25))
         res.warnings.push('The unun or balun (' + xfmr.name + ') is ' + lab(xfmr.ratio) + ', but the source is set up for ' + lab(want) + ' (its Balun ratio). The antenna is the same, but the coax sees a very different impedance, so the SWR is far off. Choose a ' + lab(want) + ' design, or set the Balun ratio to match.');
       s0.R = xa.R; s0.X = xa.X; s0.ratio = xfmr.ratio;
-    } else if (X) res.warnings.push('The unun or balun is left out because the model has more than one source; it applies to a single source only.');
+    } else if (X) res.warnings.push('The unun or balun is left out because the model has ' + res.sources.length + ' sources; it applies to a single source only. Use the ideal Balun ratio on each source instead.');
+    // the Fair-Rite tables stop at 120 MHz; above that the ferrite results use the 120 MHz values
+    if (f > 120 && (xfmr || (model.loads || []).some(l => +l.type === 3))) res.warnings.push('Ferrite data (Fair-Rite) only go up to 120 MHz; at ' + +f.toFixed(1) + ' MHz the unun, balun or choke uses the 120 MHz permeability, so its loss and impedance are rough guesses.');
     const z0 = +(model.z0 || 50);
     const gr = divC(s0.R - z0, s0.X, s0.R + z0, s0.X);
     const gm = Math.hypot(gr[0], gr[1]);
@@ -1642,14 +1644,24 @@
     // feed line from the radio: it starts after the balun of the first source; with several sources it is left out
     const tn = model.tuner && model.tuner.type ? model.tuner : null;
     let tuner = null, Zf = [s0.R, s0.X];
-    if (tn && res.sources.length !== 1) res.warnings.push('The tuner is left out because the model has more than one source; it applies to a single source only.');
+    if (tn && res.sources.length !== 1) res.warnings.push('The tuner is left out because the model has ' + res.sources.length + ' sources; a tuner applies to a single source only. The feed line is given to every source.');
     const tun = tn && res.sources.length === 1 ? Object.assign({}, tn, { at: tn.type === 'none' ? 'radio' : tn.at === 'antenna' ? 'antenna' : 'radio' }) : null;
     if (tun && tun.at === 'antenna') { const m = tunerMatch(tun, f, Zf, z0); tuner = Object.assign({ type: tun.type, at: 'antenna', inR: Zf[0], inX: Zf[1], swrIn: swrOf(Zf[0], Zf[1], z0) }, m); if (m.ok) Zf = [m.R, m.X]; }
     let feed = null; const line = feedOf(model);
-    if (line && res.sources.length === 1) {
-      const fl = feedLine(line, f, Zf);
-      feed = { cable: line.id, len: line.len, z0line: line.z0, R: fl.R, X: fl.X, swr: swrOf(fl.R, fl.X, z0), eta: fl.eta, lossDb: -dB(fl.eta), matchedDb: fl.matchedDb };
-    } else if (line) res.warnings.push('The feed line is left out because the model has more than one source; it applies to a single source only.');
+    if (line) {
+      // every source gets its own line of this cable and length, as in a phased array fed from a combiner or a
+      // phasing box; the first source's line is what the readout shows, and the share passed on is for all lines
+      const lines = res.sources.map((sr, i) => {
+        const fl = feedLine(line, f, i === 0 ? Zf : [sr.R, sr.X]);
+        // power at the antenna end (the source's own power; ideal baluns are lossless) and at the radio end; a source
+        // that takes power from the array sends it back down its line, which then loses part of it on the way
+        const Pa = i === 0 && xfmr ? sr.P / Math.max(xfmr.eta, 1e-12) : sr.P, Pr = Pa >= 0 ? Pa / Math.max(fl.eta, 1e-12) : Pa * fl.eta;
+        return { spec: sr.spec, R: fl.R, X: fl.X, swr: swrOf(fl.R, fl.X, z0), eta: fl.eta, lossDb: -dB(fl.eta), Pa, Pr };
+      });
+      const Pa = lines.reduce((a, l) => a + l.Pa, 0), Pr = lines.reduce((a, l) => a + l.Pr, 0), l0 = lines[0];
+      const eta = lines.length === 1 ? l0.eta : Pr > 0 ? Math.max(0, Math.min(1, Pa / Pr)) : 0;
+      feed = { cable: line.id, len: line.len, z0line: line.z0, R: l0.R, X: l0.X, swr: l0.swr, eta, lossDb: -dB(eta), matchedDb: line.k1 || line.k2 ? cableLoss(line, f) * line.len / 100 : 0, n: lines.length, lines };
+    }
     if (tun && tun.at === 'radio') {
       const Zr = feed ? [feed.R, feed.X] : Zf, m = tunerMatch(tun, f, Zr, z0);
       tuner = Object.assign({ type: tun.type, at: 'radio', inR: Zr[0], inX: Zr[1], swrIn: swrOf(Zr[0], Zr[1], z0) }, m);

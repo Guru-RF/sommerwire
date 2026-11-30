@@ -357,6 +357,7 @@ footer a { color: var(--accent); }
         <label class="fld tun tlc"><span>Largest C (pF)</span><input id="tCmax" inputmode="decimal"></label>
         <label class="fld tun tlc"><span>Largest L (µH)</span><input id="tLmax" inputmode="decimal"></label>
       </div>
+      <p class="box warn" id="tNote" hidden></p>
       <h3 class="cond">Feed line</h3>
       <div class="row">
         <label class="fld"><span>Cable</span><select id="fCab"></select></label>
@@ -366,6 +367,7 @@ footer a { color: var(--accent); }
         <label class="fld"><span>Loss at 10 MHz (dB/100 m)</span><input id="fA10" inputmode="decimal" title="Matched loss from the datasheet"></label>
         <label class="fld"><span>Loss at 100 MHz (dB/100 m)</span><input id="fA100" inputmode="decimal" title="Matched loss from the datasheet"></label>
       </div>
+      <p class="hint" id="fNote" hidden></p>
       <h3 class="cond">Unun or balun at the antenna</h3>
       <div class="row">
         <label class="fld"><span>Design (at the first source)</span><select id="xPre"></select></label>
@@ -392,6 +394,7 @@ footer a { color: var(--accent); }
         <p class="hint" id="xInfo"></p>
       </details>
       <p class="box warn" id="xWarn" hidden></p>
+      <p class="box warn" id="xNote" hidden></p>
       <h3 class="cond">Segmentation and calculation</h3>
       <div class="row">
         <label class="fld"><span>DM1 (fine)</span><input id="sDm1" inputmode="decimal"></label>
@@ -1070,7 +1073,18 @@ function loadModel(m, keepFreq) {
 
 /* ---------------- edits ---------------- */
 let calcTimer = null;
+// what the radio-to-antenna sections can do with this many sources, said where you set them
+function renderChainNotes() {
+  const m = S.model; if (!m || !m.sources || !m.feed || !m.tuner) return;
+  const n = m.sources.length, many = n > 1, note = (id, on, txt) => { const el = $(id); el.hidden = !on; el.textContent = on ? txt : ''; };
+  note('#tNote', many && !!m.tuner.type, 'Left out: this model has ' + n + ' sources, and a tuner works on a single source only.');
+  note('#fNote', many && !!m.feed.cable, 'This model has ' + n + ' sources: each gets its own feed line of this cable and length, and the loss shown is for all of them together. The readout strip shows the first one.');
+  note('#xNote', many && !!m.xfmr, 'Left out: this model has ' + n + ' sources, and a real unun or balun works on a single source only. Use the ideal Balun ratio on each source instead.');
+  const f = +S.calcFreq || 0, hasChoke = m.loads.some(l => +l.type === 3);
+  if (!many && f > 120 && (m.xfmr || hasChoke)) note('#xNote', true, 'The Fair-Rite ferrite data stop at 120 MHz; at ' + fmt(f, 1) + ' MHz the unun, balun or choke uses the 120 MHz values, so its loss and impedance are rough guesses.');
+}
 function changed(immediate, modelEdited = true) {
+  renderChainNotes();
   if (modelEdited) invalidateSweep();
   S.dirty = true;
   validateCells();
@@ -1348,7 +1362,9 @@ function renderEffBreakdown(r) {
   const rows = [['Radiated', k * e.rad, true]];
   ch.st.forEach(x => {
     if (x.key === 'tuner') rows.push([tu.mismatch ? (tu.type === 'none' ? 'Reflected at the radio, not delivered (no tuner, SWR ' : 'Reflected at the radio: the tuner cannot match (SWR ') + (tu.swrIn < 100 ? fmt(tu.swrIn, 2) : '> 99') + ')' : tunerName(tu) + (tu.parts.length ? ': ' + tu.parts.map(partTxt).join(', ') : ''), x.lost]);
-    if (x.key === 'feed') rows.push(['Feed line: ' + fl.len + ' m of ' + esc(fl.cable) + ' (' + fmt(fl.matchedDb, 2) + ' dB matched, ' + fmt(fl.lossDb, 2) + ' dB at this SWR)', x.lost]);
+    if (x.key === 'feed') rows.push([fl.n > 1
+      ? 'Feed lines: ' + fl.n + ' × ' + fl.len + ' m of ' + esc(fl.cable) + ', one per source (' + fmt(fl.matchedDb, 2) + ' dB matched each, ' + fmt(fl.lossDb, 2) + ' dB in all at these SWRs: ' + fl.lines.map(l => esc(l.spec) + ' ' + (l.swr < 100 ? fmt(l.swr, 2) : '> 99')).join(', ') + ')'
+      : 'Feed line: ' + fl.len + ' m of ' + esc(fl.cable) + ' (' + fmt(fl.matchedDb, 2) + ' dB matched, ' + fmt(fl.lossDb, 2) + ' dB at this SWR)', x.lost]);
     if (x.key === 'xfmr') {
       rows.push(['Unun or balun core: ' + esc(xf.name), x.before * xf.core]);
       if (xf.cu > 1e-6) rows.push(['Unun or balun windings (copper)', x.before * xf.cu]);
@@ -1368,9 +1384,9 @@ function renderEffBreakdown(r) {
     : 'Share of the power the radio puts into ' + (tu && tu.at === 'radio' ? 'the tuner' : fl ? 'the feed line' : tu ? 'the tuner' : 'the unun or balun') + '. ';
   const where = [];
   if (tu && tu.at === 'radio') where.push('the tuner sees ' + zt(tu.inR, tu.inX) + ' (SWR ' + sw(tu.swrIn) + ')');
-  if (fl) where.push('the radio end of the feed line ' + zt(fl.R, fl.X) + ' (SWR ' + sw(fl.swr) + ')');
+  if (fl) where.push('the radio end of the feed line' + (fl.n > 1 ? ' of the first source' : '') + ' ' + zt(fl.R, fl.X) + ' (SWR ' + sw(fl.swr) + ')');
   if (tu && tu.at === 'antenna') where.push('the tuner at the antenna sees ' + zt(tu.inR, tu.inX) + ' (SWR ' + sw(tu.swrIn) + ')');
-  where.push('the feed point ' + zt(r.R, r.X) + ' (SWR ' + sw(r.swr) + ')');
+  where.push('the feed point' + (r.sources.length > 1 ? ' of the first source' : '') + ' ' + zt(r.R, r.X) + ' (SWR ' + sw(r.swr) + ')');
   const notIn = [!fl && 'feed line', !xf && (r.sources[0] && r.sources[0].ratio !== 1 ? 'balun loss (the ideal ratio is lossless)' : 'unun or balun'), !tu && 'tuner or mismatch at the radio'].filter(Boolean);
   box.innerHTML = '<h3>Where the power goes</h3><div class="tscroll"><table class="results eff"><thead><tr><th>Part</th><th>%</th><th>dB</th>' + (wcol ? '<th>W at ' + fmt(pw, pw < 10 ? 1 : 0) + ' W</th>' : '') + '<th style="width:40%"></th></tr></thead><tbody>' +
     rows.map(([lab, x, main]) => '<tr' + (main ? ' class="latest"' : '') + '><td>' + lab + '</td><td>' + (e.approx && (main || lab.startsWith('Ground')) ? '≈ ' : '') + effPct(x) + '</td><td>' + db(x) + '</td>' + (wcol ? '<td>' + fmt(pw * x, pw * x < 10 ? 2 : 1) + '</td>' : '') + '<td>' + bar(x, main) + '</td></tr>').join('') +
@@ -2890,7 +2906,7 @@ $('#closeDlg').onclick = () => $('#saveDlg').close();
 
 /* ---------------- boot ---------------- */
 // bump with every published change, so people can see which version their browser is showing
-const SW_VERSION = '1.8.4', SW_DATE = '2026-11-30';
+const SW_VERSION = '1.8.5', SW_DATE = '2026-11-30';
 $('#swVer').textContent = 'v' + SW_VERSION + ' · ' + SW_DATE; $('#swVerFoot').textContent = 'version ' + SW_VERSION + ' (' + SW_DATE + ')';
 startWorker().finally(() => {
   loadModel(clone(EXAMPLES[0]));
