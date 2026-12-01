@@ -521,7 +521,7 @@ footer a { color: var(--accent); }
   </section>
 
   <footer>
-    <p class="author">Sommerwire was made by <b>ON9PK Koen Van den Heuvel</b> with the help of Claude Opus 5.5 in November 2026 · free and unencumbered software, released into the public domain (<a href="https://unlicense.org" target="_blank" rel="noopener">Unlicense</a>) · <span id="swVerFoot"></span></p>
+    <p class="author">Sommerwire was made by <b>ON9PK Koen Van den Heuvel</b> with the help of Claude Opus 5.5 in November 2026 · free software under the <a href="https://github.com/KoenVdH/sommerwire/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a> · <span id="swVerFoot"></span></p>
     <p>Sommerwire is an independent thin-wire moment-method solver in the MININEC style (pulse currents at nodes, reduced kernel, image ground). It reads and writes the plain-text .maa layout used by MMANA-GAL so you can bring models across, but it is not MMANA-GAL and its numbers can differ slightly. The optimizer is a bounded Nelder–Mead search, restarted with smaller steps.</p>
   </footer>
 </div>
@@ -2918,7 +2918,7 @@ $('#closeDlg').onclick = () => $('#saveDlg').close();
 
 /* ---------------- boot ---------------- */
 // bump with every published change, so people can see which version their browser is showing
-const SW_VERSION = '1.10.0', SW_DATE = '2026-11-30';
+const SW_VERSION = '1.11.0', SW_DATE = '2026-12-01';
 $('#swVer').textContent = 'v' + SW_VERSION + ' · ' + SW_DATE; $('#swVerFoot').textContent = 'version ' + SW_VERSION + ' (' + SW_DATE + ')';
 startWorker().finally(() => {
   loadModel(clone(EXAMPLES[0]));
