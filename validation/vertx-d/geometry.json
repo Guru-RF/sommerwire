@@ -1,0 +1,104 @@
+{
+ "note": "Design parameters of RF.Guru VertX D, 20–10 m (README.md here), in metres. model.mjs turns them into the wires of index.html VERTX_D: element lengths run from the hole to the tip; a sloped wire's tip offset is horizontal, straight out from the tube axis in the direction of its hole. Kept from VertX C: the 35 mm tube (22 segments above the clamp, its foot 0.25 m below it), the clamp 0.35 m up in the model, the four holes 108.2 mm from the axis, the feed lead with the source at the plate, the 64 radials and the hub link.",
+ "clamp_z": 0.35,
+ "hole_radius": 0.1082,
+ "holes": {
+  "17m": {
+   "azimuth_deg": 0,
+   "wire": "w9",
+   "form": "vertical",
+   "note": "an empty hole of VertX C (A and B: 80 m)"
+  },
+  "15m": {
+   "azimuth_deg": 180,
+   "wire": "w10",
+   "form": "vertical",
+   "note": "VertX C's 15 m hole"
+  },
+  "12m": {
+   "azimuth_deg": 90,
+   "wire": "w11",
+   "form": "sloped",
+   "note": "an empty hole of VertX C (A and B: 40 m); slopes to +y, opposite the 10 m wire"
+  },
+  "10m": {
+   "azimuth_deg": 270,
+   "wire": "w12",
+   "form": "sloped",
+   "note": "VertX C's 10 m hole and outward direction (-y)"
+  }
+ },
+ "tube_above_clamp_m": 4.22,
+ "lengths_m": {
+  "17m": 4.092,
+  "15m": 3.432,
+  "12m": 2.98,
+  "10m": 2.517
+ },
+ "tip_offsets_m": {
+  "12m": 0.75,
+  "10m": 0.75
+ },
+ "reserve_m": 0.05,
+ "parameters": {
+  "Lt": 4.22,
+  "L17": 4.092,
+  "L15": 3.432,
+  "L12": 2.98,
+  "L10": 2.517,
+  "d12": 0.75,
+  "d10": 0.75
+ },
+ "bounds": {
+  "tube_above_clamp_m": [
+   3.9,
+   4.9
+  ],
+  "L17": [
+   3.4,
+   4.85
+  ],
+  "L15": [
+   2.8,
+   4
+  ],
+  "L12": [
+   2.3,
+   3.4
+  ],
+  "L10": [
+   1.9,
+   2.9
+  ],
+  "tip_offset_m": [
+   0.75,
+   2
+  ],
+  "tip_offset_max_fraction_of_length": 0.9,
+  "slope_deg_from_vertical": [
+   12.7,
+   64.2
+  ],
+  "upright_tip_below_tube_top_m": 0.05,
+  "note": "Search bounds. slope_deg_from_vertical is what the offset and length bounds allow together (asin 0.75/3.40 to asin 0.9). Fixed, not searched: the clamp, the holes, the feed lead and source, the tube radius, foot and segments, the wire radius and the radials."
+ },
+ "objective": {
+  "primary": "the worst of the five centre SWRs (bare input, 50 ohm, no tuner or matching device), lower wins",
+  "tie_w": 0.05,
+  "secondary": "among points whose worst centre SWR is within tie_w of the best found: K = sum over the five bands of the longest contiguous stretch at or below SWR 2 inside the Region 1 allocation, as a fraction of the allocation, on a screening sweep of 5 points per band (8 on 10 m) with straight lines between them; higher wins",
+  "tie_k": 0.05,
+  "tertiary": "T = mean of the five centre and ten allocation-edge SWRs of the same sweep, each capped at 10; lower wins"
+ },
+ "baseline": {
+  "parameters": {
+   "Lt": 4.4025,
+   "L17": 4.011,
+   "L15": 3.424,
+   "L12": 2.759,
+   "L10": 2.414,
+   "d12": 1.5,
+   "d10": 1.5
+  },
+  "note": "Untuned start: C's tube height, A's 15 m length beside the tube, 17 m scaled from it by 21.225/18.118, C's sloped 10 m wire and offset, 12 m scaled from it by 28.5/24.94 with the same 1.5 m offset."
+ }
+}

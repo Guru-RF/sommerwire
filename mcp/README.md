@@ -499,8 +499,10 @@ For the RF.Guru Rigid Multiband Verticals group, pass one of these names as the 
   21.225, 24.94 and 28.5 MHz.
 - `RF.Guru VertX C, no 40/80 m wires, 15 and 10 m wires sloped out` (59, VertX C, no 40/80 m wires, 15 and 10 m wires
   sloped out): 10.125, 14.175, 18.118, 21.225, 24.94 and 28.5 MHz.
+- `RF.Guru VertX D, 20–10 m` (60, VertX D, 20–10 m): 14.175, 18.118, 21.225, 24.94 and 28.5 MHz. Designed in Sommerwire,
+  not a supplied link (below).
 
-Each is a supplied share link as it is, with only the name changed. `validate_model`, `solve`, `export_maa` and
+A, B and C are each a supplied share link as it is, with only the name changed. `validate_model`, `solve`, `export_maa` and
 `share_link` get the link's model. The calculation frequency is the link's 14.175 MHz, so `solve` returns 14.175 MHz
 first, and there is no view (`{}`). The junction rule is the link's: wires join at their ends only. `share_link`
 returns the link's payload under the new name. The presets have 75 to 79 wires and 1,336 to 1,502 unknowns per band,
@@ -514,6 +516,16 @@ model exceeds the hosted solve work budget". The 64 radials alone count 1,344 se
 frequency. The three preset names are available in local stdio from this checkout. For hosted MCP, pass the supplied
 `share_link` to `validate_model`, `export_maa` or the `share_link` tool rather than relying on its built-in catalog.
 [Links, results and timings](../validation/vertx/README.md)
+
+`RF.Guru VertX D, 20–10 m` was designed in Sommerwire for this edition from VertX C's tube, clamp, feed lead and
+radials: the tube is the 20 m radiator, the 17 and 15 m wires run straight up beside it and the 12 and 10 m wires slope
+up and out from their own holes. Its model, calculation frequency (14.175 MHz), view (`{}`) and junction rule (wire ends
+only) are those of its stored link, [tests/fixtures/vertx-d.share](../tests/fixtures/vertx-d.share). `share_link` by
+name returns a link that decodes to the same model, frequency and view; its compressed characters can differ from
+the stored link's, because deflate output depends on the runtime's zlib. It has 77 wires and 1,368 to 1,395 unknowns
+per band. Solve it on local stdio, one band per call, as A, B and C: the hosted service refuses every band of D too,
+alone or together, before solving (its 64 radials are VertX C's). The results are simulated, not measured.
+[Design, search and results](../validation/vertx-d/README.md)
 
 The original 8 m `RF.Guru TermiLoop approximation` built-in is retired. Pass the original saved URL as
 `share_link` to validate or solve it with its saved settings.
@@ -550,7 +562,10 @@ preset matches the stored study, a link saved before the catalogue gives the sam
 HTTP server the hosted guard admits and refuses the bands listed above. `test/vertx.test.js` covers the VertX presets:
 every tool takes the three names, each gives the model, frequency, view and solver input of its supplied link and a
 `share_link` with its link's payload under the new name. One stdio solve of VertX A matches the stored study, and the
-hosted guard refuses every band, also over a real HTTP server. The mesh convergence check of the page
+hosted guard refuses every band, also over a real HTTP server. `test/vertx-d.test.js` covers VertX D: every tool takes
+its name, right after C; by name and by its stored link it gives the same model, frequency, view and solver input;
+`share_link` returns a link with the stored link's decoded payload, `validate_model` the stored bands and unknowns, and one stdio solve
+matches the stored study; the hosted guard refuses every band. The mesh convergence check of the page
 is not a tool and no code of it is on the server.
 
 ## How it reuses the app

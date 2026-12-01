@@ -42,8 +42,9 @@ const EFHW20 = 'EFHW20 flat top, 20 m, 49:1';
 // the DX Commander catalogue (IDs 51 to 56, in the DX Commander group with 31 and 32; tests/dx-commander.test.js)
 const DX_COMMANDER = ['DX Commander Classic, 40–10 m', 'DX Commander Signature 9, 40–10 m', 'DX Commander Expedition, 40–10 m',
   'DX Commander Expedition speed build, 40/20/15/10 m', 'DX Commander Rapide, 30–10 m', 'DX Commander Nebula 18 m, 80–17 m'];
-// RF.Guru VertX A, B and C (IDs 57 to 59, the fourth RF.Guru group; tests/vertx.test.js), from the three supplied links
-const VERTX = ['VertX A, original layout', 'VertX B, 10 m wire sloped out', 'VertX C, no 40/80 m wires, 15 and 10 m wires sloped out'];
+// RF.Guru VertX A, B and C (IDs 57 to 59, the fourth RF.Guru group; tests/vertx.test.js), from the three supplied links,
+// and VertX D (ID 60, after C; tests/vertx-d.test.js), designed in Sommerwire for 20 to 10 m
+const VERTX = ['VertX A, original layout', 'VertX B, 10 m wire sloped out', 'VertX C, no 40/80 m wires, 15 and 10 m wires sloped out', 'VertX D, 20–10 m'];
 const VERTX_BANDS = [3.65, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5];
 const EFHW_MONO = ['EFHW16080 monoband inverted-L, 160 m, 68:1', 'EFHW8040 monoband inverted-L, 80 m, 70:1', 'EFHW8040 monoband inverted-L, 40 m, 70:1'];
 
@@ -57,13 +58,13 @@ const EFOC29_BANDS = [3.6, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5];
 const GURU_BANDS = { 25: [1.85, 3.65], 26: [3.65, 7.1], 27: EFOC29_BANDS, 28: EFOC29_BANDS, 30: EFOC29_BANDS, 34: EFOC29_BANDS,
   35: EFOC17_BANDS, 36: [14.175, 28.5], 38: TERMILOOP_BANDS, 39: TERMILOOP_BANDS,
   40: EFOC17_LAYOUT_BANDS, 41: EFOC17_LAYOUT_BANDS, 42: CENTRE_STUB_BANDS, 43: [10.125], 44: [18.118, 24.94], 45: [18.118, 24.94],
-  46: [1.932], 47: [3.681], 48: [7.102], 49: EFHW4020_BANDS, 50: [14.169], 57: VERTX_BANDS, 58: VERTX_BANDS, 59: VERTX_BANDS.slice(2) };
+  46: [1.932], 47: [3.681], 48: [7.102], 49: EFHW4020_BANDS, 50: [14.169], 57: VERTX_BANDS, 58: VERTX_BANDS, 59: VERTX_BANDS.slice(2), 60: VERTX_BANDS.slice(3) };
 const GURU_GROUPS = ['RF.Guru Monoband', 'RF.Guru Dualband', 'RF.Guru Multiband', 'RF.Guru Rigid Multiband Verticals'];
 const GROUP_IDS = [
   [GURU_GROUPS[0], [43, 46, 47, 48, 50]],
   [GURU_GROUPS[1], [25, 26, 36, 42, 44, 45, 49]],
   [GURU_GROUPS[2], [34, 27, 28, 30, 35, 40, 41, 38, 39]],
-  [GURU_GROUPS[3], [57, 58, 59]],
+  [GURU_GROUPS[3], [57, 58, 59, 60]],
   ['DX Commander', [31, 32, 51, 52, 53, 54, 55, 56]],
   ['160 m', [18, 22]],
   ['80 m', [13]],
@@ -131,7 +132,7 @@ test('DOM: native RF.Guru groups, stable option IDs, other groups and EFOC29 fla
     assert.equal(o.text, o.name, 'other labels unchanged');
   }
   const options = groups.flatMap(g => g.options).sort((a, b) => +a.value - +b.value);
-  assert.deepEqual(options.map(o => +o.value), Array.from({ length: 60 }, (_, i) => i).filter(i => i !== 29 && i !== 37));
+  assert.deepEqual(options.map(o => +o.value), Array.from({ length: 61 }, (_, i) => i).filter(i => i !== 29 && i !== 37));
   assert.deepEqual(options.filter(o => +o.value >= 30).map(o => o.text), [
     GURU[4].replace(/^RF\.Guru /, ''), 'DX Commander vertical, fed against the ground',
     'DX Commander vertical, 16 × 5 m radials', 'Dual-band Yagi pair, 2 m and 70 cm, on a mast',

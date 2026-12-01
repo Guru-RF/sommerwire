@@ -110,7 +110,7 @@ test('codec: each link decodes with share.js as supplied, and its payload is unc
 /* ---------- catalogue and menu ---------- */
 test('catalogue: IDs 57-59 are VertX A, B and C; every older ID and name is unchanged; 29 and 37 stay retired', () => {
   const ids = plain(APP.run('[...EXAMPLE_INDEX_BY_ID].map(([id, i]) => [id, EXAMPLES[i].name])'));
-  assert.deepEqual(ids.map(([id]) => id).sort((a, b) => a - b), Array.from({ length: 60 }, (_, i) => i).filter(i => i !== 29 && i !== 37));
+  assert.deepEqual(ids.map(([id]) => id).sort((a, b) => a - b), Array.from({ length: 61 }, (_, i) => i).filter(i => i !== 29 && i !== 37));
   assert.equal(new Set(ids.map(([, n]) => n)).size, ids.length, 'names are unique (MCP takes them as identifiers)');
   const byId = new Map(ids);
   for (const p of PRESETS) assert.equal(byId.get(p.id), p.name);
@@ -121,11 +121,12 @@ test('catalogue: IDs 57-59 are VertX A, B and C; every older ID and name is unch
   assert.equal(APP.run('EXAMPLES[DEFAULT_EXAMPLE].name'), EFOC29_FLAT, 'a fresh visit still opens the EFOC29 flat top');
 });
 
-test('menu: RF.Guru Rigid Multiband Verticals sits between RF.Guru Multiband and DX Commander with A, B, C; the other groups are unchanged', () => {
+test('menu: RF.Guru Rigid Multiband Verticals sits between RF.Guru Multiband and DX Commander with A, B, C (then D); the other groups are unchanged', () => {
   const groups = APP.nodes['#exampleSel'].children;
   assert.deepEqual(groups.map(g => g.label), GROUPS);
   const ids = label => groups.find(g => g.label === label).children.map(o => o.value);
-  assert.deepEqual(groups[3].children.map(o => [o.value, o.textContent]), PRESETS.map(p => [p.id, p.label]), 'A, B, C under labels without the brand');
+  // A, B and C, then VertX D (ID 60, designed in Sommerwire; tests/vertx-d.test.js)
+  assert.deepEqual(groups[3].children.map(o => [o.value, o.textContent]), PRESETS.map(p => [p.id, p.label]).concat([[60, 'VertX D, 20–10 m']]), 'A, B, C under labels without the brand');
   assert.deepEqual(ids('RF.Guru Monoband'), [43, 46, 47, 48, 50]);
   assert.deepEqual(ids('RF.Guru Dualband'), [25, 26, 36, 42, 44, 45, 49]);
   assert.deepEqual(ids('RF.Guru Multiband'), [34, 27, 28, 30, 35, 40, 41, 38, 39]);
@@ -208,28 +209,30 @@ test('docs: README, Help, MCP README, the validation notes and the footer name V
   }
   for (const p of PRESETS) for (const doc of [mcp, ev]) assert.ok(doc.includes(p.name), p.name);
   for (const doc of [readme, help, ev]) assert.match(doc, /simulated, not measured/i);
-  // the opening README credits: Koen first, then the latest release, VertX A, B and C, before the browser performance release
+  // the opening README credits: Koen first, then VertX A, B and C (after VertX D, tests/vertx-d.test.js), before the browser performance release
   const credits = readme.slice(0, readme.indexOf('## Features'));
   assert.ok(credits.indexOf('ON9PK Koen Van den Heuvel') < credits.indexOf('VertX A'), 'Koen first');
   assert.ok(credits.indexOf('VertX A') < credits.indexOf('browser performance release'), 'VertX first among the releases');
   assert.match(credits, /\[What changed\]\(help\.html#change-vertx\)/);
   assert.match(credits, /\(validation\/vertx\/README\.md\)/);
-  // Help: the group's place in the Antennas list, and a dated What changed entry first
+  // Help: the group's place in the Antennas list, and a dated What changed entry, unchanged, right after VertX D's (newest first)
   assert.match(help, /<b>RF\.Guru Multiband<\/b>[^]*<b>RF\.Guru Rigid Multiband Verticals<\/b>[^]*<b>DX Commander<\/b> follows/);
   const changes = help.slice(help.indexOf('<h2 id="h-changes">'));
-  assert.match(changes, /^<h2 id="h-changes">What changed<\/h2>\n<p>[^\n]*<\/p>\n<h3 id="change-vertx">2026-12-01 · RF\.Guru VertX rigid multiband verticals<\/h3>/);
+  assert.match(changes, /^<h2 id="h-changes">What changed<\/h2>\n<p>[^\n]*<\/p>\n<h3 id="change-vertx-d">[^\n]*<\/h3>\n<ul>\n(?:  <li>[^\n]*<\/li>\n)+<\/ul>\n<h3 id="change-vertx">2026-12-01 · RF\.Guru VertX rigid multiband verticals<\/h3>/);
   // MCP README: the hosted service refuses every band; local stdio, one band per call or a longer budget for all of them
   assert.match(mcp, /RF\.Guru VertX C, no 40\/80 m wires, 15 and 10 m wires sloped out[^]*hosted solve work budget/);
   assert.match(mcp, /120 s/);
   for (const p of PRESETS) assert.ok(ev.includes('tests/fixtures/' + p.file), p.file);
-  // the footer: Koen's disclosure first; the first item of Joeri's names VertX A, B and C
+  // the footer: Koen's disclosure first; in Joeri's list the VertX A, B and C item follows VertX D's (tests/vertx-d.test.js)
   const footer = html.slice(html.indexOf('ON9PK Koen Van den Heuvel · Original app'), html.indexOf('</footer>'));
   assert.ok(footer.indexOf('ON9PK Koen') < footer.indexOf('ON6URE Joeri Van Dooren · RF.Guru development'), 'Koen first');
   const joeri = footer.slice(footer.indexOf('ON6URE Joeri Van Dooren · RF.Guru development'));
-  const first = joeri.slice(joeri.indexOf('<li>'), joeri.indexOf('</li>'));
-  assert.match(first, /VertX A[^]*VertX B[^]*VertX C/);
-  assert.match(first, /href="help\.html#change-vertx"/); assert.match(first, /href="validation\/vertx\/README\.md"/);
-  assert.match(first, /simulated, not measured/);
+  const items = joeri.split('<li>').slice(1).map(x => x.slice(0, x.indexOf('</li>')));
+  assert.match(items[0], /VertX D/, 'VertX D first');
+  const abc = items[1];
+  assert.match(abc, /VertX A[^]*VertX B[^]*VertX C/);
+  assert.match(abc, /href="help\.html#change-vertx"/); assert.match(abc, /href="validation\/vertx\/README\.md"/);
+  assert.match(abc, /simulated, not measured/);
 });
 
 /* ---------- browser ---------- */
@@ -269,7 +272,7 @@ test('Chromium 1280 px: the group, A/B/C as their links, the view kept, no sidew
     assert.equal((await p.evaluate(SNAP)).name, EFOC29_FLAT, 'a fresh visit opens the EFOC29 flat top');
     const groups = await p.evaluate(`[...document.querySelectorAll('#exampleSel > optgroup')].map(g => [g.label, [...g.children].map(o => [+o.value, o.textContent])])`);
     assert.deepEqual(groups.map(g => g[0]), GROUPS);
-    assert.deepEqual(groups[3][1], PRESETS.map(x => [x.id, x.label]));
+    assert.deepEqual(groups[3][1], PRESETS.map(x => [x.id, x.label]).concat([[60, 'VertX D, 20–10 m']]));
     await p.evaluate(`(() => { const s = document.querySelector('#polSel'); s.value = 'v'; s.dispatchEvent(new Event('change')); })()`);
     const fromMenu = [];
     for (const x of PRESETS) {
