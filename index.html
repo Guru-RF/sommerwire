@@ -349,13 +349,13 @@ footer a { color: var(--accent); }
   <!-- CALCULATE -->
   <section class="panel" data-panel="calc" hidden>
     <div class="card">
-      <h2>Conditions</h2>
+      <div class="row" style="justify-content:space-between;align-items:center"><h2>Conditions</h2><label class="fld" style="grid-auto-flow:column;align-items:center;gap:6px;align-self:center"><input type="checkbox" id="autoCalc" checked style="width:auto"><span>Recalculate on every edit</span></label></div>
       <p class="hint" style="margin-top:0">The whole system, from the antenna down to the radio. Each part has its own settings next to its symbol.</p>
       <div class="chain">
       <section class="stage" aria-labelledby="st-antenna">
         <div class="stage-icon" aria-hidden="true"><svg viewBox="0 0 28 28" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 25V9"/><path d="M5 5l9 6 9-6"/><path d="M8 13l6 3 6-3"/><path d="M10 25h8"/></svg></div>
         <div class="stage-body">
-          <h3 class="cond" id="st-antenna">Antenna <small>frequency, wire and boom</small></h3>
+          <h3 class="cond" id="st-antenna">Antenna <small>frequency, wire, boom and segmentation</small></h3>
           <div class="row">
             <label class="fld"><span>Frequency (MHz)</span><input id="cFreq" inputmode="decimal"></label>
             <label class="fld"><span>Wire material</span><select id="cMat"></select></label>
@@ -369,6 +369,12 @@ footer a { color: var(--accent); }
             <label class="fld"><span>Boom diameter (mm)</span><input id="bD" inputmode="decimal"></label>
             <label class="fld"><span>Boom along</span><select id="bAx"><option value="x">X axis</option><option value="y">Y axis</option><option value="z">Z axis</option></select></label>
           </div>
+          <div class="row">
+            <label class="fld"><span>DM1 (fine)</span><input id="sDm1" inputmode="decimal"></label>
+            <label class="fld"><span>DM2 (coarse)</span><input id="sDm2" inputmode="decimal"></label>
+            <label class="fld"><span>SC</span><input id="sSc" inputmode="decimal"></label>
+          </div>
+          <p class="hint">Segmentation of every wire in the model, buildings included: tapered segments run from λ/(SC·DM1) at wire ends to λ/DM2 in the middle (see the Help).</p>
         </div>
       </section>
       <section class="stage" aria-labelledby="st-xfmr">
@@ -460,19 +466,6 @@ footer a { color: var(--accent); }
         </div>
       </section>
       </div>
-      <section class="stage last solo" aria-labelledby="st-calc">
-        <div class="stage-icon" aria-hidden="true"><svg viewBox="0 0 28 28" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="18" height="22" rx="2"/><path d="M9 8h10"/><path d="M9 13h2M13 13h2M17 13h2M9 17h2M13 17h2M17 17h2M9 21h2M13 21h6"/></svg></div>
-        <div class="stage-body">
-          <h3 class="cond" id="st-calc">Segmentation and calculation</h3>
-          <div class="row">
-            <label class="fld"><span>DM1 (fine)</span><input id="sDm1" inputmode="decimal"></label>
-            <label class="fld"><span>DM2 (coarse)</span><input id="sDm2" inputmode="decimal"></label>
-            <label class="fld"><span>SC</span><input id="sSc" inputmode="decimal"></label>
-            <label class="fld" style="grid-auto-flow:column;align-items:center;gap:6px;align-self:center"><input type="checkbox" id="autoCalc" checked style="width:auto"><span>Recalculate on every edit</span></label>
-          </div>
-          <p class="hint">Tapered segments run from λ/(SC·DM1) at wire ends to λ/DM2 in the middle.</p>
-        </div>
-      </section>
       <ul class="warns" id="warnList"></ul>
     </div>
     <div class="card">
@@ -3007,7 +3000,7 @@ $('#closeDlg').onclick = () => $('#saveDlg').close();
 
 /* ---------------- boot ---------------- */
 // bump with every published change, so people can see which version their browser is showing
-const SW_VERSION = '1.11.4', SW_DATE = '2026-12-01';
+const SW_VERSION = '1.11.5', SW_DATE = '2026-12-01';
 $('#swVer').textContent = 'v' + SW_VERSION + ' · ' + SW_DATE; $('#swVerFoot').textContent = 'version ' + SW_VERSION + ' (' + SW_DATE + ')';
 startWorker().finally(() => {
   loadModel(clone(EXAMPLES[0]));
