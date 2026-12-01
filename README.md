@@ -22,6 +22,11 @@ Koen created Sommerwire with Claude Opus 5.5 in November 2026 and maintains the
 and unsupported buried wires, and reported issues Koen addressed separately. [Upstream PR #2](https://github.com/KoenVdH/sommerwire/pull/2) ·
 [Upstream PR #6](https://github.com/KoenVdH/sommerwire/pull/6) · [Upstream reports and outcomes](CONTRIBUTION-HISTORY.md#joeris-upstream-reports-and-fixes)
 
+Beside Koen's two original DX Commander verticals, which are unchanged, Joeri added six **DX Commander** starting
+models to the RF.Guru edition: Classic, Signature 9, Expedition, Expedition speed build, Rapide and Nebula 18 m. They
+are rebuilt from the manufacturer's public guides, and their results are simulated, not measured.
+[DX Commander presets #81](https://github.com/Guru-RF/sommerwire/pull/81) · [Sources and coverage](validation/dx-commander/README.md)
+
 Joeri co-developed the RF.Guru edition, including its antenna presets, polarization readouts, faster calculations,
 editable model links and read-only hosted MCP on Cloud Run alongside local stdio. The fork added SWR colour profiles
 including External tuner, then removed that profile. No tuner and Internal tuner remain, with Internal tuner the
