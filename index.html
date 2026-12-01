@@ -151,7 +151,14 @@ h3.cond { margin: 18px 0 8px; padding-top: 12px; border-top: 1px solid var(--lin
 h3.cond:first-of-type { border-top: 0; padding-top: 0; margin-top: 6px; }
 .fld select#tType { width: min(22em, 100%); } .fld select#tAt { width: 16em; max-width: 100%; }
 .fld select#xPre { width: min(22em, 100%); } .fld select#fDuty, .fld select#xTopo, .fld select#fCab { width: 15em; max-width: 100%; } .fld select#xMix { width: 10em; }
-td.choke { white-space: nowrap; } td.choke select { width: auto; margin-right: 3px; } td.choke input { width: 4.2em; margin-right: 3px; }
+td.choke { white-space: nowrap; }
+.heathead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 14px 0 6px; }
+.heathead small { font-weight: 400; color: var(--muted); }
+.hstat { display: inline-flex; align-items: center; gap: 5px; font-family: var(--f-body); font-weight: 600; font-size: 12.5px; white-space: nowrap; }
+.hstat.bad { color: var(--bad); } .hstat.warn { color: var(--warn); } .hstat.good { color: var(--good); }
+table.results.heat td.nm { white-space: normal; min-width: 14em; font-family: var(--f-body); }
+table.results.heat tr.h-hot td.t { color: var(--bad); font-weight: 700; } table.results.heat tr.h-warm td.t { color: var(--warn); font-weight: 700; }
+table.results.heat tr.h-hot td { background: color-mix(in srgb, var(--bad) 10%, transparent); } td.choke select { width: auto; margin-right: 3px; } td.choke input { width: 4.2em; margin-right: 3px; }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); }
 .legend i { display: inline-block; width: 16px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 5px; }
 .legend i.dash { border-top-style: dashed; }
@@ -473,6 +480,7 @@ footer a { color: var(--accent); }
       <div class="tscroll"><table class="results" id="resTbl"><thead><tr><th>#</th><th>Antenna</th><th>MHz</th><th>R Ω</th><th>jX Ω</th><th>SWR</th><th>Gain dBi</th><th>Eff %</th><th>SWR radio</th><th>System %</th><th>F/B dB</th><th>Elev °</th><th>Ground</th><th>H m</th><th>Pol</th><th>Unknowns</th></tr></thead><tbody></tbody></table></div>
       <div id="srcRes"></div>
       <div id="effRes"></div>
+      <div id="heatRes"></div>
     </div>
   </section>
 
@@ -1377,36 +1385,53 @@ function renderResults() {
   renderEffBreakdown(r);
 }
 // flux and heating of the unun or balun and of every ferrite choke at the transmit power and mode
-function heatNotes(r, e, pw, duty, ch, amb) {
+/* Heat in the ferrite: one row per core (unun or balun, each ferrite choke) with a coloured status, and the tuner's
+   part ratings. Status: red when the core would pass its Curie temperature, amber within 20 degC of it, green below. */
+const STATUS = {
+  hot: ['bad', 'Too hot', '<circle cx="8" cy="8" r="7"/><path d="M8 4v5M8 11.6v.4" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>'],
+  warm: ['warn', 'Close to the limit', '<path d="M8 1.5l7 12.5H1z"/><path d="M8 6v4M8 12v.3" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/>'],
+  ok: ['good', 'OK', '<circle cx="8" cy="8" r="7"/><path d="M4.6 8.2l2.3 2.3 4.5-4.6" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>']
+};
+const statusMark = k => { const [cls, txt, path] = STATUS[k]; return '<span class="hstat ' + cls + '"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="currentColor">' + path + '</svg>' + txt + '</span>'; };
+function heatSection(r, e, pw, duty, ch, amb) {
   if (!(pw > 0)) return '';
-  const out = [], f = r.f * 1e6, w = 2 * Math.PI * f, k = ch.k, modeTxt = duty === 1 ? 'with key down' : 'in this mode';
+  const f = r.f * 1e6, w = 2 * Math.PI * f, k = ch.k, modeTxt = duty === 1 ? 'key down' : 'in this mode';
   // the transmit power at which a core, losing share `frac` of the radio's power, reaches its Curie temperature
   const limitW = (frac, surface, curie) => { const P = MM.coreLimit(surface, curie, amb); return frac > 0 ? P / (frac * duty) : Infinity; };
-  const wTxt = v => (v === Infinity ? 'no limit' : v >= 1000 ? 'over 1 kW' : 'about ' + fmt(v, v < 10 ? 1 : 0) + ' W');
-  const judge = (dT, curie, B) => {
-    const t = amb + dT, warn = [];
-    if (t >= curie - 20) warn.push('<b>' + (t >= curie ? 'above' : 'close to') + ' the Curie temperature of ' + curie + ' °C</b>: the core would lose its permeability and could crack');
-    if (B > 5) warn.push('the flux is far above the small-signal range of the Fair-Rite data (below 1 mT), so the real loss is higher');
-    return warn.length ? ' Warning: ' + warn.join('; ') + '.' : '';
+  const wTxt = v => (v === Infinity ? 'no limit' : v >= 1000 ? '> 1 kW' : fmt(v, v < 10 ? 1 : 0) + ' W');
+  const rows = [], notes = [];
+  const add = (name, Pc, core, curie, B, frac, extra) => {
+    const dT = MM.coreRise(Pc * duty, core.surface), t = amb + dT, st = t >= curie ? 'hot' : t >= curie - 20 ? 'warm' : 'ok';
+    rows.push({ name, Pc, Pavg: Pc * duty, t, curie, B, lim: limitW(frac, core.surface, curie), st, extra });
   };
-  const ts = ch.of('tuner'), tu = r.tuner;
-  if (ts && tu && tu.parts && tu.parts.length) {
-    const P = pw * ts.before;
-    out.push('<li><b>' + tunerName(tu) + '</b> at ' + fmt(P, 1) + ' W in: ' + tu.parts.map(q => (q.k === 'L' ? 'coil ' + fmt(q.I1 * Math.sqrt(P), 1) + ' A rms, ' + fmt(q.V1 * Math.sqrt(P) * Math.SQRT2, 0) + ' V peak' : 'capacitor ' + q.name + ' ' + fmt(q.V1 * Math.sqrt(P) * Math.SQRT2, 0) + ' V peak')).join('; ') + '. Check these against the ratings of your tuner; capacitors arc above their voltage rating.</li>');
-  }
   const xs = ch.of('xfmr'), xf = r.xfmr;
   if (xs && xf) {
-    const P = pw * xs.before, Pc = P * xf.core, dT = MM.coreRise(Pc * duty, xf.surface), B = xf.B1 * Math.sqrt(P), Vc = xf.V1 * Math.sqrt(P) * Math.SQRT2;
-    out.push('<li><b>Unun or balun</b>: ' + fmt(P, 1) + ' W in, ' + fmt(Pc, 1) + ' W in the core (' + fmt(Pc * duty, 1) + ' W on average ' + modeTxt + '), flux ' + fmt(B, 1) + ' mT peak, core about ' + fmt(amb + dT, 0) + ' °C in still air at ' + fmt(amb, 0) + ' °C. It reaches its Curie temperature (' + xf.curie + ' °C) at ' + wTxt(limitW(xs.before * xf.core, xf.surface, xf.curie)) + ' from the radio ' + modeTxt + '. About ' + fmt(Vc, 0) + ' V peak at the input' + (S.model.xfmr && String(S.model.xfmr.ccomp) !== '0' && S.model.xfmr.topo === 'auto' ? ', across the input capacitor: use a part rated well above that (not a class III ceramic, which heats up)' : '') + '.' + judge(dT, xf.curie, B) + '</li>');
+    const P = pw * xs.before, Vc = xf.V1 * Math.sqrt(P) * Math.SQRT2, X = S.model.xfmr || {};
+    add('Unun or balun: ' + String(xf.name).replace(/</g, ''), P * xf.core, { surface: xf.surface }, xf.curie, xf.B1 * Math.sqrt(P), xs.before * xf.core);
+    notes.push('The unun or balun gets ' + fmt(P, 1) + ' W; about ' + fmt(Vc, 0) + ' V peak at its input' + (X.topo === 'auto' && String(X.ccomp) !== '0' ? ', across the input capacitor: use a part rated well above that, not a class III ceramic, which heats up' : '') + '.');
   }
   e.loads.forEach(l => {
     if (!l.choke || !(l.f > 0)) return;
-    const Pa = pw * k, s = Pa / e.Pin;
-    const core = MM.toroid(l.choke.core, l.choke.mix, l.choke.stack), V = l.I * l.Z * Math.sqrt(s), B = V / (w * l.choke.N * core.Ae) * 1e3;
-    const Pc = Pa * l.f, dT = MM.coreRise(Pc * duty, core.surface);
-    out.push('<li><b>Choke at ' + String(l.pos).replace(/</g, '') + '</b>: ' + fmt(l.Z, 0) + ' Ω, ' + fmt(V / Math.SQRT2, 0) + ' V rms across it, ' + fmt(Pc, Pc < 10 ? 2 : 1) + ' W in the core, flux ' + fmt(B, 1) + ' mT peak, about ' + fmt(amb + dT, 0) + ' °C. Curie temperature at ' + wTxt(limitW(k * l.f, core.surface, MM.CURIE[core.mix])) + ' from the radio ' + modeTxt + '.' + judge(dT, MM.CURIE[core.mix], B) + '</li>');
+    const Pa = pw * k, sc = Pa / e.Pin, core = MM.toroid(l.choke.core, l.choke.mix, l.choke.stack);
+    const V = l.I * l.Z * Math.sqrt(sc), B = V / (w * l.choke.N * core.Ae) * 1e3;
+    add('Choke at ' + String(l.pos).replace(/</g, '') + ' (' + l.choke.core + '-' + l.choke.mix + (l.choke.stack > 1 ? ' × ' + l.choke.stack : '') + ', ' + l.choke.N + ' t, ' + fmt(l.Z, 0) + ' Ω, ' + fmt(V / Math.SQRT2, 0) + ' V rms)', Pa * l.f, core, MM.CURIE[core.mix], B, k * l.f);
   });
-  return out.length ? '<ul class="hint heat">' + out.join('') + '</ul>' : '';
+  const ts = ch.of('tuner'), tu = r.tuner;
+  if (ts && tu && tu.parts && tu.parts.length) {
+    const P = pw * ts.before;
+    notes.push(tunerName(tu) + ' at ' + fmt(P, 1) + ' W: ' + tu.parts.map(q => (q.k === 'L' ? 'coil ' + fmt(q.I1 * Math.sqrt(P), 1) + ' A rms, ' + fmt(q.V1 * Math.sqrt(P) * Math.SQRT2, 0) + ' V peak' : 'capacitor ' + q.name + ' ' + fmt(q.V1 * Math.sqrt(P) * Math.SQRT2, 0) + ' V peak')).join('; ') + '. Check these against the ratings of your tuner; capacitors arc above their voltage rating.');
+  }
+  if (!rows.length && !notes.length) return '';
+  const worst = rows.some(x => x.st === 'hot') ? 'hot' : rows.some(x => x.st === 'warm') ? 'warm' : 'ok';
+  const flux = rows.some(x => x.B > 5);
+  return '<h3 class="heathead">' + (rows.length ? statusMark(worst) + ' ' : '') + 'Heat in the ferrite <small>at ' + fmt(pw, pw < 10 ? 1 : 0) + ' W ' + modeTxt + ', ' + fmt(amb, 0) + ' °C around the cores</small></h3>' +
+    (rows.length ? '<div class="tscroll"><table class="results heat"><thead><tr><th>Core</th><th>Status</th><th>Core °C</th><th>Curie °C</th><th>W in core (average)</th><th>Flux mT</th><th>Curie reached at</th></tr></thead><tbody>' +
+      rows.map(x => '<tr class="h-' + x.st + '"><td class="nm">' + x.name + '</td><td>' + statusMark(x.st) + '</td><td class="t">' + fmt(x.t, 0) + '</td><td>' + x.curie + '</td><td>' + fmt(x.Pc, x.Pc < 10 ? 2 : 1) + ' (' + fmt(x.Pavg, x.Pavg < 10 ? 2 : 1) + ')</td><td' + (x.B > 5 ? ' class="warn"' : '') + '>' + fmt(x.B, 1) + '</td><td>' + wTxt(x.lim) + ' ' + modeTxt + '</td></tr>').join('') +
+      '</tbody></table></div>' : '') +
+    '<ul class="hint heat">' + (worst === 'hot' ? '<li><b>Too hot:</b> above its Curie temperature a core loses its permeability, the transformer stops working and the ferrite can crack. Lower the power, use a mode with less average power, or a larger core, more cores or more turns.</li>' : '') +
+    (flux ? '<li>The flux is far above the small-signal range of the Fair-Rite data (below 1 mT), so the real loss, and the temperature, are higher than shown.</li>' : '') +
+    notes.map(n => '<li>' + n + '</li>').join('') +
+    (rows.length ? '<li>Steady state in still air: natural convection, ΔT = P / (10 W/m²K × core surface), as N1FD (K1FQL) uses. A short transmission stays cooler; a box in the sun makes it worse.</li>' : '') + '</ul>';
 }
 const effPct = x => (x >= 0.995 ? fmt(100 * x, 1) : x >= 0.1 ? fmt(100 * x, 1) : fmt(100 * x, 2));
 // where the power fed to the antenna goes
@@ -1425,7 +1450,7 @@ const partTxt = q => (q.k === 'L' ? 'coil ' + fmt(q.v * 1e6, q.v < 1e-6 ? 3 : 2)
 const tunerName = tu => (tu.type === 'none' ? 'No tuner' : tu.type === 'ideal' ? 'Ideal tuner' : tu.type === 'T' ? 'T-network tuner' : 'L-network tuner') + (tu.type === 'none' ? '' : tu.at === 'antenna' ? ' at the antenna' : ' at the radio');
 function renderEffBreakdown(r) {
   const box = $('#effRes'), e = r && r.eff;
-  if (!e || !(e.Pin > 0)) { box.innerHTML = ''; return; }
+  if (!e || !(e.Pin > 0)) { box.innerHTML = ''; $('#heatRes').innerHTML = ''; return; }
   // with anything in front of the antenna every share is of the power the radio delivers (or, without a tuner, could deliver)
   const ch = chainOf(r), k = ch.k, fl = r.feed, xf = r.xfmr, tu = r.tuner;
   const pw = S.model && S.model.feed ? +S.model.feed.pw || 0 : 0, duty = S.model && S.model.feed ? +S.model.feed.duty || 1 : 1;
@@ -1462,11 +1487,12 @@ function renderEffBreakdown(r) {
   const notIn = [!fl && 'feed line', !xf && (r.sources[0] && r.sources[0].ratio !== 1 ? 'balun loss (the ideal ratio is lossless)' : 'unun or balun'), !tu && 'tuner or mismatch at the radio'].filter(Boolean);
   box.innerHTML = '<h3>Where the power goes</h3><div class="tscroll"><table class="results eff"><thead><tr><th>Part</th><th>%</th><th>dB</th>' + (wcol ? '<th>W at ' + fmt(pw, pw < 10 ? 1 : 0) + ' W</th>' : '') + '<th style="width:40%"></th></tr></thead><tbody>' +
     rows.map(([lab, x, main]) => '<tr' + (main ? ' class="latest"' : '') + '><td>' + lab + '</td><td>' + (e.approx && (main || lab.startsWith('Ground')) ? '≈ ' : '') + effPct(x) + '</td><td>' + db(x) + '</td>' + (wcol ? '<td>' + fmt(pw * x, pw * x < 10 ? 2 : 1) + '</td>' : '') + '<td>' + bar(x, main) + '</td></tr>').join('') +
-    '</tbody></table></div>' + heatNotes(r, e, pw, duty, ch, amb) + '<p class="hint">' + of + (ch.st.length ? 'Against ' + (+r.z0).toFixed(0) + ' Ω, ' + where.join('; ') + '. ' : '') +
+    '</tbody></table></div><p class="hint">' + of + (ch.st.length ? 'Against ' + (+r.z0).toFixed(0) + ' Ω, ' + where.join('; ') + '. ' : '') +
     (e.realGround ? 'Over real ground the radiated part is the sky-wave pattern integrated over the hemisphere; the rest after wire, load and line losses is put down to the ground. ' : 'With ' + (r.ground === 1 ? 'a perfect ground' : 'free space') + ' nothing is lost to the ground, so radiated power is the input minus the wire, load and line losses. ') +
     (e.approx && !e.coarse ? 'Approximate: the currents come from the perfect mirror, so the soil under the antenna is not accounted for (see the warning above). ' : '') +
     (e.coarse ? 'Approximate: this model is large and high for its wavelength, so the pattern was integrated on a coarser grid than its ground-reflection lobes need. ' : '') +
     (notIn.length ? 'Not included: ' + notIn.join(', ') + '; choose them on the Calculate tab.' : '') + '</p>';
+  $('#heatRes').innerHTML = heatSection(r, e, pw, duty, ch, amb);
 }
 $('#clearRes').onclick = () => { S.history = S.last ? [S.last] : []; renderResults(); };
 
@@ -2979,7 +3005,7 @@ $('#closeDlg').onclick = () => $('#saveDlg').close();
 
 /* ---------------- boot ---------------- */
 // bump with every published change, so people can see which version their browser is showing
-const SW_VERSION = '1.11.2', SW_DATE = '2026-12-01';
+const SW_VERSION = '1.11.3', SW_DATE = '2026-12-01';
 $('#swVer').textContent = 'v' + SW_VERSION + ' · ' + SW_DATE; $('#swVerFoot').textContent = 'version ' + SW_VERSION + ' (' + SW_DATE + ')';
 startWorker().finally(() => {
   loadModel(clone(EXAMPLES[0]));
