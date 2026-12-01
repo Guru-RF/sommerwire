@@ -2,7 +2,7 @@
  * Run from the repository root:  node --test tests/dx-commander.test.js   (SW_REQUIRE_CHROMIUM=1: the browser part too)
  * Pins: the guides' cut lengths as copper, with every foldback and every return over the pole top a conductor of its
  * own; the hub, feed, radial field and the other labelled assumptions; stable IDs 51-56 in a DX Commander group between
- * the RF.Guru groups and 160 m, with the two older DX Commander verticals (IDs 31 and 32) moved there unchanged; old
+ * the RF.Guru groups and 160 m, with the two older DX Commander verticals (IDs 31 and 32) still in the registry; old
  * links and the EFOC29 default; one solve per band holding every conductor, against the stored study; a coupling
  * diagnostic. All figures are simulated, not measured. */
 'use strict';
@@ -46,7 +46,7 @@ const ZP = 0.1, ZG = 0.05, FOLD = 0.006;
 const LEGACY = { 31: 'DX Commander vertical, fed against the ground', 32: 'DX Commander vertical, 16 × 5 m radials' };
 const LEGACY_SHARES = { 31: 'topology-dx-commander-grounded.share', 32: 'dx-commander-16-radials.share' };
 const GROUPS = ['RF.Guru Monoband', 'RF.Guru Dualband', 'RF.Guru Multiband', 'RF.Guru Rigid Multiband Verticals', 'DX Commander', '160 m', '80 m', '40 m', '20 m', 'Multi-band HF', 'VHF / UHF'];
-const DX_IDS = [31, 32, 51, 52, 53, 54, 55, 56];
+const DX_IDS = [51, 52, 53, 54, 55, 56];
 const EFOC29_FLAT = 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, flat top';
 
 function appSandbox() {
@@ -80,19 +80,19 @@ test('catalogue: IDs 51-56 are the six DX Commander presets; every older ID and 
   assert.equal(byId.get(33), 'Dual-band Yagi pair, 2 m and 70 cm, on a mast');
 });
 
-test('menu: the DX Commander group sits between the RF.Guru groups and 160 m and holds IDs 31, 32 and 51-56 under their full names', () => {
+test('menu: the DX Commander group sits between the RF.Guru groups and 160 m and holds IDs 51-56 under their full names', () => {
   const groups = APP.nodes['#exampleSel'].children;
   assert.deepEqual(groups.map(g => g.label), GROUPS);
   const ids = label => groups.find(g => g.label === label).children.map(o => o.value);
   assert.deepEqual(ids('DX Commander'), DX_IDS);
   assert.deepEqual(groups.find(g => g.label === 'DX Commander').children.map(o => o.textContent),
-    [LEGACY[31], LEGACY[32], ...PRESETS.map(p => p.name)], 'labels are the model names');
+    PRESETS.map(p => p.name), 'labels are the model names');
   assert.deepEqual(ids('Multi-band HF'), [7, 8, 9, 10, 11, 16, 17, 21, 23, 24], 'only 31 and 32 left this group');
   assert.deepEqual(ids('RF.Guru Monoband'), [43, 46, 47, 48, 50]);
   assert.deepEqual(ids('RF.Guru Dualband'), [25, 26, 36, 42, 44, 45, 49]);
   assert.deepEqual(ids('RF.Guru Multiband'), [34, 27, 28, 30, 35, 40, 41, 38, 39]);
   for (const [label, want] of [['160 m', [18, 22]], ['80 m', [13]], ['40 m', [3, 4, 6, 12, 19]], ['20 m', [0, 1, 2, 5, 14, 15, 20]], ['VHF / UHF', [33]]]) assert.deepEqual(ids(label), want, label);
-  assert.equal(groups.flatMap(g => g.children).length, APP.run('EXAMPLES.length'), 'every preset is in exactly one group');
+  assert.equal(groups.flatMap(g => g.children).length, APP.run('EXAMPLES.length') - 2, 'only legacy DX Commander IDs 31 and 32 are omitted');
 });
 
 test('defaults: a fresh visit still opens the EFOC29 flat top; each DX Commander option opens its own preset as defined', () => {
@@ -271,7 +271,7 @@ test('docs: README, Help, MCP README and the validation matrix name the group, t
   assert.match(mcp, /DX Commander Nebula 18 m, 80–17 m[^]*hosted/);
   const footer = html.slice(html.indexOf('ON9PK Koen Van den Heuvel · Original app'), html.indexOf('</footer>'));
   assert.ok(footer.indexOf('ON9PK Koen') < footer.indexOf('ON6URE Joeri Van Dooren · RF.Guru development'), 'Koen first');
-  assert.match(footer.slice(0, footer.indexOf('ON6URE Joeri')), /DX Commander group/);
+  assert.match(footer.slice(0, footer.indexOf('ON6URE Joeri')), /Koen’s two original DX Commander verticals/);
   assert.match(footer.slice(footer.indexOf('ON6URE Joeri')), /DX Commander[^<]*(Classic|catalogue)/);
 });
 
@@ -286,19 +286,14 @@ const LOADED = `(() => ({ name: document.querySelector('#mName').value,
 const choose = id => `(() => { const s = document.querySelector('#exampleSel'); s.value = '${id}'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`;
 const rowsOf = m => m.wires.map(w => WC.map(c => String(w[c])));
 
-test('Chromium: the DX Commander optgroup, the presets and IDs 31/32 load as defined; the speed build solves its four bands', { skip: skip(), timeout: 240000 }, async () => {
+test('Chromium: the DX Commander optgroup lists the six catalogue presets in order; the speed build solves its four bands', { skip: skip(), timeout: 240000 }, async () => {
   const p = await browser.page({ width: 1280, height: 900, fresh: true });
   try {
     await p.until(READY, 60000);
     assert.equal((await p.evaluate(LOADED)).name, EFOC29_FLAT, 'a fresh visit opens the EFOC29 flat top');
     const groups = await p.evaluate(`[...document.querySelectorAll('#exampleSel > optgroup')].map(g => [g.label, [...g.children].map(o => [+o.value, o.textContent])])`);
     assert.deepEqual(groups.map(g => g[0]), GROUPS);
-    assert.deepEqual(groups[4][1], [[31, LEGACY[31]], [32, LEGACY[32]], ...PRESETS.map(x => [x.id, x.name])]);
-    for (const id of [31, 32]) {
-      const old = await SWShare.decode(new URL(read('tests/fixtures/' + LEGACY_SHARES[id]).trim()).hash);
-      await p.evaluate(choose(id));
-      assert.deepEqual((await p.evaluate(LOADED)).wires, rowsOf(old.model), 'ID ' + id + ' opens the wires of the old link');
-    }
+    assert.deepEqual(groups[4][1], PRESETS.map(x => [x.id, x.name]));
     for (const x of PRESETS) {
       await p.evaluate(choose(x.id));
       assert.deepEqual(await p.evaluate(LOADED), { name: x.name, wires: rowsOf(APP.build(x.id)) }, x.name);
@@ -312,12 +307,14 @@ test('Chromium: the DX Commander optgroup, the presets and IDs 31/32 load as def
   } finally { await p.close(); }
 });
 
-test('Chromium: a link to ID 32 saved before this catalogue opens unchanged', { skip: skip(), timeout: 120000 }, async () => {
-  const url = new URL(read('tests/fixtures/' + LEGACY_SHARES[32]).trim()), old = await SWShare.decode(url.hash);
-  const p = await browser.page({ width: 1280, height: 900, url: url.hash, fresh: true });
-  try {
-    await p.until(READY, 60000);
-    assert.deepEqual(await p.evaluate(LOADED), { name: old.model.name, wires: rowsOf(old.model) });
-    assert.equal(await p.evaluate(`document.querySelector('#cFreq').value`), String(old.calcFreq));
-  } finally { await p.close(); }
-});
+for (const [id, file] of Object.entries(LEGACY_SHARES)) {
+  test('Chromium: the saved full-model share for ID ' + id + ' opens unchanged', { skip: skip(), timeout: 120000 }, async () => {
+    const url = new URL(read('tests/fixtures/' + file).trim()), old = await SWShare.decode(url.hash);
+    const p = await browser.page({ width: 1280, height: 900, url: url.hash, fresh: true });
+    try {
+      await p.until(READY, 60000);
+      assert.deepEqual(await p.evaluate(LOADED), { name: old.model.name, wires: rowsOf(old.model) });
+      assert.equal(await p.evaluate(`document.querySelector('#cFreq').value`), String(old.calcFreq));
+    } finally { await p.close(); }
+  });
+}

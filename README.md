@@ -39,9 +39,9 @@ as with one worker. Phones and tablets use at most two extra workers; small devi
 one worker, as before. Nothing is sent to a server. How much sooner depends on the device.
 [What changed](help.html#change-browser-performance) · [Browser performance PR #84](https://github.com/Guru-RF/sommerwire/pull/84)
 
-Beside Koen's two original DX Commander verticals, which are unchanged, Joeri added six **DX Commander** starting
-models to the RF.Guru edition: Classic, Signature 9, Expedition, Expedition speed build, Rapide and Nebula 18 m. They
-are rebuilt from the manufacturer's public guides, and their results are simulated, not measured.
+Joeri rebuilt the six **DX Commander** presets in the Antennas menu from the manufacturer's public guides. They cover
+Classic, Signature 9, Expedition, Expedition speed build, Rapide and Nebula 18 m. Their results are simulated, not
+measured. Koen's two original verticals still open from saved share links and by name in MCP.
 [DX Commander presets #81](https://github.com/Guru-RF/sommerwire/pull/81) · [Sources and coverage](validation/dx-commander/README.md)
 
 Joeri co-developed the RF.Guru edition, including its antenna presets, polarization readouts, faster calculations,
@@ -84,7 +84,7 @@ Original RF.Guru fork contributions are offered under [Apache-2.0](LICENSES/Apac
   elevation goals over several frequencies.
 - **Examples**: Yagi, a 20 m Yagi of telescoping tubes on a metal boom, dipoles, inverted V, ground plane, quad loop, loaded dipole, 80/40 m trap dipole, fan dipole, OCF dipole, G5RV, ZS6BKW, delta loop, horizontal loop, Moxon,
   two-element quad, spiderbeam-style tri-band wire Yagi, 14–30 MHz LPDA, 160 m inverted-L, 40 m 4-square, 20 m magnetic loop, 40/20 m trap vertical, 160 m Beverage, a G3TXQ 5-band hexbeam tuned per band,
-  an EFHW-8010 end-fed half-wave for 80–10 m, RF.Guru EFHW16080 (160/80 m, 68:1) and EFHW8040 (80/40 m, 70:1) end-fed inverted-Ls, an RF.Guru EFOC29 (80–10 m, 4:1) flat top with its coax return section and the same EFOC29 as a sloper (10 m feed, 4 m far end), as an inverted U and as an inverted L with the vertical at the feed end (4 m feed, 12 m top), the [RF.Guru VertX](#rfguru-vertx-rigid-multiband-verticals) tube vertical in three layouts, the DX Commander vertical fed against the ground and with 16 radials, the [DX Commander catalogue](#dx-commander-catalogue) (Classic, Signature 9, Expedition and its speed build, Rapide, Nebula), and a dual-band 2 m/70 cm Yagi pair
+  an EFHW-8010 end-fed half-wave for 80–10 m, RF.Guru EFHW16080 (160/80 m, 68:1) and EFHW8040 (80/40 m, 70:1) end-fed inverted-Ls, an RF.Guru EFOC29 (80–10 m, 4:1) flat top with its coax return section and the same EFOC29 as a sloper (10 m feed, 4 m far end), as an inverted U and as an inverted L with the vertical at the feed end (4 m feed, 12 m top), the [RF.Guru VertX](#rfguru-vertx-rigid-multiband-verticals) tube vertical in three layouts, the [DX Commander catalogue](#dx-commander-catalogue) (Classic, Signature 9, Expedition and its speed build, Rapide, Nebula), and a dual-band 2 m/70 cm Yagi pair
   on a mast. The [RF.Guru EFOC17 flat top](#rfguru-efoc17-flat-top) covers 40, 20, 17, 15 and 10 m. The supplied
   [EFOC17 sloper and inverted L](#rfguru-efoc17-sloper-and-inverted-l) each have seven. The **Antennas** menu lists
   **RF.Guru Monoband**, **RF.Guru Dualband**, **RF.Guru Multiband** and **RF.Guru Rigid Multiband Verticals** in
@@ -96,7 +96,7 @@ Original RF.Guru fork contributions are offered under [Apache-2.0](LICENSES/Apac
   [EFOC30 and EFOC1712 model notes](#rfguru-efoc30-and-efoc1712-flat-tops)
   Multiband contains the rest of the RF.Guru catalog but the three
   [VertX layouts](#rfguru-vertx-rigid-multiband-verticals), which are the fourth group. Menu labels omit the leading brand. **DX Commander** comes next,
-  before the band groups, with the two original DX Commander verticals and the six
+  before the band groups, with the six
   [catalogue presets](#dx-commander-catalogue) under their full names.
   Share links, `.maa` files and MCP use the full model names.
 - **Share link**: copies a link with the editable model in its `#` fragment (no server, no upload): opening it in any
@@ -749,10 +749,9 @@ links: [VertX A](tests/fixtures/vertx-a.share) · [VertX B](tests/fixtures/vertx
 ## DX Commander catalogue
 
 The **DX Commander** group in **Antennas** comes after **RF.Guru Multiband** and **RF.Guru Rigid Multiband Verticals**
-and before the 160 m group. It holds
-Koen's two original DX Commander verticals, IDs 31 and 32, with geometry, names, results and saved links unchanged. It
-also holds six presets that `dxCommanderModel()` in [index.html](index.html) rebuilds from the cut lengths in the
-manufacturer's public guides. They are starting models: their results are simulated, not measured, and no built
+and before the 160 m group. Koen's two original verticals (IDs 31 and 32) remain available through saved share links
+and by their original names in MCP. The menu lists six presets that `dxCommanderModel()` in [index.html](index.html)
+rebuilds from the cut lengths in the manufacturer's public guides. They are starting models: their results are simulated, not measured, and no built
 antenna has been compared with them.
 
 | Preset (full name and menu label) | ID | Source | Bands, MHz (opens at the first) | Simulated SWR there |
@@ -1071,7 +1070,7 @@ RF.Guru EFHW inverted-L and EFOC29 examples from published dimensions. Later for
 The fork restored all eight bands across the four EFOC29 layouts and added EFOC17 and EFOC8, EFOC30, EFOC1712
 flat top and sloper, and the EFOC8040 centre-stub sloper. The TermiLoop approximations gained two 12 m termination
 layouts, and the original 8 m built-in was later retired while its saved shares remained usable. The DX Commander
-group adds a catalogue rebuilt from the manufacturer's public guides beside Koen's original DX Commander verticals
+group originally brought together Koen's two verticals and six presets rebuilt from the manufacturer's public guides
 ([sources and coverage](validation/dx-commander/README.md)).
 [EFOC29 and EFOC8 grouping #66](https://github.com/Guru-RF/sommerwire/pull/66) ·
 [EFOC17 and EFOC8 flat tops #52](https://github.com/Guru-RF/sommerwire/pull/52) · [EFOC17 layouts #56](https://github.com/Guru-RF/sommerwire/pull/56) ·

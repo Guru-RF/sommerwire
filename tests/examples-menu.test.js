@@ -39,7 +39,7 @@ const EFHW4020 = 'EFHW4020 flat top, 40/20 m, 49:1';
 const EFHW4020_BANDS = [7.1, 14.248];
 // the EFHW20 flat top, 20 m, 49:1 (ID 50, last in RF.Guru Monoband)
 const EFHW20 = 'EFHW20 flat top, 20 m, 49:1';
-// the DX Commander catalogue (IDs 51 to 56, in the DX Commander group with 31 and 32; tests/dx-commander.test.js)
+// the DX Commander catalogue (IDs 51 to 56, in the DX Commander group; tests/dx-commander.test.js)
 const DX_COMMANDER = ['DX Commander Classic, 40–10 m', 'DX Commander Signature 9, 40–10 m', 'DX Commander Expedition, 40–10 m',
   'DX Commander Expedition speed build, 40/20/15/10 m', 'DX Commander Rapide, 30–10 m', 'DX Commander Nebula 18 m, 80–17 m'];
 // RF.Guru VertX A, B and C (IDs 57 to 59, the fourth RF.Guru group; tests/vertx.test.js), from the three supplied links
@@ -64,7 +64,7 @@ const GROUP_IDS = [
   [GURU_GROUPS[1], [25, 26, 36, 42, 44, 45, 49]],
   [GURU_GROUPS[2], [34, 27, 28, 30, 35, 40, 41, 38, 39]],
   [GURU_GROUPS[3], [57, 58, 59]],
-  ['DX Commander', [31, 32, 51, 52, 53, 54, 55, 56]],
+  ['DX Commander', [51, 52, 53, 54, 55, 56]],
   ['160 m', [18, 22]],
   ['80 m', [13]],
   ['40 m', [3, 4, 6, 12, 19]],
@@ -131,10 +131,9 @@ test('DOM: native RF.Guru groups, stable option IDs, other groups and EFOC29 fla
     assert.equal(o.text, o.name, 'other labels unchanged');
   }
   const options = groups.flatMap(g => g.options).sort((a, b) => +a.value - +b.value);
-  assert.deepEqual(options.map(o => +o.value), Array.from({ length: 60 }, (_, i) => i).filter(i => i !== 29 && i !== 37));
+  assert.deepEqual(options.map(o => +o.value), Array.from({ length: 60 }, (_, i) => i).filter(i => ![29, 31, 32, 37].includes(i)));
   assert.deepEqual(options.filter(o => +o.value >= 30).map(o => o.text), [
-    GURU[4].replace(/^RF\.Guru /, ''), 'DX Commander vertical, fed against the ground',
-    'DX Commander vertical, 16 × 5 m radials', 'Dual-band Yagi pair, 2 m and 70 cm, on a mast',
+    GURU[4].replace(/^RF\.Guru /, ''), 'Dual-band Yagi pair, 2 m and 70 cm, on a mast',
     GURU[5].replace(/^RF\.Guru /, ''), EFOC17.replace(/^RF\.Guru /, ''),
     EFOC8.replace(/^RF\.Guru /, ''), TERMILOOP_12M.replace(/^RF\.Guru /, ''),
     TERMILOOP_12M_FEED_END.replace(/^RF\.Guru /, ''),

@@ -129,10 +129,10 @@ test('menu: RF.Guru Rigid Multiband Verticals sits between RF.Guru Multiband and
   assert.deepEqual(ids('RF.Guru Monoband'), [43, 46, 47, 48, 50]);
   assert.deepEqual(ids('RF.Guru Dualband'), [25, 26, 36, 42, 44, 45, 49]);
   assert.deepEqual(ids('RF.Guru Multiband'), [34, 27, 28, 30, 35, 40, 41, 38, 39]);
-  assert.deepEqual(ids('DX Commander'), [31, 32, 51, 52, 53, 54, 55, 56]);
+  assert.deepEqual(ids('DX Commander'), [51, 52, 53, 54, 55, 56]);
   for (const [label, want] of [['160 m', [18, 22]], ['80 m', [13]], ['40 m', [3, 4, 6, 12, 19]], ['20 m', [0, 1, 2, 5, 14, 15, 20]],
     ['Multi-band HF', [7, 8, 9, 10, 11, 16, 17, 21, 23, 24]], ['VHF / UHF', [33]]]) assert.deepEqual(ids(label), want, label);
-  assert.equal(groups.flatMap(g => g.children).length, APP.run('EXAMPLES.length'), 'every preset is in exactly one group');
+  assert.equal(groups.flatMap(g => g.children).length, APP.run('EXAMPLES.length') - 2, 'only legacy DX Commander IDs 31 and 32 are omitted');
 });
 
 /* ---------- parity with the links ---------- */

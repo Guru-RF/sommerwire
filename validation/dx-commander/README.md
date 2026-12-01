@@ -1,8 +1,8 @@
 # DX Commander catalogue: sources, coverage and study
 
-The **DX Commander** group in **Antennas…** follows RF.Guru Rigid Multiband Verticals and comes before the 160 m group. It holds Koen's
-two original DX Commander verticals (IDs 31 and 32, with geometry, names, results and saved links unchanged) and six
-presets rebuilt from the manufacturer's public guides (IDs 51–56). This folder records the sources page by page, the
+The **DX Commander** group in **Antennas…** follows RF.Guru Rigid Multiband Verticals and comes before the 160 m group. It lists six
+presets rebuilt from the manufacturer's public guides (IDs 51–56). Koen's two original verticals (IDs 31 and 32)
+remain available through saved links and by name in MCP. This folder records the sources page by page, the
 coverage of the whole range, what was left out and why, and the study behind the figures in the README, Help and MCP
 README. Every figure here is simulated by Sommerwire's solver for the stated assumptions. None is measured, and no
 built antenna has been compared with the presets.
@@ -62,7 +62,7 @@ range of the Expedition in its print table (U130 p. 1), not a product.
 | DX Engineering resale names | CLASSIC, CLASSIC 2, CLASSIC 2 Plus 80m, Rapide, Rapide2, Rapide2-PLUS, EXPEDITION, Signature 12 and 18 | DXE [classic](https://www.dxengineering.com/part/dx-commander/classic/7529934), [classic2](https://www.dxengineering.com/part/dx-commander/classic2/7838122), [classic2-80](https://www.dxengineering.com/part/dx-commander/classic2-80/7838123), [rapide](https://www.dxengineering.com/part/dx-commander/rapide/7529936), [rapide2](https://www.dxengineering.com/part/dx-commander/rapide2/7710246), [rapide2-plus](https://www.dxengineering.com/part/dx-commander/rapide2-plus/8181673), [expedition](https://www.dxengineering.com/part/dx-commander/expedition/7529935), [signature-12](https://www.dxengineering.com/part/dx-commander/signature-12/7529937), [signature-18](https://www.dxengineering.com/part/dx-commander/signature-18/7529938) | The kits above. The listed changes are hardware (clamps, shock cord, end cap); no other cut chart was found |
 | 6, 4 and 2 m | a "bonus" tune from the same elements, not guaranteed | U130 pp. 7, 20, 21; SPD | Not in the presets' band lists; any frequency can be calculated |
 | Earlier guides | unified V1.1, V1.24 and V1.28; Expedition 2020 | U11, U124, U128, EX20 | Superseded by U130 and the V1.31 note |
-| Sommerwire's first release | the DX Commander vertical fed against the ground, and with 16 radials of 5 m | Koen's built-ins | IDs 31 and 32, moved into this group unchanged |
+| Sommerwire's first release | the DX Commander vertical fed against the ground, and with 16 radials of 5 m | Koen's built-ins | IDs 31 and 32 were originally grouped with the six catalogue presets. Saved links and MCP still load both models. |
 
 ## The six presets
 

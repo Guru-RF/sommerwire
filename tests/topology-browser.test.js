@@ -24,7 +24,6 @@ const row = id => `(document.querySelector('#${id}') ? document.querySelector('#
 const STATE = `(() => { const g = document.querySelector('#geomSum'), t = e => e.textContent.replace(/\\s+/g, ' ').trim(), li = c => [...document.querySelectorAll('#warnList li' + c)].map(t);
   return { j: ${row('geomJn')}, o: ${row('geomOpen')}, w: ${row('geomJw')}, a: ${row('geomJa')}, warn: li(':not(.note)'), topo: li('.topo'), notes: li('.note'), status: t(document.querySelector('#status')),
     z: t(document.querySelector('#roZ')), sw: document.documentElement.scrollWidth, vw: innerWidth, gsw: g.scrollWidth, gcw: g.clientWidth, rule: document.querySelector('#sJn').value }; })()`;
-const pick = name => `(() => { const s = document.querySelector('#exampleSel'); s.value = [...s.options].find(o => o.textContent === ${JSON.stringify(name)}).value; s.dispatchEvent(new Event('change')); return true; })()`;
 const NEAR_MISS = 'w1e+w2b+w8b and w12b are 0.050 mm apart and not connected (closer than their radii together, 1.60 mm). If they should join, give them the same coordinates.';
 
 test('desktop, default start: the Geometry box lists the junction with its conductor count and the open ends; no junction warning', { skip: skip(), timeout: 180000 }, async () => {
@@ -41,9 +40,9 @@ test('desktop, default start: the Geometry box lists the junction with its condu
 });
 
 test('grounded DX Commander built-in: the near miss is a warning in the Geometry box and, in full, on the Calculate tab; counted in the status', { skip: skip(), timeout: 180000 }, async () => {
-  const p = await browser.page({ width: 1440, height: 900 });
-  await p.until(READY, 90000);
-  await p.evaluate(pick('DX Commander vertical, fed against the ground'));
+  const saved = await SWShare.decode(fixture('topology-dx-commander-grounded.share'));
+  const url = await SWShare.encode({ ...saved, calcFreq: saved.model.freq });
+  const p = await browser.page({ width: 1440, height: 900, url });
   await p.until(`/w12b/.test(document.querySelector('#geomSum').textContent) && ${READY}`, 90000);
   const s = await p.evaluate(STATE);
   assert.equal(s.j, 'Junctions w1b+w6e+w7b+w11b ×4 · w1e+w2b+w8b ×3 · w2e+w3b+w9b+w13b ×4 · w3e+w4b+w14b+w16b ×4 · w4e+w5b+w15b+w17b ×4 · w5e+w6b+w10b+w18b ×4 · w7e+w8e+w9e+w16e+w17e+w18e+w19b ×7 · w19e ×1 ground');
@@ -66,9 +65,7 @@ test('grounded DX Commander built-in: the near miss is a warning in the Geometry
 });
 
 test('phone: the junction rows and the junction rule stay inside the page width', { skip: skip(), timeout: 180000 }, async () => {
-  const p = await browser.page({ width: 360, height: 780, mobile: true });
-  await p.until(READY, 90000);
-  await p.evaluate(pick('DX Commander vertical, fed against the ground'));
+  const p = await browser.page({ width: 360, height: 780, mobile: true, url: fixture('topology-dx-commander-grounded.share') });
   await p.until(`/w12b/.test(document.querySelector('#geomSum').textContent) && ${READY}`, 90000);
   let s = await p.evaluate(STATE);
   assert.match(s.w, /^Junction warnings w1e\+w2b\+w8b – w12b, 0\.050 mm apart/);

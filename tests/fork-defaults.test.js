@@ -160,7 +160,7 @@ test('Dualband ends with both EFOC1712 layouts and Multiband starts with EFOC29'
   const options = nodes['#exampleSel'].children.flatMap(g => g.children);
   const sloper = options.find(o => o.value === 45);
   assert.equal(sloper.textContent, 'EFOC1712 end-fed off-centre, 17/12 m, 4:1, sloper, 2.62 m stub');
-  assert.equal(new Set(options.map(o => o.value)).size, run('EXAMPLES.length'));
+  assert.deepEqual(new Set(options.map(o => o.value)), new Set(Array.from(run('EXAMPLE_INDEX_BY_ID.keys()')).filter(id => id !== 31 && id !== 32)));
   assert.deepEqual(menuIds('RF.Guru Multiband'), [34, 27, 28, 30, 35, 40, 41, 38, 39]);
   assert.deepEqual(Array.from(run(`[...EXAMPLE_INDEX_BY_ID].filter(([, i]) => EXAMPLES[i].name.startsWith('RF.Guru EFOC29 ')).map(([id]) => id)`)), [27, 28, 30, 34]);
   assert.equal(run('EXAMPLE_INDEX_BY_ID.has(29)'), false);

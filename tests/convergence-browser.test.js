@@ -4,6 +4,8 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const path = require('node:path');
 const { launch, skip } = require('./chromium');
 require('../engine');
 require('../share');
@@ -192,10 +194,9 @@ test('an unstable result and a check that cannot run are marked, without a gain 
 });
 
 test('Cancel and a model edit stop a running check, and no late result appears', options, async () => {
-  const p = await browser.page({ width: 1100, height: 800, fresh: true });
+  const url = new URL(readFileSync(path.join(__dirname, 'fixtures/dx-commander-16-radials.share'), 'utf8').trim());
+  const p = await browser.page({ width: 1100, height: 800, fresh: true, url: url.hash });
   try {
-    await p.until(calculated);
-    await p.evaluate(pick('DX Commander vertical, 16'));
     await p.until(calculated);
     await p.evaluate(`(document.querySelector('#convRun').click(), document.querySelector('#convCancel').click(), true)`);
     assert.deepEqual(await p.evaluate(`[${state}.phase, ${state}.cancelled, ${card}.querySelector('#convStatus .pill').textContent]`), ['done', true, 'Cancelled']);

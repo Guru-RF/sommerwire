@@ -735,7 +735,7 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
           for wires above lossy soil. <a href="https://github.com/KoenVdH/sommerwire/commit/2019b921" target="_blank" rel="noopener">Original release</a>.</li>
         <li>Built the 3D wire editor, MMANA-GAL <code>.maa</code> import and export, frequency sweeps, Smith chart
           and optimizer. The original examples, Help and NEC-2 comparisons gave modellers cases they could reproduce.
-          The two original DX Commander verticals now open, unchanged, from the DX Commander group of the Antennas menu.
+          Koen’s two original DX Commander verticals still open from saved share links and by name in MCP.
           <a href="https://github.com/KoenVdH/sommerwire/blob/2019b921cf53b97e70b6d8a338b0c403af1a2be9/README.md" target="_blank" rel="noopener">Original feature list and validation</a>.</li>
         <li>Added lossy transmission lines, ideal baluns and insulated wire, then telescoping tube elements and boom
           corrections for Yagis. <a href="https://github.com/KoenVdH/sommerwire/commit/f9fbb9c9" target="_blank" rel="noopener">Line and wire models</a> ·
@@ -763,7 +763,7 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
           <a href="https://github.com/Guru-RF/sommerwire/pull/84" target="_blank" rel="noopener">Browser performance PR</a>.</li>
         <li>Added six DX Commander starting models to the app and MCP: Classic, Signature 9, Expedition,
           Expedition speed build, Rapide and Nebula 18 m, rebuilt from the manufacturer’s public cut charts.
-          Koen’s two original DX Commander verticals are unchanged. Every element, foldback, the plate and the
+          These six presets now make up the DX Commander group in the Antennas menu. Every element, foldback, the plate and the
           radials share one solve. The results are simulated, not measured.
           <a href="https://github.com/Guru-RF/sommerwire/pull/81" target="_blank" rel="noopener">DX Commander presets</a> ·
           <a href="validation/dx-commander/README.md" target="_blank" rel="noopener">Sources, coverage and assumptions</a>.</li>
@@ -4524,7 +4524,6 @@ const RF_GURU_DUALBAND = 'RF.Guru Dualband';
 const RF_GURU_MULTIBAND = 'RF.Guru Multiband';
 // RF.Guru VertX A, B and C: a tube vertical with wire elements, from three supplied links
 const RF_GURU_RIGID_VERTICALS = 'RF.Guru Rigid Multiband Verticals';
-// DX Commander verticals, the two original ones (IDs 31 and 32) and the catalogue: full names as labels
 const DX_COMMANDER = 'DX Commander';
 const RF_GURU_MONOBAND_IDS = new Set([43, 46, 47, 48, 50]);
 const RF_GURU_DUALBAND_IDS = new Set([25, 26, 36, 42, 44, 45, 49]);
@@ -4553,6 +4552,7 @@ menuExampleIds.splice(menuExampleIds.indexOf(27), 0, 34);
 EX_GROUPS.forEach(group => {
   const g = document.createElement('optgroup'); g.label = group;
   menuExampleIds.forEach(id => {
+    if (id === 31 || id === 32) return; // Koen’s original DX Commander models stay in the registry.
     const ex = EXAMPLES[EXAMPLE_INDEX_BY_ID.get(id)];
     if (exampleGroup(ex.name, id) !== group) return;
     const o = document.createElement('option');
