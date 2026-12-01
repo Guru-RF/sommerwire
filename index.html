@@ -19,7 +19,7 @@ if (location.hostname === 'koenvdh.github.io') {
 /* Layout: instrument bench — readout strip on top, tabbed work area below, tables scroll inside their own frames. */
 :root {
   --bg: #eef1f4; --panel: #ffffff; --ink: #18212b; --muted: #5b6876; --line: #d5dce3; --grid: #e6eaef;
-  --accent: #0d5c8c; --accent-ink: #ffffff; --trace2: #b86200; --trace3: #2f7d4f; --trace4: #7a3fb0;
+  --accent: #0d5c8c; --accent-ink: #ffffff; --trace2: #b86200; --trace3: #2f7d4f; --trace4: #7a3fb0; --c-rad: #1565c0; --c-gnd: #f08c00; --c-loss: #2e7d32; --c-feed: #8e24aa; --c-xfmr: #c62828; --c-tun: #00838f;
   --good: #1f7a4a; --warn: #9a6a00; --bad: #b42318; --field: #f7f9fb; --sel: #dcebf5;
   --f-display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
   --f-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -29,11 +29,11 @@ if (location.hostname === 'koenvdh.github.io') {
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --bg: #0f151b; --panel: #161e27; --ink: #e3e9ef; --muted: #93a1b0; --line: #2a3642; --grid: #1d2731;
-  --accent: #4fa8dc; --accent-ink: #08131c; --trace2: #f0a040; --trace3: #5cc28a; --trace4: #b98ef0;
+  --accent: #4fa8dc; --accent-ink: #08131c; --trace2: #f0a040; --trace3: #5cc28a; --trace4: #b98ef0; --c-rad: #4fa8dc; --c-gnd: #f0a040; --c-loss: #5cc28a; --c-feed: #c58af9; --c-xfmr: #f07060; --c-tun: #4dd0e1;
   --good: #5cc28a; --warn: #e5b74a; --bad: #f07060; --field: #111921; --sel: #1c3446; --cur-light: 62%; --logo-a: #3b82f6; --logo-b: #22d3ee; --logo-gnd: #56677a; color-scheme: dark; } }
 :root[data-theme="dark"] {
   --bg: #0f151b; --panel: #161e27; --ink: #e3e9ef; --muted: #93a1b0; --line: #2a3642; --grid: #1d2731;
-  --accent: #4fa8dc; --accent-ink: #08131c; --trace2: #f0a040; --trace3: #5cc28a; --trace4: #b98ef0;
+  --accent: #4fa8dc; --accent-ink: #08131c; --trace2: #f0a040; --trace3: #5cc28a; --trace4: #b98ef0; --c-rad: #4fa8dc; --c-gnd: #f0a040; --c-loss: #5cc28a; --c-feed: #c58af9; --c-xfmr: #f07060; --c-tun: #4dd0e1;
   --good: #5cc28a; --warn: #e5b74a; --bad: #f07060; --field: #111921; --sel: #1c3446; --cur-light: 62%; --logo-a: #3b82f6; --logo-b: #22d3ee; --logo-gnd: #56677a; color-scheme: dark; }
 
 * { box-sizing: border-box; }
@@ -123,9 +123,10 @@ td.x button:hover { color: var(--bad); }
 tr:last-child td { border-bottom: 0; }
 table.results td { padding: 5px 9px; font-family: var(--f-mono); font-size: 12.5px; white-space: nowrap; }
 table.results tr.latest td { background: var(--sel); }
-table.results.eff td:last-child { width: 40%; }
-.effbar { display: block; height: 8px; border-radius: 4px; background: var(--trace2); opacity: .75; }
-.effbar.main { background: var(--accent); opacity: 1; }
+table.results.eff td:last-child { width: 30%; min-width: 80px; }
+table.results.eff td:first-child { white-space: normal; font-family: var(--f-body); min-width: 14em; }
+.effbar { display: block; height: 8px; border-radius: 4px; background: var(--c-loss); }
+.effsw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 7px; vertical-align: -1px; }
 
 /* canvases */
 .canvasbox { position: relative; width: 100%; background: var(--field); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; touch-action: none; }
@@ -1456,25 +1457,26 @@ function renderEffBreakdown(r) {
   const pw = S.model && S.model.feed ? +S.model.feed.pw || 0 : 0, duty = S.model && S.model.feed ? +S.model.feed.duty || 1 : 1;
   const amb = S.model && S.model.feed && Number.isFinite(+S.model.feed.amb) ? +S.model.feed.amb : 50;
   const esc = v => String(v).replace(/</g, '');
-  const rows = [['Radiated', k * e.rad, true]];
+  const rows = [['Radiated', k * e.rad, true, 'rad']];
   ch.st.forEach(x => {
-    if (x.key === 'tuner') rows.push([tu.mismatch ? (tu.type === 'none' ? 'Reflected at the radio, not delivered (no tuner, SWR ' : 'Reflected at the radio: the tuner cannot match (SWR ') + (tu.swrIn < 100 ? fmt(tu.swrIn, 2) : '> 99') + ')' : tunerName(tu) + (tu.parts.length ? ': ' + tu.parts.map(partTxt).join(', ') : ''), x.lost]);
+    if (x.key === 'tuner') rows.push([tu.mismatch ? (tu.type === 'none' ? 'Reflected at the radio, not delivered (no tuner, SWR ' : 'Reflected at the radio: the tuner cannot match (SWR ') + (tu.swrIn < 100 ? fmt(tu.swrIn, 2) : '> 99') + ')' : tunerName(tu) + (tu.parts.length ? ': ' + tu.parts.map(partTxt).join(', ') : ''), x.lost, false, 'tun']);
     if (x.key === 'feed') rows.push([fl.n > 1
       ? 'Feed lines: ' + fl.n + ' × ' + fl.len + ' m of ' + esc(fl.cable) + ', one per source (' + fmt(fl.matchedDb, 2) + ' dB matched each, ' + fmt(fl.lossDb, 2) + ' dB in all at these SWRs: ' + fl.lines.map(l => esc(l.spec) + ' ' + (l.swr < 100 ? fmt(l.swr, 2) : '> 99')).join(', ') + ')'
-      : 'Feed line: ' + fl.len + ' m of ' + esc(fl.cable) + ' (' + fmt(fl.matchedDb, 2) + ' dB matched, ' + fmt(fl.lossDb, 2) + ' dB at this SWR)', x.lost]);
+      : 'Feed line: ' + fl.len + ' m of ' + esc(fl.cable) + ' (' + fmt(fl.matchedDb, 2) + ' dB matched, ' + fmt(fl.lossDb, 2) + ' dB at this SWR)', x.lost, false, 'feed']);
     if (x.key === 'xfmr') {
-      rows.push(['Unun or balun core: ' + esc(xf.name), x.before * xf.core]);
-      if (xf.cu > 1e-6) rows.push(['Unun or balun windings (copper)', x.before * xf.cu]);
-      if (xf.line > 1e-6) rows.push(['Unun or balun transmission line', x.before * xf.line]);
+      rows.push(['Unun or balun core: ' + esc(xf.name), x.before * xf.core, false, 'xfmr']);
+      if (xf.cu > 1e-6) rows.push(['Unun or balun windings (copper)', x.before * xf.cu, false, 'xfmr']);
+      if (xf.line > 1e-6) rows.push(['Unun or balun transmission line', x.before * xf.line, false, 'xfmr']);
     }
   });
-  if (e.wire > 0) rows.push(['Wires (conductor loss)', k * e.wire]);
-  if (e.ins > 0) rows.push(['Wire insulation', k * e.ins]);
-  e.loads.forEach(l => { if (l.f > 0) rows.push([(l.choke ? 'Choke at ' + esc(l.pos) + ' (' + l.choke.core + '-' + l.choke.mix + (l.choke.stack > 1 ? ' × ' + l.choke.stack : '') + ', ' + l.choke.N + ' t)' : 'Load at ' + esc(l.pos)), k * l.f]); });
-  if (e.line > 1e-6) rows.push(['Transmission lines in the model', k * e.line]);
-  if (e.realGround) rows.push(['Ground (absorbed, and the ground wave)', k * e.ground]);
+  if (e.wire > 0) rows.push(['Wires (conductor loss)', k * e.wire, false, 'loss']);
+  if (e.ins > 0) rows.push(['Wire insulation', k * e.ins, false, 'loss']);
+  e.loads.forEach(l => { if (l.f > 0) rows.push([(l.choke ? 'Choke at ' + esc(l.pos) + ' (' + l.choke.core + '-' + l.choke.mix + (l.choke.stack > 1 ? ' × ' + l.choke.stack : '') + ', ' + l.choke.N + ' t)' : 'Load at ' + esc(l.pos)), k * l.f, false, 'loss']); });
+  if (e.line > 1e-6) rows.push(['Transmission lines in the model', k * e.line, false, 'loss']);
+  if (e.realGround) rows.push(['Ground (absorbed, and the ground wave)', k * e.ground, false, 'gnd']);
   const db = x => (x > 1e-9 ? fmt(10 * Math.log10(x), 2) : '–');
-  const bar = (x, main) => '<span class="effbar' + (main ? ' main' : '') + '" style="width:' + Math.max(0.5, Math.min(100, 100 * x)).toFixed(1) + '%"></span>';
+  const bar = (x, main, cat) => '<span class="effbar' + (main ? ' main' : '') + '" style="width:' + Math.max(0.5, Math.min(100, 100 * x)).toFixed(1) + '%;background:var(--c-' + (cat || 'loss') + ')"></span>';
+  const swc = cat => '<i class="effsw" style="background:var(--c-' + (cat || 'loss') + ')"></i>';
   const wcol = pw > 0, sw = v => (v < 100 ? fmt(v, 2) : '> 99'), zt = (R, X) => fmt(R, 1) + (X >= 0 ? ' + j' : ' − j') + fmt(Math.abs(X), 1) + ' Ω';
   const of = !ch.st.length ? 'Share of the power the source' + (r.sources.length > 1 ? 's deliver' : ' delivers') + ' at the feed point. '
     : tu && tu.at === 'radio' && tu.mismatch ? 'Share of the power the radio would deliver into a matched load; a 50 Ω radio delivers less into a mismatch. '
@@ -1486,7 +1488,7 @@ function renderEffBreakdown(r) {
   where.push('the feed point' + (r.sources.length > 1 ? ' of the first source' : '') + ' ' + zt(r.R, r.X) + ' (SWR ' + sw(r.swr) + ')');
   const notIn = [!fl && 'feed line', !xf && (r.sources[0] && r.sources[0].ratio !== 1 ? 'balun loss (the ideal ratio is lossless)' : 'unun or balun'), !tu && 'tuner or mismatch at the radio'].filter(Boolean);
   box.innerHTML = '<h3>Where the power goes</h3><div class="tscroll"><table class="results eff"><thead><tr><th>Part</th><th>%</th><th>dB</th>' + (wcol ? '<th>W at ' + fmt(pw, pw < 10 ? 1 : 0) + ' W</th>' : '') + '<th style="width:40%"></th></tr></thead><tbody>' +
-    rows.map(([lab, x, main]) => '<tr' + (main ? ' class="latest"' : '') + '><td>' + lab + '</td><td>' + (e.approx && (main || lab.startsWith('Ground')) ? '≈ ' : '') + effPct(x) + '</td><td>' + db(x) + '</td>' + (wcol ? '<td>' + fmt(pw * x, pw * x < 10 ? 2 : 1) + '</td>' : '') + '<td>' + bar(x, main) + '</td></tr>').join('') +
+    rows.map(([lab, x, main, cat]) => '<tr' + (main ? ' class="latest"' : '') + '><td>' + swc(cat) + lab + '</td><td>' + (e.approx && (main || lab.startsWith('Ground')) ? '≈ ' : '') + effPct(x) + '</td><td>' + db(x) + '</td>' + (wcol ? '<td>' + fmt(pw * x, pw * x < 10 ? 2 : 1) + '</td>' : '') + '<td>' + bar(x, main, cat) + '</td></tr>').join('') +
     '</tbody></table></div><p class="hint">' + of + (ch.st.length ? 'Against ' + (+r.z0).toFixed(0) + ' Ω, ' + where.join('; ') + '. ' : '') +
     (e.realGround ? 'Over real ground the radiated part is the sky-wave pattern integrated over the hemisphere; the rest after wire, load and line losses is put down to the ground. ' : 'With ' + (r.ground === 1 ? 'a perfect ground' : 'free space') + ' nothing is lost to the ground, so radiated power is the input minus the wire, load and line losses. ') +
     (e.approx && !e.coarse ? 'Approximate: the currents come from the perfect mirror, so the soil under the antenna is not accounted for (see the warning above). ' : '') +
@@ -2392,28 +2394,28 @@ function drawSweep() {
   const segs = S.sweepSegs && d.length && d.every(p => S.sweepSegs.some(([a, b]) => p.f >= a - 1e-9 && p.f <= b + 1e-9)) ? S.sweepSegs : null;
   const hasFeed = d.some(p => p.feed), base = { marker: mk, bands, bandColor, bandAlpha: 0.1, segs }, z0 = S.model ? (+S.model.z0 || 50).toFixed(0) : '50';
   sweepChart(cv, $('#lgSwr'), xs, [
-    { ys: d.map(p => Math.min(p.swr, 10)), v: '--accent', label: (hasFeed ? 'At the feed point' : 'SWR') + ' (' + z0 + ' Ω)' },
-    hasFeed && { ys: d.map(p => (p.feed ? Math.min(p.feed.swr, 10) : NaN)), v: '--trace4', dash: true, label: 'At the radio, through the feed line' }
+    { ys: d.map(p => Math.min(p.swr, 10)), v: '--c-rad', label: (hasFeed ? 'At the feed point' : 'SWR') + ' (' + z0 + ' Ω)' },
+    hasFeed && { ys: d.map(p => (p.feed ? Math.min(p.feed.swr, 10) : NaN)), v: '--c-gnd', dash: true, label: 'At the radio, through the feed line' }
   ], Object.assign({ clamp: { left: [1, 10] }, floor: { left: 1 }, minMark: true }, base));
   sweepChart($('#chZ'), $('#lgZ'), xs, [
-    { ys: d.map(p => p.R), v: '--accent', label: 'R, resistance' },
-    { ys: d.map(p => p.X), v: '--trace2', dash: true, label: 'jX, reactance' }
+    { ys: d.map(p => p.R), v: '--c-rad', label: 'R, resistance' },
+    { ys: d.map(p => p.X), v: '--c-gnd', dash: true, label: 'jX, reactance' }
   ], Object.assign({ zeroLine: 'left' }, base));
   sweepChart($('#chG'), $('#lgG'), xs, [
-    { ys: d.map(p => p.gain), v: '--accent', label: 'Gain dBi (left axis)' },
-    { ys: d.map(p => p.fb), v: '--trace2', dash: true, axis: 'right', label: 'F/B dB (right axis)' }
+    { ys: d.map(p => p.gain), v: '--c-rad', label: 'Gain dBi (left axis)' },
+    { ys: d.map(p => p.fb), v: '--c-gnd', dash: true, axis: 'right', label: 'F/B dB (right axis)' }
   ], Object.assign({ right: true }, base));
   // shares of the radio's power when there is a feed line, else of the power at the feed point
   const kf = p => chainOf(p).k, ef = (p, k) => (p.eff ? 100 * kf(p) * p.eff[k] : NaN), hasX = d.some(p => p.xf), hasT = d.some(p => p.tun);
   const lost = (p, key) => { const x = chainOf(p).of(key); return x ? 100 * x.lost : NaN; };
   const tunLabel = d.some(p => p.tun && (p.tun.type === 'none' || !p.tun.ok)) ? (d.every(p => !p.tun || p.tun.type === 'none') ? 'Reflected at the radio (no tuner)' : 'Tuner loss, or reflected where it cannot match') : 'Tuner loss';
   sweepChart($('#chEff'), $('#lgEff'), d.some(p => p.eff) ? xs : [], [
-    { ys: d.map(p => ef(p, 'rad')), v: '--accent', width: 3, label: 'Radiated' },
-    { ys: d.map(p => ef(p, 'ground')), v: '--trace2', label: 'Ground loss' },
-    { ys: d.map(p => (p.eff ? 100 * kf(p) * (p.eff.cond + p.eff.load + p.eff.line) : NaN)), v: '--trace3', label: 'Wire, load and line loss' },
-    hasFeed && { ys: d.map(p => lost(p, 'feed')), v: '--trace4', dash: true, label: 'Feed line loss' },
-    hasX && { ys: d.map(p => lost(p, 'xfmr')), v: '--bad', label: 'Unun or balun loss' },
-    hasT && { ys: d.map(p => lost(p, 'tuner')), v: '--warn', dash: true, label: tunLabel }
+    { ys: d.map(p => ef(p, 'rad')), v: '--c-rad', width: 3, label: 'Radiated' },
+    { ys: d.map(p => ef(p, 'ground')), v: '--c-gnd', label: 'Ground loss' },
+    { ys: d.map(p => (p.eff ? 100 * kf(p) * (p.eff.cond + p.eff.load + p.eff.line) : NaN)), v: '--c-loss', label: 'Wire, load and line loss' },
+    hasFeed && { ys: d.map(p => lost(p, 'feed')), v: '--c-feed', dash: true, label: 'Feed line loss' },
+    hasX && { ys: d.map(p => lost(p, 'xfmr')), v: '--c-xfmr', label: 'Unun or balun loss' },
+    hasT && { ys: d.map(p => lost(p, 'tuner')), v: '--c-tun', dash: true, label: tunLabel }
   ], Object.assign({ clamp: { left: [0, 100] }, floor: { left: 0 } }, base));
   $('#effTitle').textContent = hasFeed || hasT ? "Efficiency (% of the radio's power)" : hasX ? 'Efficiency (% of the power into the unun or balun)' : 'Efficiency (% of the power at the feed point)';
   renderBandTable();
@@ -3005,7 +3007,7 @@ $('#closeDlg').onclick = () => $('#saveDlg').close();
 
 /* ---------------- boot ---------------- */
 // bump with every published change, so people can see which version their browser is showing
-const SW_VERSION = '1.11.3', SW_DATE = '2026-12-01';
+const SW_VERSION = '1.11.4', SW_DATE = '2026-12-01';
 $('#swVer').textContent = 'v' + SW_VERSION + ' · ' + SW_DATE; $('#swVerFoot').textContent = 'version ' + SW_VERSION + ' (' + SW_DATE + ')';
 startWorker().finally(() => {
   loadModel(clone(EXAMPLES[0]));
