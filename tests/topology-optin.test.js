@@ -34,6 +34,8 @@ const W = (x1, y1, z1, x2, y2, z2, seg) => ({ x1: String(x1), y1: String(y1), z1
 const TEE = extra => Object.assign({ name: 'T on an unbroken wire', freq: 14.175, comment: 'A branch from the middle of w2.', wires: [W(-7, 0, 0, -5, 0, 0, 4), W(-5, 0, 0, 5, 0, 0, 20), W(0, 0, 0, 1, 2, 3, 12)],
   sources: [{ pos: 'w1c', phase: 0, mag: 1 }], loads: [], tls: [], ground: { type: 0, height: 0 }, material: 0, z0: 50 }, extra);
 const LEGACY_KEYS = ['name', 'freq', 'comment', 'wires', 'sources', 'loads', 'tls', 'objects', 'seg', 'ground', 'material', 'z0', 'ins', 'boom', 'bands'];
+// the RF.Guru VertX presets are three supplied links as they are, and those use the opt-in (tests/vertx.test.js)
+const VERTX = new Set(['RF.Guru VertX A, original layout', 'RF.Guru VertX B, 10 m wire sloped out', 'RF.Guru VertX C, no 40/80 m wires, 15 and 10 m wires sloped out']);
 
 test('normalize and numericModel: the field is there only when it is "explicit"; a model without it gets the solver input it always got', () => {
   assert.ok(!('junctions' in normalize(TEE())));
@@ -52,8 +54,13 @@ test('normalize and numericModel: the field is there only when it is "explicit";
   assert.equal(T.analyze(explicit, 14.175).mode, 'explicit');
 });
 
-test('no built-in example and no bundled .maa uses the opt-in: every one keeps the legacy rule', () => {
-  for (const ex of EXAMPLES) { const m = build(ex); assert.ok(!('junctions' in m) && !('junctions' in numeric(m)), ex.name); }
+test('no built-in example but the three VertX links and no bundled .maa uses the opt-in: every other one keeps the legacy rule', () => {
+  assert.deepEqual(Array.from(EXAMPLES.filter(ex => VERTX.has(ex.name)), ex => ex.name), [...VERTX]);
+  for (const ex of EXAMPLES) {
+    const m = build(ex);
+    if (VERTX.has(ex.name)) assert.deepEqual([m.junctions, numeric(m).junctions], ['explicit', 'explicit'], ex.name);
+    else assert.ok(!('junctions' in m) && !('junctions' in numeric(m)), ex.name);
+  }
   for (const f of fs.readdirSync(path.join(ROOT, 'models')).filter(f => f.endsWith('.maa'))) {
     const m = fromMaa(fs.readFileSync(path.join(ROOT, 'models', f), 'utf8'));
     assert.ok(!('junctions' in m) && !('junctions' in numeric(m)), f);
@@ -73,10 +80,11 @@ test('share links: the opt-in travels as one more model field; a link without it
   const back = await SWShare.decode(hash);
   assert.equal(back.model.junctions, 'explicit');
   assert.deepEqual(numeric(back.model), numeric(TEE({ junctions: 'explicit' })));
-  // every example: no junctions key in the payload
+  // every example but the VertX links: no junctions key in the payload
   for (const ex of EXAMPLES) {
     const m = build(ex);
-    assert.deepEqual(Object.keys(payloadOf(await SWShare.encode({ model: m, calcFreq: +m.freq, view: {} })).model), LEGACY_KEYS, ex.name);
+    assert.deepEqual(Object.keys(payloadOf(await SWShare.encode({ model: m, calcFreq: +m.freq, view: {} })).model),
+      VERTX.has(ex.name) ? LEGACY_KEYS.concat('junctions') : LEGACY_KEYS, ex.name);
   }
 });
 
@@ -102,8 +110,11 @@ test('.maa files: one "Sommerwire JUNCTIONS: explicit" comment line, read back; 
   // other spellings of the value are not the opt-in
   for (const line of ['Sommerwire JUNCTIONS: legacy', 'Sommerwire JUNCTIONS: auto', 'Sommerwire JUNCTIONS:']) assert.ok(!('junctions' in fromMaa(legacy.replace('A branch from the middle of w2.', line))), line);
   assert.equal(fromMaa(legacy.replace('A branch from the middle of w2.', 'sommerwire junctions: Explicit')).junctions, 'explicit', 'case does not matter, as for the other lines');
-  // every bundled example text is written as before
-  for (const ex of EXAMPLES) assert.doesNotMatch(maa(build(ex)), /JUNCTIONS/, ex.name);
+  // every bundled example text is written as before; the VertX links carry their rule
+  for (const ex of EXAMPLES) {
+    if (VERTX.has(ex.name)) assert.equal((maa(build(ex)).match(/^Sommerwire JUNCTIONS: explicit\r?$/gm) || []).length, 1, ex.name);
+    else assert.doesNotMatch(maa(build(ex)), /JUNCTIONS/, ex.name);
+  }
 });
 
 test('the Calculate tab offers the rule: a select beside the segmentation, legacy first, wired to the model', () => {

@@ -1,0 +1,350 @@
+{
+ "note": "Simulated, not measured. The three supplied share links as they are, solved per band by Sommerwire's thin-wire method of moments (Sommerfeld ground); written by validation/vertx/solve.mjs. R and X are the feed impedance in ohm, swr against 50 ohm, gain the peak total gain in dBi at the elevation el in degrees.",
+ "presets": [
+  {
+   "id": 57,
+   "name": "RF.Guru VertX A, original layout",
+   "fixture": "tests/fixtures/vertx-a.share",
+   "link_name": "VertX 80/40/20/15/10, tuned (A: wires beside the tube)",
+   "wires": 79,
+   "calc_frequency": 14.175,
+   "view": {},
+   "bands": [
+    3.65,
+    7.1,
+    10.125,
+    14.175,
+    18.118,
+    21.225,
+    24.94,
+    28.5
+   ],
+   "junctions": "explicit",
+   "topology": {
+    "mode": "explicit",
+    "counts": {
+     "junctions": 10,
+     "openEnds": 70,
+     "warnings": 0,
+     "advisories": 0,
+     "houseJunctions": 0,
+     "houseOpenEnds": 0
+    },
+    "warnings": 0,
+    "advisories": 0
+   },
+   "results": [
+    {
+     "f": 3.65,
+     "segments": 1373,
+     "unknowns": 1372,
+     "R": 39.1481940596588,
+     "X": 2.039448634970531,
+     "swr": 1.2826526031227874,
+     "gain": -0.3005767580040712,
+     "el": 28.75,
+     "warnings": []
+    },
+    {
+     "f": 7.1,
+     "segments": 1393,
+     "unknowns": 1392,
+     "R": 34.47976333847272,
+     "X": 5.7503158084102575,
+     "swr": 1.4859154507666956,
+     "gain": -0.04189535003275656,
+     "el": 28.25,
+     "warnings": []
+    },
+    {
+     "f": 10.125,
+     "segments": 1410,
+     "unknowns": 1409,
+     "R": 39.533471695954944,
+     "X": -119.12453785055747,
+     "swr": 9.124888720478168,
+     "gain": 5.079287666590659,
+     "el": 41,
+     "warnings": []
+    },
+    {
+     "f": 14.175,
+     "segments": 1431,
+     "unknowns": 1430,
+     "R": 30.643200516283798,
+     "X": 8.175120767720095,
+     "swr": 1.6998958950617602,
+     "gain": 1.9831823312650119,
+     "el": 34.75,
+     "warnings": []
+    },
+    {
+     "f": 18.118,
+     "segments": 1452,
+     "unknowns": 1451,
+     "R": 72.88635629370125,
+     "X": -20.3786995984634,
+     "swr": 1.6525610857207353,
+     "gain": 6.5387575849044755,
+     "el": 57.5,
+     "warnings": []
+    },
+    {
+     "f": 21.225,
+     "segments": 1468,
+     "unknowns": 1467,
+     "R": 27.38221665655231,
+     "X": 11.985019148289014,
+     "swr": 1.9712768722683998,
+     "gain": 4.670584456398556,
+     "el": 48.75,
+     "warnings": []
+    },
+    {
+     "f": 24.94,
+     "segments": 1486,
+     "unknowns": 1485,
+     "R": 86.35199811147292,
+     "X": -85.8019034231869,
+     "swr": 3.744083564458357,
+     "gain": 5.742930854138955,
+     "el": 81,
+     "warnings": []
+    },
+    {
+     "f": 28.5,
+     "segments": 1503,
+     "unknowns": 1502,
+     "R": 22.43617616627317,
+     "X": 0.9419170840276644,
+     "swr": 2.2295338968183733,
+     "gain": 2.518275987403426,
+     "el": 27,
+     "warnings": []
+    }
+   ]
+  },
+  {
+   "id": 58,
+   "name": "RF.Guru VertX B, 10 m wire sloped out",
+   "fixture": "tests/fixtures/vertx-b.share",
+   "link_name": "VertX 80/40/20/15/10, tuned (B: 10 m wire sloped out)",
+   "wires": 79,
+   "calc_frequency": 14.175,
+   "view": {},
+   "bands": [
+    3.65,
+    7.1,
+    10.125,
+    14.175,
+    18.118,
+    21.225,
+    24.94,
+    28.5
+   ],
+   "junctions": "explicit",
+   "topology": {
+    "mode": "explicit",
+    "counts": {
+     "junctions": 10,
+     "openEnds": 70,
+     "warnings": 0,
+     "advisories": 0,
+     "houseJunctions": 0,
+     "houseOpenEnds": 0
+    },
+    "warnings": 0,
+    "advisories": 0
+   },
+   "results": [
+    {
+     "f": 3.65,
+     "segments": 1373,
+     "unknowns": 1372,
+     "R": 39.10040231776195,
+     "X": 2.3615115515460348,
+     "swr": 1.2860374654834674,
+     "gain": -0.29914869832532265,
+     "el": 28.75,
+     "warnings": []
+    },
+    {
+     "f": 7.1,
+     "segments": 1393,
+     "unknowns": 1392,
+     "R": 34.37425429589439,
+     "X": 6.711708100516596,
+     "swr": 1.5028848854703662,
+     "gain": -0.03198729291385771,
+     "el": 28.25,
+     "warnings": []
+    },
+    {
+     "f": 10.125,
+     "segments": 1410,
+     "unknowns": 1409,
+     "R": 33.52520827070688,
+     "X": -105.4631199164388,
+     "swr": 8.682026160175171,
+     "gain": 5.103517439249256,
+     "el": 41.25,
+     "warnings": []
+    },
+    {
+     "f": 14.175,
+     "segments": 1431,
+     "unknowns": 1430,
+     "R": 28.736245457618526,
+     "X": 10.657177549034756,
+     "swr": 1.8545080183749285,
+     "gain": 1.9846387778482915,
+     "el": 34.75,
+     "warnings": []
+    },
+    {
+     "f": 18.118,
+     "segments": 1451,
+     "unknowns": 1450,
+     "R": 61.24838126313871,
+     "X": -12.40430965610626,
+     "swr": 1.3518108429823343,
+     "gain": 6.556553335689803,
+     "el": 57.5,
+     "warnings": []
+    },
+    {
+     "f": 21.225,
+     "segments": 1467,
+     "unknowns": 1466,
+     "R": 22.896648582664877,
+     "X": 12.347882994308888,
+     "swr": 2.3491549313041986,
+     "gain": 5.0156960370876345,
+     "el": 49.25,
+     "warnings": []
+    },
+    {
+     "f": 24.94,
+     "segments": 1485,
+     "unknowns": 1484,
+     "R": 41.268001254773594,
+     "X": -27.4466036037567,
+     "swr": 1.8661846843117638,
+     "gain": 6.11787348559678,
+     "el": 78,
+     "warnings": []
+    },
+    {
+     "f": 28.5,
+     "segments": 1502,
+     "unknowns": 1501,
+     "R": 24.628188359846813,
+     "X": -1.4388446890225612,
+     "swr": 2.0324129996258917,
+     "gain": 4.4256850594268835,
+     "el": 65,
+     "warnings": []
+    }
+   ]
+  },
+  {
+   "id": 59,
+   "name": "RF.Guru VertX C, no 40/80 m wires, 15 and 10 m wires sloped out",
+   "fixture": "tests/fixtures/vertx-c.share",
+   "link_name": "VertX 20/15/10, tuned (C: no 40/80 m wires, 15 and 10 m wires sloped out)",
+   "wires": 75,
+   "calc_frequency": 14.175,
+   "view": {},
+   "bands": [
+    10.125,
+    14.175,
+    18.118,
+    21.225,
+    24.94,
+    28.5
+   ],
+   "junctions": "explicit",
+   "topology": {
+    "mode": "explicit",
+    "counts": {
+     "junctions": 6,
+     "openEnds": 70,
+     "warnings": 0,
+     "advisories": 0,
+     "houseJunctions": 0,
+     "houseOpenEnds": 0
+    },
+    "warnings": 0,
+    "advisories": 0
+   },
+   "results": [
+    {
+     "f": 10.125,
+     "segments": 1337,
+     "unknowns": 1336,
+     "R": 8.763557780870714,
+     "X": -92.484161245337,
+     "swr": 25.361486759323547,
+     "gain": 1.3052893884906478,
+     "el": 31,
+     "warnings": []
+    },
+    {
+     "f": 14.175,
+     "segments": 1341,
+     "unknowns": 1340,
+     "R": 27.85365799426107,
+     "X": 11.312791883737939,
+     "swr": 1.9244288675684804,
+     "gain": 1.8984255679199726,
+     "el": 31,
+     "warnings": []
+    },
+    {
+     "f": 18.118,
+     "segments": 1343,
+     "unknowns": 1342,
+     "R": 108.87265250393382,
+     "X": 98.26850164846682,
+     "swr": 4.170892157259069,
+     "gain": 2.2333230359976337,
+     "el": 31,
+     "warnings": []
+    },
+    {
+     "f": 21.225,
+     "segments": 1348,
+     "unknowns": 1347,
+     "R": 22.015582136031558,
+     "X": 1.3895594356331957,
+     "swr": 2.273294148705161,
+     "gain": 3.084384255201562,
+     "el": 68.5,
+     "warnings": []
+    },
+    {
+     "f": 24.94,
+     "segments": 1350,
+     "unknowns": 1349,
+     "R": 206.49750143968996,
+     "X": 212.0981104750649,
+     "swr": 8.612992418317775,
+     "gain": 2.4306559263928444,
+     "el": 39,
+     "warnings": []
+    },
+    {
+     "f": 28.5,
+     "segments": 1354,
+     "unknowns": 1353,
+     "R": 25.23499680594717,
+     "X": -0.3414345199078562,
+     "swr": 1.9814992943529695,
+     "gain": 4.614031469228649,
+     "el": 82.75,
+     "warnings": []
+    }
+   ]
+  }
+ ]
+}

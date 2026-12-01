@@ -2,7 +2,7 @@
  * Run from the repository root:  node --test tests/dx-commander.test.js   (SW_REQUIRE_CHROMIUM=1: the browser part too)
  * Pins: the guides' cut lengths as copper, with every foldback and every return over the pole top a conductor of its
  * own; the hub, feed, radial field and the other labelled assumptions; stable IDs 51-56 in a DX Commander group between
- * RF.Guru Multiband and 160 m, with the two older DX Commander verticals (IDs 31 and 32) moved there unchanged; old
+ * the RF.Guru groups and 160 m, with the two older DX Commander verticals (IDs 31 and 32) moved there unchanged; old
  * links and the EFOC29 default; one solve per band holding every conductor, against the stored study; a coupling
  * diagnostic. All figures are simulated, not measured. */
 'use strict';
@@ -45,7 +45,7 @@ const PRESETS = [
 const ZP = 0.1, ZG = 0.05, FOLD = 0.006;
 const LEGACY = { 31: 'DX Commander vertical, fed against the ground', 32: 'DX Commander vertical, 16 × 5 m radials' };
 const LEGACY_SHARES = { 31: 'topology-dx-commander-grounded.share', 32: 'dx-commander-16-radials.share' };
-const GROUPS = ['RF.Guru Monoband', 'RF.Guru Dualband', 'RF.Guru Multiband', 'DX Commander', '160 m', '80 m', '40 m', '20 m', 'Multi-band HF', 'VHF / UHF'];
+const GROUPS = ['RF.Guru Monoband', 'RF.Guru Dualband', 'RF.Guru Multiband', 'RF.Guru Rigid Multiband Verticals', 'DX Commander', '160 m', '80 m', '40 m', '20 m', 'Multi-band HF', 'VHF / UHF'];
 const DX_IDS = [31, 32, 51, 52, 53, 54, 55, 56];
 const EFOC29_FLAT = 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, flat top';
 
@@ -71,7 +71,7 @@ const APP = appSandbox();
 /* ---------- catalogue and menu ---------- */
 test('catalogue: IDs 51-56 are the six DX Commander presets; every older ID and name is unchanged; 29 and 37 stay retired', () => {
   const ids = plain(APP.run('[...EXAMPLE_INDEX_BY_ID].map(([id, i]) => [id, EXAMPLES[i].name])'));
-  assert.deepEqual(ids.map(([id]) => id).sort((a, b) => a - b), Array.from({ length: 57 }, (_, i) => i).filter(i => i !== 29 && i !== 37));
+  assert.deepEqual(ids.map(([id]) => id).sort((a, b) => a - b), Array.from({ length: 60 }, (_, i) => i).filter(i => i !== 29 && i !== 37));
   assert.equal(new Set(ids.map(([, n]) => n)).size, ids.length, 'names are unique (MCP takes them as identifiers)');
   const byId = new Map(ids);
   for (const p of PRESETS) assert.equal(byId.get(p.id), p.name);
@@ -80,7 +80,7 @@ test('catalogue: IDs 51-56 are the six DX Commander presets; every older ID and 
   assert.equal(byId.get(33), 'Dual-band Yagi pair, 2 m and 70 cm, on a mast');
 });
 
-test('menu: the DX Commander group sits between RF.Guru Multiband and 160 m and holds IDs 31, 32 and 51-56 under their full names', () => {
+test('menu: the DX Commander group sits between the RF.Guru groups and 160 m and holds IDs 31, 32 and 51-56 under their full names', () => {
   const groups = APP.nodes['#exampleSel'].children;
   assert.deepEqual(groups.map(g => g.label), GROUPS);
   const ids = label => groups.find(g => g.label === label).children.map(o => o.value);
@@ -293,7 +293,7 @@ test('Chromium: the DX Commander optgroup, the presets and IDs 31/32 load as def
     assert.equal((await p.evaluate(LOADED)).name, EFOC29_FLAT, 'a fresh visit opens the EFOC29 flat top');
     const groups = await p.evaluate(`[...document.querySelectorAll('#exampleSel > optgroup')].map(g => [g.label, [...g.children].map(o => [+o.value, o.textContent])])`);
     assert.deepEqual(groups.map(g => g[0]), GROUPS);
-    assert.deepEqual(groups[3][1], [[31, LEGACY[31]], [32, LEGACY[32]], ...PRESETS.map(x => [x.id, x.name])]);
+    assert.deepEqual(groups[4][1], [[31, LEGACY[31]], [32, LEGACY[32]], ...PRESETS.map(x => [x.id, x.name])]);
     for (const id of [31, 32]) {
       const old = await SWShare.decode(new URL(read('tests/fixtures/' + LEGACY_SHARES[id]).trim()).hash);
       await p.evaluate(choose(id));

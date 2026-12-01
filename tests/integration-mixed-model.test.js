@@ -204,9 +204,13 @@ test('a model without the rule and without a table has no new field anywhere: so
 test('every built-in example and every saved link is such a model, and the page still opens on the EFOC29', async () => {
   assert.equal(A.EXAMPLES[A.DEFAULT_EXAMPLE].name, 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, flat top');
   for (const name of ['RF.Guru EFHW4020', 'RF.Guru EFHW20']) assert.ok(A.EXAMPLES.some(e => e.name.startsWith(name)), name);
+  // but the RF.Guru VertX presets: three supplied links as they are, with the rule of the links (tests/vertx.test.js)
+  const vertx = new Set(['RF.Guru VertX A, original layout', 'RF.Guru VertX B, 10 m wire sloped out', 'RF.Guru VertX C, no 40/80 m wires, 15 and 10 m wires sloped out']);
+  assert.equal(A.EXAMPLES.filter(ex => vertx.has(ex.name)).length, 3);
   for (const ex of A.EXAMPLES) {
     const num = A.numeric(A.build(ex));
-    assert.ok(!('junctions' in num), ex.name + ': junction rule');
+    if (vertx.has(ex.name)) assert.equal(num.junctions, 'explicit', ex.name + ': junction rule of its link');
+    else assert.ok(!('junctions' in num), ex.name + ': junction rule');
     assert.ok(num.loads.every(l => l.type !== 3 && !('zf' in l)), ex.name + ': loads');
   }
   const dir = path.join(__dirname, 'fixtures'), files = fs.readdirSync(dir).filter(f => f.endsWith('.share'));

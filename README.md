@@ -22,6 +22,14 @@ Koen created Sommerwire with Claude Opus 5.5 in November 2026 and maintains the
 and unsupported buried wires, and reported issues Koen addressed separately. [Upstream PR #2](https://github.com/KoenVdH/sommerwire/pull/2) ·
 [Upstream PR #6](https://github.com/KoenVdH/sommerwire/pull/6) · [Upstream reports and outcomes](CONTRIBUTION-HISTORY.md#joeris-upstream-reports-and-fixes)
 
+Joeri added the **RF.Guru VertX** in three layouts, each the model of a supplied Sommerwire share link: VertX A, the
+original layout; VertX B, with the 10 m wire sloped out; and VertX C, without the 40 and 80 m wires and with the 15
+and 10 m wires sloped out. A 35 mm tube is radiator and mast, with wire elements beside it and 64 radials of 10 m. The
+three form the **RF.Guru Rigid Multiband Verticals** group of the Antennas menu and are MCP built-ins. Each keeps its
+link's model with only the name changed and opens at 14.175 MHz, as its link does. Their results are simulated, not
+measured. The hosted MCP service cannot solve them; local stdio can, one band per call.
+[What changed](help.html#change-vertx) · [Links, results and limits](validation/vertx/README.md)
+
 Joeri's browser performance release brings the band results of a multiband model sooner, in the browser itself. The
 selected band still comes first, impedance before far field. Then, on a computer with cores to spare, a small pool of
 extra browser workers solves the other bands side by side, and each band appears in its own place as soon as it is
@@ -76,16 +84,18 @@ Original RF.Guru fork contributions are offered under [Apache-2.0](LICENSES/Apac
   elevation goals over several frequencies.
 - **Examples**: Yagi, a 20 m Yagi of telescoping tubes on a metal boom, dipoles, inverted V, ground plane, quad loop, loaded dipole, 80/40 m trap dipole, fan dipole, OCF dipole, G5RV, ZS6BKW, delta loop, horizontal loop, Moxon,
   two-element quad, spiderbeam-style tri-band wire Yagi, 14–30 MHz LPDA, 160 m inverted-L, 40 m 4-square, 20 m magnetic loop, 40/20 m trap vertical, 160 m Beverage, a G3TXQ 5-band hexbeam tuned per band,
-  an EFHW-8010 end-fed half-wave for 80–10 m, RF.Guru EFHW16080 (160/80 m, 68:1) and EFHW8040 (80/40 m, 70:1) end-fed inverted-Ls, an RF.Guru EFOC29 (80–10 m, 4:1) flat top with its coax return section and the same EFOC29 as a sloper (10 m feed, 4 m far end), as an inverted U and as an inverted L with the vertical at the feed end (4 m feed, 12 m top), the DX Commander vertical fed against the ground and with 16 radials, the [DX Commander catalogue](#dx-commander-catalogue) (Classic, Signature 9, Expedition and its speed build, Rapide, Nebula), and a dual-band 2 m/70 cm Yagi pair
+  an EFHW-8010 end-fed half-wave for 80–10 m, RF.Guru EFHW16080 (160/80 m, 68:1) and EFHW8040 (80/40 m, 70:1) end-fed inverted-Ls, an RF.Guru EFOC29 (80–10 m, 4:1) flat top with its coax return section and the same EFOC29 as a sloper (10 m feed, 4 m far end), as an inverted U and as an inverted L with the vertical at the feed end (4 m feed, 12 m top), the [RF.Guru VertX](#rfguru-vertx-rigid-multiband-verticals) tube vertical in three layouts, the DX Commander vertical fed against the ground and with 16 radials, the [DX Commander catalogue](#dx-commander-catalogue) (Classic, Signature 9, Expedition and its speed build, Rapide, Nebula), and a dual-band 2 m/70 cm Yagi pair
   on a mast. The [RF.Guru EFOC17 flat top](#rfguru-efoc17-flat-top) covers 40, 20, 17, 15 and 10 m. The supplied
   [EFOC17 sloper and inverted L](#rfguru-efoc17-sloper-and-inverted-l) each have seven. The **Antennas** menu lists
-  **RF.Guru Monoband**, **RF.Guru Dualband** and **RF.Guru Multiband** in that order. Monoband contains EFOC30 and
+  **RF.Guru Monoband**, **RF.Guru Dualband**, **RF.Guru Multiband** and **RF.Guru Rigid Multiband Verticals** in
+  that order. Monoband contains EFOC30 and
   the three [monoband EFHW inverted-Ls](#rfguru-monoband-efhw-inverted-ls) for 160, 80 and 40 m.
   Dualband contains the two EFHW inverted-L presets, the [EFOC8 flat top](#rfguru-efoc8-flat-top), the
   [EFOC8040 centre-stub sloper](#rfguru-80-and-40-m-centre-stub-sloper), the EFOC1712 flat top and the
   [EFOC1712 sloper](#rfguru-efoc1712-sloper).
   [EFOC30 and EFOC1712 model notes](#rfguru-efoc30-and-efoc1712-flat-tops)
-  Multiband contains the rest of the RF.Guru catalog. Menu labels omit the leading brand. **DX Commander** comes next,
+  Multiband contains the rest of the RF.Guru catalog but the three
+  [VertX layouts](#rfguru-vertx-rigid-multiband-verticals), which are the fourth group. Menu labels omit the leading brand. **DX Commander** comes next,
   before the band groups, with the two original DX Commander verticals and the six
   [catalogue presets](#dx-commander-catalogue) under their full names.
   Share links, `.maa` files and MCP use the full model names.
@@ -284,7 +294,8 @@ browser GET gets HTTP 405. The hosted server receives every tool argument, inclu
 share-link fragments. It processes them in memory and does not store or log them. Google Cloud can record request
 metadata. It is one small shared public instance, with no availability guarantee, rate limits (HTTP 429/503 with
 `Retry-After`), and one solve at a time with a 15 s limit and about 1,200 segments per frequency. An eight-band
-EFOC29 solve in one call exceeds that, so solve one band per call (`include_bands: false`). Keep private models and
+EFOC29 solve in one call exceeds that, so solve one band per call (`include_bands: false`). The three VertX presets
+exceed it on every band; solve them on local stdio. Keep private models and
 large solves on local stdio. [Privacy and limits](mcp/README.md#hosted-server)
 
 ```bash
@@ -697,9 +708,48 @@ every proxy and soil), that best height sits on an edge of the searched 0.75–9
 flips between the two edges with the proxy height, and the truncated bound gives a different antenna altogether. No mast preset was added
 for that reason.
 
+## RF.Guru VertX rigid multiband verticals
+
+The **RF.Guru Rigid Multiband Verticals** group in **Antennas** follows **RF.Guru Multiband** and comes before
+**DX Commander**. It holds three layouts of the RF.Guru VertX. Each is the model of a supplied Sommerwire share link,
+kept as it is under a new name. Their results are simulated, not measured, and no built antenna has been compared with
+them.
+
+| Preset (full name) | Menu label | ID | Bands, MHz | Simulated SWR there |
+|---|---|---:|---|---|
+| RF.Guru VertX A, original layout | VertX A, original layout | 57 | 3.65, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5 | 1.28, 1.49, 9.12, 1.70, 1.65, 1.97, 3.74, 2.23 |
+| RF.Guru VertX B, 10 m wire sloped out | VertX B, 10 m wire sloped out | 58 | the same eight | 1.29, 1.50, 8.68, 1.85, 1.35, 2.35, 1.87, 2.03 |
+| RF.Guru VertX C, no 40/80 m wires, 15 and 10 m wires sloped out | VertX C, no 40/80 m wires, 15 and 10 m wires sloped out | 59 | 10.125, 14.175, 18.118, 21.225, 24.94, 28.5 | 25.36, 1.92, 4.17, 2.27, 8.61, 1.98 |
+
+**From the links, unchanged:**
+
+- A 35 mm tube is radiator and mast. A lead from the radial plate feeds it at a clamp 0.30 m up, with the source at
+  the plate.
+- Wire elements leave the clamp through holes 108.2 mm from the tube axis.
+  - A and B: the 80 and 40 m wires go up beside the tube and slope toward a 16 m mast. The 15 and 10 m wires run
+    beside the tube, except that B slopes its 10 m wire out.
+  - C: only the 15 and 10 m wires, both sloped out.
+- 64 radials of 10 m lie 0.05 m above average soil (Sommerfeld).
+- Every wire is copper, the tube included, although the links' descriptions call the tube aluminium.
+- Wires join at their ends only, as in the links.
+- Each link's description is the preset's comment. Its lengths were tuned in Sommerwire, not on a built antenna. The
+  30, 17 and 12 m bands have no element of their own.
+
+**Opening:** each preset opens at 14.175 MHz, as its link does, not on its first band, and calculates all its bands.
+The links store no pattern view, so each preset keeps the view on screen, as its link does.
+
+The hosted MCP service refuses every band of these presets, one band at a time too: the 64 radials alone exceed its
+segments per frequency. Local stdio solves each band in about 20 s. All bands in one call can take longer than its
+120 s budget, so solve one band per call there (`include_bands: false`).
+
+[validation/vertx](validation/vertx/README.md) has the links, the per-band impedances and the timings. Saved share
+links: [VertX A](tests/fixtures/vertx-a.share) · [VertX B](tests/fixtures/vertx-b.share) ·
+[VertX C](tests/fixtures/vertx-c.share).
+
 ## DX Commander catalogue
 
-The **DX Commander** group in **Antennas** follows **RF.Guru Multiband** and comes before the 160 m group. It holds
+The **DX Commander** group in **Antennas** comes after **RF.Guru Multiband** and **RF.Guru Rigid Multiband Verticals**
+and before the 160 m group. It holds
 Koen's two original DX Commander verticals, IDs 31 and 32, with geometry, names, results and saved links unchanged. It
 also holds six presets that `dxCommanderModel()` in [index.html](index.html) rebuilds from the cut lengths in the
 manufacturer's public guides. They are starting models: their results are simulated, not measured, and no built
@@ -999,6 +1049,7 @@ validation/efhw-monoband/  monoband EFHW inverted-Ls for 160, 80 and 40 m: horiz
 validation/power/    energy account fixtures: closure controls, two-wire line, TermiLoop, the close-wire defect, nec2c raw and normalised
 validation/convergence/  opt-in mesh-convergence check: junction, close-pair and DX Commander controls, targeted against all-wires refinement
 validation/dx-commander/  DX Commander catalogue: sources and coverage matrix, the study of the six presets (results.json), MCP timing
+validation/vertx/    RF.Guru VertX A, B and C: the supplied links, their per-band study (results.json), assumptions and MCP limits
 validation/feed-network/  measured Z(f) load (type 3): analytic controls with stored results, and the deferred multiport interface proposal
 validation/field/    field-validation protocol, capture templates, registered holdouts and the comparison tool (no measured data)
 ```

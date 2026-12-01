@@ -1,6 +1,6 @@
 # DX Commander catalogue: sources, coverage and study
 
-The **DX Commander** group in **Antennas…** follows RF.Guru Multiband and comes before the 160 m group. It holds Koen's
+The **DX Commander** group in **Antennas…** follows RF.Guru Rigid Multiband Verticals and comes before the 160 m group. It holds Koen's
 two original DX Commander verticals (IDs 31 and 32, with geometry, names, results and saved links unchanged) and six
 presets rebuilt from the manufacturer's public guides (IDs 51–56). This folder records the sources page by page, the
 coverage of the whole range, what was left out and why, and the study behind the figures in the README, Help and MCP

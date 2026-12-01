@@ -42,6 +42,9 @@ const EFHW20 = 'EFHW20 flat top, 20 m, 49:1';
 // the DX Commander catalogue (IDs 51 to 56, in the DX Commander group with 31 and 32; tests/dx-commander.test.js)
 const DX_COMMANDER = ['DX Commander Classic, 40–10 m', 'DX Commander Signature 9, 40–10 m', 'DX Commander Expedition, 40–10 m',
   'DX Commander Expedition speed build, 40/20/15/10 m', 'DX Commander Rapide, 30–10 m', 'DX Commander Nebula 18 m, 80–17 m'];
+// RF.Guru VertX A, B and C (IDs 57 to 59, the fourth RF.Guru group; tests/vertx.test.js), from the three supplied links
+const VERTX = ['VertX A, original layout', 'VertX B, 10 m wire sloped out', 'VertX C, no 40/80 m wires, 15 and 10 m wires sloped out'];
+const VERTX_BANDS = [3.65, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5];
 const EFHW_MONO = ['EFHW16080 monoband inverted-L, 160 m, 68:1', 'EFHW8040 monoband inverted-L, 80 m, 70:1', 'EFHW8040 monoband inverted-L, 40 m, 70:1'];
 
 const GURU = ['RF.Guru EFHW16080 inverted-L, 160/80 m, 68:1', 'RF.Guru EFHW8040 inverted-L, 80/40 m, 70:1',
@@ -54,12 +57,13 @@ const EFOC29_BANDS = [3.6, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5];
 const GURU_BANDS = { 25: [1.85, 3.65], 26: [3.65, 7.1], 27: EFOC29_BANDS, 28: EFOC29_BANDS, 30: EFOC29_BANDS, 34: EFOC29_BANDS,
   35: EFOC17_BANDS, 36: [14.175, 28.5], 38: TERMILOOP_BANDS, 39: TERMILOOP_BANDS,
   40: EFOC17_LAYOUT_BANDS, 41: EFOC17_LAYOUT_BANDS, 42: CENTRE_STUB_BANDS, 43: [10.125], 44: [18.118, 24.94], 45: [18.118, 24.94],
-  46: [1.932], 47: [3.681], 48: [7.102], 49: EFHW4020_BANDS, 50: [14.169] };
-const GURU_GROUPS = ['RF.Guru Monoband', 'RF.Guru Dualband', 'RF.Guru Multiband'];
+  46: [1.932], 47: [3.681], 48: [7.102], 49: EFHW4020_BANDS, 50: [14.169], 57: VERTX_BANDS, 58: VERTX_BANDS, 59: VERTX_BANDS.slice(2) };
+const GURU_GROUPS = ['RF.Guru Monoband', 'RF.Guru Dualband', 'RF.Guru Multiband', 'RF.Guru Rigid Multiband Verticals'];
 const GROUP_IDS = [
   [GURU_GROUPS[0], [43, 46, 47, 48, 50]],
   [GURU_GROUPS[1], [25, 26, 36, 42, 44, 45, 49]],
   [GURU_GROUPS[2], [34, 27, 28, 30, 35, 40, 41, 38, 39]],
+  [GURU_GROUPS[3], [57, 58, 59]],
   ['DX Commander', [31, 32, 51, 52, 53, 54, 55, 56]],
   ['160 m', [18, 22]],
   ['80 m', [13]],
@@ -109,25 +113,25 @@ test('DOM: native RF.Guru groups, stable option IDs, other groups and EFOC29 fla
   const accessibleGroups = nodes.filter(n => n.role.value === 'group' && !n.ignored && groupLabels.includes(n.name?.value));
   assert.deepEqual(accessibleGroups.map(n => n.name.value), groupLabels);
   const accessibleOptions = new Set(nodes.filter(n => n.role.value === 'option' && !n.ignored).map(n => n.name.value));
-  for (const g of groups.slice(0, 3)) for (const o of g.options) assert.ok(accessibleOptions.has(o.text), o.text);
+  for (const g of groups.slice(0, 4)) for (const o of g.options) assert.ok(accessibleOptions.has(o.text), o.text);
   for (const g of groups) for (const o of g.options) o.name = byId(o.value).name;
-  const guru = groups.slice(0, 3).flatMap(g => g.options);
+  const guru = groups.slice(0, 4).flatMap(g => g.options);
   assert.deepEqual(guru.map(o => o.name), [
     'RF.Guru ' + EFOC30, ...EFHW_MONO.map(n => 'RF.Guru ' + n), 'RF.Guru ' + EFHW20, ...GURU.slice(0, 2), EFOC8, CENTRE_STUB, 'RF.Guru ' + EFOC1712, 'RF.Guru ' + EFOC1712_SLOPER, 'RF.Guru ' + EFHW4020,
-    GURU[5], ...GURU.slice(2, 5), ...GURU.slice(6, 9), TERMILOOP_12M, TERMILOOP_12M_FEED_END
+    GURU[5], ...GURU.slice(2, 5), ...GURU.slice(6, 9), TERMILOOP_12M, TERMILOOP_12M_FEED_END, ...VERTX.map(n => 'RF.Guru ' + n)
   ]);
   for (const o of guru) {
     assert.equal(o.tag, 'OPTION');
     assert.equal(o.text, o.name.replace(/^RF\.Guru /, ''), 'label without the brand');
     assert.doesNotMatch(o.text, /^RF\.Guru/);
   }
-  for (const g of groups.slice(3)) for (const o of g.options) {
+  for (const g of groups.slice(4)) for (const o of g.options) {
     assert.equal(o.tag, 'OPTION');
     assert.doesNotMatch(o.name, /^RF\.Guru/, g.group + ' holds no RF.Guru preset');
     assert.equal(o.text, o.name, 'other labels unchanged');
   }
   const options = groups.flatMap(g => g.options).sort((a, b) => +a.value - +b.value);
-  assert.deepEqual(options.map(o => +o.value), Array.from({ length: 57 }, (_, i) => i).filter(i => i !== 29 && i !== 37));
+  assert.deepEqual(options.map(o => +o.value), Array.from({ length: 60 }, (_, i) => i).filter(i => i !== 29 && i !== 37));
   assert.deepEqual(options.filter(o => +o.value >= 30).map(o => o.text), [
     GURU[4].replace(/^RF\.Guru /, ''), 'DX Commander vertical, fed against the ground',
     'DX Commander vertical, 16 × 5 m radials', 'Dual-band Yagi pair, 2 m and 70 cm, on a mast',
@@ -135,7 +139,7 @@ test('DOM: native RF.Guru groups, stable option IDs, other groups and EFOC29 fla
     EFOC8.replace(/^RF\.Guru /, ''), TERMILOOP_12M.replace(/^RF\.Guru /, ''),
     TERMILOOP_12M_FEED_END.replace(/^RF\.Guru /, ''),
     EFOC17_SLOPER.replace(/^RF\.Guru /, ''), EFOC17_INVERTED_L.replace(/^RF\.Guru /, ''),
-    'EFOC8040 sloper, 80/40 m, 4:1, centre stub', EFOC30, EFOC1712, EFOC1712_SLOPER, ...EFHW_MONO, EFHW4020, EFHW20, ...DX_COMMANDER
+    'EFOC8040 sloper, 80/40 m, 4:1, centre stub', EFOC30, EFOC1712, EFOC1712_SLOPER, ...EFHW_MONO, EFHW4020, EFHW20, ...DX_COMMANDER, ...VERTX
   ]);
   await p.key('Escape', 'Escape', 27);
   for (const [steps, name] of [[1, 'RF.Guru ' + EFOC30], [2, 'RF.Guru ' + EFHW_MONO[0]], [4, 'RF.Guru ' + EFHW_MONO[2]], [5, 'RF.Guru ' + EFHW20], [6, GURU[0]], [8, EFOC8], [11, 'RF.Guru ' + EFOC1712_SLOPER], [12, 'RF.Guru ' + EFHW4020], [13, GURU[5]], [14, FLAT]]) {
@@ -175,7 +179,7 @@ test('DOM: ?embed=1 still opens the RF.Guru EFOC29 flat top', { skip: skip(), ti
   const p = await browser.page({ width: 600, height: 247, url: '?embed=1' });
   await p.until(READY, 60000);
   assert.equal((await p.evaluate(LOADED)).name, FLAT);
-  assert.deepEqual((await p.evaluate(MENU)).slice(1, 4).map(g => g.group), GURU_GROUPS);
+  assert.deepEqual((await p.evaluate(MENU)).slice(1, 5).map(g => g.group), GURU_GROUPS);
   await p.close();
 });
 
