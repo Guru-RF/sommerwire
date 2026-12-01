@@ -25,10 +25,10 @@ and unsupported buried wires, and reported issues Koen addressed separately. [Up
 Joeri added the **RF.Guru VertX** in three layouts, each the model of a supplied Sommerwire share link: VertX A, the
 original layout; VertX B, with the 10 m wire sloped out; and VertX C, without the 40 and 80 m wires and with the 15
 and 10 m wires sloped out. A 35 mm tube is radiator and mast, with wire elements beside it and 64 radials of 10 m. The
-three form the **RF.Guru Rigid Multiband Verticals** group of the Antennas menu and are MCP built-ins. Each keeps its
+three form the **RF.Guru Rigid Multiband Verticals** group of the Antennas menu and are local MCP built-ins. Each keeps its
 link's model with only the name changed and opens at 14.175 MHz, as its link does. Their results are simulated, not
 measured. The hosted MCP service cannot solve them; local stdio can, one band per call.
-[What changed](help.html#change-vertx) · [Links, results and limits](validation/vertx/README.md)
+[VertX PR #86](https://github.com/Guru-RF/sommerwire/pull/86) · [What changed](help.html#change-vertx) · [Links, results and limits](validation/vertx/README.md)
 
 Joeri's browser performance release brings the band results of a multiband model sooner, in the browser itself. The
 selected band still comes first, impedance before far field. Then, on a computer with cores to spare, a small pool of
