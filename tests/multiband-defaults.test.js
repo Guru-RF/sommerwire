@@ -46,6 +46,7 @@ const EFOC1712_SLOPER = 'RF.Guru EFOC1712 end-fed off-centre, 17/12 m, 4:1, slop
 const EFOC29_BANDS = [3.6, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5];
 const EFOC17_LAYOUT_BANDS = [7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5];
 const TERMILOOP_BANDS = [1.85, 3.6, 5.36, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5, 50.15];
+const DX_COMMANDER_BANDS = [7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5];
 const EXPECTED = {
   'RF.Guru EFHW16080': [1.85, 3.65],
   'RF.Guru EFHW8040': [3.65, 7.1],
@@ -67,7 +68,14 @@ const EXPECTED = {
   'RF.Guru EFHW4020 flat top, 40/20 m, 49:1': [7.1, 14.248],
   'RF.Guru EFHW20 flat top, 20 m, 49:1': [14.169],
   'RF.Guru TermiLoop far end terminated, allband, flat top loop': TERMILOOP_BANDS,
-  'RF.Guru TermiLoop cold side terminated, allband, flat top loop': TERMILOOP_BANDS
+  'RF.Guru TermiLoop cold side terminated, allband, flat top loop': TERMILOOP_BANDS,
+  // DX Commander catalogue (tests/dx-commander.test.js): the bands each guide tunes, at the band centres used above
+  'DX Commander Classic, 40–10 m': DX_COMMANDER_BANDS,
+  'DX Commander Signature 9, 40–10 m': DX_COMMANDER_BANDS,
+  'DX Commander Expedition, 40–10 m': DX_COMMANDER_BANDS,
+  'DX Commander Expedition speed build, 40/20/15/10 m': [7.1, 14.175, 21.225, 28.5],
+  'DX Commander Rapide, 30–10 m': [10.125, 14.175, 18.118, 21.225, 24.94, 28.5],
+  'DX Commander Nebula 18 m, 80–17 m': [3.6, 5.36, 7.1, 10.125, 14.175, 18.118, 21.225]
 };
 
 test('band frequencies only on the examples that state them', () => {

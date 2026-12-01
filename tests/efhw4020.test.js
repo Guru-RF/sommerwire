@@ -132,7 +132,7 @@ test('app: stable option ID 49 under RF.Guru Dualband; every older ID, group and
   const ids = plain(run('[...EXAMPLE_INDEX_BY_ID].map(([id, i]) => [id, EXAMPLES[i].name])'));
   assert.equal(new Set(ids.map(([id]) => id)).size, ids.length);
   assert.equal(new Set(ids.map(([, n]) => n)).size, ids.length, 'names unique (MCP addresses presets by name)');
-  assert.deepEqual(ids.map(([id]) => id).sort((a, b) => a - b), Array.from({ length: 51 }, (_, i) => i).filter(i => i !== 29 && i !== 37));
+  assert.deepEqual(ids.map(([id]) => id).sort((a, b) => a - b), Array.from({ length: 57 }, (_, i) => i).filter(i => i !== 29 && i !== 37));
   const byId = new Map(ids);
   assert.equal(byId.get(ID), NAME);
   assert.equal(byId.get(25), 'RF.Guru EFHW16080 inverted-L, 160/80 m, 68:1');

@@ -734,6 +734,7 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
           for wires above lossy soil. <a href="https://github.com/KoenVdH/sommerwire/commit/2019b921" target="_blank" rel="noopener">Original release</a>.</li>
         <li>Built the 3D wire editor, MMANA-GAL <code>.maa</code> import and export, frequency sweeps, Smith chart
           and optimizer. The original examples, Help and NEC-2 comparisons gave modellers cases they could reproduce.
+          The two original DX Commander verticals now open, unchanged, from the DX Commander group of the Antennas menu.
           <a href="https://github.com/KoenVdH/sommerwire/blob/2019b921cf53b97e70b6d8a338b0c403af1a2be9/README.md" target="_blank" rel="noopener">Original feature list and validation</a>.</li>
         <li>Added lossy transmission lines, ideal baluns and insulated wire, then telescoping tube elements and boom
           corrections for Yagis. <a href="https://github.com/KoenVdH/sommerwire/commit/f9fbb9c9" target="_blank" rel="noopener">Line and wire models</a> ·
@@ -805,6 +806,11 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
           the modelling. The field protocol provides capture templates and registered holdouts awaiting measurements.
           <a href="https://github.com/Guru-RF/sommerwire/pull/78" target="_blank" rel="noopener">Modelling accuracy</a> ·
           <a href="validation/field/README.md" target="_blank" rel="noopener">Field protocol</a>.</li>
+        <li>Added the DX Commander catalogue to the app and MCP: Classic, Signature 9, Expedition with its
+          three-element speed build, Rapide and Nebula starting models, rebuilt from the manufacturer’s public cut
+          charts. Every element, foldback, the plate and the radials share one solve. The results are simulated, not
+          measured.
+          <a href="validation/dx-commander/README.md" target="_blank" rel="noopener">Sources, coverage and assumptions</a>.</li>
       </ul>
       <h2>What the initial release got wrong</h2>
       <ul>
@@ -1097,6 +1103,117 @@ const TERMILOOP_APPROXIMATION_12M_FEED_END = {
     'The modeled coax shield ends at (0, −6.928, 8) m. The model uses a 50 Ω reference over Sommerfeld ground. ' +
     'Default calculations use 1.85, 3.6, 5.36, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5 and 50.15 MHz. Results are simulated.'
 };
+/* DX Commander catalogue: starting models rebuilt from the manufacturer's public guides (sources, pages, assumptions and
+ * limits in validation/dx-commander/README.md); simulated, not measured. Each element's copper is the guide's cut
+ * length with its foldback included. A foldback, or the return of an element taken over the pole top, is a conductor of
+ * its own beside the run: folded copper is not height. One solve holds every element, fold, the driven plate and the
+ * radials, so the coupling between the elements is the solver's own; nothing is added for it.
+ * Assumed, not in the guides: the hole circle (60 mm; 75 mm on the Nebula plate), the feed at the centre of the plate (the
+ * SO239 sits off-centre, V1.30 p. 13), the driven plate 0.10 m and the radial hub 0.05 m above the soil (raised radials),
+ * 6 mm between a fold and its run (a taped fold is about 2.4 mm; 6 mm is the closest the junction report takes without a
+ * near-miss advisory), PVC permittivity and loss (the app's defaults), the radial count of the 7-10 m kits and the soil.
+ * No coax or choke is modelled. */
+const DX_COMMANDER_MHZ = { 80: 3.6, 60: 5.36, 40: 7.1, 30: 10.125, 20: 14.175, 17: 18.118, 15: 21.225, 12: 24.94, 10: 28.5 };
+// elements: { band, deg (plate hole, counterclockwise from +x), cut (m, all of the copper), fold (m) } or, taken over the
+// pole top and down the other side, { band, deg, cut, top (m above the soil), loop (m, an end loop folded back up) }
+function dxCommanderModel(spec, opt) {
+  const ZP = 0.1, ZG = 0.05, FOLD = (opt && opt.fold) || 0.006, R = spec.hole, wires = [];
+  const f5 = v => String(+v.toFixed(5));
+  const at = (deg, rad, z) => [rad * Math.cos(deg * Math.PI / 180), rad * Math.sin(deg * Math.PI / 180), z];
+  // DX10 wire: 0.75 mm² of 24 × 0.2 mm copper under 0.65 mm PVC, 2.44 mm overall, so a 0.57 mm conductor radius
+  const w = (a, b) => wires.push({ x1: f5(a[0]), y1: f5(a[1]), z1: f5(a[2]), x2: f5(b[0]), y2: f5(b[1]), z2: f5(b[2]), r: '0.57', seg: '-1' });
+  const holes = [0, 1, 2, 3, 4, 5].map(k => spec.rot + 60 * k);
+  holes.forEach(a => w([0, 0, ZP], at(a, R, ZP)));                            // driven plate: spokes to the six holes
+  holes.forEach((a, k) => w(at(a, R, ZP), at(holes[(k + 1) % 6], R, ZP)));    // and its rim
+  w([0, 0, ZP], [0, 0, ZG]);                                                  // w13, the lead to the radial hub; the source at its plate end
+  // a run up or down the pole from z0 to z1 whose last `end` metres is a wire of its own, as long as the conductor beside it
+  const run = (deg, z0, z1, end) => {
+    const zs = z1 - Math.sign(z1 - z0) * end;
+    if (end > 0 && Math.abs(zs - z0) > 1e-6) w(at(deg, R, z0), at(deg, R, zs));
+    w(at(deg, R, end > 0 && Math.abs(zs - z0) > 1e-6 ? zs : z0), at(deg, R, z1));
+  };
+  // `len` metres of copper folded back at height z: FOLD across, then beside the run (dir −1 down, +1 up)
+  const fold = (deg, z, len, dir) => { w(at(deg, R, z), at(deg, R + FOLD, z)); w(at(deg, R + FOLD, z), at(deg, R + FOLD, z + dir * (len - FOLD))); };
+  for (const e of spec.elements) {
+    if (e.top) {
+      const loop = e.loop || 0, back = e.cut - (e.top - ZP) - 2 * R - loop;
+      run(e.deg, ZP, e.top, back);
+      w(at(e.deg, R, e.top), at(e.deg + 180, R, e.top));                     // across the pole top
+      run(e.deg + 180, e.top, e.top - back, loop > 0 ? loop - FOLD : 0);       // back down opposite itself
+      if (loop > 0) fold(e.deg + 180, e.top - back, loop, 1);
+    } else {
+      const z = ZP + e.cut - e.fold;
+      run(e.deg, ZP, z, e.fold > 0 ? e.fold - FOLD : 0);
+      if (e.fold > 0) fold(e.deg, z, e.fold, -1);
+    }
+  }
+  const [n, len] = spec.radials;
+  for (let k = 0; k < n; k++) w([0, 0, ZG], at(360 * k / n, len, ZG));
+  return {
+    name: spec.name, freq: spec.bands[0], bands: spec.bands.slice(), wires, sources: [{ pos: 'w13b', phase: 0, mag: 1 }],
+    loads: [], tls: [], objects: [], ground: { type: 2, height: 0, eps: 13, sigma: 0.005, nf: 'sommerfeld' }, material: 1, z0: 50,
+    ins: { t: 0.65, er: 3.5, tand: 0.02, wires: '14-' + wires.length }, comment: spec.comment
+  };
+}
+const DX_COMMANDER_ASSUMED = 'Assumed, not from the guide: the hole circle, the feed at the plate centre (the SO239 is off-centre), the driven ' +
+  'plate 0.10 m and the radials 0.05 m above soil of εr 13 and ' +
+  '5 mS/m, folds 6 mm from their element (taped in practice), and the permittivity and loss of the DX10 PVC (0.65 mm); no coax or ' +
+  'choke. Sources, pages and limits: validation/dx-commander. ';
+const DX_COMMANDER_HF_BANDS = 'Default calculations use 7.1, 10.125, 14.175, 18.118, 21.225, 24.94 and 28.5 MHz. Results are simulated, not measured.';
+const DX_COMMANDER_SPECS = [
+  { name: 'DX Commander Classic, 40–10 m', hole: 0.06, rot: 0, radials: [24, 3], bands: [40, 30, 20, 17, 15, 12, 10].map(b => DX_COMMANDER_MHZ[b]),
+    elements: [{ band: 12, deg: 0, cut: 2.84, fold: 0.06 }, { band: 40, deg: 60, cut: 11.15, top: 9.2 }, { band: 17, deg: 120, cut: 3.89, fold: 0.06 },
+      { band: 10, deg: 180, cut: 2.5, fold: 0.06 }, { band: 30, deg: 240, cut: 6.8, fold: 0.06 }, { band: 20, deg: 300, cut: 5.02, fold: 0.2 }],
+    comment: 'Starting model of the DX Commander Classic from the manufacturer\'s Unified Antenna Kit User Guide (April 2024, V1.30: cut chart ' +
+      'p. 8, plate layout p. 13, Classic notes p. 20). Six DX10 elements on the driven plate, cut to 2.84 m (12 m), 11.15 m (40 m, and 15 m ' +
+      'as its 3/4 wave), 3.89 m (17 m), 2.50 m (10 m), 6.80 m (30 m) and 5.02 m (20 m). Each length includes its foldback, 6 cm (20 cm on ' +
+      '20 m), modelled beside the element. The 40 m element runs to the top of the 9.2 m pole, across it and about 2 m back down; the ' +
+      'guide does not say on which side, so the return is taken opposite itself, as the guide asks for the Signature 9. ' +
+      '24 radials of 3 m (the guide: about 3 m, in bunches of 4). ' + DX_COMMANDER_ASSUMED + DX_COMMANDER_HF_BANDS },
+  { name: 'DX Commander Signature 9, 40–10 m', hole: 0.06, rot: 0, radials: [24, 3], bands: [40, 30, 20, 17, 15, 12, 10].map(b => DX_COMMANDER_MHZ[b]),
+    elements: [{ band: 12, deg: 0, cut: 2.83, fold: 0.06 }, { band: 40, deg: 60, cut: 11.55, top: 9.2 }, { band: 17, deg: 120, cut: 3.86, fold: 0.06 },
+      { band: 10, deg: 180, cut: 2.5, fold: 0.06 }, { band: 30, deg: 240, cut: 7.47, fold: 0.78 }, { band: 20, deg: 300, cut: 5.78, fold: 1.04 }],
+    comment: 'Starting model of the DX Commander Signature 9 from the manufacturer\'s Unified Antenna Kit User Guide (April 2024, V1.30: cut ' +
+      'chart p. 8, plate layout p. 13, Signature 9 notes pp. 21-22). Six DX10 elements on the driven plate, cut to 2.83 m (12 m), 11.55 m ' +
+      '(40 m, and 15 m), 3.86 m (17 m), 2.50 m (10 m), 7.47 m (30 m, 78 cm foldback) and 5.78 m (20 m, 104 cm foldback: the manufacturer\'s ' +
+      'V1.31 correction of the 20 cm in the V1.30 chart); 6 cm foldbacks otherwise, all modelled beside their element. The 40 m element runs ' +
+      'to the top of the 9.2 m pole and back down the other side, opposite itself. 24 radials of 3 m. The MK2 changes the pole and plates; no ' +
+      'other cut chart was found. ' + DX_COMMANDER_ASSUMED + DX_COMMANDER_HF_BANDS },
+  { name: 'DX Commander Expedition, 40–10 m', hole: 0.06, rot: 30, radials: [24, 3], bands: [40, 30, 20, 17, 15, 12, 10].map(b => DX_COMMANDER_MHZ[b]),
+    elements: [{ band: 12, deg: 30, cut: 2.88, fold: 0.06 }, { band: 40, deg: 90, cut: 11.2, top: 9.46 }, { band: 10, deg: 150, cut: 2.6, fold: 0.06 },
+      { band: 20, deg: 210, cut: 5.02, fold: 0.2 }, { band: 30, deg: 270, cut: 6.8, fold: 0.06 }, { band: 17, deg: 330, cut: 3.9, fold: 0.06 }],
+    comment: 'Starting model of the DX Commander Expedition from the manufacturer\'s Unified Antenna Kit User Guide (April 2024, V1.30: cut ' +
+      'chart p. 8, plate layout p. 13, Expedition notes p. 16). Six DX10 elements on the triangular driven plate, cut to 2.88 m (12 m), 11.2 m ' +
+      '(40 m, and 15 m), 2.60 m (10 m), 5.02 m (20 m, 20 cm foldback), 6.80 m (30 m) and 3.90 m (17 m), 6 cm foldbacks otherwise, modelled ' +
+      'beside their element. The 40 m element runs to near the pole top, taken as 9.36 m above the plate as in the speed build, and back down ' +
+      'about 2 m, taken opposite itself as for the Signature 9 (the side is not given). 24 radials of 3 m. ' + DX_COMMANDER_ASSUMED + DX_COMMANDER_HF_BANDS },
+  { name: 'DX Commander Expedition speed build, 40/20/15/10 m', hole: 0.06, rot: 30, radials: [24, 3], bands: [40, 20, 15, 10].map(b => DX_COMMANDER_MHZ[b]),
+    elements: [{ band: 40, deg: 90, cut: 11.65, fold: 2.29 }, { band: 20, deg: 210, cut: 5.02, fold: 0.06 }, { band: 10, deg: 330, cut: 2.53, fold: 0.14 }],
+    comment: 'Starting model of the DX Commander Expedition with three elements from the manufacturer\'s speed-build guide (2024 Expedition ' +
+      'Build for 3 elements, pp. 2-4). Cut to 11.65 m (40 m, and 15 m): up 9.36 m from the plate, the remaining 2.29 m folded back down ' +
+      'and strapped to it; 5.02 m (20 m) with a 6 cm foldback; 2.53 m (10 m) folded back at 2.39 m. Each foldback is modelled beside its ' +
+      'element. 24 radials of 3 m. ' + DX_COMMANDER_ASSUMED + 'Default calculations use 7.1, 14.175, 21.225 and 28.5 MHz. Results are simulated, not measured.' },
+  { name: 'DX Commander Rapide, 30–10 m', hole: 0.06, rot: 0, radials: [24, 3], bands: [30, 20, 17, 15, 12, 10].map(b => DX_COMMANDER_MHZ[b]),
+    elements: [{ band: 17, deg: 0, cut: 3.85, fold: 0.06 }, { band: 10, deg: 60, cut: 2.5, fold: 0.06 }, { band: 20, deg: 120, cut: 4.95, fold: 0.06 },
+      { band: 15, deg: 180, cut: 3.29, fold: 0.06 }, { band: 12, deg: 240, cut: 2.81, fold: 0.06 }, { band: 30, deg: 300, cut: 7.99, top: 6.6 }],
+    comment: 'Starting model of the DX Commander Rapide from the manufacturer\'s Rapide 7m Antenna Kit User Guide (V1.2, June 2021, pp. 1-3) ' +
+      'and the unified plate layout (April 2024, V1.30, p. 13). DX10 elements cut to 3.85 m (17 m), 2.50 m (10 m), 4.95 m (20 m), 3.29 m ' +
+      '(15 m) and 2.81 m (12 m), each with a 6 cm foldback modelled beside it, and 7.99 m (30 m) up the 6.6 m pole, across its top and back ' +
+      'down the other side. The later unified charts cut 30 m to 6.99 m with no routing for a pole this short, and fold 20 m by 20 cm; that ' +
+      'version is not modelled. 24 radials of 3 m. ' + DX_COMMANDER_ASSUMED +
+      'Default calculations use 10.125, 14.175, 18.118, 21.225, 24.94 and 28.5 MHz. Results are simulated, not measured.' },
+  { name: 'DX Commander Nebula 18 m, 80–17 m', hole: 0.075, rot: 0, radials: [30, 10], bands: [80, 60, 40, 30, 20, 17, 15].map(b => DX_COMMANDER_MHZ[b]),
+    elements: [{ band: 30, deg: 0, cut: 6.88, fold: 0.06 }, { band: 60, deg: 60, cut: 12.92, fold: 0.06 }, { band: 20, deg: 120, cut: 4.97, fold: 0.11 },
+      { band: 80, deg: 180, cut: 22.13, top: 17.3, loop: 0.1 }, { band: 17, deg: 240, cut: 3.86, fold: 0.05 }, { band: 40, deg: 300, cut: 9.87, fold: 0.06 }],
+    comment: 'Starting model of the DX Commander Nebula (Signature 18) from the manufacturer\'s Nebula User Guide (V1.0, 2020, pp. 2-5) and ' +
+      'the unified plate layout (April 2024, V1.30, p. 13). DX10 elements of 6.88 m (30 m), 12.92 m (60 m), 4.97 m (20 m, 11 cm foldback), ' +
+      '3.86 m (17 m, 5 cm) and 9.87 m (40 m, and 15 m), 6 cm foldbacks otherwise, modelled beside their element, and 22.13 m (80 m) up the ' +
+      '17.3 m pole, across its top, back down the other side and a 10 cm end loop. The 80 m and 60 m are the guide\'s runs without the ' +
+      '10 cm it adds to each for tension loops in the field (22.23 and 13.02 m as cut). 30 radials of 10 m (the guide). ' + DX_COMMANDER_ASSUMED +
+      'Default calculations use 3.6, 5.36, 7.1, 10.125, 14.175, 18.118 and 21.225 MHz. Results are simulated, not measured.' }
+];
+const [DX_COMMANDER_CLASSIC, DX_COMMANDER_SIGNATURE_9, DX_COMMANDER_EXPEDITION, DX_COMMANDER_EXPEDITION_SPEED, DX_COMMANDER_RAPIDE,
+  DX_COMMANDER_NEBULA] = DX_COMMANDER_SPECS.map(s => dxCommanderModel(s));
 const EXAMPLES = [
   { name: '3-element Yagi, 20 m', freq: 14.15, wires: [yagiEl(0, 10.75, 10), yagiEl(3.2, 10.15, 10), yagiEl(6.6, 9.62, 10)],
     sources: [{ pos: 'w2c', phase: 0, mag: 1 }], loads: [], ground: { type: 2, height: 15, eps: 13, sigma: 0.005 }, material: 2, z0: 50,
@@ -1321,6 +1438,12 @@ const EXAMPLES = [
   EFHW_MONOBAND_40,
   EFHW4020_FLAT_TOP,
   EFHW20_FLAT_TOP,
+  DX_COMMANDER_CLASSIC,
+  DX_COMMANDER_SIGNATURE_9,
+  DX_COMMANDER_EXPEDITION,
+  DX_COMMANDER_EXPEDITION_SPEED,
+  DX_COMMANDER_RAPIDE,
+  DX_COMMANDER_NEBULA,
 ];
 const clone = o => JSON.parse(JSON.stringify(o));
 function normalize(m) {
@@ -3876,7 +3999,9 @@ const FIXED_EXAMPLE_IDS = new Map([
   [EFOC17_SLOPER, 40], [EFOC17_INVERTED_L, 41], [EFOC8_FLAT_TOP, 36],
   [TERMILOOP_APPROXIMATION_12M, 38], [TERMILOOP_APPROXIMATION_12M_FEED_END, 39], [EFOC_CENTRE_STUB_SLOPER, 42],
   [EFOC30_FLAT_TOP, 43], [EFOC1712_FLAT_TOP, 44], [EFOC1712_SLOPER, 45],
-  [EFHW_MONOBAND_160, 46], [EFHW_MONOBAND_80, 47], [EFHW_MONOBAND_40, 48], [EFHW4020_FLAT_TOP, 49], [EFHW20_FLAT_TOP, 50]
+  [EFHW_MONOBAND_160, 46], [EFHW_MONOBAND_80, 47], [EFHW_MONOBAND_40, 48], [EFHW4020_FLAT_TOP, 49], [EFHW20_FLAT_TOP, 50],
+  [DX_COMMANDER_CLASSIC, 51], [DX_COMMANDER_SIGNATURE_9, 52], [DX_COMMANDER_EXPEDITION, 53], [DX_COMMANDER_EXPEDITION_SPEED, 54],
+  [DX_COMMANDER_RAPIDE, 55], [DX_COMMANDER_NEBULA, 56]
 ]);
 const fixedExampleIds = new Set(FIXED_EXAMPLE_IDS.values());
 const EXAMPLE_INDEX_BY_ID = new Map();
@@ -3894,9 +4019,11 @@ EXAMPLES.forEach((ex, i) => {
 const RF_GURU_MONOBAND = 'RF.Guru Monoband';
 const RF_GURU_DUALBAND = 'RF.Guru Dualband';
 const RF_GURU_MULTIBAND = 'RF.Guru Multiband';
+// DX Commander verticals, the two original ones (IDs 31 and 32) and the catalogue: full names as labels
+const DX_COMMANDER = 'DX Commander';
 const RF_GURU_MONOBAND_IDS = new Set([43, 46, 47, 48, 50]);
 const RF_GURU_DUALBAND_IDS = new Set([25, 26, 36, 42, 44, 45, 49]);
-const EX_GROUPS = [RF_GURU_MONOBAND, RF_GURU_DUALBAND, RF_GURU_MULTIBAND, '160 m', '80 m', '40 m', '20 m', 'Multi-band HF', 'VHF / UHF'];
+const EX_GROUPS = [RF_GURU_MONOBAND, RF_GURU_DUALBAND, RF_GURU_MULTIBAND, DX_COMMANDER, '160 m', '80 m', '40 m', '20 m', 'Multi-band HF', 'VHF / UHF'];
 const exampleLabel = n => n.replace(/^RF\.Guru /, '');
 function exampleGroup(n, id) {
   // Catalog grouping is independent of the model's default frequencies.
@@ -3905,6 +4032,7 @@ function exampleGroup(n, id) {
     if (RF_GURU_DUALBAND_IDS.has(id)) return RF_GURU_DUALBAND;
     return RF_GURU_MULTIBAND;
   }
+  if (/^DX Commander /.test(n)) return DX_COMMANDER;
   if (/^(Inverted-L|Beverage)/.test(n)) return '160 m';
   if (/^Horizontal loop/.test(n)) return '80 m';
   if (/^(Inverted V|Elevated ground plane|Coil-loaded|Delta loop|4-square)/.test(n)) return '40 m';
