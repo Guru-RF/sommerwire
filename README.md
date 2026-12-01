@@ -29,7 +29,7 @@ whole model for the lowest worst SWR at the five band centres, with no tuner or 
 2.71 and 1.96 on 20, 17, 15, 12 and 10 m. Within the agreed geometry 12 m stays at 2.71 and 17 m at 2.17. D follows
 VertX C in the **RF.Guru Rigid Multiband Verticals** group (ID 60) and is a local MCP built-in; the hosted MCP service
 cannot solve it. Its results are simulated, not measured.
-[What changed](help.html#change-vertx-d) · [Design, search and results](validation/vertx-d/README.md)
+[VertX D PR #88](https://github.com/Guru-RF/sommerwire/pull/88) · [What changed](help.html#change-vertx-d) · [Design, search and results](validation/vertx-d/README.md)
 
 Joeri added the **RF.Guru VertX** in three layouts, each the model of a supplied Sommerwire share link: VertX A, the
 original layout; VertX B, with the 10 m wire sloped out; and VertX C, without the 40 and 80 m wires and with the 15
