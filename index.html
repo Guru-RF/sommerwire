@@ -1,4 +1,5 @@
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sommerwire</title>
 <link rel="icon" href="brand/icon.svg" type="image/svg+xml">
 <script>
@@ -38,7 +39,10 @@ if (location.hostname === 'koenvdh.github.io') {
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 14px; line-height: 1.45; }
-.wrap { max-width: 1180px; margin: 0 auto; padding-block: 14px 40px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 14px; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-block: 14px 40px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.wrap > * { min-width: 0; }
+#exampleSel { max-width: 100%; min-width: 0; }
+.toolbar { min-width: 0; max-width: 100%; }
 header.top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
 .brand { display: flex; align-items: center; gap: 10px; margin-right: auto; }
 .brand-mark { width: 46px; height: 46px; flex: none; }
@@ -78,7 +82,11 @@ label.file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 nav.tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); overflow-x: auto; }
 .tab { background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 8px 14px; color: var(--muted); font-weight: 500; white-space: nowrap; }
 .tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
-.panel { display: grid; gap: 14px; }
+.panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.panel > * { min-width: 0; }
+.card { grid-template-columns: minmax(0, 1fr); }
+.stage-body .fld { max-width: 100%; min-width: 0; } .stage-body .fld select, .stage-body .fld input { max-width: 100%; min-width: 0; }
+.stage-body .fld:has(#xPre), .stage-body .fld:has(#tType) { flex: 0 1 22em; }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px; display: grid; gap: 10px; min-width: 0; }
 .card h2 { font-family: var(--f-display); font-size: 15px; font-weight: 600; margin: 0; letter-spacing: 0.02em; }
 .card .hint { color: var(--muted); font-size: 12.5px; margin: 0; max-width: 72ch; }
@@ -141,8 +149,8 @@ table.results.eff td:last-child { width: 40%; }
 @media (max-width: 560px) { .stage { grid-template-columns: 34px minmax(0, 1fr); column-gap: 10px; } .stage-icon svg { width: 20px; height: 20px; padding: 6px; } .chain .stage:first-child .stage-icon::before { top: 24px; } .chain .stage.last .stage-icon::before { height: 24px; } }
 h3.cond { margin: 18px 0 8px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; font-weight: 600; letter-spacing: 0.02em; color: var(--ink); }
 h3.cond:first-of-type { border-top: 0; padding-top: 0; margin-top: 6px; }
-.fld select#tType { width: 22em; max-width: calc(100vw - 64px); } .fld select#tAt { width: 16em; max-width: calc(100vw - 64px); }
-.fld select#xPre { width: 22em; max-width: calc(100vw - 64px); } .fld select#fDuty, .fld select#xTopo, .fld select#fCab { width: 15em; max-width: calc(100vw - 64px); } .fld select#xMix { width: 10em; }
+.fld select#tType { width: min(22em, 100%); } .fld select#tAt { width: 16em; max-width: 100%; }
+.fld select#xPre { width: min(22em, 100%); } .fld select#fDuty, .fld select#xTopo, .fld select#fCab { width: 15em; max-width: 100%; } .fld select#xMix { width: 10em; }
 td.choke { white-space: nowrap; } td.choke select { width: auto; margin-right: 3px; } td.choke input { width: 4.2em; margin-right: 3px; }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); }
 .legend i { display: inline-block; width: 16px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 5px; }
@@ -193,6 +201,8 @@ footer p { margin: 0; }
 footer .author { color: var(--ink); font-size: 13px; }
 footer a { color: var(--accent); }
 @media (max-width: 560px) { .ro .v { font-size: 16px; } .brand span { letter-spacing: 0.18em; } }
+/* phones: narrower fields so two fit side by side */
+@media (max-width: 560px) { .fld input, .fld select { width: 7.4em; } .row { gap: 8px 12px; } .card { padding: 12px; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 
@@ -2969,7 +2979,7 @@ $('#closeDlg').onclick = () => $('#saveDlg').close();
 
 /* ---------------- boot ---------------- */
 // bump with every published change, so people can see which version their browser is showing
-const SW_VERSION = '1.11.1', SW_DATE = '2026-12-01';
+const SW_VERSION = '1.11.2', SW_DATE = '2026-12-01';
 $('#swVer').textContent = 'v' + SW_VERSION + ' · ' + SW_DATE; $('#swVerFoot').textContent = 'version ' + SW_VERSION + ' (' + SW_DATE + ')';
 startWorker().finally(() => {
   loadModel(clone(EXAMPLES[0]));
