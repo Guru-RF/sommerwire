@@ -748,10 +748,11 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
       <ul>
         <li>Made the band results of multiband models come sooner in the browser: the selected band first, then the
           other bands side by side on a few extra workers where the device has cores to spare, each shown in its place as
-          soon as it is solved, with the same numbers as one worker. An edit or another band stops work that is no
-          longer needed, quietly, and a band that cannot be solved says why while the others stay. Auto-rotate waits
+          soon as it is solved, with the same numbers as one worker. Edits discard stale results, rapid band changes
+          keep only the latest waiting choice, and a band that cannot be solved says why while the others stay. Auto-rotate waits
           while it calculates. Long Geometry lists wrap inside their box on narrow screens.
-          <a href="help.html#change-browser-performance" target="_blank" rel="noopener">What changed</a>.</li>
+          <a href="help.html#change-browser-performance" target="_blank" rel="noopener">What changed</a> ·
+          <a href="https://github.com/Guru-RF/sommerwire/pull/84" target="_blank" rel="noopener">Browser performance PR</a>.</li>
         <li>Added six DX Commander starting models to the app and MCP: Classic, Signature 9, Expedition,
           Expedition speed build, Rapide and Nebula 18 m, rebuilt from the manufacturer’s public cut charts.
           Koen’s two original DX Commander verticals are unchanged. Every element, foldback, the plate and the
