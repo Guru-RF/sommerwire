@@ -25,11 +25,11 @@ and unsupported buried wires, and reported issues Koen addressed separately. [Up
 Joeri's browser performance release brings the band results of a multiband model sooner, in the browser itself. The
 selected band still comes first, impedance before far field. Then, on a computer with cores to spare, a small pool of
 extra browser workers solves the other bands side by side, and each band appears in its own place as soon as it is
-solved. An edit or another band stops work that is no longer needed, without an error, and a band that cannot be
+solved. Edits discard stale results and rapid band changes keep only the latest waiting choice. A band that cannot be
 solved, such as one that needs more than 2,500 unknowns, says why while the other bands stay. The numbers are the same
 as with one worker. Phones and tablets use at most two extra workers; small devices, the embed and `?workers=1` keep
 one worker, as before. Nothing is sent to a server. How much sooner depends on the device.
-[What changed](help.html#change-browser-performance)
+[What changed](help.html#change-browser-performance) · [Browser performance PR #84](https://github.com/Guru-RF/sommerwire/pull/84)
 
 Beside Koen's two original DX Commander verticals, which are unchanged, Joeri added six **DX Commander** starting
 models to the RF.Guru edition: Classic, Signature 9, Expedition, Expedition speed build, Rapide and Nebula 18 m. They
