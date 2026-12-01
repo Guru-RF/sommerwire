@@ -112,7 +112,7 @@ test('study: the winner reproduces from the solver', () => {
 test('app: stable option ID 50 under RF.Guru Monoband; older IDs, groups and the EFOC29 default unchanged', () => {
   const { nodes, log, run } = appSandbox();
   const ids = plain(run('[...EXAMPLE_INDEX_BY_ID].map(([id, i]) => [id, EXAMPLES[i].name])'));
-  assert.deepEqual(ids.map(([id]) => id).sort((a, b) => a - b), Array.from({ length: 51 }, (_, i) => i).filter(i => i !== 29 && i !== 37));
+  assert.deepEqual(ids.map(([id]) => id).sort((a, b) => a - b), Array.from({ length: 57 }, (_, i) => i).filter(i => i !== 29 && i !== 37));
   assert.equal(new Set(ids.map(([, n]) => n)).size, ids.length);
   const byId = new Map(ids);
   assert.equal(byId.get(ID), NAME); assert.equal(byId.get(49), PARENT);

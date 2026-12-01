@@ -350,7 +350,8 @@ shared by everyone using it. There is no availability guarantee, and it can be r
 
 A model that exceeds a work budget, or a solve that reaches its deadline, returns a tool error. One frequency of an
 RF.Guru preset takes a few seconds on the hosted instance. All eight bands of an EFOC29 in one call take longer than
-15 s, so call `solve` once per band with `include_bands: false` and a `frequency`, or use stdio.
+15 s, so call `solve` once per band with `include_bands: false` and a `frequency`, or use stdio. The DX Commander
+presets are heavier: see their [solve times and hosted limits](../validation/dx-commander/README.md#hosted-mcp).
 
 ### Run the HTTP transport yourself
 
@@ -474,6 +475,23 @@ Horizontal + vertical and keep the saved band list of 1.85, 3.6, 5.36, 7.1, 10.1
 24.94, 28.5 and 50.15 MHz. `solve` returns the 7.1 MHz result first, followed by the other ten bands in list order.
 [12 m share URLs, geometry and simulated SWRs](../README.md#termiloop-approximations-at-12-m)
 
+For the DX Commander group, pass one of these names as the `example`. Each opens on its lowest band and lists all its
+bands. The older `DX Commander vertical, fed against the ground` and `DX Commander vertical, 16 × 5 m radials` keep
+their names and models.
+
+- `DX Commander Classic, 40–10 m` (menu ID 51), `DX Commander Signature 9, 40–10 m` (52) and
+  `DX Commander Expedition, 40–10 m` (53): 7.1, 10.125, 14.175, 18.118, 21.225, 24.94 and 28.5 MHz.
+- `DX Commander Expedition speed build, 40/20/15/10 m` (54): 7.1, 14.175, 21.225 and 28.5 MHz.
+- `DX Commander Rapide, 30–10 m` (55): 10.125, 14.175, 18.118, 21.225, 24.94 and 28.5 MHz.
+- `DX Commander Nebula 18 m, 80–17 m` (56): 3.6, 5.36, 7.1, 10.125, 14.175, 18.118 and 21.225 MHz.
+
+They are starting models from the manufacturer's cut charts. Their results are simulated, with labelled
+assumptions and several high SWRs. Through the MCP worker on a desktop machine, one frequency takes 3–9 s, and
+8–20 s for the Nebula above 5.36 MHz. On the hosted service, all bands of any of them in one call exceed the work budget, so
+call `solve` with `include_bands: false` and one `frequency`. The Nebula from 7.1 MHz up is refused even then. The
+21–28.5 MHz bands of the others pass the work budget but may reach the 15 s deadline. Use local stdio for those.
+[Sources, coverage, results and solve times](../validation/dx-commander/README.md)
+
 The original 8 m `RF.Guru TermiLoop approximation` built-in is retired. Pass the original saved URL as
 `share_link` to validate or solve it with its saved settings.
 [Original 8 m TermiLoop share](../tests/fixtures/termiloop-original.share)
@@ -503,7 +521,10 @@ the unchanged request bounds. `test/integration.test.js` covers one model with t
 and a measured load through all four tools, over stdio and the hosted transport (the page's figures, the loss of the
 same solve on the measured load, a band outside the table refused by name, links and `.maa` files that carry both
 fields), and the runtime files: the loader, the Dockerfile, `.dockerignore` and the deploy check name the same
-files, and a tree of only those files gives the same answers as the checkout. The mesh convergence check of the page
+files, and a tree of only those files gives the same answers as the checkout. `test/dx-commander.test.js` covers the
+DX Commander group: every tool takes the six presets and the two older verticals by name, a stdio solve of each
+preset matches the stored study, a link saved before the catalogue gives the same model and solve, and over a real
+HTTP server the hosted guard admits and refuses the bands listed above. The mesh convergence check of the page
 is not a tool and no code of it is on the server.
 
 ## How it reuses the app

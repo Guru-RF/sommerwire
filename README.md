@@ -62,7 +62,7 @@ Original RF.Guru fork contributions are offered under [Apache-2.0](LICENSES/Apac
   elevation goals over several frequencies.
 - **Examples**: Yagi, a 20 m Yagi of telescoping tubes on a metal boom, dipoles, inverted V, ground plane, quad loop, loaded dipole, 80/40 m trap dipole, fan dipole, OCF dipole, G5RV, ZS6BKW, delta loop, horizontal loop, Moxon,
   two-element quad, spiderbeam-style tri-band wire Yagi, 14–30 MHz LPDA, 160 m inverted-L, 40 m 4-square, 20 m magnetic loop, 40/20 m trap vertical, 160 m Beverage, a G3TXQ 5-band hexbeam tuned per band,
-  an EFHW-8010 end-fed half-wave for 80–10 m, RF.Guru EFHW16080 (160/80 m, 68:1) and EFHW8040 (80/40 m, 70:1) end-fed inverted-Ls, an RF.Guru EFOC29 (80–10 m, 4:1) flat top with its coax return section and the same EFOC29 as a sloper (10 m feed, 4 m far end), as an inverted U and as an inverted L with the vertical at the feed end (4 m feed, 12 m top), the DX Commander vertical with 16 radials, and a dual-band 2 m/70 cm Yagi pair
+  an EFHW-8010 end-fed half-wave for 80–10 m, RF.Guru EFHW16080 (160/80 m, 68:1) and EFHW8040 (80/40 m, 70:1) end-fed inverted-Ls, an RF.Guru EFOC29 (80–10 m, 4:1) flat top with its coax return section and the same EFOC29 as a sloper (10 m feed, 4 m far end), as an inverted U and as an inverted L with the vertical at the feed end (4 m feed, 12 m top), the DX Commander vertical fed against the ground and with 16 radials, the [DX Commander catalogue](#dx-commander-catalogue) (Classic, Signature 9, Expedition and its speed build, Rapide, Nebula), and a dual-band 2 m/70 cm Yagi pair
   on a mast. The [RF.Guru EFOC17 flat top](#rfguru-efoc17-flat-top) covers 40, 20, 17, 15 and 10 m. The supplied
   [EFOC17 sloper and inverted L](#rfguru-efoc17-sloper-and-inverted-l) each have seven. The **Antennas** menu lists
   **RF.Guru Monoband**, **RF.Guru Dualband** and **RF.Guru Multiband** in that order. Monoband contains EFOC30 and
@@ -71,7 +71,9 @@ Original RF.Guru fork contributions are offered under [Apache-2.0](LICENSES/Apac
   [EFOC8040 centre-stub sloper](#rfguru-80-and-40-m-centre-stub-sloper), the EFOC1712 flat top and the
   [EFOC1712 sloper](#rfguru-efoc1712-sloper).
   [EFOC30 and EFOC1712 model notes](#rfguru-efoc30-and-efoc1712-flat-tops)
-  Multiband contains the rest of the RF.Guru catalog. Menu labels omit the leading brand.
+  Multiband contains the rest of the RF.Guru catalog. Menu labels omit the leading brand. **DX Commander** comes next,
+  before the band groups, with the two original DX Commander verticals and the six
+  [catalogue presets](#dx-commander-catalogue) under their full names.
   Share links, `.maa` files and MCP use the full model names.
 - **Share link**: copies a link with the editable model in its `#` fragment (no server, no upload): opening it in any
   browser loads the same model and calculates it again; results are not stored in it. Anyone with the link can read the
@@ -681,6 +683,47 @@ every proxy and soil), that best height sits on an edge of the searched 0.75–9
 flips between the two edges with the proxy height, and the truncated bound gives a different antenna altogether. No mast preset was added
 for that reason.
 
+## DX Commander catalogue
+
+The **DX Commander** group in **Antennas** follows **RF.Guru Multiband** and comes before the 160 m group. It holds
+Koen's two original DX Commander verticals, IDs 31 and 32, with geometry, names, results and saved links unchanged. It
+also holds six presets that `dxCommanderModel()` in [index.html](index.html) rebuilds from the cut lengths in the
+manufacturer's public guides. They are starting models: their results are simulated, not measured, and no built
+antenna has been compared with them.
+
+| Preset (full name and menu label) | ID | Source | Bands, MHz (opens at the first) | Simulated SWR there |
+|---|---:|---|---|---|
+| DX Commander Classic, 40–10 m | 51 | Unified guide, April 2024 (V1.30), pp. 8, 13, 20 | 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5 | 1.45, 6.85, 9.46, 5.89, 3.21, 3.73, 1.66 |
+| DX Commander Signature 9, 40–10 m | 52 | V1.30 pp. 8, 13, 21–22; 20 m foldback 104 cm from the V1.31 note | the same seven | 1.17, 3.61, 1.34, 11.99, 7.48, 7.64, 1.77 |
+| DX Commander Expedition, 40–10 m | 53 | V1.30 pp. 8, 13, 16 | the same seven | 1.19, 7.14, 9.56, 4.55, 3.95, 1.94, 7.48 |
+| DX Commander Expedition speed build, 40/20/15/10 m | 54 | 2024 Expedition Build for 3 elements, pp. 2–4 | 7.1, 14.175, 21.225, 28.5 | 2.98, 1.67, 1.24, 2.76 |
+| DX Commander Rapide, 30–10 m | 55 | Rapide guide V1.2 (June 2021), pp. 1–3 | 10.125, 14.175, 18.118, 21.225, 24.94, 28.5 | 1.59, 2.81, 8.18, 15.85, 22.26, 2.42 |
+| DX Commander Nebula 18 m, 80–17 m | 56 | Nebula guide V1.0 (November 2020), pp. 2–9 | 3.6, 5.36, 7.1, 10.125, 14.175, 18.118, 21.225 | 1.68, 4.38, 6.72, 9.50, 12.77, 16.03, 5.74 |
+
+**From the guides:** each element's wire is the guide's cut length with its foldback included, at its plate hole.
+The guides also give the pole lengths and, except for the Rapide, the radial lengths. They take the long element to
+the top of the pole and back down: 40 m on the Classic, Signature 9 and Expedition, 30 m on the Rapide and 80 m on
+the Nebula. The DX10 wire is 0.57 mm in conductor radius under 0.65 mm of PVC. A foldback or a return is a wire of its
+own beside the element, so folded wire is not counted as height. One solve holds every element, fold, the driven
+plate and the radials, so each result includes the coupling between the elements; nothing is added for it.
+
+**Assumed** (labelled): the elements on a circle of 60 mm radius (75 mm on the Nebula) and the feed at the plate
+centre. The plate is 0.10 m and the radials 0.05 m above the soil, and each fold is 6 mm from its element. The return
+over the top comes down on the other side of the pole, as the Signature 9, Rapide and Nebula guides say; the Classic
+and Expedition guides do not give the side. The PVC's permittivity and loss are the app's defaults. All but the Nebula
+have 24 radials of 3 m; the Nebula has its guide's 30 of 10 m. The soil is average, and no coax or choke is modelled.
+The guides say to tune each element on site, by its foldback or its length. Nothing is trimmed here, so several bands
+show a high SWR.
+
+The hosted MCP service refuses all bands of a preset in one call, and the Nebula from 7.1 MHz up. One frequency per
+call of the others fits its work budget, but the higher bands may reach its 15 s deadline. Local stdio solves them
+all.
+
+[validation/dx-commander](validation/dx-commander/README.md) has the sources with pages and archive captures and the
+coverage of the whole range: Signature 12.4, POTA Venture, the arrays, Rapide PLUS, the Signature 9 MK2 and the resale
+names. It also has the results, the coupling diagnostic and the sensitivities. Saved share model:
+[Expedition speed build](tests/fixtures/dx-commander-expedition-speed.share).
+
 ## Measured loads and field validation
 
 A load can carry the measured impedance of a real part in place of ideal component values: **load type 3**, a table
@@ -806,7 +849,7 @@ had, and links saved before this work decode, re-encode and solve the same
 the opt-in a branch needs wire ends: split the wire where another one should join it. That includes the centre
 node of a centre-fed wire.
 
-**Built-ins.** Of the 52 built-in examples and bundled `.maa` files, 47 raise nothing. The grounded DX Commander
+**Built-ins.** Of the 58 built-in examples and bundled `.maa` files, 53 raise nothing. The grounded DX Commander
 has the near miss above. The EFHW-8010 inverted V (example and file) has w1 and w3 crossing beside the 0.2 m link
 that carries its loads, not joined. The dual-band Yagi pair (example and file) has 15 crossings where the parasitic
 elements pass through the axis of the boom wires, not joined, and two gaps of 10 and 15 mm as advisories. No
@@ -941,6 +984,7 @@ validation/efoc29-mast/  EFOC29 on a 10 m mast with a buried return: feed-height
 validation/efhw-monoband/  monoband EFHW inverted-Ls for 160, 80 and 40 m: horizontal-length sweep for the widest in-band SWR 2 window
 validation/power/    energy account fixtures: closure controls, two-wire line, TermiLoop, the close-wire defect, nec2c raw and normalised
 validation/convergence/  opt-in mesh-convergence check: junction, close-pair and DX Commander controls, targeted against all-wires refinement
+validation/dx-commander/  DX Commander catalogue: sources and coverage matrix, the study of the six presets (results.json), MCP timing
 validation/feed-network/  measured Z(f) load (type 3): analytic controls with stored results, and the deferred multiport interface proposal
 validation/field/    field-validation protocol, capture templates, registered holdouts and the comparison tool (no measured data)
 ```
@@ -961,7 +1005,9 @@ RF.Guru EFHW inverted-L and EFOC29 examples from published dimensions. Later for
 
 The fork restored all eight bands across the four EFOC29 layouts and added EFOC17 and EFOC8, EFOC30, EFOC1712
 flat top and sloper, and the EFOC8040 centre-stub sloper. The TermiLoop approximations gained two 12 m termination
-layouts, and the original 8 m built-in was later retired while its saved shares remained usable.
+layouts, and the original 8 m built-in was later retired while its saved shares remained usable. The DX Commander
+group adds a catalogue rebuilt from the manufacturer's public guides beside Koen's original DX Commander verticals
+([sources and coverage](validation/dx-commander/README.md)).
 [EFOC29 and EFOC8 grouping #66](https://github.com/Guru-RF/sommerwire/pull/66) ·
 [EFOC17 and EFOC8 flat tops #52](https://github.com/Guru-RF/sommerwire/pull/52) · [EFOC17 layouts #56](https://github.com/Guru-RF/sommerwire/pull/56) ·
 [Centre-stub sloper #60](https://github.com/Guru-RF/sommerwire/pull/60) · [EFOC30, EFOC1712 and EFOC8040 #64](https://github.com/Guru-RF/sommerwire/pull/64) ·
