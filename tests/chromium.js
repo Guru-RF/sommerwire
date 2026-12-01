@@ -1,6 +1,8 @@
 // A tiny headless Chromium driver for layout regressions in a real browser: a static file server for the repository
 // and the DevTools protocol over Node's built-in WebSocket. No dependencies. When no Chromium is installed the
 // browser tests skip; set SW_CHROMIUM to the binary to choose one, or SW_REQUIRE_CHROMIUM=1 to fail instead of skip.
+// launch({ root }) serves another copy of the app; launch().requests lists every path the page asked the server for.
+// page({ setup }) runs setup(send) on the new page before it navigates (emulation, a script for every document).
 'use strict';
 const fs = require('fs');
 const os = require('os');
@@ -18,11 +20,12 @@ function findChromium() {
 }
 const skip = () => findChromium() ? false : (process.env.SW_REQUIRE_CHROMIUM ? false : 'no Chromium found (set SW_CHROMIUM)');
 
-function serve() {
+function serve(root = ROOT, requests = []) {
   const srv = http.createServer((req, res) => {
     const u = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-    const f = path.join(ROOT, u === '/' ? 'index.html' : u);
-    if (!f.startsWith(ROOT + path.sep)) { res.writeHead(403).end(); return; }
+    requests.push({ method: req.method, path: u });
+    const f = path.join(root, u === '/' ? 'index.html' : u);
+    if (!f.startsWith(root + path.sep)) { res.writeHead(403).end(); return; }
     fs.readFile(f, (err, buf) => {
       if (err) { res.writeHead(404).end(); return; }
       res.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }).end(buf);
@@ -31,7 +34,7 @@ function serve() {
   return new Promise(ok => srv.listen(0, '127.0.0.1', () => ok(srv)));
 }
 
-async function launch() {
+async function launch({ root = ROOT } = {}) {
   const bin = findChromium(); if (!bin) throw new Error('no Chromium found');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sw-chromium-'));
   const proc = spawn(bin, ['--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + dir, '--no-first-run', '--no-default-browser-check',
@@ -50,14 +53,15 @@ async function launch() {
     else if (d.method) events.push(d);
   };
   const send = (method, params = {}, sessionId) => new Promise((ok, fail) => { const i = ++id; wait.set(i, { ok, fail }); sock.send(JSON.stringify({ id: i, method, params, sessionId })); });
-  const srv = await serve(), base = 'http://127.0.0.1:' + srv.address().port + '/';
+  const requests = [], srv = await serve(path.resolve(root), requests), base = 'http://127.0.0.1:' + srv.address().port + '/';
 
-  async function page({ width, height, mobile = false, url = '', fresh = false }) {
+  async function page({ width, height, mobile = false, url = '', fresh = false, setup = null }) {
     const { browserContextId } = fresh ? await send('Target.createBrowserContext') : {};
     const { targetId } = await send('Target.createTarget', { url: 'about:blank', browserContextId });
     const p = await attach(targetId, browserContextId);
     await p.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile });
     if (mobile) await p.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+    if (setup) await setup(p.send);
     await p.send('Page.navigate', { url: base + url });
     return p;
   }
@@ -81,14 +85,16 @@ async function launch() {
     };
     const type = async text => s('Input.insertText', { text });
     const close = () => browserContextId ? send('Target.disposeBrowserContext', { browserContextId }) : send('Target.closeTarget', { targetId });
-    return { evaluate, until, key, type, close, send: s };
+    // the DevTools events of this page so far (Network.* after Network.enable, for instance)
+    const seen = () => events.filter(e => e.sessionId === sessionId);
+    return { evaluate, until, key, type, close, send: s, events: seen };
   }
   async function close() {
     try { sock.close(); } catch (e) {}
     proc.kill('SIGKILL'); srv.close();
     try { fs.rmSync(dir, { recursive: true, force: true }); } catch (e) {}
   }
-  return { page, attach, close };
+  return { page, attach, close, base, requests, pid: proc.pid };
 }
 
 module.exports = { launch, skip, findChromium };
