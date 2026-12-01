@@ -142,7 +142,7 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f
 </ul>
 
 <h3 id="h-calc">Calculate tab</h3>
-<p>The conditions are grouped: frequency and ground, wire, elements through a boom, the radio, the tuner, the feed line, the unun or balun at the antenna, and segmentation. The radio, tuner, feed line and unun or balun are listed in the order the power passes through them.</p>
+<p>The conditions are drawn as the system itself: a vertical line from the <b>antenna</b> (frequency, wire, boom) through the <b>unun or balun</b> at the feed point, the <b>ground</b> below the antenna, the <b>feed line</b> to the shack and the <b>tuner</b>, down to the <b>radio</b> (SWR reference, transmit power and mode), each part with its symbol and its own settings. Segmentation and calculation settings sit below the chain.</p>
 <ul>
   <li><b>Frequency</b>: the calculation frequency (the design frequency on the Geometry tab only sets λ for the <code>R</code> constant and segmentation defaults).</li>
   <li><b>Ground</b>: free space, perfect ground, or real ground with relative permittivity εr and conductivity (mS/m). Typical values: average ground εr 13, 5 mS/m; poor/dry or city ground εr 5, 1 mS/m; very good/wet ground εr 20–30, 10–30 mS/m; sea water εr 81, 5000 mS/m.</li>
