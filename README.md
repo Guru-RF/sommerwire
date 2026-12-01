@@ -22,6 +22,15 @@ Koen created Sommerwire with Claude Opus 5.5 in November 2026 and maintains the
 and unsupported buried wires, and reported issues Koen addressed separately. [Upstream PR #2](https://github.com/KoenVdH/sommerwire/pull/2) ·
 [Upstream PR #6](https://github.com/KoenVdH/sommerwire/pull/6) · [Upstream reports and outcomes](CONTRIBUTION-HISTORY.md#joeris-upstream-reports-and-fixes)
 
+Joeri added **RF.Guru VertX D, 20–10 m**, designed in Sommerwire rather than taken from a link: VertX C's 35 mm tube
+is the 20 m radiator, the 17 and 15 m wires run straight up beside it, and the 12 and 10 m wires slope up and out from
+their own clamp holes, over VertX C's 64 radials. The tube height, the wire lengths and the slopes were tuned on the
+whole model for the lowest worst SWR at the five band centres, with no tuner or matching device: 1.85, 2.17, 1.88,
+2.71 and 1.96 on 20, 17, 15, 12 and 10 m. Within the agreed geometry 12 m stays at 2.71 and 17 m at 2.17. D follows
+VertX C in the **RF.Guru Rigid Multiband Verticals** group (ID 60) and is a local MCP built-in; the hosted MCP service
+cannot solve it. Its results are simulated, not measured.
+[What changed](help.html#change-vertx-d) · [Design, search and results](validation/vertx-d/README.md)
+
 Joeri added the **RF.Guru VertX** in three layouts, each the model of a supplied Sommerwire share link: VertX A, the
 original layout; VertX B, with the 10 m wire sloped out; and VertX C, without the 40 and 80 m wires and with the 15
 and 10 m wires sloped out. A 35 mm tube is radiator and mast, with wire elements beside it and 64 radials of 10 m. The
@@ -84,7 +93,7 @@ Original RF.Guru fork contributions are offered under [Apache-2.0](LICENSES/Apac
   elevation goals over several frequencies.
 - **Examples**: Yagi, a 20 m Yagi of telescoping tubes on a metal boom, dipoles, inverted V, ground plane, quad loop, loaded dipole, 80/40 m trap dipole, fan dipole, OCF dipole, G5RV, ZS6BKW, delta loop, horizontal loop, Moxon,
   two-element quad, spiderbeam-style tri-band wire Yagi, 14–30 MHz LPDA, 160 m inverted-L, 40 m 4-square, 20 m magnetic loop, 40/20 m trap vertical, 160 m Beverage, a G3TXQ 5-band hexbeam tuned per band,
-  an EFHW-8010 end-fed half-wave for 80–10 m, RF.Guru EFHW16080 (160/80 m, 68:1) and EFHW8040 (80/40 m, 70:1) end-fed inverted-Ls, an RF.Guru EFOC29 (80–10 m, 4:1) flat top with its coax return section and the same EFOC29 as a sloper (10 m feed, 4 m far end), as an inverted U and as an inverted L with the vertical at the feed end (4 m feed, 12 m top), the [RF.Guru VertX](#rfguru-vertx-rigid-multiband-verticals) tube vertical in three layouts, the DX Commander vertical fed against the ground and with 16 radials, the [DX Commander catalogue](#dx-commander-catalogue) (Classic, Signature 9, Expedition and its speed build, Rapide, Nebula), and a dual-band 2 m/70 cm Yagi pair
+  an EFHW-8010 end-fed half-wave for 80–10 m, RF.Guru EFHW16080 (160/80 m, 68:1) and EFHW8040 (80/40 m, 70:1) end-fed inverted-Ls, an RF.Guru EFOC29 (80–10 m, 4:1) flat top with its coax return section and the same EFOC29 as a sloper (10 m feed, 4 m far end), as an inverted U and as an inverted L with the vertical at the feed end (4 m feed, 12 m top), the [RF.Guru VertX](#rfguru-vertx-rigid-multiband-verticals) tube vertical in three supplied layouts and as the 20–10 m VertX D, the DX Commander vertical fed against the ground and with 16 radials, the [DX Commander catalogue](#dx-commander-catalogue) (Classic, Signature 9, Expedition and its speed build, Rapide, Nebula), and a dual-band 2 m/70 cm Yagi pair
   on a mast. The [RF.Guru EFOC17 flat top](#rfguru-efoc17-flat-top) covers 40, 20, 17, 15 and 10 m. The supplied
   [EFOC17 sloper and inverted L](#rfguru-efoc17-sloper-and-inverted-l) each have seven. The **Antennas** menu lists
   **RF.Guru Monoband**, **RF.Guru Dualband**, **RF.Guru Multiband** and **RF.Guru Rigid Multiband Verticals** in
@@ -94,7 +103,7 @@ Original RF.Guru fork contributions are offered under [Apache-2.0](LICENSES/Apac
   [EFOC8040 centre-stub sloper](#rfguru-80-and-40-m-centre-stub-sloper), the EFOC1712 flat top and the
   [EFOC1712 sloper](#rfguru-efoc1712-sloper).
   [EFOC30 and EFOC1712 model notes](#rfguru-efoc30-and-efoc1712-flat-tops)
-  Multiband contains the rest of the RF.Guru catalog but the three
+  Multiband contains the rest of the RF.Guru catalog but the four
   [VertX layouts](#rfguru-vertx-rigid-multiband-verticals), which are the fourth group. Menu labels omit the leading brand. **DX Commander** comes next,
   before the band groups, with the two original DX Commander verticals and the six
   [catalogue presets](#dx-commander-catalogue) under their full names.
@@ -294,7 +303,7 @@ browser GET gets HTTP 405. The hosted server receives every tool argument, inclu
 share-link fragments. It processes them in memory and does not store or log them. Google Cloud can record request
 metadata. It is one small shared public instance, with no availability guarantee, rate limits (HTTP 429/503 with
 `Retry-After`), and one solve at a time with a 15 s limit and about 1,200 segments per frequency. An eight-band
-EFOC29 solve in one call exceeds that, so solve one band per call (`include_bands: false`). The three VertX presets
+EFOC29 solve in one call exceeds that, so solve one band per call (`include_bands: false`). The four VertX presets
 exceed it on every band; solve them on local stdio. Keep private models and
 large solves on local stdio. [Privacy and limits](mcp/README.md#hosted-server)
 
@@ -711,17 +720,19 @@ for that reason.
 ## RF.Guru VertX rigid multiband verticals
 
 The **RF.Guru Rigid Multiband Verticals** group in **Antennas** follows **RF.Guru Multiband** and comes before
-**DX Commander**. It holds three layouts of the RF.Guru VertX. Each is the model of a supplied Sommerwire share link,
-kept as it is under a new name. Their results are simulated, not measured, and no built antenna has been compared with
-them.
+**DX Commander**. It holds four layouts of the RF.Guru VertX. A, B and C are each the model of a supplied Sommerwire
+share link, kept as it is under a new name. D was designed in Sommerwire for this edition
+([VertX D](#vertx-d-designed-in-sommerwire)). Their results are simulated, not measured, and no built antenna has been
+compared with them.
 
 | Preset (full name) | Menu label | ID | Bands, MHz | Simulated SWR there |
 |---|---|---:|---|---|
 | RF.Guru VertX A, original layout | VertX A, original layout | 57 | 3.65, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5 | 1.28, 1.49, 9.12, 1.70, 1.65, 1.97, 3.74, 2.23 |
 | RF.Guru VertX B, 10 m wire sloped out | VertX B, 10 m wire sloped out | 58 | the same eight | 1.29, 1.50, 8.68, 1.85, 1.35, 2.35, 1.87, 2.03 |
 | RF.Guru VertX C, no 40/80 m wires, 15 and 10 m wires sloped out | VertX C, no 40/80 m wires, 15 and 10 m wires sloped out | 59 | 10.125, 14.175, 18.118, 21.225, 24.94, 28.5 | 25.36, 1.92, 4.17, 2.27, 8.61, 1.98 |
+| RF.Guru VertX D, 20–10 m | VertX D, 20–10 m | 60 | 14.175, 18.118, 21.225, 24.94, 28.5 | 1.85, 2.17, 1.88, 2.71, 1.96 |
 
-**From the links, unchanged:**
+**A, B and C, from the links, unchanged:**
 
 - A 35 mm tube is radiator and mast. A lead from the radial plate feeds it at a clamp 0.30 m up, with the source at
   the plate.
@@ -1050,6 +1061,7 @@ validation/power/    energy account fixtures: closure controls, two-wire line, T
 validation/convergence/  opt-in mesh-convergence check: junction, close-pair and DX Commander controls, targeted against all-wires refinement
 validation/dx-commander/  DX Commander catalogue: sources and coverage matrix, the study of the six presets (results.json), MCP timing
 validation/vertx/    RF.Guru VertX A, B and C: the supplied links, their per-band study (results.json), assumptions and MCP limits
+validation/vertx-d/  RF.Guru VertX D, 20–10 m: the design (geometry.json, model.mjs), the search, the study of the final model (results.json), limits
 validation/feed-network/  measured Z(f) load (type 3): analytic controls with stored results, and the deferred multiport interface proposal
 validation/field/    field-validation protocol, capture templates, registered holdouts and the comparison tool (no measured data)
 ```

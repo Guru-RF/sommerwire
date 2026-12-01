@@ -71,7 +71,7 @@ const APP = appSandbox();
 /* ---------- catalogue and menu ---------- */
 test('catalogue: IDs 51-56 are the six DX Commander presets; every older ID and name is unchanged; 29 and 37 stay retired', () => {
   const ids = plain(APP.run('[...EXAMPLE_INDEX_BY_ID].map(([id, i]) => [id, EXAMPLES[i].name])'));
-  assert.deepEqual(ids.map(([id]) => id).sort((a, b) => a - b), Array.from({ length: 60 }, (_, i) => i).filter(i => i !== 29 && i !== 37));
+  assert.deepEqual(ids.map(([id]) => id).sort((a, b) => a - b), Array.from({ length: 61 }, (_, i) => i).filter(i => i !== 29 && i !== 37));
   assert.equal(new Set(ids.map(([, n]) => n)).size, ids.length, 'names are unique (MCP takes them as identifiers)');
   const byId = new Map(ids);
   for (const p of PRESETS) assert.equal(byId.get(p.id), p.name);

@@ -204,9 +204,10 @@ test('a model without the rule and without a table has no new field anywhere: so
 test('every built-in example and every saved link is such a model, and the page still opens on the EFOC29', async () => {
   assert.equal(A.EXAMPLES[A.DEFAULT_EXAMPLE].name, 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, flat top');
   for (const name of ['RF.Guru EFHW4020', 'RF.Guru EFHW20']) assert.ok(A.EXAMPLES.some(e => e.name.startsWith(name)), name);
-  // but the RF.Guru VertX presets: three supplied links as they are, with the rule of the links (tests/vertx.test.js)
-  const vertx = new Set(['RF.Guru VertX A, original layout', 'RF.Guru VertX B, 10 m wire sloped out', 'RF.Guru VertX C, no 40/80 m wires, 15 and 10 m wires sloped out']);
-  assert.equal(A.EXAMPLES.filter(ex => vertx.has(ex.name)).length, 3);
+  // but the RF.Guru VertX presets: three supplied links as they are, with the rule of the links (tests/vertx.test.js), and
+  // VertX D, designed with the same rule (tests/vertx-d.test.js)
+  const vertx = new Set(['RF.Guru VertX A, original layout', 'RF.Guru VertX B, 10 m wire sloped out', 'RF.Guru VertX C, no 40/80 m wires, 15 and 10 m wires sloped out', 'RF.Guru VertX D, 20–10 m']);
+  assert.equal(A.EXAMPLES.filter(ex => vertx.has(ex.name)).length, 4);
   for (const ex of A.EXAMPLES) {
     const num = A.numeric(A.build(ex));
     if (vertx.has(ex.name)) assert.equal(num.junctions, 'explicit', ex.name + ': junction rule of its link');

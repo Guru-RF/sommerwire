@@ -35,7 +35,8 @@ const TEE = extra => Object.assign({ name: 'T on an unbroken wire', freq: 14.175
   sources: [{ pos: 'w1c', phase: 0, mag: 1 }], loads: [], tls: [], ground: { type: 0, height: 0 }, material: 0, z0: 50 }, extra);
 const LEGACY_KEYS = ['name', 'freq', 'comment', 'wires', 'sources', 'loads', 'tls', 'objects', 'seg', 'ground', 'material', 'z0', 'ins', 'boom', 'bands'];
 // the RF.Guru VertX presets are three supplied links as they are, and those use the opt-in (tests/vertx.test.js)
-const VERTX = new Set(['RF.Guru VertX A, original layout', 'RF.Guru VertX B, 10 m wire sloped out', 'RF.Guru VertX C, no 40/80 m wires, 15 and 10 m wires sloped out']);
+// the built-ins with the opt-in: the three VertX links (A, B, C) and VertX D, designed from C (validation/vertx-d)
+const VERTX = new Set(['RF.Guru VertX A, original layout', 'RF.Guru VertX B, 10 m wire sloped out', 'RF.Guru VertX C, no 40/80 m wires, 15 and 10 m wires sloped out', 'RF.Guru VertX D, 20–10 m']);
 
 test('normalize and numericModel: the field is there only when it is "explicit"; a model without it gets the solver input it always got', () => {
   assert.ok(!('junctions' in normalize(TEE())));
@@ -54,7 +55,7 @@ test('normalize and numericModel: the field is there only when it is "explicit";
   assert.equal(T.analyze(explicit, 14.175).mode, 'explicit');
 });
 
-test('no built-in example but the three VertX links and no bundled .maa uses the opt-in: every other one keeps the legacy rule', () => {
+test('no built-in example but the VertX presets (the three links and D) and no bundled .maa uses the opt-in: every other one keeps the legacy rule', () => {
   assert.deepEqual(Array.from(EXAMPLES.filter(ex => VERTX.has(ex.name)), ex => ex.name), [...VERTX]);
   for (const ex of EXAMPLES) {
     const m = build(ex);
@@ -80,7 +81,7 @@ test('share links: the opt-in travels as one more model field; a link without it
   const back = await SWShare.decode(hash);
   assert.equal(back.model.junctions, 'explicit');
   assert.deepEqual(numeric(back.model), numeric(TEE({ junctions: 'explicit' })));
-  // every example but the VertX links: no junctions key in the payload
+  // every example but the VertX presets: no junctions key in the payload
   for (const ex of EXAMPLES) {
     const m = build(ex);
     assert.deepEqual(Object.keys(payloadOf(await SWShare.encode({ model: m, calcFreq: +m.freq, view: {} })).model),
@@ -110,7 +111,7 @@ test('.maa files: one "Sommerwire JUNCTIONS: explicit" comment line, read back; 
   // other spellings of the value are not the opt-in
   for (const line of ['Sommerwire JUNCTIONS: legacy', 'Sommerwire JUNCTIONS: auto', 'Sommerwire JUNCTIONS:']) assert.ok(!('junctions' in fromMaa(legacy.replace('A branch from the middle of w2.', line))), line);
   assert.equal(fromMaa(legacy.replace('A branch from the middle of w2.', 'sommerwire junctions: Explicit')).junctions, 'explicit', 'case does not matter, as for the other lines');
-  // every bundled example text is written as before; the VertX links carry their rule
+  // every bundled example text is written as before; the VertX presets carry their rule
   for (const ex of EXAMPLES) {
     if (VERTX.has(ex.name)) assert.equal((maa(build(ex)).match(/^Sommerwire JUNCTIONS: explicit\r?$/gm) || []).length, 1, ex.name);
     else assert.doesNotMatch(maa(build(ex)), /JUNCTIONS/, ex.name);

@@ -746,6 +746,13 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
       <summary>ON6URE Joeri Van Dooren · RF.Guru development and upstream review</summary>
       <h2>Later work in the RF.Guru edition</h2>
       <ul>
+        <li>Added the RF.Guru VertX D, 20–10 m, to the app and local MCP, designed in Sommerwire: VertX C’s tube is the
+          20 m radiator, the 17 and 15 m wires run straight up beside it and the 12 and 10 m wires slope up and out from
+          their own clamp holes. The tube height, lengths and slopes were tuned on the whole model for the lowest worst
+          SWR at the five band centres, with no matching device: 1.85 to 2.71, with 17 and 12 m above 2. It follows VertX C
+          in the RF.Guru Rigid Multiband Verticals group. The results are simulated, not measured.
+          <a href="help.html#change-vertx-d" target="_blank" rel="noopener">What changed</a> ·
+          <a href="validation/vertx-d/README.md" target="_blank" rel="noopener">Design, search and results</a>.</li>
         <li>Added the RF.Guru VertX to the app and local MCP in three layouts, each the model of a supplied Sommerwire share
           link with only its name changed: VertX A, the original layout; VertX B, with the 10 m wire sloped out; and
           VertX C, without the 40 and 80 m wires and with the 15 and 10 m wires sloped out. A 35 mm tube is radiator and
@@ -1345,6 +1352,37 @@ const VERTX_C = { name: 'RF.Guru VertX C, no 40/80 m wires, 15 and 10 m wires sl
   sources: [{ phase: 0, mag: 1, pos: 'w8b' }], loads: [], tls: [], objects: [], seg: {},
   ground: { height: 0, eps: 13, sigma: 0.005, type: 2, nf: 'sommerfeld' }, material: 1, z0: 50, ins: {}, boom: {},
   bands: [10.125, 14.175, 18.118, 21.225, 24.94, 28.5], junctions: 'explicit' };
+// RF.Guru VertX D, 20–10 m (ID 60, after C in RF.Guru Rigid Multiband Verticals; validation/vertx-d): designed and tuned in
+// Sommerwire for this release, not a supplied link. VertX C's tube, clamp, feed lead, radials, soil, copper and junction rule;
+// the 17 and 15 m wires straight up, the 12 and 10 m wires sloping up and out from their own holes (validation/vertx-d/model.mjs
+// makes these rows from geometry.json). Rows as above.
+const VERTX_D = { name: 'RF.Guru VertX D, 20–10 m', freq: 14.175,
+  comment: 'VertX D, 20–10 m: the tube of VertX C is the 20 m radiator, the 17 and 15 m wires run straight up beside it and ' +
+    'the 12 and 10 m wires slope up and out from their own clamp holes; no 30, 40 or 80 m element. Tube height, ' +
+    'lengths and slopes tuned in Sommerwire for the lowest worst SWR at 14.175, 18.118, 21.225, 24.94 and 28.5 MHz, ' +
+    'with no tuner or matching device. Aluminium tube 35 mm (r 17.5 mm), the radiator and mast: 4.22 m above the feed ' +
+    'clamp, 0.25 m modelled below it (0.30 m real; its foot cannot sit on the radial hub in a thin-wire model). Feed ' +
+    'clamp 0.30 m above the RVS radial plate; element holes 108.2 mm from the tube axis (17 m 0 deg, 12 m 90 deg, 15 ' +
+    'm 180 deg, 10 m 270 deg); the feed lead runs from the plate to the clamp at 45 deg with the source at the plate. ' +
+    '17 m wire 4.092 m and 15 m wire 3.432 m straight up, 89.9 mm clear of the tube, their tips 0.128 and 0.788 m ' +
+    'below its top. 12 m wire 2.98 m, its top 0.75 m out (about 15 deg from vertical); 10 m wire 2.517 m, its top ' +
+    '0.75 m out (about 17 deg). Lengths from the holes. SWR at the band centres 1.85, 2.17, 1.88, 2.71, 1.96 (20, 17, ' +
+    '15, 12, 10 m): 17 and 12 m stay above 2 (a taller tube helps 17 m and hurts 12 m), and no tube height, length or ' +
+    'slope within the design bounds brought the worst, 12 m, lower. The model makes every wire copper, the tube ' +
+    'included, because it has one material. Assumed: bare copper 1.6 mm wire, 64 radials of 10 m raised 5 cm (the ' +
+    'solver cannot model wire on the soil), average soil, spacers and ropes non-conductive, no coax or choke. ' +
+    'Simulated, not measured.',
+  wires: vertxWires([
+    [0, 0, 0.35, 0, 0, 4.57, 17.5, 22], [0, 0, 0.35, 0, 0, 0.1, 17.5, 2],
+    [0, 0, 0.35, 0.1082, 0, 0.35, 4, 1], [0, 0, 0.35, 0, 0.1082, 0.35, 4, 1],
+    [0, 0, 0.35, -0.1082, 0, 0.35, 4, 1], [0, 0, 0.35, 0, -0.1082, 0.35, 4, 1],
+    [0, 0, 0.35, 0.076509, 0.076509, 0.35, 4, 1], [0.076509, 0.076509, 0.05, 0.076509, 0.076509, 0.35, 1, -1],
+    [0.1082, 0, 0.35, 0.1082, 0, 4.442, 0.8, -1], [-0.1082, 0, 0.35, -0.1082, 0, 3.782, 0.8, -1],
+    [0, 0.1082, 0.35, 0, 0.8582, 3.234077, 0.8, -1], [0, -0.1082, 0.35, 0, -0.8582, 2.752663, 0.8, -1],
+    ...VERTX_RADIALS]),
+  sources: [{ phase: 0, mag: 1, pos: 'w8b' }], loads: [], tls: [], objects: [], seg: {},
+  ground: { height: 0, eps: 13, sigma: 0.005, type: 2, nf: 'sommerfeld' }, material: 1, z0: 50, ins: {}, boom: {},
+  bands: [14.175, 18.118, 21.225, 24.94, 28.5], junctions: 'explicit' };
 const EXAMPLES = [
   { name: '3-element Yagi, 20 m', freq: 14.15, wires: [yagiEl(0, 10.75, 10), yagiEl(3.2, 10.15, 10), yagiEl(6.6, 9.62, 10)],
     sources: [{ pos: 'w2c', phase: 0, mag: 1 }], loads: [], ground: { type: 2, height: 15, eps: 13, sigma: 0.005 }, material: 2, z0: 50,
@@ -1578,6 +1616,7 @@ const EXAMPLES = [
   VERTX_A,
   VERTX_B,
   VERTX_C,
+  VERTX_D,
 ];
 const clone = o => JSON.parse(JSON.stringify(o));
 function normalize(m) {
@@ -4504,7 +4543,7 @@ const FIXED_EXAMPLE_IDS = new Map([
   [EFOC30_FLAT_TOP, 43], [EFOC1712_FLAT_TOP, 44], [EFOC1712_SLOPER, 45],
   [EFHW_MONOBAND_160, 46], [EFHW_MONOBAND_80, 47], [EFHW_MONOBAND_40, 48], [EFHW4020_FLAT_TOP, 49], [EFHW20_FLAT_TOP, 50],
   [DX_COMMANDER_CLASSIC, 51], [DX_COMMANDER_SIGNATURE_9, 52], [DX_COMMANDER_EXPEDITION, 53], [DX_COMMANDER_EXPEDITION_SPEED, 54],
-  [DX_COMMANDER_RAPIDE, 55], [DX_COMMANDER_NEBULA, 56], [VERTX_A, 57], [VERTX_B, 58], [VERTX_C, 59]
+  [DX_COMMANDER_RAPIDE, 55], [DX_COMMANDER_NEBULA, 56], [VERTX_A, 57], [VERTX_B, 58], [VERTX_C, 59], [VERTX_D, 60]
 ]);
 const fixedExampleIds = new Set(FIXED_EXAMPLE_IDS.values());
 const EXAMPLE_INDEX_BY_ID = new Map();
@@ -4522,13 +4561,13 @@ EXAMPLES.forEach((ex, i) => {
 const RF_GURU_MONOBAND = 'RF.Guru Monoband';
 const RF_GURU_DUALBAND = 'RF.Guru Dualband';
 const RF_GURU_MULTIBAND = 'RF.Guru Multiband';
-// RF.Guru VertX A, B and C: a tube vertical with wire elements, from three supplied links
+// RF.Guru VertX A, B and C (three supplied links) and D (designed in Sommerwire): a tube vertical with wire elements
 const RF_GURU_RIGID_VERTICALS = 'RF.Guru Rigid Multiband Verticals';
 // DX Commander verticals, the two original ones (IDs 31 and 32) and the catalogue: full names as labels
 const DX_COMMANDER = 'DX Commander';
 const RF_GURU_MONOBAND_IDS = new Set([43, 46, 47, 48, 50]);
 const RF_GURU_DUALBAND_IDS = new Set([25, 26, 36, 42, 44, 45, 49]);
-const RF_GURU_RIGID_VERTICAL_IDS = new Set([57, 58, 59]);
+const RF_GURU_RIGID_VERTICAL_IDS = new Set([57, 58, 59, 60]);
 const EX_GROUPS = [RF_GURU_MONOBAND, RF_GURU_DUALBAND, RF_GURU_MULTIBAND, RF_GURU_RIGID_VERTICALS, DX_COMMANDER, '160 m', '80 m', '40 m', '20 m', 'Multi-band HF', 'VHF / UHF'];
 const exampleLabel = n => n.replace(/^RF\.Guru /, '');
 function exampleGroup(n, id) {

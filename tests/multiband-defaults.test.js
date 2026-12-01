@@ -48,8 +48,9 @@ const EFOC17_LAYOUT_BANDS = [7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5];
 const TERMILOOP_BANDS = [1.85, 3.6, 5.36, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5, 50.15];
 const DX_COMMANDER_BANDS = [7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5];
 // RF.Guru VertX A, B and C (tests/vertx.test.js): the supplied links' bands; they open at the links' 14.175 MHz, not
-// at their first band, and store no pattern view, so opening one keeps the view on screen as the links do
-const VERTX = ['RF.Guru VertX A, original layout', 'RF.Guru VertX B, 10 m wire sloped out', 'RF.Guru VertX C, no 40/80 m wires, 15 and 10 m wires sloped out'];
+// at their first band, and store no pattern view, so opening one keeps the view on screen as the links do. VertX D
+// (tests/vertx-d.test.js) does the same with its five bands, 20 to 10 m.
+const VERTX = ['RF.Guru VertX A, original layout', 'RF.Guru VertX B, 10 m wire sloped out', 'RF.Guru VertX C, no 40/80 m wires, 15 and 10 m wires sloped out', 'RF.Guru VertX D, 20–10 m'];
 const VERTX_BANDS = [3.65, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5];
 const EXPECTED = {
   'RF.Guru EFHW16080': [1.85, 3.65],
@@ -82,7 +83,8 @@ const EXPECTED = {
   'DX Commander Nebula 18 m, 80–17 m': [3.6, 5.36, 7.1, 10.125, 14.175, 18.118, 21.225],
   [VERTX[0]]: VERTX_BANDS,
   [VERTX[1]]: VERTX_BANDS,
-  [VERTX[2]]: VERTX_BANDS.slice(2)
+  [VERTX[2]]: VERTX_BANDS.slice(2),
+  [VERTX[3]]: VERTX_BANDS.slice(3)
 };
 
 test('band frequencies only on the examples that state them', () => {

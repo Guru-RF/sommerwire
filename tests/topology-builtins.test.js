@@ -130,8 +130,8 @@ const CROSS = (a, list) => list.map(b => (a < b ? 'w' + a + ' × w' + b : 'w' + 
 const YAGI = CROSS(10, [1, 2, 4, 5, 6, 7, 8]).concat(CROSS(13, [14, 15, 17, 18, 19, 20, 21, 22]));
 // name -> the short lines of its warnings; everything else has none. The only advisories are gaps (the dual-band
 // Yagi's driven element 10 mm off the boom axis and its boom end 15 mm from an element): open, and taken as meant.
-// the RF.Guru VertX presets are three supplied links as they are, joined at wire ends only, as their links are
-const VERTX = new Set(['RF.Guru VertX A, original layout', 'RF.Guru VertX B, 10 m wire sloped out', 'RF.Guru VertX C, no 40/80 m wires, 15 and 10 m wires sloped out']);
+// the RF.Guru VertX presets join at wire ends only: A, B and C as their supplied links are, and D (designed here) the same
+const VERTX = new Set(['RF.Guru VertX A, original layout', 'RF.Guru VertX B, 10 m wire sloped out', 'RF.Guru VertX C, no 40/80 m wires, 15 and 10 m wires sloped out', 'RF.Guru VertX D, 20–10 m']);
 const KNOWN = new Map([
   [GROUNDED, ['w1e+w2b+w8b – w12b, 0.050 mm apart']],
   // w1 (below the transformer) and w3 (the radiator) cross beside the 0.2 m link w4 that carries the loads
