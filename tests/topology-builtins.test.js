@@ -130,6 +130,8 @@ const CROSS = (a, list) => list.map(b => (a < b ? 'w' + a + ' × w' + b : 'w' + 
 const YAGI = CROSS(10, [1, 2, 4, 5, 6, 7, 8]).concat(CROSS(13, [14, 15, 17, 18, 19, 20, 21, 22]));
 // name -> the short lines of its warnings; everything else has none. The only advisories are gaps (the dual-band
 // Yagi's driven element 10 mm off the boom axis and its boom end 15 mm from an element): open, and taken as meant.
+// the RF.Guru VertX presets are three supplied links as they are, joined at wire ends only, as their links are
+const VERTX = new Set(['RF.Guru VertX A, original layout', 'RF.Guru VertX B, 10 m wire sloped out', 'RF.Guru VertX C, no 40/80 m wires, 15 and 10 m wires sloped out']);
 const KNOWN = new Map([
   [GROUNDED, ['w1e+w2b+w8b – w12b, 0.050 mm apart']],
   // w1 (below the transformer) and w3 (the radiator) cross beside the 0.2 m link w4 that carries the loads
@@ -146,7 +148,7 @@ test('every built-in example and bundled .maa: three known findings, silence els
   for (const it of items) {
     const m = numeric(it.edit), user = it.edit.wires.length, freqs = [+it.edit.freq].concat(it.edit.bands || []).filter((f, i, a) => a.indexOf(f) === i);
     const sc = T.scan(m, { userWires: user }), rep = T.analyze(m, freqs[0], { userWires: user, scan: sc });
-    assert.equal(rep.mode, 'legacy', it.name);
+    assert.equal(rep.mode, VERTX.has(it.name) ? 'explicit' : 'legacy', it.name);
     assert.deepEqual(rep.warnings.map(x => x.short), KNOWN.get(it.name) || [], it.name);
     assert.ok(rep.advisories.every(x => x.code === 'gap') && rep.advisories.length <= (/Yagi pair/.test(it.name) ? 4 : 0), it.name + ': ' + rep.advisories.map(x => x.short).join('; '));
     assert.ok(!rep.warnings.some(x => x.connected), it.name + ': nothing is joined by the mesh alone');

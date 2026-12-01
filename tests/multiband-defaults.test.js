@@ -47,6 +47,10 @@ const EFOC29_BANDS = [3.6, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5];
 const EFOC17_LAYOUT_BANDS = [7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5];
 const TERMILOOP_BANDS = [1.85, 3.6, 5.36, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5, 50.15];
 const DX_COMMANDER_BANDS = [7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5];
+// RF.Guru VertX A, B and C (tests/vertx.test.js): the supplied links' bands; they open at the links' 14.175 MHz, not
+// at their first band, and store no pattern view, so opening one keeps the view on screen as the links do
+const VERTX = ['RF.Guru VertX A, original layout', 'RF.Guru VertX B, 10 m wire sloped out', 'RF.Guru VertX C, no 40/80 m wires, 15 and 10 m wires sloped out'];
+const VERTX_BANDS = [3.65, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5];
 const EXPECTED = {
   'RF.Guru EFHW16080': [1.85, 3.65],
   'RF.Guru EFHW8040': [3.65, 7.1],
@@ -75,7 +79,10 @@ const EXPECTED = {
   'DX Commander Expedition, 40–10 m': DX_COMMANDER_BANDS,
   'DX Commander Expedition speed build, 40/20/15/10 m': [7.1, 14.175, 21.225, 28.5],
   'DX Commander Rapide, 30–10 m': [10.125, 14.175, 18.118, 21.225, 24.94, 28.5],
-  'DX Commander Nebula 18 m, 80–17 m': [3.6, 5.36, 7.1, 10.125, 14.175, 18.118, 21.225]
+  'DX Commander Nebula 18 m, 80–17 m': [3.6, 5.36, 7.1, 10.125, 14.175, 18.118, 21.225],
+  [VERTX[0]]: VERTX_BANDS,
+  [VERTX[1]]: VERTX_BANDS,
+  [VERTX[2]]: VERTX_BANDS.slice(2)
 };
 
 test('band frequencies only on the examples that state them', () => {
@@ -92,7 +99,7 @@ test('band frequencies only on the examples that state them', () => {
 for (const [name, bands] of Object.entries(EXPECTED)) {
   test(name + ': bands are amateur frequencies stated by the example and include its start frequency', () => {
     const ex = EXAMPLES[byName(name)];
-    assert.equal(ex.freq, name.startsWith('RF.Guru TermiLoop ') ? 7.1 : bands[0], 'preset start frequency');
+    assert.equal(ex.freq, name.startsWith('RF.Guru TermiLoop ') ? 7.1 : VERTX.includes(name) ? 14.175 : bands[0], 'preset start frequency');
     for (const f of bands) {
       assert.ok(HAM1.some(([lo, hi]) => f >= lo && f <= hi), f + ' MHz inside an IARU Region 1 band');
       const ranges = [...ex.comment.matchAll(/(\d+\.\d+)-(\d+\.\d+) MHz|(\d+\.\d+)-(\d+\.\d+)(?=,| and)/g)].map(m => [+(m[1] || m[3]), +(m[2] || m[4])]);
@@ -255,7 +262,7 @@ test('pattern menu offers Horizontal + vertical and keeps the other modes', () =
 });
 
 test('RF.Guru examples apply their saved view or keep the current view', () => {
-  const currentView = new Set([CENTRE_STUB, EFOC30, EFOC1712, EFOC1712_SLOPER]);
+  const currentView = new Set([CENTRE_STUB, EFOC30, EFOC1712, EFOC1712_SLOPER, ...VERTX]);
   for (const ex of EXAMPLES) {
     const view = ex.name.startsWith('RF.Guru ') && !currentView.has(ex.name) ? 'hv' : undefined;
     assert.equal(ex.pol, view, ex.name);

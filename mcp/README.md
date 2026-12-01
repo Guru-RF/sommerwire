@@ -492,6 +492,29 @@ call `solve` with `include_bands: false` and one `frequency`. The Nebula from 7.
 21–28.5 MHz bands of the others pass the work budget but may reach the 15 s deadline. Use local stdio for those.
 [Sources, coverage, results and solve times](../validation/dx-commander/README.md)
 
+For the RF.Guru Rigid Multiband Verticals group, pass one of these names as the `example`:
+
+- `RF.Guru VertX A, original layout` (menu ID 57, menu label VertX A, original layout) and
+  `RF.Guru VertX B, 10 m wire sloped out` (58, VertX B, 10 m wire sloped out): 3.65, 7.1, 10.125, 14.175, 18.118,
+  21.225, 24.94 and 28.5 MHz.
+- `RF.Guru VertX C, no 40/80 m wires, 15 and 10 m wires sloped out` (59, VertX C, no 40/80 m wires, 15 and 10 m wires
+  sloped out): 10.125, 14.175, 18.118, 21.225, 24.94 and 28.5 MHz.
+
+Each is a supplied share link as it is, with only the name changed. `validate_model`, `solve`, `export_maa` and
+`share_link` get the link's model. The calculation frequency is the link's 14.175 MHz, so `solve` returns 14.175 MHz
+first, and there is no view (`{}`). The junction rule is the link's: wires join at their ends only. `share_link`
+returns the link's payload under the new name. The presets have 75 to 79 wires and 1,336 to 1,502 unknowns per band,
+and their results are simulated, with the links' own assumptions.
+
+On local stdio, one frequency took 18.6 to 23.2 s on a desktop machine, so all bands in one call can exceed the 120 s
+budget. Over a stdio server with nothing else running, all bands of VertX A and B were stopped at 120 s, and VertX C
+finished in 119.3 s. Call `solve` with `include_bands: false` and one `frequency`, or raise
+`SOMMERWIRE_MCP_SOLVE_TIMEOUT_MS`. The hosted service refuses every band of all three, alone or together, with "The
+model exceeds the hosted solve work budget". The 64 radials alone count 1,344 segments against its 1,200 per
+frequency. The three preset names are available in local stdio from this checkout. For hosted MCP, pass the supplied
+`share_link` to `validate_model`, `export_maa` or the `share_link` tool rather than relying on its built-in catalog.
+[Links, results and timings](../validation/vertx/README.md)
+
 The original 8 m `RF.Guru TermiLoop approximation` built-in is retired. Pass the original saved URL as
 `share_link` to validate or solve it with its saved settings.
 [Original 8 m TermiLoop share](../tests/fixtures/termiloop-original.share)
@@ -524,7 +547,10 @@ fields), and the runtime files: the loader, the Dockerfile, `.dockerignore` and 
 files, and a tree of only those files gives the same answers as the checkout. `test/dx-commander.test.js` covers the
 DX Commander group: every tool takes the six presets and the two older verticals by name, a stdio solve of each
 preset matches the stored study, a link saved before the catalogue gives the same model and solve, and over a real
-HTTP server the hosted guard admits and refuses the bands listed above. The mesh convergence check of the page
+HTTP server the hosted guard admits and refuses the bands listed above. `test/vertx.test.js` covers the VertX presets:
+every tool takes the three names, each gives the model, frequency, view and solver input of its supplied link and a
+`share_link` with its link's payload under the new name. One stdio solve of VertX A matches the stored study, and the
+hosted guard refuses every band, also over a real HTTP server. The mesh convergence check of the page
 is not a tool and no code of it is on the server.
 
 ## How it reuses the app
