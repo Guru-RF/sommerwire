@@ -10,7 +10,8 @@ let browser;
 test.before(async () => { if (!skip()) browser = await launch(); });
 test.after(async () => { if (browser) await browser.close(); });
 
-const READY = `(() => { const b = document.querySelector('#bandRes'); return !!b && !b.hidden && !!b.querySelector('[data-band]') && !/Not calculated/.test(b.textContent) && /SWR/.test(b.textContent); })()`;
+// every band in (the bands arrive one by one; aria-busy marks the strip while some are still on their way)
+const READY = `(() => { const b = document.querySelector('#bandRes'); return !!b && !b.hidden && !!b.querySelector('[data-band]') && !/Not calculated/.test(b.textContent) && /SWR/.test(b.textContent) && !b.querySelector('[aria-busy="true"]'); })()`;
 async function open(o, tab) {
   const p = await browser.page(o);
   await p.until(READY, 90000);

@@ -131,6 +131,48 @@ test('phone: under the readout, inside the page width, no sideways scroll', { sk
   }
 });
 
+// A 3 mm gap between the mast and radial hub puts the same long endpoint list in a plain-text advisory.
+const mast = Array.from({ length: 11 }, (_, i) => w(0, 0, 21.003 - i, 0, 0, 20.003 - i));
+const radials = Array.from({ length: 64 }, (_, i) => {
+  const angle = 2 * Math.PI * i / 64;
+  return w(0, 0, 10, (10 * Math.cos(angle)).toFixed(6), (10 * Math.sin(angle)).toFixed(6), 10);
+});
+const radialModel = { ...FEED4, name: '64 radial layout test', wires: [...mast, ...radials], sources: [{ pos: 'w6c', phase: 0, mag: 1 }],
+  ground: { type: 0, height: 0 }, junctions: 'explicit' };
+const hub = radials.map((_, i) => 'w' + (i + 12) + 'b').join('+');
+
+for (const width of [390, 1440]) {
+  test('75 wires and a 64-endpoint junction wrap inside Geometry at ' + width + 'px', { skip: skip(), timeout: 180000 }, async () => {
+    const p = await browser.page({ width, height: 900, mobile: width === 390, url: await link(radialModel, 3.6) });
+    await p.until(`document.querySelector('#geomJn')?.textContent.includes('×64')`, 90000);
+    const report = await p.evaluate(`(() => {
+      const box = document.querySelector('#geomSum'), bounds = box.getBoundingClientRect();
+      const rows = [...box.querySelectorAll('.gl')];
+      const range = document.createRange();
+      const spilling = rows.filter(row => {
+        range.selectNodeContents(row);
+        return [...range.getClientRects()].some(r => r.left < bounds.left || r.right > bounds.right);
+      }).map(row => row.querySelector('b').textContent);
+      range.selectNodeContents(box);
+      const selection = getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      return { selected: selection.toString(), spilling, boxLeft: bounds.left, boxRight: bounds.right,
+        boxWidth: box.clientWidth, boxScroll: box.scrollWidth, pageWidth: document.documentElement.scrollWidth };
+    })()`);
+    const wires = radialModel.wires.map((_, i) => 'w' + (i + 1) + (i < mast.length ? ' 1.00' : ' 10.00'));
+    assert.ok(report.selected.includes(wires.join(' · ')), 'all 75 wire IDs and lengths can be copied');
+    assert.ok(report.selected.includes(hub + ' ×64'), 'the entire junction and multiplicity can be copied');
+    assert.ok(report.selected.includes('w11e – ' + hub + ', 3.00 mm apart'), 'the advisory can be copied');
+    assert.match(report.selected, /… and 1 more/);  // first ten junctions
+    assert.match(report.selected, /… and 54 more/); // first twelve open ends
+    assert.deepEqual(report.spilling, [], 'row content beyond the Geometry panel at ' + width + 'px');
+    assert.ok(report.boxScroll <= report.boxWidth);
+    assert.ok(report.boxLeft >= 0 && report.boxRight <= width && report.pageWidth <= width);
+    await p.close();
+  });
+}
+
 test('?embed=1: no geometry box', { skip: skip(), timeout: 120000 }, async () => {
   const p = await browser.page({ width: 600, height: 247, url: '?embed=1' });
   await p.until(`!!document.querySelector('#embedBandResult') && /MHz/.test(document.querySelector('#embedBandResult').textContent) && !/Calculating/.test(document.querySelector('#embedBandResult').textContent)`, 90000);

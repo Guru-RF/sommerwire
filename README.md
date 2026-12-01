@@ -22,6 +22,15 @@ Koen created Sommerwire with Claude Opus 5.5 in November 2026 and maintains the
 and unsupported buried wires, and reported issues Koen addressed separately. [Upstream PR #2](https://github.com/KoenVdH/sommerwire/pull/2) ·
 [Upstream PR #6](https://github.com/KoenVdH/sommerwire/pull/6) · [Upstream reports and outcomes](CONTRIBUTION-HISTORY.md#joeris-upstream-reports-and-fixes)
 
+Joeri's browser performance release brings the band results of a multiband model sooner, in the browser itself. The
+selected band still comes first, impedance before far field. Then, on a computer with cores to spare, a small pool of
+extra browser workers solves the other bands side by side, and each band appears in its own place as soon as it is
+solved. An edit or another band stops work that is no longer needed, without an error, and a band that cannot be
+solved, such as one that needs more than 2,500 unknowns, says why while the other bands stay. The numbers are the same
+as with one worker. Phones and tablets use at most two extra workers; small devices, the embed and `?workers=1` keep
+one worker, as before. Nothing is sent to a server. How much sooner depends on the device.
+[What changed](help.html#change-browser-performance)
+
 Beside Koen's two original DX Commander verticals, which are unchanged, Joeri added six **DX Commander** starting
 models to the RF.Guru edition: Classic, Signature 9, Expedition, Expedition speed build, Rapide and Nebula 18 m. They
 are rebuilt from the manufacturer's public guides, and their results are simulated, not measured.
