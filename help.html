@@ -117,6 +117,8 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f
 <h3 id="h-readout">The readout strip</h3>
 <p>After every calculation the strip at the top shows the frequency, feed impedance R + jX of the first source (after its balun, if it has one; with a feed line, at the radio; with a tuner at the radio, what the tuner sees), SWR against the reference impedance (likewise), maximum gain (dBi), the antenna's efficiency (see <a href="#m-eff">Antenna efficiency</a>), F/B, the elevation of the main lobe and the dominant polarization. The status line underneath gives the number of segments and unknowns, the time taken and how many warnings were raised; warnings are listed on the Calculate tab and should be read, because they flag situations where the numbers are not trustworthy.</p>
 
+<p><b>Feed height</b> gives the height of the first source used in the calculation. A centre source uses the mesh node nearest the middle of its wire. <b>Top height</b> gives the height of the highest wire endpoint in the solved mesh. Both include the ground height offset and read <b>n/a (free space)</b> in free space. After an edit, the heights stay with the last completed result.</p>
+
 <h3 id="h-geometry">Geometry tab</h3>
 <p>The top section holds the antenna name, the design frequency and an editable <b>comment</b>: the comment section of a <code>.maa</code> file is shown there when you open it, and whatever you type is written back on <b>Save .maa</b>.</p>
 <p>The model as tables. Every cell accepts an expression with <code>+ − * / ( )</code> and the constants <code>R</code> (one wavelength at the design frequency), <code>I</code> (inch) and <code>F</code> (foot), for example <code>R/4</code> or <code>33*F</code>.</p>

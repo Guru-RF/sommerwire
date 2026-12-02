@@ -69,10 +69,12 @@ label.file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .readout { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; display: grid; grid-template-columns: repeat(auto-fit, minmax(124px, 1fr)); overflow: hidden; }
 .ro.wide { grid-column: span 2; }
 .ro { padding: 10px 14px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-bottom: -1px; min-width: 0; }
-.ro:last-child { border-right: 0; }
+.ro:last-of-type { border-right: 0; }
 .ro .k { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
 .ro .v { font-family: var(--f-mono); font-size: 18px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ro .v small { font-size: 12px; color: var(--muted); }
+.heights { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 2px 20px; margin: 0; padding: 4px 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.heights b { color: var(--ink); font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
 .v.good { color: var(--good); } .v.warn { color: var(--warn); } .v.bad { color: var(--bad); }
 .status { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); min-height: 20px; flex-wrap: wrap; }
 .pill { display: inline-block; padding: 1px 9px; border-radius: 99px; font-size: 11.5px; font-weight: 600; letter-spacing: 0.03em; border: 1px solid currentColor; }
@@ -241,6 +243,10 @@ footer a { color: var(--accent); }
     <div class="ro"><div class="k">F/B</div><div class="v" id="roFB">–</div></div>
     <div class="ro"><div class="k">Elevation</div><div class="v" id="roEl">–</div></div>
     <div class="ro"><div class="k">Polarization</div><div class="v" id="roPol">–</div></div>
+    <p class="heights">
+      <span title="Height above ground at the first source used in the calculation">Feed height <b id="roFH">–</b> <small id="roFHAt"></small></span>
+      <span title="Highest wire endpoint above ground in the solved mesh">Top height <b id="roTH">–</b> <small id="roTHAt"></small></span>
+    </p>
   </section>
   <div class="status" id="status"></div>
 
@@ -947,6 +953,20 @@ self.onmessage = (e) => {
     }
   } catch (err) { self.postMessage({ id, ok: false, error: err.message || String(err) }); }
 };
+function wireHeights(r) {
+  const mesh = r.mesh;
+  if (!mesh.hasGround) return null;
+  // Mesh coordinates already include the ground height offset.
+  const point = MM.portPoint(mesh, r.sources[0].spec);
+  let top = null, topWire = null;
+  for (const list of mesh.wireSegs) {
+    if (!list.length) continue;
+    const first = mesh.segs[list[0]], last = mesh.segs[list[list.length - 1]];
+    const z = Math.max(first.p0[2], last.p1[2]);
+    if (Number.isFinite(z) && (top === null || z > top)) { top = z; topWire = first.wire; }
+  }
+  return { feed: point && point[2], top, topWire };
+}
 function tunPt(t) { return t && { eta: t.eta, at: t.at, type: t.type, ok: t.ok, swrIn: t.swrIn }; }
 function feedPt(d) { return d && { R: d.R, X: d.X, swr: d.swr, eta: d.eta }; }
 function effPt(e) { return e && { rad: e.rad, ground: e.ground, cond: e.wire + e.ins, load: e.load, line: e.line, approx: e.approx }; }
@@ -969,6 +989,7 @@ function pack(model, f) {
   for (const e of gEls) for (const d of gAzs) { const G = a.pat.gain(e, d); gT.push(toDb(G.tot)); gH.push(toDb(G.h)); gV.push(toDb(G.v)); }
   const grid = { els: gEls, azs: gAzs, tot: gT, h: gH, v: gV };
   return { grid, f, R: a.R, X: a.X, swr: a.swr, z0: a.z0, approx: a.approx, capDb: a.capDb, gain: a.gain, gainH: a.gainH, gainV: a.gainV, fb: a.fb, el: a.el, az: a.az, pol: a.pol,
+    heights: wireHeights(r),
     N: r.N, nseg: r.mesh.segs.length, sources: r.sources, Pin: r.Pin, eff: a.eff, feed: a.feed, xfmr: a.xfmr, tuner: a.tuner, segs, cutAz: az, cutEl: el, warnings: r.warnings, earthed: r.earthed, ground: g, height: model.ground.height };
 }`;
 let worker = null, workerUrl = null;
@@ -1031,9 +1052,20 @@ function setStatus(kind, text) {
   $('#status').innerHTML = '<span class="pill ' + cls + '">' + lab + '</span><span></span>';
   $('#status span:last-child').textContent = text || '';
 }
+function renderHeights(r) {
+  const h = r?.heights, unavailable = !r ? '–' : r.ground ? 'n/a' : 'n/a (free space)';
+  const show = (id, z, at) => {
+    const placed = Number.isFinite(z);
+    $(id).textContent = placed ? fmt(z) + ' m' : unavailable;
+    $(id + 'At').textContent = placed ? '(' + at + ')' : '';
+  };
+  show('#roFH', h?.feed, r?.sources[0]?.spec);
+  show('#roTH', h?.top, h && 'w' + (h.topWire + 1));
+}
 function swrClass(s) { return s <= 1.5 ? 'good' : s <= 2.5 ? 'warn' : 'bad'; }
 function renderReadout() {
   const r = S.last;
+  renderHeights(r);
   const set = (id, html, cls) => { const el = $(id); el.innerHTML = html; el.className = 'v' + (cls ? ' ' + cls : ''); };
   if (!r) { ['#roF', '#roZ', '#roSWR', '#roG', '#roEff', '#roFB', '#roEl', '#roPol'].forEach(i => set(i, '–')); return; }
   set('#roF', fmt(r.f, 3) + ' <small>MHz</small>');
