@@ -1666,15 +1666,18 @@
       // phasing box; the first source's line is what the readout shows, and the share passed on is for all lines
       const single = res.sources.length === 1, first = feedLineAtLoad(line, f, Zf);
       const lossDb = eta => eta > 0 ? -10 * Math.log10(eta) : null;
+      // Only a matched antenna-side tuner is in circuit at the load end of the coax.
+      const loadTuner = tuner && tuner.at === 'antenna' && tuner.ok ? tuner : null;
+      const tunerEta = loadTuner ? loadTuner.eta : 1;
       const lines = res.sources.map((sr, i) => {
         const fl = i === 0 ? first : feedLineAtLoad(line, f, [sr.R, sr.X]);
         let Pa = sr.P, Pr = null, eta = null;
-        if (single && Pa > 0 && fl.eta > 0 && (!xfmr || xfmr.eta > 0)) {
-          // Keep the forward power figures for a single driven antenna.
+        if (single && Pa > 0 && fl.eta > 0 && (!xfmr || xfmr.eta > 0) && tunerEta > 0 && Number.isFinite(tunerEta)) {
           if (xfmr) Pa /= xfmr.eta;
+          Pa /= tunerEta;
           Pr = Pa / fl.eta;
           eta = fl.eta;
-        } else if (!xfmr && !(tuner && tuner.ok)) {
+        } else if (!xfmr && !loadTuner) {
           // The solved peak current is at the antenna. An ideal n:1 impedance ratio multiplies |I|² by n
           // at the coax. Its passive dissipation adds to signed Pa even when another source drives this port.
           const current2 = (sr.Ir * sr.Ir + sr.Ii * sr.Ii) * sr.ratio;
