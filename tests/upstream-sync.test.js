@@ -272,22 +272,23 @@ test('licence: MIT everywhere it is stated now; Apache-2.0 and the Unlicense onl
 });
 
 /* ---------- docs ---------- */
-test('docs: Koen first; the upstream changes named in README, Help and the footer, undated until the release is recorded', () => {
+test('docs: Koen first; the upstream changes named in README, Help and the footer, with the verified fork PR', () => {
   const opening = readme.slice(0, readme.indexOf('## Features'));
   assert.ok(opening.indexOf('ON9PK Koen Van den Heuvel') < opening.indexOf('Koen\'s upstream changes up to [eb1df17]'));
   assert.ok(opening.indexOf('Koen\'s upstream changes up to [eb1df17]') < opening.indexOf('Joeri added **RF.Guru VertX D'), 'newest first');
+  assert.match(opening, /\[Integration PR #90\]\(https:\/\/github\.com\/Guru-RF\/sommerwire\/pull\/90\)/);
   const changes = section('<h2 id="h-changes">', '<h2 id="h-licence">', help);
   const first = section('<h3 id="change-upstream-sync">', '<h3 id="change-vertx-d">', changes);
-  assert.match(first, /^<h3 id="change-upstream-sync">Koen’s upstream changes and the MIT License<\/h3>/, 'no date until it is merged');
+  assert.match(first, /^<h3 id="change-upstream-sync">Koen’s upstream changes and the MIT License<\/h3>/);
   for (const sha of ['eb1df17']) assert.match(first, new RegExp('commit/' + sha));
   assert.match(first, /IDs 61 to 65/); assert.match(first, /<code>\?embed=1<\/code> presentation is unchanged/);
-  assert.doesNotMatch(first, /github\.com\/Guru-RF\/sommerwire\/pull\//, 'no PR is cited before it exists');
   const footer = section('ON6URE Joeri Van Dooren · RF.Guru development', '</details>');
   const item = footer.slice(footer.indexOf('<li>'), footer.indexOf('</li>'));
   assert.match(item, /Koen’s upstream changes up to eb1df17/);
   assert.match(item, /href="help\.html#change-upstream-sync"/);
   assert.match(item, /compare\/0b99051ae5e9d55210973ea21f419c0da7783556\.\.\.eb1df17a1692713c21fd96f8b940c72fb79e7916/);
-  assert.doesNotMatch(item, /version \d|pull\/\d/);
+  assert.match(item, /href="https:\/\/github\.com\/Guru-RF\/sommerwire\/pull\/90"[^>]*>Integration PR #90<\/a>/);
+  assert.doesNotMatch(item, /version \d/);
   // [system lane] the radio side came in with the rest: the first disclosure says so, Koen's work first, and ID 66 and
   // load type 4 are named; nothing in the README or the footer still says it waits for a later release
   assert.match(item, /his radio side[^]*coax[^]*ununs and baluns[^]*ferrite chokes[^]*L and T tuners[^]*ID 66/);
