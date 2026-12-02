@@ -70,8 +70,8 @@ const GROUP_IDS = [
   ['80 m', [13]],
   ['40 m', [3, 4, 6, 12, 19]],
   ['20 m', [0, 1, 2, 5, 14, 15, 20]],
-  ['Multi-band HF', [7, 8, 9, 10, 11, 16, 17, 21, 23, 24]],
-  ['VHF / UHF', [33]]
+  ['Multi-band HF', [7, 8, 9, 10, 11, 16, 17, 21, 23, 24, 66]],   // 66: upstream's EFOC29 with 25 m of RG-58 (tests/system-chain.test.js)
+  ['VHF / UHF', [33, 61, 62, 63, 64, 65]]
 ];
 
 test('preset registry excludes retired TermiLoop ID 37 and its built-in name', () => {
@@ -132,7 +132,7 @@ test('DOM: native RF.Guru groups, stable option IDs, other groups and EFOC29 fla
     assert.equal(o.text, o.name, 'other labels unchanged');
   }
   const options = groups.flatMap(g => g.options).sort((a, b) => +a.value - +b.value);
-  assert.deepEqual(options.map(o => +o.value), Array.from({ length: 61 }, (_, i) => i).filter(i => i !== 29 && i !== 37));
+  assert.deepEqual(options.map(o => +o.value), Array.from({ length: 67 }, (_, i) => i).filter(i => i !== 29 && i !== 37));   // 66: the EFOC29 with RG-58
   assert.deepEqual(options.filter(o => +o.value >= 30).map(o => o.text), [
     GURU[4].replace(/^RF\.Guru /, ''), 'DX Commander vertical, fed against the ground',
     'DX Commander vertical, 16 × 5 m radials', 'Dual-band Yagi pair, 2 m and 70 cm, on a mast',
@@ -140,7 +140,12 @@ test('DOM: native RF.Guru groups, stable option IDs, other groups and EFOC29 fla
     EFOC8.replace(/^RF\.Guru /, ''), TERMILOOP_12M.replace(/^RF\.Guru /, ''),
     TERMILOOP_12M_FEED_END.replace(/^RF\.Guru /, ''),
     EFOC17_SLOPER.replace(/^RF\.Guru /, ''), EFOC17_INVERTED_L.replace(/^RF\.Guru /, ''),
-    'EFOC8040 sloper, 80/40 m, 4:1, centre stub', EFOC30, EFOC1712, EFOC1712_SLOPER, ...EFHW_MONO, EFHW4020, EFHW20, ...DX_COMMANDER, ...VERTX
+    'EFOC8040 sloper, 80/40 m, 4:1, centre stub', EFOC30, EFOC1712, EFOC1712_SLOPER, ...EFHW_MONO, EFHW4020, EFHW20, ...DX_COMMANDER, ...VERTX,
+    // IDs 61-65: Koen's VHF/UHF examples from upstream (tests/upstream-sync.test.js)
+    '6 m, 3-element Yagi, 10 m up', '2 m, quarter-wave ground plane, 45° radials', '2 m, 5/8-wave vertical with base coil',
+    '2 m, 6-element Yagi, direct 50 Ω feed', '70 cm, 9-element Yagi, direct 50 Ω feed',
+    // ID 66: Koen's EFOC29 with 25 m of RG-58 to the radio (upstream eb1df17; tests/system-chain.test.js)
+    'EFOC29 end-fed, flat top at 8 m, with 25 m of RG-58 to the radio'
   ]);
   await p.key('Escape', 'Escape', 27);
   for (const [steps, name] of [[1, 'RF.Guru ' + EFOC30], [2, 'RF.Guru ' + EFHW_MONO[0]], [4, 'RF.Guru ' + EFHW_MONO[2]], [5, 'RF.Guru ' + EFHW20], [6, GURU[0]], [8, EFOC8], [11, 'RF.Guru ' + EFOC1712_SLOPER], [12, 'RF.Guru ' + EFHW4020], [13, GURU[5]], [14, FLAT]]) {

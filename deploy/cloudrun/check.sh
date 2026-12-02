@@ -32,7 +32,7 @@ case "$mode" in
     grep -Fxq 'CMD ["node", "mcp/src/http.js"]' "$root/Dockerfile" || sw_die 'Unexpected runtime entrypoint.'
     grep -Fq 'npm ci --omit=dev' "$root/Dockerfile" || sw_die 'Build must install locked production dependencies.'
     [[ $(grep -m1 -Ev '^([[:space:]]*#|[[:space:]]*$)' "$root/.dockerignore") == '*' ]] || sw_die 'Expected a build-context allowlist.'
-    for subtree in 'mcp/**' 'mcp/src/**' 'LICENSES/**'; do
+    for subtree in 'mcp/**' 'mcp/src/**'; do
       grep -Fxq "$subtree" "$root/.dockerignore" || sw_die "Missing recursive exclusion for $subtree."
     done
     printf 'Local runtime manifest and Dockerfile checks passed.\n' ;;

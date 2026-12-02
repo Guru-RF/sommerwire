@@ -1,4 +1,4 @@
-/* Sommerwire — by ON9PK Koen Van den Heuvel. Upstream material: Unlicense. Original RF.Guru fork contributions: Apache-2.0. See repository LICENSE for scope and earlier grants. */
+/* Sommerwire — Copyright (c) 2026 ON9PK Koen Van den Heuvel, Copyright (c) 2026 ON6URE Joeri Van Dooren (RF.Guru). MIT License (see LICENSE). */
 /* RF.Guru VertX D, 20–10 m: the source model (README.md here). geometry.json holds the design parameters; this file turns
  * them into wires, exactly as the preset VERTX_D in index.html stores them (x1, y1, z1, x2, y2, z2 in m, radius in mm,
  * segments, -1 automatic). Kept from VertX C: the 35 mm tube with its 22 segments from the clamp and its foot, the five

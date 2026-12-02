@@ -11,7 +11,8 @@ test.before(async () => { if (!skip()) browser = await launch(); });
 test.after(async () => { if (browser) await browser.close(); });
 
 const READY = `(() => /m/.test(document.querySelector('#roTH').textContent) && /m/.test(document.querySelector('#roFH').textContent))()`;
-const TILES = `(() => [...document.querySelectorAll('.readout > .ro')].map(t => { const r = t.getBoundingClientRect();
+// the visible tiles (the radio-end tile shows only with a radio side)
+const TILES = `(() => [...document.querySelectorAll('.readout > .ro')].filter(t => !t.hidden).map(t => { const r = t.getBoundingClientRect();
   return { k: t.querySelector('.k').textContent, top: Math.round(r.top), left: Math.round(r.left), w: Math.round(r.width), v: (t.querySelector('.v') || {}).textContent, s: ((t.querySelector('.s') || {}).textContent) || '' }; }))()`;
 const ROW = `(() => { const r = document.querySelector('.readout').getBoundingClientRect(); return { w: Math.round(r.width), sw: document.documentElement.scrollWidth, vw: innerWidth }; })()`;
 const choose = name => `(() => { const s = document.querySelector('#exampleSel'); const o = [...s.options].find(o => o.textContent === ${JSON.stringify(name)});

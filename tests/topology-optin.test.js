@@ -81,11 +81,11 @@ test('share links: the opt-in travels as one more model field; a link without it
   const back = await SWShare.decode(hash);
   assert.equal(back.model.junctions, 'explicit');
   assert.deepEqual(numeric(back.model), numeric(TEE({ junctions: 'explicit' })));
-  // every example but the VertX presets: no junctions key in the payload
+  // every example but the VertX presets: no junctions key in the payload; Koen's EFOC29 with RG-58 (ID 66) carries its feed line
   for (const ex of EXAMPLES) {
     const m = build(ex);
     assert.deepEqual(Object.keys(payloadOf(await SWShare.encode({ model: m, calcFreq: +m.freq, view: {} })).model),
-      VERTX.has(ex.name) ? LEGACY_KEYS.concat('junctions') : LEGACY_KEYS, ex.name);
+      VERTX.has(ex.name) ? LEGACY_KEYS.concat('junctions') : ex.name === 'EFOC29 end-fed, flat top at 8 m, with 25 m of RG-58 to the radio' ? LEGACY_KEYS.concat('feed') : LEGACY_KEYS, ex.name);
   }
 });
 

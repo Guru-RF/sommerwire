@@ -1,4 +1,4 @@
-/* Sommerwire — by ON9PK Koen Van den Heuvel. Upstream material: Unlicense. Original RF.Guru fork contributions: Apache-2.0. See repository LICENSE for scope and earlier grants. */
+/* Sommerwire — Copyright (c) 2026 ON9PK Koen Van den Heuvel, Copyright (c) 2026 ON6URE Joeri Van Dooren (RF.Guru). MIT License (see LICENSE). */
 /* Opt-in mesh-convergence check (convergence.js), RF.Guru fork contribution: the controlled cases and the DX
  * Commander, as numbers. Writes results.json next to this file.
  *   node validation/convergence/study.js          about 20 s

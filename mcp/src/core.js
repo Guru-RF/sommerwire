@@ -1,4 +1,4 @@
-/* Sommerwire MCP — RF.Guru fork contribution, Apache-2.0. The upstream Sommerwire app by ON9PK Koen Van den Heuvel remains under the Unlicense. See the repository LICENSE for scope. */
+/* Sommerwire MCP — Copyright (c) 2026 ON6URE Joeri Van Dooren (RF.Guru). It runs the Sommerwire app, Copyright (c) 2026 ON9PK Koen Van den Heuvel. MIT License (see the repository LICENSE). */
 /* What the MCP tools do, without the protocol: strict argument schemas, one model source turned into the app's
  * editable model, validation with the share-link bounds, assumptions and labels, share links and .maa export.
  * Solving runs in an isolated worker (see solver.js); everything here is bounded and synchronous or nearly so. */
@@ -39,10 +39,33 @@ const Wire = z.strictObject({ x1: Cell, y1: Cell, z1: Cell, x2: Cell, y2: Cell, 
 const Source = z.strictObject({ pos: Pos, phase: Cell.optional().describe('Degrees; default 0.'), mag: Cell.optional().describe('Volts; default 1.'), ratio: Cell.optional().describe('Ideal lossless transformer ratio (Balun) on the source, e.g. 4 or 49.') });
 // [feed-network lane] load type 3: a measured one-port series impedance table (zf), with the description of its reference plane
 const ZfRow = z.tuple([z.number().finite(), z.number().finite(), z.number().finite()]);
-const Load = z.strictObject({ pos: Pos, type: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]).optional().describe('0 series LC, 1 R + jX, 2 parallel LC (trap), 3 measured Z(f) table (needs zf).'),
+const Load = z.strictObject({ pos: Pos, type: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3), z.literal(4)]).optional().describe('0 series LC, 1 R + jX, 2 parallel LC (trap), 3 measured Z(f) table (needs zf), 4 ferrite choke (needs core, mix, stack, N and Cs).'),
   L: Cell.optional(), C: Cell.optional(), Q: Cell.optional(), Qc: Cell.optional(), Cp: Cell.optional(), R: Cell.optional(), X: Cell.optional(),
   zf: z.array(ZfRow).min(1).max(LIMITS.zfRows).optional().describe('Load type 3 only. Measured series impedance of the part between the two terminals of the gap, as rows [frequency MHz, R ohm, X ohm] (an inductive X is positive), frequencies increasing, R not negative. R and X are interpolated linearly between rows; a frequency outside the rows is refused, never extrapolated; non-passive rows are refused, never repaired. It is a one-port: not a transformer, and on a feed-line shield wire only that conductor\'s series common-mode impedance, not a mixed-mode choke.'),
-  plane: z.string().max(LIMITS.plane).optional().describe('Load type 3 only. The reference plane of the measurement in words (where the two terminals are, how it was calibrated). Shown as given; not checked.') });
+  plane: z.string().max(LIMITS.plane).optional().describe('Load type 3 only. The reference plane of the measurement in words (where the two terminals are, how it was calibrated). Shown as given; not checked.') ,
+  // [system lane] load type 4: a ferrite choke wound on a Fair-Rite toroid (upstream's model); type 3 stays the measured table
+  core: z.enum(Object.keys(MM.TOROIDS)).optional().describe('Load type 4 only. Toroid: ' + Object.keys(MM.TOROIDS).join(', ') + '.'),
+  mix: z.enum(Object.keys(MM.FERRITE)).optional().describe('Load type 4 only. Fair-Rite material, as text: ' + Object.keys(MM.FERRITE).join(', ') + '.'),
+  stack: z.number().int().min(1).max(20).optional().describe('Load type 4 only. Cores stacked.'),
+  N: z.number().gt(0).max(200).optional().describe('Load type 4 only. Turns through the core(s).'),
+  Cs: z.number().min(0).max(1000).optional().describe('Load type 4 only. Winding capacitance across the choke, pF (3 is typical for a single-layer winding).') });
+// [system lane] the radio side (upstream's fields): a feed line, a real unun or balun at the first source, a tuner
+const Num = (lo, hi) => z.number().min(lo).max(hi);
+const Feed = z.strictObject({ cable: z.string().max(40).optional().describe('Cable: ' + MM.CABLES.map(c => c.id).join(', ') + ', or a name of your own with custom true and z0, vf, k1 and k2.'),
+  len: Num(0, 10000).optional().describe('Length in metres (0 or absent: no feed line).'), z0: Num(1, 1000).optional(), vf: Num(0.1, 1).optional(),
+  k1: Num(0, 1000).optional().describe('Matched loss in dB/100 m = k1 sqrt(f) + k2 f, f in MHz.'), k2: Num(0, 1000).optional(), custom: z.boolean().optional(),
+  pw: Num(0, 1e6).optional().describe('Transmit power in W, 0 to 1e6 (default 100 when absent; 0 is 0 W: nothing heats): the watts of system.shares and the heating of ferrite cores. Kept with or without a feed line.'), duty: z.number().gt(0).max(1).optional().describe('Duty cycle of the mode, 0 to 1 (default 1, key down).'),
+  amb: Num(-50, 150).optional().describe('Air temperature around the cores, °C (default 50).') }).describe('Feed line from the radio and the transmit conditions.');
+const Xfmr = z.strictObject({ topo: z.enum(MM.XFMR_TOPOS).describe('auto: a transformer with primary and secondary windings (Np, Ns); ruthroff or guanella: transmission-line windings (N turns of line z0).'),
+  core: z.enum(Object.keys(MM.TOROIDS)), mix: z.enum(Object.keys(MM.FERRITE)), stack: z.number().int().min(1).max(20),
+  Np: Num(0, 100).optional(), Ns: Num(0, 400).optional(), N: Num(0, 200).optional(), lleak: Num(0, 1e4).optional().describe('Leakage inductance, nH per turn squared.'),
+  cs: Num(0, 1e4).optional().describe('Secondary capacitance, pF.'), ccomp: z.union([z.literal('auto'), Num(0, 1e5)]).optional().describe('Input compensation capacitor in pF, or auto.'),
+  wire: Num(0.05, 10).optional().describe('Wire diameter, mm.'), z0: Num(1, 1000).optional(), vf: Num(0.1, 1).optional(),
+  lineLoss: Num(0, 100).optional().describe('Matched loss of the winding line in dB per metre at 10 MHz, scaled with the square root of the frequency (default 0.05, which is 5 dB per 100 m).'), len: Num(0, 100).optional(),
+  id: z.string().max(80).optional() }).describe('A real unun or balun with losses at the first source, in place of its ideal ratio. The page\'s presets: ' + MM.XFMR_PRESETS.map(x => x.id).join('; ') + '.');
+const Tuner = z.strictObject({ type: z.enum(MM.TUNER_TYPES).describe('none: a radio of the model\'s reference impedance z0 (default 50 ohm) without a tuner (the mismatch is taken at the radio); ideal: a lossless match; L or T: a network with lossy parts.'),
+  at: z.enum(['radio', 'antenna']).optional(), qL: Num(1, 1e9).optional(), qC: Num(1, 1e9).optional(), cmax: z.number().gt(0).max(1e6).optional().describe('Largest capacitor, pF.'),
+  lmax: z.number().gt(0).max(1e4).optional().describe('Largest coil, µH.') }).describe('The tuner, or the radio without one. Absent: not modelled (no mismatch is taken).');
 const Line = z.strictObject({ p1: Pos, p2: Pos, z0: Cell.optional(), vf: Cell.optional(), len: Cell.optional(), loss: Cell.optional(), lossF: Cell.optional(), rev: z.boolean().optional() });
 const House = z.strictObject({ type: z.literal('house').optional(), x: Cell.optional(), y: Cell.optional(), len: Cell.optional(), wid: Cell.optional(), eave: Cell.optional(), ridge: Cell.optional(),
   rot: Cell.optional(), grid: Cell.optional(), rEarth: Cell.optional(), roof: z.enum(['metal', 'none']).optional(), gutters: z.enum(['metal', 'none']).optional(),
@@ -66,6 +89,7 @@ export const ModelSchema = z.strictObject({
   boom: z.strictObject({ d: Cell.optional(), mount: z.enum(['none', 'bonded', 'insulated']).optional(), axis: z.enum(['x', 'y', 'z']).optional() }).optional(),
   bands: z.array(Freq).max(LIMITS.bands).optional(),
   // the junction opt-in (topology.js); absent or 'legacy' is the rule every model had before
+  feed: Feed.optional(), xfmr: Xfmr.optional(), tuner: Tuner.optional(),   // [system lane]
   junctions: z.enum(['legacy', 'explicit']).optional().describe('Where wires are joined. legacy (default): wherever two mesh nodes fall on one point, which for a wire end on the inside of another wire, or for wires that cross, depends on the segment count. explicit: at wire ends only, at every segmentation.')
 }).describe('A Sommerwire model as the app edits it (the share-link model schema).');
 
@@ -116,6 +140,8 @@ export async function resolveSource(args) {
       if (Buffer.byteLength(JSON.stringify(args.model)) > BUDGET.modelBytes) fail('The model is larger than ' + BUDGET.modelBytes / 1024 + ' KiB as JSON.');
       // [feed-network lane] the share whitelist would drop a table left on another load type; here unknown data is refused, not dropped
       (args.model.loads || []).forEach((l, i) => { if ((l.type ?? 0) !== 3 && (l.zf !== undefined || l.plane !== undefined)) fail('Load ' + (i + 1) + ': zf and plane belong to load type 3 (a measured Z(f) table); this load has type ' + (l.type ?? 0) + '.'); });
+      // [system lane] the same for a ferrite choke's fields, which belong to load type 4 (type 3 is the measured table)
+      (args.model.loads || []).forEach((l, i) => { const k = MM.CHOKE_KEYS.filter(x => l[x] !== undefined); if ((l.type ?? 0) !== 4 && k.length) fail('Load ' + (i + 1) + ': ' + k.join(', ') + ' belong to load type 4 (a ferrite choke); this load has type ' + (l.type ?? 0) + (l.type === 3 ? ', a measured Z(f) table' : '') + '.'); });
       // the app always writes phase and magnitude on a source; absent here, they get the app's defaults (0°, 1 V)
       snap = { model: Object.assign({}, args.model, args.model.sources ? { sources: args.model.sources.map(s => Object.assign({ phase: 0, mag: 1 }, s)) } : {}) };
     } else if (kind === 'maa') {
@@ -160,6 +186,11 @@ export function prepare(r) {
   finite(num.ground, 'Ground'); finite(num.seg, 'Segmentation');
   if (num.ins) finite(num.ins, 'Insulation');
   if (num.boom) finite(num.boom, 'Boom');
+  // [system lane] the ferrite chokes and the radio side as the engine checks them, before any work (validate_model too)
+  try {
+    num.loads.forEach((l, i) => { if (l.type === 4) MM.checkChoke(l, 'Load ' + (i + 1) + ' (' + l.pos + ')'); });
+    MM.checkSystem(num);
+  } catch (e) { fail(e.message || String(e)); }
   // buried wires: the engine refuses them; say so before any work
   if (num.ground.type > 0) {
     const h = num.ground.height, b = num.wires.findIndex(w => w.z1 + h <= -1e-4 || w.z2 + h <= -1e-4);
@@ -237,7 +268,7 @@ export function assumptions(edit, num) {
   out.push('Feed impedance and SWR are those of the first source, against ' + num.z0 + ' ohm.');
   num.sources.forEach((s, i) => { if (s.ratio !== 1) out.push('Source ' + (i + 1) + ' (' + s.pos + ') has an ideal lossless ' + s.ratio + ':1 impedance transformer (Balun ' + s.ratio + '): its own loss, bandwidth and stray coupling are not modelled.'); });
   // [feed-network lane] measured loads are named one by one for what they are; the others keep their line
-  const lumped = num.loads.filter(l => l.type !== 3).length;
+  const lumped = num.loads.filter(l => l.type !== 3 && l.type !== 4).length;
   if (lumped) out.push(lumped + ' lumped load(s) as entered (ideal components with the stated Q).');
   num.loads.forEach((l, i) => {
     if (l.type !== 3) return;
@@ -246,6 +277,11 @@ export function assumptions(edit, num) {
       (plane ? ', reference plane as described: "' + plane + '"' : ', no reference plane was described') +
       '. The data and how it was measured are not verified here. R and X are interpolated linearly between rows and nothing is extrapolated outside them. It is a one-port series impedance in that gap: not a transformer and not a mixed-mode choke (no differential-mode loss, no mode conversion).');
   });
+  // [system lane] ferrite chokes and the radio side: upstream's models, with what they are and are not
+  num.loads.forEach((l, i) => { if (l.type === 4) out.push('Load ' + (i + 1) + ' (' + l.pos + ') is a ferrite choke: ' + l.N + ' turns on ' + (l.stack > 1 ? l.stack + ' stacked ' : 'one ') + l.core + ' core' + (l.stack > 1 ? 's' : '') + ' of Fair-Rite ' + l.mix + ' material with ' + l.Cs + ' pF across it, as a series impedance in that gap from the small-signal Fair-Rite permeability (the tables stop at 120 MHz). It is a one-port impedance: the current through the core is that of the wire.'); });
+  if (num.xfmr) out.push('A real unun or balun (' + (num.xfmr.id || num.xfmr.topo) + ') with core, winding and line loss replaces the ideal ratio of the first source: the feed impedance and SWR are at its input, the coax side.' + (num.sources.length > 1 ? ' It is left out: the model has several sources.' : ''));
+  if (num.tuner) out.push(num.tuner.type === 'none' ? 'A ' + num.z0 + ' ohm radio without a tuner: what it reflects is taken once, at the radio.' : (num.tuner.type === 'ideal' ? 'An ideal (lossless) tuner' : 'An ' + num.tuner.type + '-network tuner with coil Q ' + num.tuner.qL + ' and capacitor Q ' + num.tuner.qC) + ' at the ' + (num.tuner.at === 'antenna' ? 'antenna' : 'radio') + '; a tuner that cannot match is left out of circuit and the mismatch is taken at the radio.');
+  if (num.feed && +num.feed.len > 0) out.push('Feed line: ' + num.feed.len + ' m of ' + num.feed.cable + ' (matched loss from a fit to published tables; its differential mode only: current on the outside of a shield is a wire of the model when drawn).');
   if (num.tls.length) out.push(num.tls.length + ' transmission line(s) as ideal network elements: they do not radiate and their outside (shield) current is not modelled.');
   if (num.ins) out.push('Insulation ' + num.ins.t + ' mm, er ' + num.ins.er + ' (thin-sheath approximation).');
   if (num.boom) out.push('Boom correction (' + num.boom.mount + ', ' + num.boom.d + ' mm): DL6WU/G3SEK curve fit; the boom itself is not modelled.');
@@ -327,6 +363,9 @@ export function exportMaa(r) {
   if (num.material > 3) loss.push('MMANA-GAL reads material ' + MM.MATERIALS[num.material].name + ' as its nearest own material; a "Sommerwire MAT" comment line keeps it for Sommerwire.');
   if (edit.objects.length || num.tls.length || num.ins || num.boom || num.sources.some(s => s.ratio !== 1) || num.loads.some(l => l.Qc || l.Cp))
     loss.push('Transformer ratios, trap extras, lines, insulation, boom and houses travel as "Sommerwire …" comment lines: Sommerwire reads them back, MMANA-GAL ignores them.');
+  // [system lane] MMANA has no ferrite choke and no radio side: what it gets instead
+  num.loads.forEach((l, i) => { if (l.type === 4) { const z = MM.chokeZ(l, +edit.freq * 1e6).map(v => +v.toFixed(3)); loss.push('Load ' + (i + 1) + ' (' + l.pos + '): MMANA-GAL has no ferrite choke. The file gives it a fixed ' + ohms(z[0], z[1]) + ', the choke\'s impedance at the design frequency ' + (+edit.freq) + ' MHz only. The choke travels in a "Sommerwire CHOKE" comment line: Sommerwire reads it back, MMANA-GAL ignores it.'); } });
+  if (num.feed || num.xfmr || num.tuner) loss.push('The feed line, unun or balun, tuner and transmit conditions travel as "Sommerwire FEED", "XFMR", "TUNER" and "DUTY" comment lines: Sommerwire reads them back, MMANA-GAL ignores them.');
   if (num.junctions === 'explicit') loss.push('The junction rule "explicit" (wires joined at wire ends only) travels as a "Sommerwire JUNCTIONS" comment line: Sommerwire reads it back, MMANA-GAL ignores it.');
   // what actually changes when the file is opened again: numeric solver input before and after
   let changed = [];
@@ -334,7 +373,10 @@ export function exportMaa(r) {
     const back = app.normalize(plain(app.modelFromMAA(f.text)));
     back.ground.eps = edit.ground.eps; back.ground.sigma = edit.ground.sigma; back.ground.nf = edit.ground.nf;   // reported above
     // [feed-network lane] the L, C, R and X cells of a measured load are not used by the solver and are not stored
-    const used = m => Object.assign({}, m, { loads: m.loads.map(l => (l.type === 3 ? { pos: l.pos, type: 3, zf: l.zf } : l)) });
+    // [system lane] the transmit conditions as the account uses them: an unset duty, air temperature or power is its default
+    // (key down, 50 °C, 100 W), so a default written out is no change; any other value is compared as it is
+    const cond = fd => (fd ? Object.assign({ duty: 1, amb: 50, pw: 100 }, fd) : fd);
+    const used = m => Object.assign({}, m, { loads: m.loads.map(l => (l.type === 3 ? { pos: l.pos, type: 3, zf: l.zf } : l)) }, m.feed ? { feed: cond(m.feed) } : {});
     diffNumeric(used(num), used(plain(app.numericModel(back))), '', changed);
   } catch (e) { changed = ['The exported file does not reopen: ' + (e.message || e)]; }
   if (changed.length) loss.push('Reopening the file changes the solver input: ' + changed.join('; ') + (changed.length >= 40 ? ' …' : '') + '.');

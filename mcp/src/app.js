@@ -1,4 +1,4 @@
-/* Sommerwire MCP — RF.Guru fork contribution, Apache-2.0. The upstream Sommerwire app by ON9PK Koen Van den Heuvel remains under the Unlicense. See the repository LICENSE for scope. */
+/* Sommerwire MCP — Copyright (c) 2026 ON6URE Joeri Van Dooren (RF.Guru). It runs the Sommerwire app, Copyright (c) 2026 ON9PK Koen Van den Heuvel. MIT License (see the repository LICENSE). */
 /* The Sommerwire app code, loaded for Node without changing it.
  *
  * The browser files (engine.js, structgen.js, hexgen.js, efhwgen.js, share.js, topology.js) run as they are, and the app's own

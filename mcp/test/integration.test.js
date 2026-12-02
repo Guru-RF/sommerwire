@@ -205,7 +205,7 @@ test('runtime files: the loader, the Dockerfile, .dockerignore and the deploy ch
   const { loader, copy, ignore, bundle } = runtimeFiles(), sorted = a => a.slice().sort();
   const page = ['index.html'].concat(loader);
   assert.deepEqual(sorted(copy), sorted(page), 'the Dockerfile copies what the loader reads');
-  assert.deepEqual(sorted(ignore.filter(x => !x.includes('/') && !['LICENSE', 'LICENSES', 'mcp'].includes(x))), sorted(page), '.dockerignore lets through what the loader reads');
+  assert.deepEqual(sorted(ignore.filter(x => !x.includes('/') && !['LICENSE', 'mcp'].includes(x))), sorted(page), '.dockerignore lets through what the loader reads');
   assert.deepEqual(sorted(bundle.filter(x => !x.includes('/') && !['Dockerfile', '.dockerignore', 'LICENSE'].includes(x))), sorted(page), 'the deploy check lists what the loader reads');
   const src = fs.readdirSync(path.join(MCP_DIR, 'src')).filter(f => f.endsWith('.js')).map(f => 'mcp/src/' + f);
   assert.deepEqual(sorted(ignore.filter(x => x.startsWith('mcp/src/'))), sorted(src), '.dockerignore lets through every server file');
@@ -219,8 +219,11 @@ test('a tree of only the runtime files serves the mixed model exactly as this ch
   const { copy, ignore } = runtimeFiles();
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sommerwire-image-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  // what the image holds: the files .dockerignore lets through, and the installed dependencies
+  // what the image holds: the files .dockerignore lets through, and the installed dependencies. Each path it lets through
+  // exists (a stale entry, such as a licence folder the MIT move removed, is a packaging error), LICENSE among them
+  assert.deepEqual(ignore.filter(x => !fs.existsSync(path.join(ROOT, x))), [], '.dockerignore lets through only paths that exist');
   const files = ignore.filter(x => fs.statSync(path.join(ROOT, x)).isFile());
+  assert.ok(files.includes('LICENSE'), 'the image carries the MIT licence text');
   for (const f of files) { fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true }); fs.copyFileSync(path.join(ROOT, f), path.join(dir, f)); }
   fs.symlinkSync(path.join(MCP_DIR, 'node_modules'), path.join(dir, 'mcp', 'node_modules'), 'dir');
   assert.deepEqual(fs.readdirSync(dir).filter(f => f.endsWith('.js') || f.endsWith('.html')).sort(), copy.slice().sort(), 'no other script of the page is in the tree');

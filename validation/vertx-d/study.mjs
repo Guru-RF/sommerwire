@@ -1,4 +1,4 @@
-/* Sommerwire — by ON9PK Koen Van den Heuvel. Upstream material: Unlicense. Original RF.Guru fork contributions: Apache-2.0. See repository LICENSE for scope and earlier grants. */
+/* Sommerwire — Copyright (c) 2026 ON9PK Koen Van den Heuvel, Copyright (c) 2026 ON6URE Joeri Van Dooren (RF.Guru). MIT License (see LICENSE). */
 /* RF.Guru VertX D, 20–10 m (README.md here): the study of the final model, written to results.json.
  *  1. The preset VERTX_D (by name, from index.html) must be the model of geometry.json (model.mjs), wire for wire.
  *  2. The five band centres through the MCP's own solve worker (mcp/src/solve-worker.js: MM.solve, then the page's

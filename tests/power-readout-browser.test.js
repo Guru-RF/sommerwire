@@ -28,13 +28,14 @@ const READY = `/%|Not passive/.test(document.querySelector('#powerSum').textCont
 const BOX = `(() => { const g = document.querySelector('#geomSum').getBoundingClientRect(), el = document.querySelector('#powerSum'), b = el.getBoundingClientRect(), ro = document.querySelector('.readout');
   return { geomBottom: Math.round(g.bottom), geomLeft: Math.round(g.left), geomW: Math.round(g.width), top: Math.round(b.top), left: Math.round(b.left), w: Math.round(b.width), h: Math.round(b.height),
     sw: document.documentElement.scrollWidth, vw: innerWidth, psw: el.scrollWidth, pcw: el.clientWidth, prev: el.previousElementSibling.id, next: el.nextElementSibling.id,
-    tiles: ro.querySelectorAll('.ro').length, inStrip: !!ro.querySelector('#powerSum'), text: ${TEXT}, stale: el.classList.contains('stale'), title: el.title }; })()`;
+    after: el.nextElementSibling.nextElementSibling.id, sysHidden: el.nextElementSibling.hidden, tiles: [...ro.querySelectorAll('.ro')].filter(t => !t.hidden).length, inStrip: !!ro.querySelector('#powerSum'), text: ${TEXT}, stale: el.classList.contains('stale'), title: el.title }; })()`;
 
 test('desktop: the box is directly under the geometry box, full width, on the default start; the strip keeps its 14 tiles', { skip: skip(), timeout: 180000 }, async () => {
   const p = await browser.page({ width: 1440, height: 900 });
   await p.until(READY, 90000);
   const b = await p.evaluate(BOX);
-  assert.equal(b.prev, 'geomSum'); assert.equal(b.next, 'embedHeader');
+  // the radio side's box follows it, empty and hidden for a model without one (the radio-end tile too)
+  assert.equal(b.prev, 'geomSum'); assert.deepEqual([b.next, b.sysHidden, b.after], ['systemSum', true, 'embedHeader']);
   assert.ok(b.top >= b.geomBottom && b.top - b.geomBottom <= 16, JSON.stringify(b));
   assert.equal(b.left, b.geomLeft); assert.equal(b.w, b.geomW);
   assert.match(b.text, /^Power · share of the power the sources accept Radiated to the sky \d+\.\d\d? % \(−\d+\.\d\d dB\)/);

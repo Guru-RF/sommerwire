@@ -163,12 +163,15 @@ test('box: positions are escaped', () => {
 
 /* ---------- 3. the page ---------- */
 test('page: the box sits after the geometry box, outside the readout strip and outside the embed whitelist', () => {
-  assert.match(html, /<section class="geomsum" id="geomSum" aria-label="Geometry of the calculated model"><\/section>\n  <section class="geomsum powersum" id="powerSum" aria-label="Where the accepted power goes"><\/section>\n  <div id="embedHeader" hidden>/);
-  // the readout strip is as it was: 14 tiles, the phone layout orders them by position
-  assert.equal((section('<section class="readout"', '</section>').match(/<div class="ro/g) || []).length, 14);
+  assert.match(html, /<section class="geomsum" id="geomSum" aria-label="Geometry of the calculated model"><\/section>\n  <section class="geomsum powersum" id="powerSum" aria-label="Where the accepted power goes"><\/section>\n  <section class="geomsum powersum syssum" id="systemSum" aria-label="From the radio to the sky" hidden><\/section>\n  <div id="embedHeader" hidden>/);
+  // the readout strip is as it was: 14 tiles, the phone layout orders them by position; the radio-end tile of a radio
+  // side ([system lane]) is the one more, hidden until a result has one
+  const strip = section('<section class="readout"', '</section>');
+  assert.equal((strip.match(/<div class="ro/g) || []).length, 15);
+  assert.deepEqual(strip.match(/<div class="ro[^"]*"[^>]* hidden>/g), ['<div class="ro wide" id="roRadioBox" hidden>']);
   const style = section('<style>', '</style>');
   assert.match(style, /html\.embed \.wrap > :not\(#bandRes\):not\(#embedHeader\):not\(#embedBandResult\):not\(#shareNote\):not\(\[data-panel="view"\]\) \{ display: none !important; \}/);
-  assert.doesNotMatch(style, /:not\(#powerSum\)/);
+  assert.doesNotMatch(style, /:not\(#powerSum\)/); assert.doesNotMatch(style, /:not\(#systemSum\)/);
 });
 
 test('page: renderReadout draws the box from the result on show; setStatus dims it with the readout', () => {

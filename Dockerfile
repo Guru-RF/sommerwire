@@ -22,7 +22,6 @@ ENV NODE_ENV=production \
 WORKDIR /app
 
 COPY --chown=root:root LICENSE ./LICENSE
-COPY --chown=root:root LICENSES/ ./LICENSES/
 COPY --chown=root:root index.html engine.js structgen.js hexgen.js efhwgen.js share.js topology.js ./
 COPY --chown=root:root mcp/package.json mcp/package-lock.json ./mcp/
 COPY --chown=root:root --from=deps /app/mcp/node_modules ./mcp/node_modules

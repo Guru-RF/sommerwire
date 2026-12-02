@@ -124,7 +124,9 @@ test('a measured load without a valid table is refused, with the load and the ro
   assert.equal(SWShare.sanitize({ model: base([measured(many.slice(1))]), calcFreq: 7.1 }).model.loads[0].zf.length, LIMITS.zfRows);
   await refused(base([measured(TABLE, { plane: 'x'.repeat(LIMITS.plane + 1) })]), /Load 1 reference plane is longer than 200 characters/);
   await refused(base([measured(TABLE, { plane: 7 })]), /Load 1 reference plane must be text/);
-  await refused(base([{ pos: 'w4c', type: 4, zf: TABLE }]), /Load 1 type has an unsupported value/);
+  // [system lane] type 4 is the ferrite choke now: a table on it is refused as belonging to type 3; an unknown type still is
+  await refused(base([{ pos: 'w4c', type: 4, zf: TABLE }]), /^Load 1 \(w4c\) is type 4, a ferrite choke: a measured Z\(f\) table \(zf, plane\) belongs to load type 3/);
+  await refused(base([{ pos: 'w4c', type: 5, zf: TABLE }]), /Load 1 type has an unsupported value/);
   // a non-finite number cannot be written in JSON; given directly it is refused as well
   assert.throws(() => SWShare.sanitize({ model: base([measured([[7, Infinity, 0]])]), calcFreq: 7.1 }), e => e instanceof ShareError && /three finite numbers/.test(e.message));
   assert.throws(() => SWShare.sanitize({ model: base([measured([[7, 5, NaN]])]), calcFreq: 7.1 }), e => e instanceof ShareError && /three finite numbers/.test(e.message));

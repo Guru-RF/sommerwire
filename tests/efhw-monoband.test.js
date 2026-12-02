@@ -186,7 +186,7 @@ test('app: stable option IDs 46 to 48 collide with nothing and sit under RF.Guru
     assert.equal(byId.get(p.parentId), rfGuruEfhwInvL(p.parent).name, 'the parent keeps ID ' + p.parentId);
   }
   // every older ID keeps its preset
-  assert.deepEqual(ids.map(([id]) => id).sort((a, b) => a - b), Array.from({ length: 61 }, (_, i) => i).filter(i => i !== 29 && i !== 37));
+  assert.deepEqual(ids.map(([id]) => id).sort((a, b) => a - b), Array.from({ length: 67 }, (_, i) => i).filter(i => i !== 29 && i !== 37));
   assert.equal(byId.get(43), 'RF.Guru EFOC30 end-fed off-centre, 30 m, 4:1, flat top');
   assert.equal(byId.get(45), 'RF.Guru EFOC1712 end-fed off-centre, 17/12 m, 4:1, sloper, 2.62 m stub');
   assert.equal(byId.get(27), 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, flat top');

@@ -1,0 +1,20 @@
+Upstream choke test
+*
+14.100
+***Wires***
+2
+0,	-5,	10,	0,	5,	10,	1.000e-3,	-1
+0,	5,	10,	0,	5.5,	10,	1.000e-3,	-1
+*** Source ***
+1,	1
+w1c,	0.0,	1.0
+*** Load ***
+1,	1
+w2c,	1,	2658,	-3726.852
+*** Segmentation ***
+800,	80,	2,	1
+*** G/H/M/R/AzEl/X ***
+2,	0.00,	1,	50.0,	120,	60,	0
+### Comment ###
+A dipole with a ferrite choke on a stub, written by upstream Sommerwire
+Sommerwire CHOKE: 1, FT240, 31, 1, 12, 3

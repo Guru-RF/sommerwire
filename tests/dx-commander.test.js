@@ -71,7 +71,7 @@ const APP = appSandbox();
 /* ---------- catalogue and menu ---------- */
 test('catalogue: IDs 51-56 are the six DX Commander presets; every older ID and name is unchanged; 29 and 37 stay retired', () => {
   const ids = plain(APP.run('[...EXAMPLE_INDEX_BY_ID].map(([id, i]) => [id, EXAMPLES[i].name])'));
-  assert.deepEqual(ids.map(([id]) => id).sort((a, b) => a - b), Array.from({ length: 61 }, (_, i) => i).filter(i => i !== 29 && i !== 37));
+  assert.deepEqual(ids.map(([id]) => id).sort((a, b) => a - b), Array.from({ length: 67 }, (_, i) => i).filter(i => i !== 29 && i !== 37));
   assert.equal(new Set(ids.map(([, n]) => n)).size, ids.length, 'names are unique (MCP takes them as identifiers)');
   const byId = new Map(ids);
   for (const p of PRESETS) assert.equal(byId.get(p.id), p.name);
@@ -87,11 +87,11 @@ test('menu: the DX Commander group sits between the RF.Guru groups and 160 m and
   assert.deepEqual(ids('DX Commander'), DX_IDS);
   assert.deepEqual(groups.find(g => g.label === 'DX Commander').children.map(o => o.textContent),
     [LEGACY[31], LEGACY[32], ...PRESETS.map(p => p.name)], 'labels are the model names');
-  assert.deepEqual(ids('Multi-band HF'), [7, 8, 9, 10, 11, 16, 17, 21, 23, 24], 'only 31 and 32 left this group');
+  assert.deepEqual(ids('Multi-band HF'), [7, 8, 9, 10, 11, 16, 17, 21, 23, 24, 66], 'only 31 and 32 left this group; Koen\'s EFOC29 with RG-58 (66) joined it');
   assert.deepEqual(ids('RF.Guru Monoband'), [43, 46, 47, 48, 50]);
   assert.deepEqual(ids('RF.Guru Dualband'), [25, 26, 36, 42, 44, 45, 49]);
   assert.deepEqual(ids('RF.Guru Multiband'), [34, 27, 28, 30, 35, 40, 41, 38, 39]);
-  for (const [label, want] of [['160 m', [18, 22]], ['80 m', [13]], ['40 m', [3, 4, 6, 12, 19]], ['20 m', [0, 1, 2, 5, 14, 15, 20]], ['VHF / UHF', [33]]]) assert.deepEqual(ids(label), want, label);
+  for (const [label, want] of [['160 m', [18, 22]], ['80 m', [13]], ['40 m', [3, 4, 6, 12, 19]], ['20 m', [0, 1, 2, 5, 14, 15, 20]], ['VHF / UHF', [33, 61, 62, 63, 64, 65]]]) assert.deepEqual(ids(label), want, label);
   assert.equal(groups.flatMap(g => g.children).length, APP.run('EXAMPLES.length'), 'every preset is in exactly one group');
 });
 

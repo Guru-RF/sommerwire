@@ -1,0 +1,23 @@
+EFOC29 system chain, upstream
+*
+3.600
+***Wires***
+2
+0,	0,	8,	29,	0,	8,	1.000e-3,	-1
+0,	0,	8,	0,	-10.392,	2,	5.000e-3,	-1
+*** Source ***
+1,	1
+w1b,	0.0,	1.0
+*** Load ***
+0,	1
+*** Segmentation ***
+800,	80,	2,	1
+*** G/H/M/R/AzEl/X ***
+2,	0.00,	1,	50.0,	120,	60,	0
+### Comment ###
+EFOC29 with RG-58, a Guanella 4:1 and an L tuner at the antenna, written by upstream Sommerwire
+Sommerwire SRC: 1, 4
+Sommerwire XFMR: guanella, FT240, 31, 1, 0, 0, 8, 70, 0, 0, 1, 100, 0.7, 0.05, 0, 4:1 Guanella; FT240-31; 8 t (Z0 100)
+Sommerwire TUNER: L, antenna, 120, 1000, 2000, 25
+Sommerwire DUTY: 0.44, 40
+Sommerwire FEED: RG-58, 25, 50, 0.66, 1.3138, 0.02874, lib, 100

@@ -73,13 +73,16 @@ const lenOf = w => Math.hypot(w.x2 - w.x1, w.y2 - w.y1, w.z2 - w.z1);
 /* ---------- catalogue and menu ---------- */
 test('catalogue: ID 60 is VertX D; A, B and C keep 57-59; every older ID and name is unchanged; 29 and 37 stay retired', () => {
   const ids = plain(APP.run('[...EXAMPLE_INDEX_BY_ID].map(([id, i]) => [id, EXAMPLES[i].name])'));
-  assert.deepEqual(ids.map(([id]) => id).sort((a, b) => a - b), Array.from({ length: 61 }, (_, i) => i).filter(i => i !== 29 && i !== 37));
+  assert.deepEqual(ids.map(([id]) => id).sort((a, b) => a - b), Array.from({ length: 67 }, (_, i) => i).filter(i => i !== 29 && i !== 37));
   assert.equal(new Set(ids.map(([, n]) => n)).size, ids.length, 'names are unique (MCP takes them as identifiers)');
   const byId = new Map(ids);
   assert.equal(byId.get(ID), NAME);
   for (const [id, name] of ABC) assert.equal(byId.get(id), name);
   assert.deepEqual(plain(APP.run('[57, 58, 59, 60].map(id => FIXED_EXAMPLE_IDS.get(EXAMPLES[EXAMPLE_INDEX_BY_ID.get(id)]))')), [57, 58, 59, 60], 'fixed IDs');
-  assert.equal(APP.run('EXAMPLES.length - 1'), APP.run('EXAMPLE_INDEX_BY_ID.get(60)'), 'D is the last entry of the catalogue, after C');
+  assert.equal(APP.run('EXAMPLE_INDEX_BY_ID.get(59) + 1'), APP.run('EXAMPLE_INDEX_BY_ID.get(60)'), 'D directly follows C in the catalogue');
+  // after D only Koen's examples, appended with their own fixed IDs: the five VHF/UHF ones (tests/upstream-sync.test.js) and
+  // his EFOC29 with RG-58 (tests/system-chain.test.js)
+  assert.deepEqual(plain(APP.run('EXAMPLES.slice(EXAMPLE_INDEX_BY_ID.get(60) + 1).map(e => FIXED_EXAMPLE_IDS.get(e))')), [61, 62, 63, 64, 65, 66]);
   assert.equal(APP.run('EXAMPLES[DEFAULT_EXAMPLE].name'), EFOC29_FLAT, 'a fresh visit still opens the EFOC29 flat top');
 });
 
@@ -219,16 +222,18 @@ test('docs: README, Help, MCP README and the validation notes name VertX D, its 
   assert.ok(credits.indexOf('VertX D') < credits.indexOf('Joeri added the **RF.Guru VertX** in three layouts'), 'D before the A/B/C release');
   assert.match(credits, /\[What changed\]\(help\.html#change-vertx-d\)/);
   assert.match(credits, /\(validation\/vertx-d\/README\.md\)/);
-  // Help: a dated What changed entry first, before the A/B/C entry
+  // Help: a dated What changed entry, first after the upstream-sync entry (tests/upstream-sync.test.js), before the A/B/C entry
   const changes = help.slice(help.indexOf('<h2 id="h-changes">'));
-  assert.match(changes, /^<h2 id="h-changes">What changed<\/h2>\n<p>[^\n]*<\/p>\n<h3 id="change-vertx-d">2026-12-01 · RF\.Guru VertX D, 20–10 m<\/h3>/);
+  assert.match(changes, /^<h2 id="h-changes">What changed<\/h2>\n<p>[^\n]*<\/p>\n<h3 id="change-upstream-sync">[^\n]*<\/h3>\n<ul>\n(?:  <li>[^\n]*<\/li>\n)+<\/ul>\n<h3 id="change-vertx-d">2026-12-01 · RF\.Guru VertX D, 20–10 m<\/h3>/);
   assert.ok(changes.indexOf('id="change-vertx-d"') < changes.indexOf('id="change-vertx"'));
   assert.match(help, /<b>RF\.Guru Rigid Multiband Verticals<\/b> holds[^<]*(<[^>]+>[^<]*)*VertX D, 20–10 m/);
-  // the footer: Koen's disclosure first; the first item of Joeri's names D, the A/B/C item follows unchanged
+  // the footer: Koen's disclosure first; in Joeri's list D's item follows the upstream-sync item, the A/B/C item follows unchanged
   const footer = html.slice(html.indexOf('ON9PK Koen Van den Heuvel · Original app'), html.indexOf('</footer>'));
   assert.ok(footer.indexOf('ON9PK Koen') < footer.indexOf('ON6URE Joeri Van Dooren · RF.Guru development'), 'Koen first');
   const joeri = footer.slice(footer.indexOf('ON6URE Joeri Van Dooren · RF.Guru development'));
-  const first = joeri.slice(joeri.indexOf('<li>'), joeri.indexOf('</li>'));
+  const items = joeri.split('<li>').slice(1).map(x => x.slice(0, x.indexOf('</li>')));
+  assert.match(items[0], /Koen’s upstream changes up to eb1df17/);
+  const first = items[1];
   assert.match(first, /VertX D/);
   assert.match(first, /href="help\.html#change-vertx-d"/); assert.match(first, /href="validation\/vertx-d\/README\.md"/);
   assert.match(first, /simulated, not measured/);

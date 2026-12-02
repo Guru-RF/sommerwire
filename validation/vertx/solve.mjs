@@ -1,4 +1,4 @@
-/* Sommerwire — by ON9PK Koen Van den Heuvel. Upstream material: Unlicense. Original RF.Guru fork contributions: Apache-2.0. See repository LICENSE for scope and earlier grants. */
+/* Sommerwire — Copyright (c) 2026 ON9PK Koen Van den Heuvel, Copyright (c) 2026 ON6URE Joeri Van Dooren (RF.Guru). MIT License (see LICENSE). */
 /* RF.Guru VertX presets (README.md here): the per-band simulated outcomes of the three supplied share links. Each link
  * (tests/fixtures/vertx-a.share, vertx-b.share, vertx-c.share) is decoded by share.js, turned into the solver input by
  * the app's normalize() and numericModel() as the MCP's prepare() does, meshed at each of its frequencies (segments and

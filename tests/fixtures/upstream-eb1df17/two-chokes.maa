@@ -1,0 +1,26 @@
+Two chokes, upstream
+*
+7.100
+***Wires***
+3
+0,	0,	8,	20,	0,	8,	1.000e-3,	-1
+0,	0,	8,	0,	-6,	2,	3.000e-3,	-1
+0,	-6,	2,	0,	-9,	0.5,	3.000e-3,	-1
+*** Source ***
+1,	1
+w1b,	0.0,	1.0
+*** Load ***
+4,	1
+w2c,	1,	1454.057,	2070.916
+w3c,	1,	150,	-20
+w2e,	1,	1.521,	196.908
+w1e,	0,	2.2,	0,	300
+*** Segmentation ***
+800,	80,	2,	1
+*** G/H/M/R/AzEl/X ***
+2,	0.00,	1,	50.0,	120,	60,	0
+### Comment ###
+Two ferrite chokes on a coax-shield wire, written by upstream Sommerwire
+Sommerwire SRC: 1, 4
+Sommerwire CHOKE: 1, FT140, 43, 2, 8, 0
+Sommerwire CHOKE: 3, FT240, 61, 1, 5, 2.5

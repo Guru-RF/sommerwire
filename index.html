@@ -104,6 +104,32 @@ label.file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .warns li.note { color: var(--muted); }
 /* [power] the power box under the geometry box shares its look; only a flagged line is set apart */
 .powersum .n { white-space: nowrap; }
+/* [system lane] the radio side card and the account from the radio */
+.chokecell { white-space: nowrap; }
+.chokecell select, .chokecell input { width: auto; display: inline-block; margin-right: 4px; }
+.chokecell input { max-width: 4.5em; }
+.chain h3 { margin: 12px 0 0; font-family: var(--f-display); font-size: 14px; font-weight: 600; }
+.chain h3 small { font-family: var(--f-body); font-weight: 400; font-size: 12px; color: var(--muted); }
+.chain .fld[hidden], .chain .xwarn[hidden], #roRadioBox[hidden], #systemSum[hidden], #resTbl.nosys .sys { display: none !important; }
+.chain .xwarn { margin: 6px 0 0; color: var(--warn); font-size: 12.5px; }
+/* [system lane] the radio side as Koen's chain (upstream 14c059f): each part with its symbol on one vertical line, in the theme's colours */
+.syschain { position: relative; margin-top: 4px; }
+.syschain .stage { display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: 14px; position: relative; }
+.syschain .stage-icon { position: relative; display: flex; justify-content: center; }
+.syschain .stage-icon svg { position: relative; z-index: 1; box-sizing: content-box; padding: 7px; margin-top: 10px; border: 1.5px solid var(--line); border-radius: 50%; background: var(--panel); color: var(--accent); }
+.syschain .stage-icon::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; border-left: 2px solid var(--line); transform: translateX(-1px); }
+.syschain .stage:first-child .stage-icon::before { top: 30px; }
+.syschain .stage.last .stage-icon::before { bottom: auto; height: 30px; }
+.syschain .stage-body { min-width: 0; padding-bottom: 12px; }
+.syschain .stage + .stage .stage-body { border-top: 1px solid var(--line); }
+@media (min-width: 641px) { #sysCard .fld select#xPre, #sysCard .fld select#tType { width: 22em; max-width: 100%; } #sysCard .fld select#tAt { width: 16em; max-width: 100%; } #sysCard .fld select#fDuty, #sysCard .fld select#xTopo, #sysCard .fld select#fCab { width: 15em; max-width: 100%; } }
+@media (max-width: 560px) { .syschain .stage { grid-template-columns: 34px minmax(0, 1fr); column-gap: 10px; } .syschain .stage-icon svg { width: 20px; height: 20px; padding: 6px; } .syschain .stage:first-child .stage-icon::before { top: 24px; } .syschain .stage.last .stage-icon::before { height: 24px; } }
+.syssum table { border-collapse: collapse; font-size: 12.5px; color: var(--ink); }
+.syssum th, .syssum td { padding: 1px 10px 1px 0; text-align: left; font-weight: 400; vertical-align: top; }
+.syssum th { color: var(--muted); font-size: 11.5px; }
+.syssum td.n { text-align: right; font-variant-numeric: tabular-nums; }
+.syssum tr.h-warm td { color: var(--warn); } .syssum tr.h-hot td { color: var(--bad); font-weight: 600; }
+.syssum .tscroll { max-width: 100%; overflow-x: auto; }
 .powersum .pw, .powersum .pw i, .powersum .pw b { color: var(--warn); }
 .v.good { color: var(--good); } .v.warn { color: var(--warn); } .v.bad { color: var(--bad); }
 #bandAntenna { font-family: var(--f-display); font-size: 14px; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
@@ -137,6 +163,8 @@ nav.tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); overfl
 .fld > span { font-size: 11.5px; color: var(--muted); letter-spacing: 0.03em; }
 .fld input, .fld select { background: var(--field); border: 1px solid var(--line); border-radius: 5px; padding: 5px 8px; width: 9em; font-family: var(--f-mono); }
 .fld input.wide { width: 18em; font-family: var(--f-body); }
+/* the New dialog (upstream a8d4254): room for the option text, as upstream gives its other long selects */
+.fld select#nStart { width: min(28em, 100%); } .fld select#nGround { width: min(16em, 100%); }
 .fld.note { margin-top: 10px; }
 .fld.note textarea { width: 100%; min-height: 4.2em; resize: vertical; background: var(--field); color: var(--ink); border: 1px solid var(--line); border-radius: 5px; padding: 6px 8px; font: inherit; font-size: 13px; line-height: 1.45; }
 .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
@@ -348,11 +376,11 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
   html:not(.embed) td.x button { min-width: 44px; }
   html:not(.embed) .tube summary, html:not(.embed) footer summary { padding-block: 12px; }
   html:not(.embed) .ver a { display: inline-block; padding-block: 6px; }
-  /* header: examples on a full row, the three file actions in equal columns, tuner and Calculate side by side */
+  /* header: New beside the Antennas menu, the three file actions in equal columns, tuner and Calculate side by side */
   html:not(.embed) .toolbar { gap: 8px; }
   html:not(.embed) header.top > .toolbar { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
   html:not(.embed) header.top > .toolbar > * { grid-column: span 2; min-width: 0; }
-  html:not(.embed) header.top > .toolbar > #exampleSel { grid-column: 1 / -1; width: 100%; }
+  html:not(.embed) header.top > .toolbar > #exampleSel { grid-column: span 4; width: 100%; }
   html:not(.embed) header.top > .toolbar > #swrTuner, html:not(.embed) header.top > .toolbar > #calcBtn { grid-column: span 3; width: 100%; }
   html:not(.embed) header.top > .toolbar button { width: 100%; padding-inline: 6px; }
   /* readout: two columns; frequency and SWR lead, the impedance has the full row under them, then the feed height
@@ -380,7 +408,9 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
   html:not(.embed) .row:has(> .fld) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; }
   html:not(.embed) .row:has(> .fld) > * { min-width: 0; max-width: none; }
   html:not(.embed) .row > .fld input:not([type="checkbox"]), html:not(.embed) .row > .fld select { width: 100%; }
-  html:not(.embed) .row > .fld:has(> .wide), html:not(.embed) .row > .fld:has(> #tbS), html:not(.embed) .row > .fld:has(> #cNf), html:not(.embed) .row > .fld:has(> #bMount), html:not(.embed) .row > .fld:has(> #sJn), html:not(.embed) .row > .fld:has(> #autoCalc), html:not(.embed) .row:has(> .fld) > .status { grid-column: 1 / -1; }
+  html:not(.embed) .row > .fld:has(> .wide), html:not(.embed) .row > .fld:has(> #tbS), html:not(.embed) .row > .fld:has(> #cNf), html:not(.embed) .row > .fld:has(> #bMount), html:not(.embed) .row > .fld:has(> #sJn), html:not(.embed) .row > .fld:has(> #autoCalc), html:not(.embed) .row > .fld:has(> #nStart), html:not(.embed) .row > .fld:has(> #nGround), html:not(.embed) .row:has(> .fld) > .status { grid-column: 1 / -1; }
+  /* [system lane] the radio side's long choices take the whole row, so their text shows */
+  html:not(.embed) .row > .fld:has(> #xPre), html:not(.embed) .row > .fld:has(> #xTopo), html:not(.embed) .row > .fld:has(> #fCab), html:not(.embed) .row > .fld:has(> #tType), html:not(.embed) .row > .fld:has(> #tAt), html:not(.embed) .row > .fld:has(> #fDuty) { grid-column: 1 / -1; }
   html:not(.embed) .seg { display: flex; flex: 1 1 100%; }
   html:not(.embed) .seg button { flex: 1 1 0; padding-inline: 4px; }
   /* 3D editor: the model comes straight after the mode buttons, its settings after it, then the inspector and cuts */
@@ -417,6 +447,7 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
       <a class="mcp-link" href="help.html#h-mcp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 7V3m6 4V3M7 7h10v4a5 5 0 0 1-10 0zM12 16v5"/></svg>Add MCP to your AI agent</a>
     </div>
     <div class="toolbar">
+      <button type="button" id="newBtn" title="Start a new design">New</button>
       <select id="exampleSel" aria-label="Antennas">
         <option value="">Antennas…</option>
       </select>
@@ -435,7 +466,7 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
     <div class="ro"><div class="k">Frequency</div><div class="v" id="roF">–</div></div>
     <div class="ro"><div class="k" title="Height above the ground of the feedpoint the impedance and SWR come from: the first source the solve used, at its position on its wire (begin, end or centre, on a sloping wire too), including the ground height offset. With several sources only that first one is shown; the line below names it.">Feed height</div><div class="v" id="roFH">–</div><div class="s" id="roFHS"></div></div>
     <div class="ro"><div class="k" title="Height above the ground of the highest point of the modelled wires: the largest wire-end z of the solved model shown, including the ground height offset. It is not the feed height, a preset's nominal height or an elevation angle. The line below names the wire.">Top height</div><div class="v" id="roTH">–</div><div class="s" id="roTHS"></div></div>
-    <div class="ro wide"><div class="k">Impedance (Ω)</div><div class="v" id="roZ">–</div></div>
+    <div class="ro wide"><div class="k" id="roZK">Impedance (Ω)</div><div class="v" id="roZ">–</div></div>
     <div class="ro"><div class="k" id="roSwrK" title="SWR at the feedpoint, from the feed impedance beside it: one coupled solution of every modelled wire (vertical and horizontal legs and the return path alike), not from the far field. No polarization or pattern view changes it.">SWR 50 Ω</div><div class="v" id="roSWR">–</div></div>
     <div class="ro"><div class="k" title="Largest total-field gain (H and V power together) over all directions, in dBi relative to the power accepted by the sources. Its direction is under Elevation and on the Far field tab.">Max gain</div><div class="v" id="roG">–</div><div class="s" id="roGS"></div></div>
     <div class="ro"><div class="k" title="Front-to-back: the total-field maximum against the direction 180° away in azimuth at the same elevation. For a maximum near the zenith both directions are almost overhead, so F/B is near 0 dB and says little.">F/B</div><div class="v" id="roFB">–</div></div>
@@ -446,9 +477,12 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
     <div class="ro"><div class="k" title="Largest V (θ) gain anywhere in the pattern, searched on its own; point at the value for its direction and how it was found">V peak</div><div class="v" id="roPkV">–</div><div class="s" id="roPkVS"></div></div>
     <div class="ro wide"><div class="k" id="roLoK" title="Largest H (φ) and largest V (θ) gain inside a fixed low-elevation window, all azimuths, each searched on its own. The component that matches the modelled polarization of this antenna at this frequency is highlighted; a Mixed H+V result highlights neither. DX only names the window: a low-angle antenna figure, with no path or propagation implied.">Low-angle 5–30° · DX</div><div class="v" id="roLo">–</div><div class="s" id="roLoS"></div></div>
     <div class="ro wide"><div class="k" id="roHiK" title="Largest H (φ) and largest V (θ) gain inside a fixed high-elevation window, all azimuths, each searched on its own: a high-angle antenna figure for the elevations a local or regional skywave path would use, highlighted like the low-angle tile. It is called NVIS only when the frequency lies inside an amateur band from 160 m to 30 m. It is not a propagation prediction, not ground wave and no promise of coverage.">High-angle 60–90°</div><div class="v" id="roHi">–</div><div class="s" id="roHiS"></div></div>
+    <!-- [system lane] last, so the phone layout's nth-child places stay with their tiles; shown with a radio side -->
+    <div class="ro wide" id="roRadioBox" hidden><div class="k" id="roRadioK" title="What the radio end of the feed line shows: the impedance and SWR there, through the unun or balun, a tuner at the antenna and the feed line of the Radio side (Calculate tab). Modelled, not measured.">At the radio (Ω)</div><div class="v" id="roRadio">–</div><div class="s" id="roRadioS"></div></div>
   </section>
   <section class="geomsum" id="geomSum" aria-label="Geometry of the calculated model"></section>
   <section class="geomsum powersum" id="powerSum" aria-label="Where the accepted power goes"></section>
+  <section class="geomsum powersum syssum" id="systemSum" aria-label="From the radio to the sky" hidden></section>
   <div id="embedHeader" hidden>
     <span id="embedBandsK">Bands</span>
     <div class="embedHeights">
@@ -531,7 +565,7 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
           <div class="seg" role="group" aria-label="Editor mode">
             <button type="button" data-mode="select" aria-pressed="true">Select <kbd>S</kbd></button><button type="button" data-mode="draw" aria-pressed="false">Draw <kbd>D</kbd></button><button type="button" data-mode="rotate" aria-pressed="false">Rotate <kbd>R</kbd></button>
           </div>
-          <button type="button" id="edUndo" disabled>Undo</button><button type="button" id="edRedo" disabled>Redo</button><button type="button" id="edFit">Fit</button><button type="button" id="edHouse">Add house</button>
+          <button type="button" id="edUndo" disabled>Undo</button><button type="button" id="edRedo" disabled>Redo</button><button type="button" id="edFit">Fit</button><button type="button" id="edFeed" title="Zoom in on the feed point of the first source and rotate around it">Feed point</button><button type="button" id="edHouse">Add house</button>
         </div>
       </div>
       <div class="row">
@@ -602,10 +636,74 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
       <p class="hint">With Real ground, the impedance is solved with Sommerfeld integrals, as NEC-2 does: exact for a flat homogeneous ground, so wires a few centimetres above the soil (radials, low dipoles, feed lines) come out right, ground loss included. "Complex image" is a faster approximation that underestimates ground loss closer to the soil than about 0.2 λ. "Perfect mirror" reproduces MININEC and MMANA-GAL. If any wire touches the ground, the whole impedance is solved over the perfect mirror; buried wires are not supported. The far field uses Fresnel reflection. Tapered segments run from λ/(SC·DM1) at wire ends to λ/DM2 in the middle.</p>
       <ul class="warns" id="warnList"></ul>
     </div>
+    <!-- [system lane] the radio side, stage by stage from the antenna to the radio (upstream's models) -->
+    <div class="card chain" id="sysCard">
+      <h2>Radio side</h2>
+      <!-- [system lane] Koen's chain from the antenna side to the radio, each part with its symbol (upstream 14c059f) -->
+      <div class="syschain">
+      <section class="stage" aria-labelledby="st-xfmr">
+      <div class="stage-icon" aria-hidden="true"><svg viewBox="0 0 28 28" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="14" r="8"/><circle cx="14" cy="14" r="3.5"/><path d="M8 9l3 3M20 9l-3 3M8 19l3-3M20 19l-3-3"/></svg></div>
+      <div class="stage-body">
+      <h3 id="st-xfmr">Unun or balun <small>at the feed point, in place of the source's ideal ratio</small></h3>
+      <div class="row">
+        <label class="fld"><span>Design</span><select id="xPre"></select></label>
+        <label class="fld xd"><span>Type</span><select id="xTopo"><option value="auto">Autotransformer (EFHW 49:1, 64:1, 9:1)</option><option value="ruthroff">4:1 Ruthroff (voltage)</option><option value="guanella">4:1 Guanella (current)</option></select></label>
+        <label class="fld xd"><span>Core</span><select id="xCore"></select></label>
+        <label class="fld xd"><span>Material</span><select id="xMix"></select></label>
+        <label class="fld xd"><span>Cores stacked</span><input id="xStack" inputmode="numeric"></label>
+        <label class="fld xd xa"><span>Primary turns</span><input id="xNp" inputmode="decimal"></label>
+        <label class="fld xd xa"><span>Total turns</span><input id="xNs" inputmode="decimal" title="All secondary turns, primary included; ratio (total / primary)²"></label>
+        <label class="fld xd xl"><span>Turns of line</span><input id="xN" inputmode="decimal"></label>
+      </div>
+      <p class="xwarn" id="xWarn" role="status" hidden></p>
+      </div>
+      </section>
+      <section class="stage" aria-labelledby="st-feed">
+      <div class="stage-icon" aria-hidden="true"><svg viewBox="0 0 28 28" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17c4 0 4-6 8-6s4 6 8 6 4-6 6-6"/><path d="M3 21c4 0 4-6 8-6s4 6 8 6 4-6 6-6" opacity=".45"/></svg></div>
+      <div class="stage-body">
+      <h3 id="st-feed">Feed line <small>to the shack: its loss inside the coax; current on the outside of a shield is a wire of the model</small></h3>
+      <div class="row">
+        <label class="fld"><span>Cable</span><select id="fCab"></select></label>
+        <label class="fld fd"><span>Length (m)</span><input id="fLen" inputmode="decimal"></label>
+        <label class="fld fd fc"><span>Z0 (Ω)</span><input id="fZ0" inputmode="decimal"></label>
+        <label class="fld fd fc"><span>Velocity factor</span><input id="fVf" inputmode="decimal"></label>
+        <label class="fld fd fc"><span>Loss at 10 MHz (dB/100 m)</span><input id="fA10" inputmode="decimal" title="Matched loss from the datasheet"></label>
+        <label class="fld fd fc"><span>Loss at 100 MHz (dB/100 m)</span><input id="fA100" inputmode="decimal" title="Matched loss from the datasheet"></label>
+      </div>
+      </div>
+      </section>
+      <section class="stage" aria-labelledby="st-tuner">
+      <div class="stage-icon" aria-hidden="true"><svg viewBox="0 0 28 28" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5v18M15 5v18"/><path d="M4 14h5M15 14h5"/><path d="M6 22l14-14"/><path d="M17 8h3v3"/></svg></div>
+      <div class="stage-body">
+      <h3 id="st-tuner">Tuner <small>at the radio or at the antenna; the SWR colours in the toolbar are a display setting, this is a modelled part</small></h3>
+      <div class="row">
+        <label class="fld"><span>Tuner</span><select id="tType"><option value="">Not modelled (no mismatch taken)</option><option value="none">None: a 50 Ω radio straight into the line</option><option value="ideal">Ideal tuner, lossless</option><option value="L">L network (two parts)</option><option value="T">T network (high-pass C–L–C)</option></select></label>
+        <label class="fld tu"><span>Tuner at</span><select id="tAt"><option value="radio">The radio</option><option value="antenna">The antenna (end of the feed line)</option></select></label>
+        <label class="fld tu tlc"><span>Coil Q</span><input id="tQL" inputmode="decimal" title="Unloaded Q of the coil: 50–100 for a small roller or toroid coil, 150–300 for a large air coil"></label>
+        <label class="fld tu tlc"><span>Capacitor Q</span><input id="tQC" inputmode="decimal" title="Air variable capacitors: 1000 or more"></label>
+        <label class="fld tu tlc"><span>Largest C (pF)</span><input id="tCmax" inputmode="decimal"></label>
+        <label class="fld tu tlc"><span>Largest L (µH)</span><input id="tLmax" inputmode="decimal"></label>
+      </div>
+      </div>
+      </section>
+      <section class="stage last" aria-labelledby="st-radio">
+      <div class="stage-icon" aria-hidden="true"><svg viewBox="0 0 28 28" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="22" height="14" rx="2"/><circle cx="18.5" cy="15" r="3.5"/><path d="M7 13h5M7 17h5"/><path d="M9 8l7-5"/></svg></div>
+      <div class="stage-body">
+      <h3 id="st-radio">Radio <small>transmit power and mode, for the heat in the ferrite and the watts lost in each part</small></h3>
+      <div class="row">
+        <label class="fld"><span>Transmit power (W)</span><input id="fPw" inputmode="decimal"></label>
+        <label class="fld"><span>Mode (for heating)</span><select id="fDuty" title="Average over peak power: what heats a core"><option value="1">Key down, FM, AM carrier (100 %)</option><option value="0.5">FT8, FT4, RTTY (50 %)</option><option value="0.44">CW (44 %)</option><option value="0.25">SSB, speech processing (25 %)</option><option value="0.15">SSB, no processing (15 %)</option></select></label>
+        <label class="fld"><span>Air at the cores (°C)</span><input id="fAmb" inputmode="decimal" title="Air around the unun, balun or choke. Inside a closed box this easily reaches 50 °C in the sun (N1FD); 25 °C for a core in open air in the shade."></label>
+      </div>
+      </div>
+      </section>
+      </div>
+      <p class="hint">Modelled, not measured: ferrite from the small-signal Fair-Rite data (to 120 MHz), cable loss from a fit to published tables, tuner parts with the Q given, heat in still air (N1FD, K1FQL). Planes: antenna terminals, unun or balun, feed point (the coax side, the Impedance and SWR above), tuner at the antenna, feed line, radio end, tuner at the radio, radio. A mismatch is taken once, at the radio. Each part is saved in links and in .maa files (as Sommerwire lines MMANA-GAL ignores).</p>
+    </div>
     <div class="card">
       <div class="row" style="justify-content:space-between;align-items:center"><h2>Results</h2><button type="button" id="clearRes" class="ghost">Clear list</button></div>
       <p class="hint">Each calculation adds a row so you can compare changes. The newest row is highlighted.</p>
-      <div class="tscroll"><table class="results" id="resTbl"><thead><tr><th>#</th><th>Antenna</th><th>MHz</th><th>R Ω</th><th>jX Ω</th><th>SWR</th><th title="Largest total-field gain over all directions">Max gain dBi</th><th title="Total-field maximum against the direction 180° away in azimuth at the same elevation">F/B dB</th><th title="Elevation of the total-field maximum">Elev °</th><th>Ground</th><th>H m</th><th title="Named from the whole pattern: the H / V split of the radiated power over all directions (see the Far field tab)">Polarization</th><th>Unknowns</th></tr></thead><tbody></tbody></table></div>
+      <div class="tscroll"><table class="results nosys" id="resTbl"><thead><tr><th>#</th><th>Antenna</th><th>MHz</th><th>R Ω</th><th>jX Ω</th><th>SWR</th><th class="sys" title="SWR at the radio end of the feed line (Radio side card)">SWR radio</th><th class="sys" title="Share of the power at the radio that is radiated, through the unun or balun, the feed line and the tuner of the Radio side card; a mismatch at the radio counts when a tuner (or None) is set. Modelled, not measured.">System %</th><th title="Largest total-field gain over all directions">Max gain dBi</th><th title="Total-field maximum against the direction 180° away in azimuth at the same elevation">F/B dB</th><th title="Elevation of the total-field maximum">Elev °</th><th>Ground</th><th>H m</th><th title="Named from the whole pattern: the H / V split of the radiated power over all directions (see the Far field tab)">Polarization</th><th>Unknowns</th></tr></thead><tbody></tbody></table></div>
       <div id="srcRes"></div>
     </div>
     <!-- CONVERGENCE CHECK (opt-in, local): convergence-ui.js fills this card; it stays hidden in the presentation -->
@@ -665,9 +763,10 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
         <span class="status" id="swStatus"></span>
       </div>
       <div class="stack">
-        <div class="fld"><span>SWR</span><div class="canvasbox chart"><canvas id="chSwr"></canvas></div></div>
+        <div class="fld"><span>SWR</span><div class="legend" id="lgSwr" hidden></div><div class="canvasbox chart"><canvas id="chSwr"></canvas></div></div>
         <div class="fld"><span>Impedance R and jX (Ω)</span><div class="canvasbox chart"><canvas id="chZ"></canvas></div></div>
         <div class="fld"><span>Gain (dBi) and F/B (dB)</span><div class="canvasbox chart"><canvas id="chG"></canvas></div></div>
+        <div class="fld" id="chEffBox" hidden><span id="effTitle" title="With a Radio side (Calculate tab): where the radio's power goes at each frequency, as in the box under the power box. Modelled, not measured.">Where the radio's power goes (%)</span><div class="legend" id="lgEff"></div><div class="canvasbox chart"><canvas id="chEff"></canvas></div></div>
         <div class="fld"><span id="smithTitle">Smith chart</span>
           <div class="smithwrap">
             <div class="canvasbox smith"><canvas id="chSmith"></canvas></div>
@@ -726,7 +825,8 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
     <p>Koen created Sommerwire with Claude Opus 5.5 in November 2026 and maintains the
       <a href="https://github.com/KoenVdH/sommerwire" target="_blank" rel="noopener">upstream project</a>.
       Joeri co-developed this edition.</p>
-    <p>Original RF.Guru fork contributions are offered under <a href="LICENSES/Apache-2.0.txt">Apache-2.0</a>. Upstream material remains under the <a href="https://unlicense.org">Unlicense</a>. See the <a href="LICENSE">license scope</a>.</p>
+    <p>Free software under the <a href="LICENSE">MIT License</a>: Copyright (c) 2026 ON9PK Koen Van den Heuvel and ON6URE Joeri Van Dooren (RF.Guru).
+      Copies published earlier keep the terms they came with (<a href="help.html#h-licence">licence notes</a>).</p>
 
     <details>
       <summary>ON9PK Koen Van den Heuvel · Original app and upstream maintenance</summary>
@@ -746,6 +846,17 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
       <summary>ON6URE Joeri Van Dooren · RF.Guru development and upstream review</summary>
       <h2>Later work in the RF.Guru edition</h2>
       <ul>
+        <li>Brought Koen’s upstream changes up to eb1df17 into this edition: <b>New</b>, the 3D editor’s zoom toward the
+          pointer, turning around a double-clicked wire and <b>Feed point</b>, band sweeps a little past the band edges,
+          his five VHF/UHF examples as IDs 61 to 65, and his radio side, his models function for function: the coax
+          library and feed line, ununs and baluns with their losses, ferrite chokes, L and T tuners, the heat in each
+          ferrite core and where the radio’s power goes, with his EFOC29 and 25 m of RG-58 as ID 66. A ferrite choke is
+          load type 4 here, because type 3 already is the measured Z(f) table, and a choke line in a <code>.maa</code>
+          file is taken only for the load row it belongs to. Every earlier ID, name, link and the embedded presentation
+          are unchanged. Moved the edition to the MIT License, as Koen did upstream, with his copyright notice first in
+          LICENSE.
+          <a href="help.html#change-upstream-sync" target="_blank" rel="noopener">What changed</a> ·
+          <a href="https://github.com/KoenVdH/sommerwire/compare/0b99051ae5e9d55210973ea21f419c0da7783556...eb1df17a1692713c21fd96f8b940c72fb79e7916" target="_blank" rel="noopener">Upstream changes</a>.</li>
         <li>Added the RF.Guru VertX D, 20–10 m, to the app and local MCP, designed in Sommerwire: VertX C’s tube is the
           20 m radiator, the 17 and 15 m wires run straight up beside it and the 12 and 10 m wires slope up and out from
           their own clamp holes. The tube height, lengths and slopes were tuned on the whole model for the lowest worst
@@ -906,6 +1017,28 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
     <textarea id="saveTxt" readonly></textarea>
     <div class="row" style="justify-content:flex-end"><span id="copyMsg" style="color:var(--muted);font-size:12.5px"></span><button type="button" id="dlBtn" class="primary">Download</button><button type="button" id="copyBtn">Copy</button><button type="button" id="closeDlg">Close</button></div>
   </div>
+</dialog>
+
+<dialog id="newDlg">
+  <form method="dialog" style="display:grid;gap:12px" id="newForm">
+    <h2 style="margin:0;font-family:var(--f-display);font-size:16px">New design</h2>
+    <div class="row">
+      <label class="fld"><span>Name</span><input id="nName" class="wide" value="New antenna" spellcheck="false" autocomplete="off"></label>
+      <label class="fld"><span>Design frequency (MHz)</span><input id="nFreq" inputmode="decimal"></label>
+    </div>
+    <div class="row">
+      <label class="fld"><span>Start from</span><select id="nStart">
+        <option value="dipole">Half-wave dipole, 10 m up</option>
+        <option value="vertical">Quarter-wave vertical, 4 radials, 3 m up</option>
+        <option value="loop">Full-wave square loop, 10 m up</option>
+        <option value="empty">Nothing: draw it yourself</option>
+      </select></label>
+      <label class="fld"><span>Ground</span><select id="nGround"><option value="2">Real ground (average)</option><option value="0">Free space</option><option value="1">Perfect ground</option></select></label>
+    </div>
+    <p class="hint" id="nHint" style="margin:0;color:var(--muted)"></p>
+    <p class="hint" style="margin:0;color:var(--muted)">The current model is replaced. Save it first (<b>Save .maa</b>) if you want to keep it.</p>
+    <div class="row" style="justify-content:flex-end"><button type="submit" value="ok" class="primary" id="nOk">Start</button><button type="submit" value="cancel" formnovalidate>Cancel</button></div>
+  </form>
 </dialog>
 
 <dialog id="shareDlg">
@@ -1384,6 +1517,20 @@ const VERTX_D = { name: 'RF.Guru VertX D, 20–10 m', freq: 14.175,
   sources: [{ phase: 0, mag: 1, pos: 'w8b' }], loads: [], tls: [], objects: [], seg: {},
   ground: { height: 0, eps: 13, sigma: 0.005, type: 2, nf: 'sommerfeld' }, material: 1, z0: 50, ins: {}, boom: {},
   bands: [14.175, 18.118, 21.225, 24.94, 28.5], junctions: 'explicit' };
+// Five VHF/UHF examples from upstream Sommerwire by ON9PK Koen Van den Heuvel (KoenVdH/sommerwire d0676f6,
+// https://github.com/KoenVdH/sommerwire/commit/d0676f644cc01bb263ae7f0e884b569201f5a7ee), each object as upstream wrote it.
+// They take the unused option IDs 61 to 65 (FIXED_EXAMPLE_IDS) and sit in the VHF / UHF group after the dual-band
+// Yagi pair (33), which stays. Upstream's option values are list positions that are never stored, so nothing upstream
+// wrote can name one of these IDs; share links carry the whole model, and the MCP names examples.
+const UP_VHF_6M_YAGI3 = {"name": "6 m, 3-element Yagi, 10 m up", "freq": 50.2, "wires": [{"x1": "0", "y1": "-1.5069", "z1": "10", "x2": "0", "y2": "1.5069", "z2": "10", "r": "8", "seg": "-1"}, {"x1": "1.3044", "y1": "-1.4279", "z1": "10", "x2": "1.3044", "y2": "1.4279", "z2": "10", "r": "8", "seg": "-1"}, {"x1": "2.1094", "y1": "-1.2969", "z1": "10", "x2": "2.1094", "y2": "1.2969", "z2": "10", "r": "8", "seg": "-1"}], "sources": [{"pos": "w2c", "phase": 0, "mag": 1}], "loads": [], "ground": {"type": 2, "height": 0, "eps": 13, "sigma": 0.005}, "material": 2, "z0": 50, "comment": "Three elements of 16 mm aluminium tube on a 2.1 m boom along X, 10 m up, beaming toward +X; elements on insulators above the boom (no boom correction). Reflector 3.014 m, driven element 2.856 m fed at its centre (w2c, direct 50 ohm), director 2.594 m, at 0, 1.304 and 2.109 m. SWR 1.1 over 50.0-50.5 MHz and 1.4 at 51 MHz; 7.4 dBi in free space, about 12.9 dBi at 10 m over average ground, F/B 22-26 dB. Tuned in Sommerwire; not built or measured."};
+const UP_VHF_2M_GP = {"name": "2 m, quarter-wave ground plane, 45° radials", "freq": 145, "wires": [{"x1": "0", "y1": "0", "z1": "10", "x2": "0", "y2": "0", "z2": "10.4916", "r": "4", "seg": "-1"}, {"x1": "0", "y1": "0", "z1": "10", "x2": "0.3085", "y2": "0", "z2": "9.6915", "r": "2", "seg": "-1"}, {"x1": "0", "y1": "0", "z1": "10", "x2": "0", "y2": "0.3085", "z2": "9.6915", "r": "2", "seg": "-1"}, {"x1": "0", "y1": "0", "z1": "10", "x2": "-0.3085", "y2": "0", "z2": "9.6915", "r": "2", "seg": "-1"}, {"x1": "0", "y1": "0", "z1": "10", "x2": "0", "y2": "-0.3085", "z2": "9.6915", "r": "2", "seg": "-1"}], "sources": [{"pos": "w1b", "phase": 0, "mag": 1}], "loads": [], "ground": {"type": 2, "height": 0, "eps": 13, "sigma": 0.005}, "material": 2, "z0": 50, "comment": "Quarter-wave vertical for 2 m on top of a 10 m mast (the mast is not modelled): an 8 mm radiator of 0.492 m and four 4 mm radials of 0.436 m drooping at 45 degrees, which brings the feed impedance to about 50 ohm. SWR below 1.1 over 144-146 MHz; about 3.9 dBi at low angles over average ground. The radiated share is about 58 %: vertical polarisation loses much more in the ground reflection than horizontal. Tuned in Sommerwire; not built or measured."};
+const UP_VHF_2M_58 = {"name": "2 m, 5/8-wave vertical with base coil", "freq": 145, "wires": [{"x1": "0", "y1": "0", "z1": "10", "x2": "0", "y2": "0", "z2": "10.04", "r": "4", "seg": "-1"}, {"x1": "0", "y1": "0", "z1": "10.04", "x2": "0", "y2": "0", "z2": "11.3571", "r": "4", "seg": "-1"}, {"x1": "0", "y1": "0", "z1": "10", "x2": "0.49", "y2": "0", "z2": "10", "r": "2", "seg": "-1"}, {"x1": "0", "y1": "0", "z1": "10", "x2": "0", "y2": "0.49", "z2": "10", "r": "2", "seg": "-1"}, {"x1": "0", "y1": "0", "z1": "10", "x2": "-0.49", "y2": "0", "z2": "10", "r": "2", "seg": "-1"}, {"x1": "0", "y1": "0", "z1": "10", "x2": "0", "y2": "-0.49", "z2": "10", "r": "2", "seg": "-1"}], "sources": [{"pos": "w1b", "phase": 0, "mag": 1}], "loads": [{"pos": "w1c", "type": 0, "L": 0.156, "C": 0, "Q": 200, "R": 0, "X": 0}], "ground": {"type": 2, "height": 0, "eps": 13, "sigma": 0.005}, "material": 2, "z0": 50, "comment": "Classic 5/8-wave vertical for 2 m, 10 m up: a 1.317 m radiator (8 mm) on a 4 cm base stub with a 0.156 uH series coil (Q 200), over four horizontal 0.49 m radials. The 5/8-wave radiator alone is capacitive; the coil cancels that, so the feed is close to 50 ohm. SWR below 1.2 over 144-146 MHz. With only four radials the radials radiate too and the main lobe tilts upward: compare its elevation pattern with the quarter-wave ground plane. Tuned in Sommerwire; not built or measured."};
+const UP_VHF_2M_YAGI6 = {"name": "2 m, 6-element Yagi, direct 50 Ω feed", "freq": 145, "wires": [{"x1": "0", "y1": "-0.5013", "z1": "10", "x2": "0", "y2": "0.5013", "z2": "10", "r": "3", "seg": "-1"}, {"x1": "0.4899", "y1": "-0.4979", "z1": "10", "x2": "0.4899", "y2": "0.4979", "z2": "10", "r": "3", "seg": "-1"}, {"x1": "0.5845", "y1": "-0.4625", "z1": "10", "x2": "0.5845", "y2": "0.4625", "z2": "10", "r": "3", "seg": "-1"}, {"x1": "0.9101", "y1": "-0.4567", "z1": "10", "x2": "0.9101", "y2": "0.4567", "z2": "10", "r": "3", "seg": "-1"}, {"x1": "1.2873", "y1": "-0.4508", "z1": "10", "x2": "1.2873", "y2": "0.4508", "z2": "10", "r": "3", "seg": "-1"}, {"x1": "1.7161", "y1": "-0.445", "z1": "10", "x2": "1.7161", "y2": "0.445", "z2": "10", "r": "3", "seg": "-1"}], "sources": [{"pos": "w2c", "phase": 0, "mag": 1}], "loads": [], "ground": {"type": 2, "height": 0, "eps": 13, "sigma": 0.005}, "material": 2, "z0": 50, "comment": "Six elements of 6 mm aluminium on a 1.72 m boom along X, horizontal, 10 m up, beaming toward +X; elements on insulators above the boom (no boom correction). The first director sits close to the driven element (9.5 cm), which raises the feed impedance to 50 ohm, so no matching network is needed. Lengths (m): reflector 1.003, driven 0.996 (fed at its centre, w2c), directors 0.925, 0.913, 0.902, 0.890; positions 0, 0.490, 0.585, 0.910, 1.287, 1.716. SWR 1.07-1.31 over 144-146 MHz, 10.7 dBi in free space, about 15.5 dBi at 10 m over average ground, F/B 21-26 dB. Tuned in Sommerwire; not built or measured."};
+const UP_UHF_70CM_YAGI9 = {"name": "70 cm, 9-element Yagi, direct 50 Ω feed", "freq": 435, "wires": [{"x1": "0", "y1": "-0.1642", "z1": "10", "x2": "0", "y2": "0.1642", "z2": "10", "r": "2", "seg": "-1"}, {"x1": "0.1529", "y1": "-0.1615", "z1": "10", "x2": "0.1529", "y2": "0.1615", "z2": "10", "r": "2", "seg": "-1"}, {"x1": "0.2169", "y1": "-0.1503", "z1": "10", "x2": "0.2169", "y2": "0.1503", "z2": "10", "r": "2", "seg": "-1"}, {"x1": "0.3871", "y1": "-0.1489", "z1": "10", "x2": "0.3871", "y2": "0.1489", "z2": "10", "r": "2", "seg": "-1"}, {"x1": "0.5749", "y1": "-0.1476", "z1": "10", "x2": "0.5749", "y2": "0.1476", "z2": "10", "r": "2", "seg": "-1"}, {"x1": "0.7803", "y1": "-0.1462", "z1": "10", "x2": "0.7803", "y2": "0.1462", "z2": "10", "r": "2", "seg": "-1"}, {"x1": "1.0033", "y1": "-0.1449", "z1": "10", "x2": "1.0033", "y2": "0.1449", "z2": "10", "r": "2", "seg": "-1"}, {"x1": "1.2439", "y1": "-0.1436", "z1": "10", "x2": "1.2439", "y2": "0.1436", "z2": "10", "r": "2", "seg": "-1"}, {"x1": "1.5021", "y1": "-0.1422", "z1": "10", "x2": "1.5021", "y2": "0.1422", "z2": "10", "r": "2", "seg": "-1"}], "sources": [{"pos": "w2c", "phase": 0, "mag": 1}], "loads": [], "ground": {"type": 2, "height": 0, "eps": 13, "sigma": 0.005}, "material": 2, "z0": 50, "comment": "Nine elements of 4 mm aluminium on a 1.50 m boom (2.2 wavelengths) along X, horizontal, 10 m up, beaming toward +X; elements on insulators above the boom (no boom correction). As in the 2 m Yagi, the close first director (6.4 cm) brings the feed to 50 ohm. Lengths (m): reflector 0.328, driven 0.323 (w2c), directors 0.301 down to 0.284; positions 0 to 1.502. SWR 1.15 over 432-435 MHz, 1.34 at 430 and 1.57 at 438 MHz; 14.0 dBi in free space, about 19.6 dBi at 10 m over average ground, F/B 17-29 dB. Element lengths at 70 cm are critical to a few millimetres: build with care, or add the boom correction for elements through a metal boom. Tuned in Sommerwire; not built or measured."};
+// [system lane] Koen's EFOC29 with 25 m of RG-58 to the radio (upstream eb1df17), the model as upstream wrote it, with the
+// comment saying where this edition shows the radio end. Option ID 66: the first ID after 65 that nothing uses.
+const UP_EFOC29_RG58 = { name: 'EFOC29 end-fed, flat top at 8 m, with 25 m of RG-58 to the radio', freq: 3.6, wires: [{ x1: '0', y1: '0', z1: '8', x2: '29', y2: '0', z2: '8', r: '1', seg: '-1' }, { x1: '0', y1: '0', z1: '8', x2: '0', y2: '-10.392', z2: '2', r: '5', seg: '-1' }], sources: [{ pos: 'w1b', phase: 0, mag: 1, ratio: 4 }], loads: [], ground: { type: 2, height: 0, eps: 13, sigma: 0.005 }, material: 1, z0: 50, feed: { cable: 'RG-58', len: 25, pw: 100 },
+  comment: 'EFOC29: 29 m radiator, end-fed through a 4:1 unun. Wire 2 is the outside of the coax shield, the first 12 m from the feedpoint up to the ferrite choke (modelled as an open end). The unun is the Balun 4 on the source (ideal, lossless), then 25 m of RG-58 runs to the radio (Radio side on the Calculate tab): the Impedance and SWR tiles are the feed point, the At the radio tile is the radio end of the coax, and the box below the power box shows where the radio\'s power goes. At 3.6 MHz the coax loses nearly a quarter of the power. Radiator radius 1 mm and shield radius 5 mm are assumptions. From upstream Sommerwire (Koen, eb1df17); modelled, not measured.' };
 const EXAMPLES = [
   { name: '3-element Yagi, 20 m', freq: 14.15, wires: [yagiEl(0, 10.75, 10), yagiEl(3.2, 10.15, 10), yagiEl(6.6, 9.62, 10)],
     sources: [{ pos: 'w2c', phase: 0, mag: 1 }], loads: [], ground: { type: 2, height: 15, eps: 13, sigma: 0.005 }, material: 2, z0: 50,
@@ -1618,6 +1765,12 @@ const EXAMPLES = [
   VERTX_B,
   VERTX_C,
   VERTX_D,
+  UP_VHF_6M_YAGI3,
+  UP_VHF_2M_GP,
+  UP_VHF_2M_58,
+  UP_VHF_2M_YAGI6,
+  UP_UHF_70CM_YAGI9,
+  UP_EFOC29_RG58,
 ];
 const clone = o => JSON.parse(JSON.stringify(o));
 function normalize(m) {
@@ -1629,6 +1782,7 @@ function normalize(m) {
   m.boom = Object.assign({ d: 50, mount: 'none', axis: 'x' }, m.boom || {});
   m.bands = (Array.isArray(m.bands) ? m.bands : []).map(Number).filter(f => f > 0);
   if (m.junctions !== 'explicit') delete m.junctions;   // junction opt-in (topology.js): 'explicit' or absent
+  ['feed', 'xfmr', 'tuner'].forEach(k => { if (!m[k] || typeof m[k] !== 'object') delete m[k]; });   // [system lane] the radio side: an object, or absent (not modelled)
   return m;
 }
 
@@ -1652,6 +1806,17 @@ function insWires(spec, n) {
   }
   return [...out];
 }
+// [system lane] the five fields of a ferrite choke (load type 4) as numbers; the solver refuses values out of range by name
+const chokeOf = l => ({ core: l.core, mix: l.mix == null ? l.mix : String(l.mix), stack: +l.stack, N: +l.N, Cs: +l.Cs });
+// [system lane] the radio side (feed line, unun or balun, tuner) as numbers, only for a model that describes it, so every
+// other model keeps its solver input; MM.checkSystem refuses values out of range by name
+function systemOf(m) {
+  const o = {}, set = (src, keys) => { const x = Object.assign({}, src); keys.forEach(k => { if (x[k] !== undefined && x[k] !== null && x[k] !== '') x[k] = +x[k]; else delete x[k]; }); return x; };
+  if (m.feed) { o.feed = set(m.feed, ['len', 'z0', 'vf', 'k1', 'k2', 'pw', 'duty', 'amb']); if (o.feed.custom !== undefined) o.feed.custom = !!o.feed.custom; }
+  if (m.xfmr && m.xfmr.topo) { o.xfmr = set(m.xfmr, ['stack', 'Np', 'Ns', 'N', 'lleak', 'cs', 'wire', 'z0', 'vf', 'lineLoss', 'len']); if (o.xfmr.ccomp !== 'auto' && o.xfmr.ccomp !== undefined) o.xfmr.ccomp = +o.xfmr.ccomp; }
+  if (m.tuner && m.tuner.type) o.tuner = set(m.tuner, ['qL', 'qC', 'cmax', 'lmax']);
+  return o;
+}
 function numericModel() {
   const m = S.model, lam = MM.lambdaOf(+m.freq || 14);
   const ev = v => MM.evalExpr(v, lam);
@@ -1665,6 +1830,7 @@ function numericModel() {
   const out = { name: m.name, freq: +m.freq, wires, sources: m.sources.map(s => ({ pos: s.pos, phase: +s.phase || 0, mag: s.mag === '' ? 1 : +s.mag, ratio: +s.ratio > 0 ? +s.ratio : 1 })),
     loads: m.loads.map(l => ({ pos: l.pos, type: +l.type | 0, L: +l.L || 0, C: +l.C || 0, Q: +l.Q || 0, Qc: +l.Qc || 0, Cp: +l.Cp || 0, R: +l.R || 0, X: +l.X || 0 }))
       .map((o, i) => (o.type === 3 ? Object.assign(o, { zf: m.loads[i].zf }) : o))   // [feed-network lane] a measured load (type 3) carries its Z(f) table; other loads keep exactly these fields
+      .map((o, i) => (o.type === 4 ? Object.assign(o, chokeOf(m.loads[i])) : o))   // [system lane] a ferrite choke (type 4) carries its core, material, stack, turns and Cs
       .concat(objLoads),
     tls: (m.tls || []).map(t => { const L = MM.evalExpr(t.len, lam); return { p1: t.p1, p2: t.p2, z0: +t.z0 || 50, vf: +t.vf || 1, len: Number.isFinite(L) && L > 0 ? L : '', rev: !!t.rev, loss: +t.loss > 0 ? +t.loss : 0, lossF: +t.lossF > 0 ? +t.lossF : 0 }; }),
     boom: m.boom && m.boom.mount !== 'none' && +m.boom.d > 0 ? { d: +m.boom.d, mount: m.boom.mount, axis: m.boom.axis || 'x' } : null,
@@ -1674,7 +1840,7 @@ function numericModel() {
     material: +m.material | 0, z0: +m.z0 || 50 };
   // junction opt-in (topology.js): passed to the solver only when chosen, so every other model keeps its solver input
   if (m.junctions === 'explicit') out.junctions = 'explicit';
-  return out;
+  return Object.assign(out, systemOf(m));   // [system lane]
 }
 
 // Apply preset wire roles only when the numeric endpoints and feed match.
@@ -1737,25 +1903,44 @@ self.onmessage = (e) => {
     else if (kind === 'sweep') {
       const fl = e.data.freqs || Array.from({ length: n }, (_, i) => (n === 1 ? from : from + (to - from) * i / (n - 1)));
       const pts = [];
-      for (const fi of fl) {
-        const a = MM.analyze(model, fi);
-        const pt = { f: fi, R: a.R, X: a.X, swr: a.swr, gain: a.gain, fb: a.fb, el: a.el, approx: a.approx };
-        pts.push(pt); self.postMessage({ id, progress: { pt, done: pts.length, of: fl.length } });
-      }
+      for (const fi of fl) { const pt = sweepPoint(model, fi); pts.push(pt); self.postMessage({ id, progress: { pt, done: pts.length, of: fl.length } }); }
       self.postMessage({ id, ok: true, data: pts });
-    } else if (kind === 'res') {
-      let f0 = f * 0.98, f1 = f * 1.02;
-      let x0 = MM.solve(model, f0).sources[0].X, x1 = MM.solve(model, f1).sources[0].X;
-      for (let it = 0; it < 30 && Math.abs(x1) > 0.01; it++) {
-        if (x1 === x0) break;
-        let f2 = f1 - x1 * (f1 - f0) / (x1 - x0);
-        f2 = Math.min(Math.max(f2, f * 0.5), f * 1.5);
-        f0 = f1; x0 = x1; f1 = f2; x1 = MM.solve(model, f1).sources[0].X;
-      }
-      self.postMessage({ id, ok: true, data: { f: f1, X: x1 } });
-    }
+    } else if (kind === 'res') self.postMessage({ id, ok: true, data: resonance(model, f) });
   } catch (err) { self.postMessage({ id, ok: false, error: err.message || String(err) }); }
 };
+// One point of a sweep, in the worker and on the page alike: the feed point as Calculate shows it (MM.analyze)
+function sweepPoint(model, fi) {
+  const a = MM.analyze(model, fi);
+  const pt = { f: fi, R: a.R, X: a.X, swr: a.swr, gain: a.gain, fb: a.fb, el: a.el, approx: a.approx };
+  // [system lane] with a radio side: what the radio end sees, and the share of the radio's power that is radiated
+  const sys = MM.systemChain(a.res, model);
+  if (sys) {
+    // and each kind's share of it, as the box under the power box gives them, for the chart of where it goes
+    let eff = null, acct = null;
+    try {
+      const sh = MM.power.system(sys, MM.power.budget(a.res, model, { pat: a.pat })), of = key => sh.rows.filter(x => x.key === key).reduce((s, x) => s + (x.share || 0), 0);
+      const rem = sh.rows.find(x => x.key === 'remainder'), rad = sh.rows.find(x => x.key === 'radiated');
+      eff = rad && Number.isFinite(rad.share) ? rad.share : null;
+      acct = { ref: sh.ref, rem: rem && Number.isFinite(rem.share) ? rem.share : null, remLabel: rem ? rem.label : '', antenna: of('chokes') + of('loads') + of('conductor') + of('insulation') + of('lines'),
+        feed: of('feedline'), xfmr: of('xfmr'), tuner: of('tuner'), refl: of('reflected') };
+    } catch (err) { eff = null; acct = null; }
+    Object.assign(pt, { radio: { R: sys.lineEnd.R, X: sys.lineEnd.X, swr: sys.radio.swr, lineSwr: sys.lineEnd.swr }, k: sys.k, eff, acct });
+  }
+  return pt;
+}
+// Find resonance, in the worker and on the page alike: jX = 0 at the feed point Calculate shows (MM.feedpoint: the input
+// of a real unun or balun when the model has one), by secant steps from 2 % either side of f, kept within 0.5 f to 1.5 f
+function resonance(model, f) {
+  const X = g => MM.feedpoint(MM.solve(model, g), model).X;
+  let f0 = f * 0.98, f1 = f * 1.02, x0 = X(f0), x1 = X(f1);
+  for (let it = 0; it < 30 && Math.abs(x1) > 0.01; it++) {
+    if (x1 === x0) break;
+    let f2 = f1 - x1 * (f1 - f0) / (x1 - x0);
+    f2 = Math.min(Math.max(f2, f * 0.5), f * 1.5);
+    f0 = f1; x0 = x1; f1 = f2; x1 = X(f1);
+  }
+  return { f: f1, X: x1 };
+}
 function pack(model, f) {
   // the whole result in one go, as one calc job that asks for every part
   const res = MM.solve(model, f);
@@ -1764,9 +1949,13 @@ function pack(model, f) {
 // Stage 1: what the solve alone gives (feed impedance, SWR, currents); no pattern evaluated
 function packZ(res, model, f) {
   const fp = MM.feedpoint(res, model), g = model.ground.type;
+  // [system lane] the radio side plane by plane (MM.systemChain); only a model that describes one gets the field
+  const sys = MM.systemChain(res, model);
   const segs = res.mesh.segs.map((s, i) => [s.p0[0], s.p0[1], s.p0[2], s.p1[0], s.p1[1], s.p1[2], res.segCur[i].mag]);
-  return { stage: 'z', f, R: fp.R, X: fp.X, swr: fp.swr, z0: fp.z0, N: res.N, nseg: res.mesh.segs.length, sources: res.sources, Pin: res.Pin, segs,
-    warnings: res.warnings.slice(), earthed: res.earthed, ground: g, height: model.ground.height, feed: feedOf(res, model), top: topOf(res) };
+  const z = { stage: 'z', f, R: fp.R, X: fp.X, swr: fp.swr, z0: fp.z0, N: res.N, nseg: res.mesh.segs.length, sources: res.sources, Pin: res.Pin, segs,
+    warnings: res.warnings.slice().concat(sys ? sys.warnings : []), earthed: res.earthed, ground: g, height: model.ground.height, feed: feedOf(res, model), top: topOf(res) };
+  if (sys) z.system = sys;
+  return z;
 }
 // Top height: the highest point of the modelled wires, the largest endpoint z over every straight wire, from the solved
 // mesh of this same result (segment ends include each wire's ends; mesh z already includes the ground height offset, as
@@ -1794,10 +1983,18 @@ function finish(z, res, model, want, ref) {
   const a = MM.analyzeSolved(res, model), r = a.res;
   let sum = null; try { sum = MM.patternSummary(a, model); } catch (err) { r.warnings.push('No angle summary or RDF: ' + (err.message || err)); }
   const out = Object.assign({}, z, { stage: 'done', sum, approx: a.approx, capDb: a.capDb, gain: a.gain, gainH: a.gainH, gainV: a.gainV, fb: a.fb, el: a.el, az: a.az, pol: a.pol,
-    warnings: r.warnings.slice() }, want && want.cuts ? packCuts(a, model) : null, want && want.grid ? packGrid(a, model) : null);
+    warnings: r.warnings.slice().concat(z.system ? z.system.warnings : []) }, want && want.cuts ? packCuts(a, model) : null, want && want.grid ? packGrid(a, model) : null);
   // [power] the energy account of this same solve (MM.power.budget). The far-field figure of the angle summary is reused,
   // so nothing is integrated twice; only when there is no summary is the pattern integrated for it. Never a warning.
   try { out.power = MM.power.budget(res, model, sum ? { sky: sum.skyPower, pat: a.pat } : { pat: a.pat }); } catch (err) { out.power = null; }
+  // [system lane] from the radio to the sky, and the heat in the ferrite: only for a model with a radio side or chokes
+  // the transmit power of the account in watts as given, 0 W too (upstream's default 100 W when none is given)
+  const fd = model.feed || {}, pw = fd.pw !== undefined && fd.pw !== null && fd.pw !== '' && +fd.pw >= 0 ? +fd.pw : 100;
+  if (z.system) out.system = Object.assign({}, z.system, { shares: out.power ? MM.power.system(z.system, out.power) : null, pw });
+  if (z.system || (model.loads || []).some(l => l.type === 4)) {
+    const h = MM.power.heat(z.system || null, out.power, model, { pw, duty: fd.duty, amb: fd.amb, f: res.f });
+    if (h) out.heat = h;
+  }
   if (ref != null) { out.ref = ref; remember(ref, { a, model }); }
   return out;
 }
@@ -1946,7 +2143,7 @@ const LANES = { size: bandPoolSize, take: poolTake, done: poolDone, drop: laneDr
 const snapOpt = (o, maxEval) => ({ evals: o.evals, maxEval, best: o.best && { cost: o.best.cost, vals: o.best.vals, per: o.best.per }, start: o.start, history: o.history, switched: o.switched || 0 });
 // main-thread fallback mirrors the worker
 // (the same packZ / finish / detail as the worker, with its own cache of solved results)
-const fallback = (() => { const self = { postMessage: () => {} }; let fn; try { fn = new Function('self', 'MM', WORKER_SRC + '; return { pack, packZ, finish, detail };')(self, MM); } catch (e) { fn = null; } return fn; })();
+const fallback = (() => { const self = { postMessage: () => {} }; let fn; try { fn = new Function('self', 'MM', WORKER_SRC + '; return { pack, packZ, finish, detail, sweepPoint, resonance };')(self, MM); } catch (e) { fn = null; } return fn; })();
 // lets the browser paint (the impedance) before the main-thread fallback goes on with the far field
 const afterPaint = fn => { let done = false; const go = () => { if (!done) { done = true; setTimeout(fn, 0); } }; if (typeof requestAnimationFrame === 'function') requestAnimationFrame(go); setTimeout(go, 50); };
 function job(msg, onProgress, w, owner) {
@@ -1974,24 +2171,17 @@ function job(msg, onProgress, w, owner) {
         return rest();
       }
       if (msg.kind === 'detail') return resolve(fallback.detail(Object.assign({ id }, msg)));
-      if (msg.kind === 'sweep') {
-        const pts = [];
-        for (const fi of msg.freqs) { const a = MM.analyze(msg.model, fi); pts.push({ f: fi, R: a.R, X: a.X, swr: a.swr, gain: a.gain, fb: a.fb, el: a.el, approx: a.approx }); }
-        return resolve(pts);
-      }
-      if (msg.kind === 'res') {
-        let f0 = msg.f * 0.98, f1 = msg.f * 1.02, x0 = MM.solve(msg.model, f0).sources[0].X, x1 = MM.solve(msg.model, f1).sources[0].X;
-        for (let it = 0; it < 30 && Math.abs(x1) > 0.01 && x1 !== x0; it++) { let f2 = f1 - x1 * (f1 - f0) / (x1 - x0); f2 = Math.min(Math.max(f2, msg.f * 0.5), msg.f * 1.5); f0 = f1; x0 = x1; f1 = f2; x1 = MM.solve(msg.model, f1).sources[0].X; }
-        return resolve({ f: f1, X: x1 });
-      }
+      // the worker's own sweep point and resonance search (WORKER_SRC), so the page gives what the worker gives
+      if (msg.kind === 'sweep') return resolve(msg.freqs.map(fi => fallback.sweepPoint(msg.model, fi)));
+      if (msg.kind === 'res') return resolve(fallback.resonance(msg.model, msg.f));
     } catch (e) { reject(e); }
   }, 10));
 }
 
 /* ---------------- status / readout ---------------- */
 function setStatus(kind, text) {
-  const cls = { ok: 'ok', stale: 'stale', err: 'err', busy: 'busy' }[kind];
-  const lab = { ok: 'Calculated', stale: 'Model changed', err: 'Error', busy: 'Calculating' }[kind];
+  const cls = { ok: 'ok', stale: 'stale', err: 'err', busy: 'busy', idle: 'stale' }[kind];
+  const lab = { ok: 'Calculated', stale: 'Model changed', err: 'Error', busy: 'Calculating', idle: 'Empty' }[kind];
   $('#status').innerHTML = '<span class="pill ' + cls + '">' + lab + '</span><span></span>';
   $('#status span:last-child').textContent = text || '';
   // results on screen that belong to an earlier model (or frequency) are dimmed until the next result arrives
@@ -2003,6 +2193,9 @@ function setStatus(kind, text) {
   // [power] the power box belongs to the same result and dims with it
   const ps = $('#powerSum');
   if (ps) { const old = !!(S.last && S.dirty); ps.classList.toggle('stale', old); ps.title = old ? 'Power of the last calculation: the model has changed since then. Calculate to update.' : ''; }
+  // [system lane] so does the radio side (the radio-end tile is in the readout strip)
+  const ys = $('#systemSum');
+  if (ys) { const old = !!(S.last && S.dirty); ys.classList.toggle('stale', old); ys.title = old ? 'Radio side of the last calculation: the model has changed since then. Calculate to update.' : ''; }
 }
 function swrClass(s) {
   if ($('#swrTuner').value === 'none' && !isEmbed()) return s <= 1.5 ? 'good' : s <= 2.5 ? 'warn' : 'bad';
@@ -2141,10 +2334,71 @@ function powerHtml(r) {
   if (p.transformer) out.push('<div class="gl"><i>Feed transformer: ideal in this model, its loss is not included.</i></div>');
   return out.join('');
 }
+// [system lane] the radio side under the power box and the radio-end tile (the Radio side card and its fields are below)
+function systemHtml(r) {
+  const sys = r && r.system, h = r && r.heat;
+  if (!sys && !h) return '';
+  const e = v => String(v ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  const neg = t => String(t).replace(/-/g, '−');
+  const pc = x => (x == null ? '–' : (x !== 0 && Math.abs(x) < 5e-5 ? '&lt; 0.01' : neg(fmt(100 * x, Math.abs(x) >= 0.0995 ? 1 : 2))) + ' %');
+  const z = (R, X) => fmt(R, 1) + (X >= 0 ? ' + j' : ' − j') + fmt(Math.abs(X), 1) + ' Ω', sw = v => (Number.isFinite(v) && v < 100 ? fmt(v, 2) : '> 99');
+  const W = v => (v == null ? '–' : neg(fmt(v, Math.abs(v) < 10 ? 2 : 1)) + ' W');
+  const out = [];
+  if (sys) {
+    const at = { 'transformer input': 'at the unun or balun input', 'ideal ratio': 'after the ideal ratio', source: 'at the source' }[sys.feedpoint.plane] || '';
+    const pl = ['Antenna terminals ' + z(sys.antenna.R, sys.antenna.X), 'Feed point ' + at + ' ' + z(sys.feedpoint.R, sys.feedpoint.X) + ', SWR ' + sw(sys.feedpoint.swr)];
+    if (sys.tuner && sys.tuner.at === 'antenna' && sys.tuner.inCircuit) pl.push('After the tuner at the antenna ' + z(sys.tuner.R, sys.tuner.X));
+    if (sys.feedline) pl.push('Radio end of the line' + (sys.feedline.n > 1 ? ' of the first source (each source: Results table)' : '') + ' ' + z(sys.lineEnd.R, sys.lineEnd.X) + ', SWR ' + sw(sys.lineEnd.swr));
+    if (sys.tuner && sys.tuner.at === 'radio' && sys.tuner.inCircuit) pl.push('Radio, after the tuner ' + z(sys.radio.R, sys.radio.X) + ', SWR ' + sw(sys.radio.swr));
+    out.push('<div class="gk">Radio side <small>· modelled planes, from the antenna to the radio</small></div><div class="gl">' + pl.map(t => '<span>' + t + '</span>').join(' · ') + '</div>');
+    const tu = sys.tuner;
+    if (tu && tu.inCircuit && tu.parts && tu.parts.length) out.push('<div class="gl"><span>' + e(tu.type === 'T' ? 'T-network' : 'L-network') + ' tuner at the ' + (tu.at === 'antenna' ? 'antenna' : 'radio') + ': ' +
+      tu.parts.map(q => (q.k === 'L' ? 'coil ' + fmt(q.v * 1e6, q.v < 1e-6 ? 3 : 2) + ' µH' : 'capacitor ' + fmt(q.v * 1e12, q.v < 1e-11 ? 1 : 0) + ' pF') + ' ' + e(q.name)).join(', ') + '</span></div>');
+    const sh = sys.shares;
+    if (!sh) out.push('<div class="gl">' + (r.stage === 'z' ? 'Computing the far field of this solve…' : 'Where the power goes is not available for this result.') + '</div>');
+    else {
+      const pw = sys.pw >= 0 ? sys.pw : 100;
+      out.push('<div class="gk">From the radio <small>· ' + e(sh.why) + '</small></div>');
+      out.push('<div class="tscroll"><table><thead><tr><th>Where the power goes</th><th>Share</th><th>At ' + fmt(pw, pw < 10 ? 1 : 0) + ' W</th></tr></thead><tbody>' +
+        sh.rows.map(q => '<tr><td>' + e(q.label) + (q.parts ? ' <small>(core ' + pc(q.parts.core) + ', winding ' + pc(q.parts.winding) + ', line ' + pc(q.parts.line) + ')</small>' : '') + (q.swr ? ' <small>(SWR ' + sw(q.swr) + ')</small>' : '') + '</td><td class="n"' + (q.why ? ' title="' + e(q.why) + '"' : '') + '>' + pc(q.share) + '</td><td class="n">' + W(q.share == null ? null : pw * q.share) + '</td></tr>').join('') +
+        '</tbody></table></div>');
+      const t = sh.totals;
+      out.push('<div class="gl"><span>Accepted ' + pc(t.accepted) + '</span> · ' + (sys.mismatch ? '<span>Reflected ' + pc(t.reflected) + '</span> · ' : '') + '<span>Dissipated ' + pc(t.dissipated) + '</span> · <span>Radiated ' + pc(t.radiated) + '</span> · <span>' + e(sh.rows.find(q => q.key === 'remainder') ? sh.rows.find(q => q.key === 'remainder').label : 'Remainder') + ' ' + pc(t.remainder) + '</span></div>');
+    }
+  }
+  if (h) {
+    const mode = h.duty === 1 ? 'key down' : 'in this mode', lim = v => (v === Infinity ? 'no limit' : v >= 1000 ? '> 1 kW' : fmt(v, v < 10 ? 1 : 0) + ' W');
+    const mark = st => (st === 'hot' ? 'Too hot' : st === 'warm' ? 'Warm' : 'OK');
+    out.push('<div class="gk">Heat in the ferrite <small>· at ' + fmt(h.pw, h.pw < 10 ? 1 : 0) + ' W ' + mode + ', ' + fmt(h.amb, 0) + ' °C around the cores</small></div>');
+    if (h.rows.length) out.push('<div class="tscroll"><table><thead><tr><th>Core</th><th>Status</th><th>Core °C</th><th>Curie °C</th><th>W in core (average)</th><th>Flux mT</th><th>Curie reached at</th></tr></thead><tbody>' +
+      h.rows.map(q => '<tr class="h-' + q.status + '"><td>' + e(q.what === 'xfmr' ? 'Unun or balun: ' + q.name : 'Choke at ' + q.pos + ' (' + q.core + '-' + q.mix + (q.stack > 1 ? ' × ' + q.stack : '') + ', ' + q.N + ' t, ' + fmt(q.ohms, 0) + ' Ω, ' + fmt(q.vrms, 0) + ' V rms)') + '</td><td>' + mark(q.status) + '</td><td class="n">' + fmt(q.temp, 0) + '</td><td class="n">' + q.curie + '</td><td class="n">' + fmt(q.watts, q.watts < 10 ? 2 : 1) + ' (' + fmt(q.average, q.average < 10 ? 2 : 1) + ')</td><td class="n">' + (q.flux == null ? '–' : fmt(q.flux, 1)) + '</td><td>' + lim(q.limitW) + ' ' + mode + '</td></tr>').join('') + '</tbody></table></div>');
+    const notes = [];
+    if (h.worst === 'hot') notes.push('<b>Too hot:</b> above its Curie temperature a core loses its permeability, the transformer stops working and the ferrite can crack. Lower the power, use a mode with less average power, or a larger core, more cores or more turns.');
+    if (h.flux) notes.push('The flux is far above the small-signal range of the Fair-Rite data (below 1 mT), so the real loss, and the temperature, are higher than shown.');
+    h.rows.filter(q => q.what === 'xfmr').forEach(q => notes.push('The unun or balun gets ' + fmt(q.inputW, 1) + ' W; about ' + fmt(q.inputVpeak, 0) + ' V peak at its input.'));
+    h.notes.filter(n => n.what === 'tuner').forEach(n => notes.push('Tuner at ' + fmt(n.inputW, 1) + ' W: ' + n.parts.map(q => (q.k === 'L' ? 'coil ' + fmt(q.arms, 1) + ' A rms, ' : 'capacitor ' + e(q.name) + ' ') + fmt(q.vpeak, 0) + ' V peak').join('; ') + '. Check these against the ratings of your tuner; capacitors arc above their voltage rating.'));
+    if (h.rows.length) notes.push('Steady state in still air: natural convection, ΔT = P / (10 W/m²K × core surface), as N1FD (K1FQL) uses. A short transmission stays cooler; a box in the sun makes it worse. Modelled, not measured.');
+    out.push(notes.map(t => '<div class="gl pw"><i>' + t + '</i></div>').join(''));
+  }
+  return out.join('');
+}
+function radioReadout(r) {
+  const sys = r && r.system;
+  $('#roRadioBox').hidden = !sys;
+  $('#roZK').textContent = sys ? 'Feed point (Ω)' : 'Impedance (Ω)';
+  if (!sys) return;
+  const z = (R, X) => fmt(R, 1) + (X >= 0 ? ' + j' : ' − j') + fmt(Math.abs(X), 1), sw = v => (Number.isFinite(v) && v < 100 ? fmt(v, 2) : '> 99');
+  const L = sys.lineEnd, q = sys.tuner && sys.tuner.at === 'radio' && sys.tuner.inCircuit, el = $('#roRadio');
+  el.innerHTML = z(L.R, L.X); el.className = 'v ' + swrClass(L.swr);
+  $('#roRadioS').textContent = 'SWR ' + sw(L.swr) + (q ? ' · tuner to SWR ' + sw(sys.radio.swr) : sys.mismatch ? ' · ' + fmt(100 * (1 - sys.mismatch.eta), 1) + ' % reflected' : '') + (sys.feedline ? ' · ' + sys.feedline.len + ' m ' + sys.feedline.cable : '');
+}
 function renderReadout() {
   const r = S.last;
   $('#geomSum').innerHTML = geomHtml(r && r.geom) + topoHtml(r && r.topo);   // + junction report (topology.js)
   $('#powerSum').innerHTML = powerHtml(r);   // [power]
+  // [system lane] the radio side: its planes, where the radio's power goes, the heat in the ferrite; the radio-end tile
+  const sysBox = $('#systemSum'), sysHtml = systemHtml(r); sysBox.innerHTML = sysHtml; sysBox.hidden = !sysHtml;
+  radioReadout(r);
   const set = (id, html, cls) => { const el = $(id); el.innerHTML = html; el.className = 'v' + (cls ? ' ' + cls : ''); };
   const sub = (id, o) => { $(id).title = o.title; $(id + 'S').textContent = o.s; };
   const PK = ['#roPkH', '#roPkV', '#roLo', '#roHi'];
@@ -2157,7 +2411,7 @@ function renderReadout() {
   const fh = feedReadout(r); set('#roFH', fh.v); sub('#roFH', fh);
   const th = topReadout(r); set('#roTH', th.v); sub('#roTH', th);
   set('#roZ', fmt(r.R, 1) + (r.X >= 0 ? ' + j' : ' − j') + fmt(Math.abs(r.X), 1));
-  $('#roSwrK').textContent = 'SWR ' + (+r.z0).toFixed(0) + ' Ω';
+  $('#roSwrK').textContent = (r.system ? 'SWR feed point ' : 'SWR ') + (+r.z0).toFixed(0) + ' Ω';
   set('#roSWR', Number.isFinite(r.swr) && r.swr < 100 ? fmt(r.swr, 2) : '> 99', swrClass(r.swr));
   // impedance first: until the far field of this same solve arrives, its tiles say so instead of showing older values
   if (r.stage === 'z') {
@@ -2187,6 +2441,69 @@ function renderReadout() {
 /* ---------------- tables ---------------- */
 const WCOLS = ['x1', 'y1', 'z1', 'x2', 'y2', 'z2', 'r', 'seg'];
 function cellInput(val, attrs) { return '<input ' + attrs + ' value="' + String(val ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;') + '" spellcheck="false" autocomplete="off">'; }
+/* ---------------- [system lane] the radio side ----------------
+ * The Radio side card (Calculate tab) edits S.model.xfmr, S.model.feed and S.model.tuner with upstream's fields; a part
+ * that is absent is not modelled, and nothing is written until the user picks one. systemHtml() (above, with the readout) fills
+ * the box under the power box: the planes from the antenna to the radio, where the radio's power goes (MM.power.system)
+ * and the heat in the ferrite (MM.power.heat); radioReadout() the tile for the radio end. Modelled, never measured. */
+const XFMR_KEYS = ['topo', 'core', 'mix', 'stack', 'Np', 'Ns', 'N', 'lleak', 'cs', 'ccomp', 'wire', 'z0', 'vf', 'lineLoss', 'len'];
+// a design as the .maa writer writes it (its defaults), so a preset read back from a file is still that preset
+const xfmrNorm = (o, k) => (k === 'topo' || k === 'core' || k === 'mix' ? String(o[k]) : k === 'ccomp' ? (String(o[k]).trim().toLowerCase() === 'auto' ? 'auto' : +o[k] || 0)
+  : k === 'stack' || k === 'wire' ? +o[k] || 1 : k === 'z0' ? +o[k] || 50 : k === 'vf' ? +o[k] || 0.7 : +o[k] || 0);
+const sameXfmr = (p, x) => XFMR_KEYS.every(k => xfmrNorm(p, k) === xfmrNorm(x, k));
+// the tuner's None: a radio of the reference impedance its mismatch is taken against (the SWR reference, z0)
+const radioLabel = () => { $('#tType option[value="none"]').textContent = 'None: a ' + (+S.model.z0 || 50) + ' Ω radio straight into the line'; };
+function fillSystem() {
+  const m = S.model, x = m.xfmr, fd = m.feed || {}, tu = m.tuner, esc = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  const opts = (sel, list, cur) => { $(sel).innerHTML = list.map(([v, t]) => '<option value="' + esc(v) + '"' + (String(v) === String(cur) ? ' selected' : '') + '>' + esc(t) + '</option>').join(''); };
+  const show = (cls, on) => $$('#sysCard ' + cls).forEach(el => { el.hidden = !on; });
+  const pi = x ? MM.XFMR_PRESETS.findIndex(p => sameXfmr(p, x)) : -1;
+  // the designs grouped by impedance ratio, lowest first, as upstream lists them (7093e02); None first, an own design last
+  const cur = x ? String(pi >= 0 ? pi : 'own') : '', opt = (v, t) => '<option value="' + esc(v) + '"' + (String(v) === cur ? ' selected' : '') + '>' + esc(t) + '</option>';
+  const ratioOf = p => Math.round(MM.xfmrRatio(p));
+  $('#xPre').innerHTML = opt('', 'None: the ideal ratio of the source (lossless)') +
+    [...new Set(MM.XFMR_PRESETS.map(ratioOf))].sort((a, b) => a - b).map(r => '<optgroup label="' + r + ':1">' +
+      MM.XFMR_PRESETS.map((p, i) => [p, i]).filter(([p]) => ratioOf(p) === r).map(([p, i]) => opt(i, p.id)).join('') + '</optgroup>').join('') +
+    (x && pi < 0 ? opt('own', 'Own design: ' + (x.id || x.topo)) : '');
+  xfmrWarn();
+  opts('#xCore', Object.keys(MM.TOROIDS).map(k => [k, k]), x ? x.core : 'FT240');
+  opts('#xMix', Object.keys(MM.FERRITE).map(k => [k, k]), x ? x.mix : '43');
+  show('.xd', !!x);
+  if (x) {
+    $('#xTopo').value = x.topo; $('#xStack').value = x.stack ?? 1; $('#xNp').value = x.Np ?? ''; $('#xNs').value = x.Ns ?? ''; $('#xN').value = x.N ?? '';
+    show('.xa', x.topo === 'auto'); show('.xl', x.topo !== 'auto');
+  }
+  const lib = fd.cable && !fd.custom ? MM.CABLES.find(c => c.id === fd.cable) : null;
+  opts('#fCab', [['', 'None: the radio at the feed point']].concat(MM.CABLES.map(c => [c.id, c.id + ' (' + c.z0 + ' Ω)'])).concat([['custom', fd.custom && fd.cable ? 'Own cable: ' + fd.cable : 'Own cable']]), fd.cable ? (lib ? lib.id : 'custom') : '');
+  show('.fd', !!fd.cable); show('.fc', !!fd.cable && !lib);
+  if (fd.cable) {
+    const c = lib || fd;
+    $('#fLen').value = fd.len ?? ''; $('#fZ0').value = c.z0 ?? ''; $('#fVf').value = c.vf ?? '';
+    $('#fA10').value = +MM.cableLoss(c, 10).toFixed(3); $('#fA100').value = +MM.cableLoss(c, 100).toFixed(3);
+  }
+  radioLabel(); $('#tType').value = tu ? tu.type : '';
+  show('.tu', !!tu && tu.type !== 'none'); show('.tlc', !!tu && (tu.type === 'L' || tu.type === 'T'));
+  if (tu) { $('#tAt').value = tu.at === 'antenna' ? 'antenna' : 'radio'; $('#tQL').value = tu.qL ?? ''; $('#tQC').value = tu.qC ?? ''; $('#tCmax').value = tu.cmax ?? ''; $('#tLmax').value = tu.lmax ?? ''; }
+  $('#fPw').value = fd.pw ?? 100; $('#fDuty').value = String(fd.duty || 1); $('#fAmb').value = fd.amb ?? 50;
+}
+// upstream's card warning (7093e02): the unun or balun far from the first source's Balun ratio (more than a factor 1.25), the
+// same test as the engine's warning after a calculation, but shown as soon as either is changed
+function xfmrWarn() {
+  const x = S.model.xfmr, w = $('#xWarn'), src = S.model.sources[0], sr = src && +src.ratio > 0 ? +src.ratio : 1;
+  const r = x ? MM.xfmrRatio(x) : NaN, lab = v => (Math.abs(v - Math.round(v)) < 0.05 ? String(Math.round(v)) : fmt(v, 1)) + ':1';
+  const off = !!x && Number.isFinite(r) && r > 0 && sr !== 1 && Math.abs(Math.log(r / sr)) > Math.log(1.25);
+  w.hidden = !off;
+  w.textContent = off ? 'This is a ' + lab(r) + ' design, but the source is set up for a ' + lab(sr) + ' balun (Balun ratio on the Sources table). The antenna does not change, but the coax sees its impedance divided by ' +
+    lab(r).replace(':1', '') + ' instead of ' + lab(sr).replace(':1', '') + ', so the SWR will be far off. Choose a ' + lab(sr) + ' design, or change the Balun ratio if the antenna is meant for this one.' : '';
+}
+// the five fields of a ferrite choke in its load row (type 4)
+function chokeCells(l, i) {
+  const a = c => 'id="l' + i + c + '" data-t="l" data-i="' + i + '" data-c="' + c + '"';
+  return '<select ' + a('core') + ' aria-label="Load ' + (i + 1) + ' core">' + Object.keys(MM.TOROIDS).map(c => '<option' + (l.core === c ? ' selected' : '') + '>' + c + '</option>').join('') + '</select>' +
+    '<select ' + a('mix') + ' aria-label="Load ' + (i + 1) + ' Fair-Rite material">' + Object.keys(MM.FERRITE).map(m => '<option' + (String(l.mix) === m ? ' selected' : '') + '>' + m + '</option>').join('') + '</select>' +
+    cellInput(l.stack, a('stack') + ' title="Cores stacked" aria-label="Load ' + (i + 1) + ' cores stacked"') + cellInput(l.N, a('N') + ' title="Turns" aria-label="Load ' + (i + 1) + ' turns"') +
+    cellInput(l.Cs, a('Cs') + ' title="Winding capacitance, pF" aria-label="Load ' + (i + 1) + ' winding capacitance pF"');
+}
 function renderTables() {
   const m = S.model;
   $('#wireTbl tbody').innerHTML = m.wires.map((w, i) => '<tr><td class="n">' + (i + 1) + '</td>' +
@@ -2197,9 +2514,10 @@ function renderTables() {
     '<td class="x"><button type="button" data-del="s" data-i="' + i + '" aria-label="Delete source">×</button></td></tr>').join('');
   $('#loadTbl tbody').innerHTML = m.loads.map((l, i) => '<tr><td class="n">' + (i + 1) + '</td>' +
     '<td>' + cellInput(l.pos, 'id="l' + i + 'pos" data-t="l" data-i="' + i + '" data-c="pos"') + '</td>' +
-    '<td><select id="l' + i + 'type" data-t="l" data-i="' + i + '" data-c="type"><option value="0"' + (l.type == 0 ? ' selected' : '') + '>Series L / C</option><option value="2"' + (l.type == 2 ? ' selected' : '') + '>Parallel L / C (trap)</option><option value="1"' + (l.type == 1 ? ' selected' : '') + '>R + jX</option><option value="3"' + (l.type == 3 ? ' selected' : '') + '>Measured Z(f) table</option></select></td>' +
+    '<td><select id="l' + i + 'type" data-t="l" data-i="' + i + '" data-c="type"><option value="0"' + (l.type == 0 ? ' selected' : '') + '>Series L / C</option><option value="2"' + (l.type == 2 ? ' selected' : '') + '>Parallel L / C (trap)</option><option value="1"' + (l.type == 1 ? ' selected' : '') + '>R + jX</option><option value="3"' + (l.type == 3 ? ' selected' : '') + '>Measured Z(f) table</option><option value="4"' + (l.type == 4 ? ' selected' : '') + '>Ferrite choke</option></select></td>' +
     // [feed-network lane] a measured load (type 3) has no L, C, R or X of its own: its row says what its table holds (filled by zfSummaries)
-    (l.type == 3 ? '<td colspan="7" class="zfcell"><span data-zf-sum="' + i + '"></span> <button type="button" data-zf="' + i + '" aria-label="Measured table of load ' + (i + 1) + '">Table…</button></td>' :
+    (l.type == 4 ? '<td colspan="7" class="chokecell">' + chokeCells(l, i) + '</td>' :   // [system lane] a ferrite choke: core, material, stack, turns, Cs
+    l.type == 3 ? '<td colspan="7" class="zfcell"><span data-zf-sum="' + i + '"></span> <button type="button" data-zf="' + i + '" aria-label="Measured table of load ' + (i + 1) + '">Table…</button></td>' :
     ['L', 'C', 'Q', 'Qc', 'Cp', 'R', 'X'].map(c => '<td>' + cellInput(l[c], 'id="l' + i + c + '" data-t="l" data-i="' + i + '" data-c="' + c + '"' + ((l.type == 1) === ['L', 'C', 'Q', 'Qc', 'Cp'].includes(c) ? ' disabled' : '')) + '</td>').join('')) +
     '<td class="x"><button type="button" data-del="l" data-i="' + i + '" aria-label="Delete load">×</button></td></tr>').join('');
   $('#objTbl tbody').innerHTML = (m.objects || []).map((o, i) => '<tr><td class="n">' + (i + 1) + '</td>' +
@@ -2236,6 +2554,7 @@ function renderModelFields() {
   $('#iT').value = m.ins.t || 0; $('#iEr').value = m.ins.er; $('#iTd').value = m.ins.tand; $('#iW').value = m.ins.wires || '';
   $('#sDm1').value = m.seg.dm1; $('#sDm2').value = m.seg.dm2; $('#sSc').value = m.seg.sc;
   $('#sJn').value = m.junctions === 'explicit' ? 'explicit' : 'legacy';
+  fillSystem();   // [system lane]
   const gOn = m.ground.type > 0; $('#cHeight').disabled = !gOn; $('#cEps').disabled = m.ground.type !== 2; $('#cSig').disabled = m.ground.type !== 2;
   $('#swFrom').value = $('#swFrom').value || '';
 }
@@ -2295,7 +2614,10 @@ document.addEventListener('input', e => {
   // [feed-network lane] a measured load is nothing without its table: ask for it first; the type changes only together with a table
   if (t.dataset.t === 'l' && c === 'type' && +t.value === 3 && !(Array.isArray(arr[i].zf) && arr[i].zf.length)) { renderTables(); openZf(i); return; }
   arr[i][c] = t.type === 'checkbox' ? t.checked : t.value;
-  if (t.dataset.t === 'l' && c === 'type') { arr[i].type = +t.value; renderTables(); }
+  // [system lane] a ferrite choke starts from upstream's defaults and has no measured table (zf, plane: load type 3); a load
+  // that stops being one loses its choke fields
+  if (t.dataset.t === 'l' && c === 'type') { arr[i].type = +t.value; if (arr[i].type === 4) { Object.assign(arr[i], { core: arr[i].core || 'FT240', mix: arr[i].mix || '31', stack: arr[i].stack ?? 1, N: arr[i].N ?? 12, Cs: arr[i].Cs ?? 3 }); delete arr[i].zf; delete arr[i].plane; } else MM.CHOKE_KEYS.forEach(k => delete arr[i][k]); renderTables(); }
+  if (t.dataset.t === 's' && c === 'ratio' && i === 0) xfmrWarn();
   changed();
 });
 document.addEventListener('click', e => {
@@ -2382,7 +2704,7 @@ $('#zfFile').onchange = e => {
 $('#zfUse').onclick = () => {
   const l = S.model.loads[zfLoad]; if (!l || !zfRows) return;
   pushUndo();
-  l.type = 3; l.zf = zfRows;
+  l.type = 3; l.zf = zfRows; MM.CHOKE_KEYS.forEach(k => delete l[k]);   // [system lane] a measured load is no ferrite choke
   const plane = $('#zfPlane').value.replace(/\s+/g, ' ').trim().slice(0, SWFeed.LIMITS.plane);
   if (plane) l.plane = plane; else delete l.plane;
   $('#zfDlg').close(); renderTables(); changed();
@@ -2399,7 +2721,36 @@ $('#cEps').oninput = e => { S.model.ground.eps = +e.target.value || 13; changed(
 $('#cSig').oninput = e => { S.model.ground.sigma = (+e.target.value || 0) / 1000; changed(); };
 $('#cNf').onchange = e => { S.model.ground.nf = e.target.value; changed(); };
 $('#cMat').onchange = e => { S.model.material = +e.target.value; changed(); };
-$('#cZ0').oninput = e => { S.model.z0 = +e.target.value || 50; changed(); };
+// [system lane] the Radio side card: each edit changes the model's own part; emptied parts are removed (not modelled)
+const pruneFeed = () => { const fd = S.model.feed; if (fd && !Object.keys(fd).length) delete S.model.feed; };
+const setFeed = (k, v) => { const fd = S.model.feed || (S.model.feed = {}); if (v === '' || v == null) delete fd[k]; else fd[k] = +v; pruneFeed(); changed(); };
+$('#xPre').onchange = e => { const v = e.target.value; if (v === '') delete S.model.xfmr; else if (v !== 'own') S.model.xfmr = Object.assign({}, MM.XFMR_PRESETS[+v]); fillSystem(); changed(); };
+$('#xTopo').onchange = e => { const x = S.model.xfmr; if (!x) return; S.model.xfmr = Object.assign({}, MM.XFMR_PRESETS.find(p => p.topo === e.target.value), { core: x.core, mix: x.mix, stack: x.stack, id: 'Own design' }); fillSystem(); changed(); };
+[['xCore', 'core'], ['xMix', 'mix']].forEach(([id, k]) => { $('#' + id).onchange = e => { const x = S.model.xfmr; if (!x) return; x[k] = e.target.value; x.id = 'Own design'; fillSystem(); changed(); }; });
+[['xStack', 'stack'], ['xNp', 'Np'], ['xNs', 'Ns'], ['xN', 'N']].forEach(([id, k]) => { $('#' + id).oninput = e => { const x = S.model.xfmr; if (!x) return; if (e.target.value === '') delete x[k]; else x[k] = +e.target.value; x.id = 'Own design'; xfmrWarn(); changed(); }; });
+$('#fCab').onchange = e => {
+  const v = e.target.value, fd = S.model.feed || (S.model.feed = {});
+  if (!v) ['cable', 'len', 'z0', 'vf', 'k1', 'k2', 'custom'].forEach(k => delete fd[k]);
+  else if (v === 'custom') { const c = MM.CABLES.find(x => x.id === fd.cable) || MM.CABLES[0]; Object.assign(fd, { cable: fd.custom ? fd.cable : 'Own cable', custom: true, z0: fd.z0 ?? c.z0, vf: fd.vf ?? c.vf, k1: fd.k1 ?? c.k1, k2: fd.k2 ?? c.k2, len: fd.len ?? 20 }); }
+  else { const c = MM.CABLES.find(x => x.id === v); Object.assign(fd, { cable: c.id, custom: false, z0: c.z0, vf: c.vf, k1: c.k1, k2: c.k2, len: fd.len ?? 20 }); }
+  pruneFeed(); fillSystem(); changed();
+};
+$('#fLen').oninput = e => setFeed('len', e.target.value);
+$('#fZ0').oninput = e => setFeed('z0', e.target.value);
+$('#fVf').oninput = e => setFeed('vf', e.target.value);
+$('#fA10').oninput = $('#fA100').oninput = () => { const a = +$('#fA10').value, b = +$('#fA100').value; if (S.model.feed && a >= 0 && b >= 0 && $('#fA10').value !== '' && $('#fA100').value !== '') { Object.assign(S.model.feed, MM.cableFit(a, 10, b, 100)); changed(); } };
+$('#fPw').oninput = e => setFeed('pw', e.target.value);
+$('#fDuty').onchange = e => setFeed('duty', e.target.value === '1' ? '' : e.target.value);
+$('#fAmb').oninput = e => setFeed('amb', e.target.value);
+$('#tType').onchange = e => {
+  const v = e.target.value, t = S.model.tuner || {};
+  if (!v) delete S.model.tuner;
+  else S.model.tuner = Object.assign({ type: v, at: v === 'none' ? 'radio' : t.at || 'radio' }, v === 'L' || v === 'T' ? { qL: t.qL ?? 120, qC: t.qC ?? 1000, cmax: t.cmax ?? (v === 'T' ? 250 : 2000), lmax: t.lmax ?? (v === 'T' ? 30 : 25) } : {});
+  fillSystem(); changed();
+};
+$('#tAt').onchange = e => { if (S.model.tuner) { S.model.tuner.at = e.target.value; changed(); } };
+[['tQL', 'qL'], ['tQC', 'qC'], ['tCmax', 'cmax'], ['tLmax', 'lmax']].forEach(([id, k]) => { $('#' + id).oninput = e => { const t = S.model.tuner; if (!t) return; if (e.target.value === '') delete t[k]; else t[k] = +e.target.value; changed(); }; });
+$('#cZ0').oninput = e => { S.model.z0 = +e.target.value || 50; radioLabel(); changed(); };
 $('#bMount').onchange = e => { S.model.boom.mount = e.target.value; renderModelFields(); changed(); };
 $('#bD').oninput = e => { const v = +e.target.value; if (v > 0) { S.model.boom.d = v; changed(); } };
 $('#bAx').onchange = e => { S.model.boom.axis = e.target.value; changed(); };
@@ -2450,6 +2801,12 @@ async function calculate(opts) {
   const token = ++calcToken, gone = () => token !== calcToken;
   const replaced = () => gone() || S.calcFreq !== f || (embed && (version !== embedResultVersion || S.model !== source));
   let model;
+  // [upstream a8d4254] a new, empty design: nothing to solve yet, and the old numbers must not linger in the strip
+  if (Array.isArray(source.wires) && !source.wires.length) {
+    S.last = null; renderReadout(); renderResults();
+    if (embed) renderEmbedBandResult('No wires to calculate');
+    setStatus('idle', 'No wires yet: add them on the Geometry tab or draw them in the 3D editor, then add a source.'); return;
+  }
   try { model = numericModel(); } catch (e) {
     if (embed) renderEmbedBandResult('Calculation failed');
     setStatus('err', e.message); return;
@@ -2916,16 +3273,33 @@ if (typeof ResizeObserver !== 'undefined') {
   pinH.observe($('#bandRes')); pinH.observe($('nav.tabs'));
 }
 const GNAME = ['Free', 'Perfect', 'Real'];
+// [system lane] SWR at the radio end of the line and the radiated share of the power at the radio, for a row with a radio side
+function sysCells(r) {
+  const sys = r.system; if (!sys) return '–</td><td class="sys">–';
+  const rad = sys.shares && sys.shares.rows.find(q => q.key === 'radiated');
+  return (sys.lineEnd.swr < 100 ? fmt(sys.lineEnd.swr, 2) : '> 99') + '</td><td class="sys">' + (rad ? fmt(100 * rad.share, 1) : '–');
+}
 function renderResults() {
   $('#resTbl tbody').innerHTML = S.history.map((r, i) => '<tr class="' + (i === 0 ? 'latest' : '') + '"><td>' + (S.history.length - i) + '</td><td class="nm"></td><td>' + fmt(r.f, 3) + '</td><td>' + fmt(r.R, 2) + '</td><td>' + fmt(r.X, 2) + '</td><td>' + (r.swr < 100 ? fmt(r.swr, 2) : '> 99') +
-    '</td><td>' + (r.approx ? '≈ ' : '') + fmt(r.gain, 2) + '</td><td>' + fmt(r.fb, 2) + '</td><td>' + fmt(r.el, 1) + '</td><td>' + GNAME[r.ground] + '</td><td>' + (r.ground ? fmt(r.height, 1) : '–') + '</td><td>' + (r.sum && r.sum.uncertain ? '≈ ' : '') + polLabel(r.sum && r.sum.pol) + '</td><td>' + r.N + '</td></tr>').join('');
+    '</td><td class="sys">' + sysCells(r) + '</td><td>' + (r.approx ? '≈ ' : '') + fmt(r.gain, 2) + '</td><td>' + fmt(r.fb, 2) + '</td><td>' + fmt(r.el, 1) + '</td><td>' + GNAME[r.ground] + '</td><td>' + (r.ground ? fmt(r.height, 1) : '–') + '</td><td>' + (r.sum && r.sum.uncertain ? '≈ ' : '') + polLabel(r.sum && r.sum.pol) + '</td><td>' + r.N + '</td></tr>').join('');
   $$('#resTbl td.nm').forEach((td, i) => td.textContent = S.history[i].name || '');
+  $('#resTbl').classList.toggle('nosys', !S.history.some(r => r.system));   // [system lane] the columns of a radio side
   const r = S.last;
   if (r && (r.sources.length > 1 || r.sources.some(s => s.ratio !== 1))) {
     const xf = r.sources.some(s => s.ratio !== 1), z = (R, X) => fmt(R, 1) + (X >= 0 ? ' + j' : ' − j') + fmt(Math.abs(X), 1);
     const sw = s => { const g = Math.hypot(s.R - r.z0, s.X) / Math.hypot(s.R + r.z0, s.X), v = (1 + g) / (1 - g); return g < 1 && v < 100 ? fmt(v, 2) : '> 99'; };
-    $('#srcRes').innerHTML = '<div class="tscroll"><table class="results"><thead><tr><th>Source</th><th>R Ω</th><th>jX Ω</th><th>SWR ' + (+r.z0).toFixed(0) + ' Ω</th>' + (xf ? '<th>Balun</th><th>At the antenna Ω</th>' : '') + '<th>|I| A</th><th>Power W</th></tr></thead><tbody>' +
-      r.sources.map(s => '<tr><td>' + s.spec.replace(/</g, '') + '</td><td>' + fmt(s.R, 2) + '</td><td>' + fmt(s.X, 2) + '</td><td>' + sw(s) + '</td>' + (xf ? '<td>' + (s.ratio !== 1 ? +s.ratio.toFixed(3) + ':1' : '–') + '</td><td>' + z(s.Rant, s.Xant) + '</td>' : '') + '<td>' + fmt(Math.hypot(s.Ir, s.Ii), 4) + '</td><td>' + fmt(s.P, 4) + '</td></tr>').join('') + '</tbody></table></div>';
+    // [system lane] with a feed line, each source's own line: what its radio end shows, the power there (signed, as Power W:
+    // negative where a source takes power from the array and its line carries it back to the radio) and what the line
+    // loses in the direction the power flows (none in dB when power goes in at both ends, or when none reaches the antenna)
+    const fl = r.system && r.system.feedline && r.system.feedline.lines.length === r.sources.length ? r.system.feedline.lines : null;
+    const flowNote = l => (l.flow === 'to the radio' ? 'This source takes power from the array: its line carries it back to the radio, and loses this much on the way.'
+      : l.flow === 'into the line from both ends' ? 'Power goes into this line at both ends, so it has no loss in dB; it dissipates ' + fmt(l.lost, 4) + ' W.'
+      : l.flow === 'to the antenna' && l.lossDb === null ? 'Its radio puts ' + fmt(l.Pr, 4) + ' W into this line and none of it reaches the antenna: the line dissipates it all, so its loss in dB has no bound.'
+      : l.flow === 'none' ? 'No real power flows in this line.'
+      : l.flow === 'not available' ? 'Not available: the unun or balun, or a tuner at the antenna, is modelled by the share it passes on, which is not known when the antenna takes no power.' : '');
+    $('#srcRes').innerHTML = '<div class="tscroll"><table class="results"><thead><tr><th>Source</th><th>R Ω</th><th>jX Ω</th><th>SWR ' + (+r.z0).toFixed(0) + ' Ω</th>' + (xf ? '<th>Balun</th><th>At the antenna Ω</th>' : '') + '<th>|I| A</th><th>Power W</th>' + (fl ? '<th>Radio end Ω</th><th>SWR radio</th><th title="The power at the radio end of the line, in the units of Power W; negative where it flows back to the radio">Radio end W</th><th title="In the direction the power flows">Line loss dB</th>' : '') + '</tr></thead><tbody>' +
+      r.sources.map((s, i) => '<tr><td>' + s.spec.replace(/</g, '') + '</td><td>' + fmt(s.R, 2) + '</td><td>' + fmt(s.X, 2) + '</td><td>' + sw(s) + '</td>' + (xf ? '<td>' + (s.ratio !== 1 ? +s.ratio.toFixed(3) + ':1' : '–') + '</td><td>' + z(s.Rant, s.Xant) + '</td>' : '') + '<td>' + fmt(Math.hypot(s.Ir, s.Ii), 4) + '</td><td>' + fmt(s.P, 4) + '</td>' +
+        (fl ? '<td>' + z(fl[i].R, fl[i].X) + '</td><td>' + (fl[i].swr < 100 ? fmt(fl[i].swr, 2) : '> 99') + '</td><td>' + fmt(fl[i].Pr, 4) + '</td><td' + (flowNote(fl[i]) ? ' title="' + flowNote(fl[i]) + '"' : '') + '>' + fmt(fl[i].lossDb, 2) + '</td>' : '') + '</tr>').join('') + '</tbody></table></div>';
   } else $('#srcRes').innerHTML = '';
 }
 $('#clearRes').onclick = () => { S.history = S.last ? [S.last] : []; renderResults(); };
@@ -3222,6 +3596,35 @@ function edFit() {
   }
   V.zoom = 1; V.panX = V.panY = 0; drawView();
 }
+// the size of the editor canvas and the current scale (pixels per metre)
+function viewScale() { const r = $('#viewBox').getBoundingClientRect(); return { w: r.width, h: r.height, sc: Math.min(r.width, r.height) * 0.75 / V.span * V.zoom }; }
+// make the point in the middle of the screen the centre of rotation, without moving the picture
+function foldPan() {
+  if (!V.panX && !V.panY) return;
+  const { sc } = viewScale(), cy = Math.cos(V.yaw), sy = Math.sin(V.yaw), cp = Math.cos(V.pitch), sp = Math.sin(V.pitch);
+  const R = [cy, sy, 0], U = [-sy * sp, cy * sp, cp];
+  V.ctr = v3.add(V.ctr, v3.add(v3.mul(R, -V.panX / sc), v3.mul(U, V.panY / sc))); V.panX = V.panY = 0;
+}
+const ZMIN = 0.2, ZMAX = 5000;
+// zoom by factor k while the point under (sx, sy) stays where it is
+function zoomAt(k, sx, sy) {
+  const { w, h } = viewScale(), z = Math.min(ZMAX, Math.max(ZMIN, V.zoom * k)), f = z / V.zoom;
+  const ox = w / 2 + V.panX, oy = h / 2 + V.panY;
+  V.panX += (sx - ox) * (1 - f); V.panY += (sy - oy) * (1 - f); V.zoom = z; drawView();
+}
+// centre the view on a point; with span, zoom so that about span metres fill the view
+function centreOn(p, span) {
+  V.ctr = p.slice(); V.panX = V.panY = 0;
+  if (span > 0) V.zoom = Math.min(ZMAX, Math.max(ZMIN, V.span / span));
+  drawView();
+}
+// the position of the first source, and the length of its wire
+function feedPoint() {
+  const s0 = S.model.sources[0]; if (!s0) return null;
+  const ps = MM.parsePos(s0.pos), W = ps && numWires()[ps.wire]; if (!W) return null;
+  const p = ps.where === 'b' ? W.a : ps.where === 'e' ? W.b : v3.mul(v3.add(W.a, W.b), 0.5);
+  return { p, len: v3.len(v3.sub(W.b, W.a)) };
+}
 function edReset() {
   ED.sel = null; ED.start = null; ED.hover = null; ED.drag = null; ED.undo = []; ED.redo = []; ED.offset = 0;
   ED.step = niceStep(MM.lambdaOf(+S.model.freq || 14) / 40);
@@ -3230,9 +3633,9 @@ function edReset() {
   edFit(); renderInspector(); edButtons();
 }
 const HINTS = {
-  select: 'Click a wire or an end point to select it; drag to move it in the work plane. Connected ends move together. On a touch screen, drag empty space to rotate and pinch to zoom.',
+  select: 'Click a wire or an end point to select it; drag to move it in the work plane. Connected ends move together. Scroll to zoom toward the pointer; double-click to rotate around a point. On a touch screen, drag empty space to rotate and pinch to zoom.',
   draw: 'Click to start, click again to end; keep clicking to chain wires. Esc, double-click or right-click stops.',
-  rotate: 'Drag to rotate, Shift+drag to pan, scroll or pinch to zoom. In other modes, right-drag or Alt+drag rotates.'
+  rotate: 'Drag to rotate around the middle of the view, Shift+drag to pan, scroll or pinch to zoom toward the pointer. Double-click a wire to rotate around it; Feed point zooms in on the source. In other modes, right-drag or Alt+drag rotates.'
 };
 function setMode(m) {
   ED.mode = m; ED.start = null; ED.hover = null;
@@ -3299,7 +3702,9 @@ function drawView() {
   c.restore();
   // far-field lobe around the antenna (latest result), translucent so the wires stay visible
   if ($('#edLobe').checked && S.last && !S.last.grid) ensureDetail(S.last);
-  if ($('#edLobe').checked && S.last && S.last.grid) {
+  // [upstream 71f3806] the lobe is drawn at the size of the antenna; zoomed in on a detail it would only fill the view with lines.
+  // The ?embed=1 presentation keeps drawing it at every zoom, as before.
+  if ($('#edLobe').checked && S.last && S.last.grid && (V.zoom <= 4 || isEmbed())) {
     const Wv = W.filter(Boolean);
     if (Wv.length) {
       const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
@@ -3447,6 +3852,7 @@ function drawView() {
     box.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]);
     if (ptrs.size === 2) {
       const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), z: V.zoom };
+      const r = box.getBoundingClientRect(); pinch.mx = (a[0] + b[0]) / 2 - r.left; pinch.my = (a[1] + b[1]) / 2 - r.top;
       orbit = null; down = null;
       if (ED.drag) { if (ED.drag.moved) { S.model.wires = JSON.parse(ED.drag.snap).w; changed(false, false); } ED.drag = null; }
       return;
@@ -3455,19 +3861,26 @@ function drawView() {
     ED.touch = e.pointerType === 'touch';
     down = { x: e.clientX, y: e.clientY };
     if (ED.mode === 'rotate' || isEmbed() || e.altKey || e.button === 1 || e.button === 2) {
-      orbit = { x: e.clientX, y: e.clientY, yaw: V.yaw, pitch: V.pitch, pan: !isEmbed() && (e.shiftKey || e.button === 1), px: V.panX, py: V.panY, button: e.button };
+      const pan = !isEmbed() && (e.shiftKey || e.button === 1);
+      if (!pan) foldPan();
+      orbit = { x: e.clientX, y: e.clientY, yaw: V.yaw, pitch: V.pitch, pan, px: V.panX, py: V.panY, button: e.button };
       return;
     }
     if (ED.mode === 'select') {
       selectDown(sx, sy);
       // a finger that lands on no wire turns the view, as in Rotate mode (a mouse has right-drag and Alt+drag for that)
-      if (ED.touch && !ED.drag) orbit = { x: e.clientX, y: e.clientY, yaw: V.yaw, pitch: V.pitch, pan: false, px: V.panX, py: V.panY, button: 0 };
+      if (ED.touch && !ED.drag) { foldPan(); orbit = { x: e.clientX, y: e.clientY, yaw: V.yaw, pitch: V.pitch, pan: false, px: V.panX, py: V.panY, button: 0 }; }
     }
   });
   box.addEventListener('pointermove', e => {
     const [sx, sy] = pos(e);
     if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, [e.clientX, e.clientY]);
-    if (pinch && ptrs.size === 2) { const [a, b] = [...ptrs.values()]; V.zoom = Math.min(20, Math.max(0.2, pinch.z * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d)); drawView(); return; }
+    if (pinch && ptrs.size === 2) {
+      const [a, b] = [...ptrs.values()], z = pinch.z * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d;
+      // the presentation keeps its centred zoom and never pans; elsewhere the view zooms toward the fingers
+      if (isEmbed()) { V.zoom = Math.min(20, Math.max(ZMIN, z)); drawView(); } else zoomAt(z / V.zoom, pinch.mx, pinch.my);
+      return;
+    }
     if (orbit) {
       if (orbit.pan) { V.panX = orbit.px + e.clientX - orbit.x; V.panY = orbit.py + e.clientY - orbit.y; }
       else { V.yaw = orbit.yaw + (e.clientX - orbit.x) * 0.01; V.pitch = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, orbit.pitch + (e.clientY - orbit.y) * 0.01)); }
@@ -3495,17 +3908,24 @@ function drawView() {
   box.addEventListener('pointerleave', () => { if (!ED.drag && !orbit && ED.hover) { ED.hover = null; drawView(); } });
   box.addEventListener('dblclick', () => { if (ED.mode === 'draw') { ED.start = null; drawView(); } });
   // in the presentation the wheel scrolls the page around the frame, as on any page; drag still turns the view
-  box.addEventListener('wheel', e => { if (isEmbed()) return; e.preventDefault(); V.zoom = Math.min(20, Math.max(0.2, V.zoom * Math.exp(-e.deltaY * 0.0015))); drawView(); }, { passive: false });
+  box.addEventListener('wheel', e => { if (isEmbed()) return; e.preventDefault(); const [sx, sy] = pos(e); zoomAt(Math.exp(-e.deltaY * 0.0015), sx, sy); }, { passive: false });
+  // double-click a wire or an end (outside Draw, and not in the read-only presentation) to rotate and zoom around that point
+  box.addEventListener('dblclick', e => {
+    if (ED.mode === 'draw' || isEmbed()) return;
+    const [sx, sy] = pos(e), t = hitEnd(sx, sy) || hitWire(sx, sy);
+    if (t && t.p) centreOn(t.p);
+  });
 
   $$('[data-mode]').forEach(b => { b.onclick = () => setMode(b.dataset.mode); });
   $('#edHouse').onclick = addHouse;
   $('#edUndo').onclick = undo; $('#edRedo').onclick = redo; $('#edFit').onclick = edFit;
+  $('#edFeed').onclick = () => { const f = feedPoint(); if (f) centreOn(f.p, Math.max(4 * f.len, MM.lambdaOf(+S.model.freq || 14) / 50)); };
   $('#edPlane').onchange = e => { setPlane(e.target.value); drawView(); };
   $('#edOff').oninput = e => { const v = parseFloat(e.target.value); if (Number.isFinite(v)) { ED.offset = v; drawView(); } };
   $('#edStep').oninput = e => { const v = parseFloat(e.target.value); if (v > 0) { ED.step = v; drawView(); } };
   $('#edSnap').onchange = drawView; $('#showSeg').onchange = drawView; $('#showCur').onchange = drawView;
   $$('[data-vp]').forEach(b => { b.onclick = () => {
-    [V.yaw, V.pitch] = VPS[b.dataset.vp]; V.zoom = 1; V.panX = V.panY = 0;
+    foldPan(); [V.yaw, V.pitch] = VPS[b.dataset.vp];
     const pl = { top: 'xy', front: 'xz', side: 'yz' }[b.dataset.vp]; if (pl) setPlane(pl);
     drawView();
   }; });
@@ -4027,9 +4447,9 @@ function lineChart(cv, xs, series, opt) {
   if (opt.marker !== undefined && segOf(opt.marker) >= 0 && opt.marker >= ranges[0][0] && opt.marker <= ranges[ranges.length - 1][1]) { const x = X(opt.marker); c.strokeStyle = muted; c.setLineDash([4, 4]); c.beginPath(); c.moveTo(x, T); c.lineTo(x, T + ph); c.stroke(); c.setLineDash([]); }
   for (const s of series) {
     const side = s.axis || 'left';
-    c.strokeStyle = s.color; c.lineWidth = 2; c.beginPath();
+    c.strokeStyle = s.color; c.lineWidth = s.width || 2; c.setLineDash(s.dash ? [6, 4] : []); c.beginPath();   // [system lane] width, dash
     let pk = null;
-    xs.forEach((x, i) => { const y = Y(side, s.ys[i]), k = segOf(x); (i && k === pk) ? c.lineTo(X(x), y) : c.moveTo(X(x), y); pk = k; }); c.stroke();
+    xs.forEach((x, i) => { const y = Y(side, s.ys[i]), k = segOf(x); (i && k === pk) ? c.lineTo(X(x), y) : c.moveTo(X(x), y); pk = k; }); c.stroke(); c.setLineDash([]);
     let bi = 0; s.ys.forEach((y, i) => { if (opt.minMark && y < s.ys[bi]) bi = i; });
     if (opt.minMark && s === series[0]) { c.fillStyle = s.color; c.beginPath(); c.arc(X(xs[bi]), Y(side, s.ys[bi]), 3.5, 0, 2 * Math.PI); c.fill(); c.fillStyle = muted; c.fillText(fmt(s.ys[bi], 2) + ' @ ' + fmt(xs[bi], 3), Math.min(X(xs[bi]) + 6, L + pw - 90), Y(side, s.ys[bi]) - 6); }
   }
@@ -4043,6 +4463,30 @@ function drawSweep() {
   lineChart(cv, xs, [{ ys: d.map(p => Math.min(p.swr, 10)), color: acc }], { clamp: { left: [1, 10] }, floor: { left: 1 }, minMark: true, marker: mk, bands, bandColor, segs });
   lineChart($('#chZ'), xs, [{ ys: d.map(p => p.R), color: acc }, { ys: d.map(p => p.X), color: tr2 }], { zeroLine: 'left', marker: mk, bands, bandColor, segs });
   lineChart($('#chG'), xs, [{ ys: d.map(p => p.gain), color: acc }, { ys: d.map(p => p.fb), color: tr2, axis: 'right' }], { right: true, marker: mk, bands, bandColor, segs });
+  // [system lane] a sweep of a model with a radio side (Koen's sweep charts, in this edition's colours): the SWR at the
+  // radio end too (dashed), and where the radio's power goes, kind by kind as in the box under the power box, each chart
+  // with its own legend
+  const sysPts = d.length > 0 && d.every(p => p.radio), acct = sysPts && d.every(p => p.acct && Number.isFinite(p.eff));
+  const key = (color, text, dash) => '<span><i' + (dash ? ' class="dash"' : '') + ' style="border-color:' + color + '"></i>' + text + '</span>';
+  $('#lgSwr').hidden = !sysPts; $('#chEffBox').hidden = !acct;
+  if (sysPts) {
+    lineChart(cv, xs, [{ ys: d.map(p => Math.min(p.swr, 10)), color: acc }, { ys: d.map(p => Math.min(p.radio.lineSwr, 10)), color: tr2, dash: true }], { clamp: { left: [1, 10] }, floor: { left: 1 }, minMark: true, marker: mk, bands, bandColor, segs });
+    $('#lgSwr').innerHTML = key(acc, 'At the feed point') + key(tr2, 'At the radio end of the feed line', true);
+  }
+  if (acct) {
+    const has = k => d.some(p => p.acct[k] > 0), pc = (p, k) => 100 * p.acct[k];
+    const ser = [
+      { ys: d.map(p => 100 * p.eff), color: acc, width: 3, label: 'Radiated' },
+      { ys: d.map(p => (p.acct.rem == null ? NaN : 100 * p.acct.rem)), color: css('--muted'), label: d[0].acct.remLabel || 'Ground and unresolved' },
+      { ys: d.map(p => pc(p, 'antenna')), color: css('--good'), label: 'Wires, loads and lines of the antenna' },
+      has('feed') && { ys: d.map(p => pc(p, 'feed')), color: tr2, dash: true, label: 'Feed line (inside of the coax)' },
+      has('xfmr') && { ys: d.map(p => pc(p, 'xfmr')), color: css('--warn'), label: 'Unun or balun' },
+      (has('tuner') || has('refl')) && { ys: d.map(p => pc(p, 'tuner') + pc(p, 'refl')), color: css('--bad'), dash: true, label: has('refl') ? (has('tuner') ? 'Tuner, or reflected at the radio' : 'Reflected at the radio') : 'Tuner' }
+    ].filter(Boolean);
+    lineChart($('#chEff'), xs, ser, { clamp: { left: [0, 100] }, floor: { left: 0 }, marker: mk, bands, bandColor, segs });
+    $('#lgEff').innerHTML = ser.map(s => key(s.color, s.label, s.dash)).join('');
+    $('#effTitle').textContent = d.every(p => p.acct.ref === 'available') ? "Where the radio's power goes (%)" : 'Where the power the radio delivers goes (%; no tuner set, so no mismatch is taken)';
+  }
   renderBandTable();
   drawSmith();
 }
@@ -4156,15 +4600,18 @@ function dualPlan() {
 function renderBandTable() {
   const box = $('#swBands'), d = S.sweep || [];
   const sw = x => (x < 100 ? fmt(x, 2) : '> 99');
+  // [system lane] a sweep with a radio side on every point: the best SWR at the radio end and the radiated share of the radio's power
+  const radio = d.length > 0 && d.every(p => p.radio && Number.isFinite(p.eff));
+  const range = v => { const f = x => fmt(x, x < 10 ? 1 : 0), lo = f(Math.min(...v)), hi = f(Math.max(...v)); return lo === hi ? lo : lo + '–' + hi; };
   const rows = bandsFor().map(([lo, hi, lab]) => {
     const pts = d.filter(p => p.f >= lo - 1e-9 && p.f <= hi + 1e-9);
     if (pts.length < 2) return '';
     const best = pts.reduce((a, b) => (b.swr < a.swr ? b : a));
     return '<tr><td>' + lab + '</td><td>' + fmt(lo, 3) + '–' + fmt(hi, 3) + '</td><td class="' + swrClass(best.swr) + '">' + sw(best.swr) + ' at ' + fmt(best.f, 3) + '</td>' +
-      '<td>' + sw(pts[0].swr) + ' / ' + sw(pts[pts.length - 1].swr) + '</td><td>' + fmt(best.R, 1) + (best.X >= 0 ? ' + j' : ' − j') + fmt(Math.abs(best.X), 1) + '</td>' +
+      '<td>' + sw(pts[0].swr) + ' / ' + sw(pts[pts.length - 1].swr) + '</td>' + (radio ? '<td>' + sw(Math.min(...pts.map(p => p.radio.lineSwr))) + '</td><td>' + range(pts.map(p => 100 * p.eff)) + '</td>' : '') + '<td>' + fmt(best.R, 1) + (best.X >= 0 ? ' + j' : ' − j') + fmt(Math.abs(best.X), 1) + '</td>' +
       '<td>' + (pts.some(p => p.approx) ? '≈ ' : '') + fmt(Math.max(...pts.map(p => p.gain)), 2) + '</td><td>' + fmt(Math.max(...pts.map(p => p.fb)), 1) + '</td><td>' + pts.length + '</td></tr>';
   }).join('');
-  box.innerHTML = rows ? '<h3>Per band</h3><div class="tscroll"><table class="results"><thead><tr><th>Band</th><th>MHz</th><th>Best SWR</th><th>SWR at band edges</th><th>Z at best SWR (Ω)</th><th>Max gain dBi</th><th>Max F/B dB</th><th>Points</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '';
+  box.innerHTML = rows ? '<h3>Per band</h3><div class="tscroll"><table class="results"><thead><tr><th>Band</th><th>MHz</th><th>Best SWR</th><th>SWR at band edges</th>' + (radio ? '<th title="At the radio end of the feed line">Best SWR at radio</th><th title="Share of the power at the radio that is radiated, through the Radio side; modelled">System %</th>' : '') + '<th>Z at best SWR (Ω)</th><th>Max gain dBi</th><th>Max F/B dB</th><th>Points</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '';
 }
 // Range dropdown: custom, whole HF, then each amateur band of the chosen region ("band:10m")
 function fillRangeOptions() {
@@ -4184,7 +4631,9 @@ function updateSweepControls() {
   const mode = $('#swMode').value, dual = mode === 'dual', hf = mode === 'hf' || dual;
   if (mode.startsWith('band:')) {
     const b = bandsFor().find(x => 'band:' + x[2] === mode);
-    if (b) { $('#swFrom').value = +b[0].toFixed(4); $('#swTo').value = +b[1].toFixed(4); }
+    // sweep a little beyond the band, so trends toward and past the edges show: half the band width on each side,
+    // and at least 1 % of the frequency for the narrow bands (60 m, 30 m)
+    if (b) { const m = Math.max(0.5 * (b[1] - b[0]), 0.01 * (b[0] + b[1]) / 2); $('#swFrom').value = +(b[0] - m).toFixed(4); $('#swTo').value = +(b[1] + m).toFixed(4); }
   }
   $$('.sw-c').forEach(el => { el.hidden = hf; }); $$('.sw-h').forEach(el => { el.hidden = !hf; }); $('#swStepLab').hidden = !hf || dual;
   $('#swRegionLab').textContent = $('#swRegion').selectedOptions[0].textContent;
@@ -4544,7 +4993,9 @@ const FIXED_EXAMPLE_IDS = new Map([
   [EFOC30_FLAT_TOP, 43], [EFOC1712_FLAT_TOP, 44], [EFOC1712_SLOPER, 45],
   [EFHW_MONOBAND_160, 46], [EFHW_MONOBAND_80, 47], [EFHW_MONOBAND_40, 48], [EFHW4020_FLAT_TOP, 49], [EFHW20_FLAT_TOP, 50],
   [DX_COMMANDER_CLASSIC, 51], [DX_COMMANDER_SIGNATURE_9, 52], [DX_COMMANDER_EXPEDITION, 53], [DX_COMMANDER_EXPEDITION_SPEED, 54],
-  [DX_COMMANDER_RAPIDE, 55], [DX_COMMANDER_NEBULA, 56], [VERTX_A, 57], [VERTX_B, 58], [VERTX_C, 59], [VERTX_D, 60]
+  [DX_COMMANDER_RAPIDE, 55], [DX_COMMANDER_NEBULA, 56], [VERTX_A, 57], [VERTX_B, 58], [VERTX_C, 59], [VERTX_D, 60],
+  [UP_VHF_6M_YAGI3, 61], [UP_VHF_2M_GP, 62], [UP_VHF_2M_58, 63], [UP_VHF_2M_YAGI6, 64], [UP_UHF_70CM_YAGI9, 65],
+  [UP_EFOC29_RG58, 66]   // [system lane]
 ]);
 const fixedExampleIds = new Set(FIXED_EXAMPLE_IDS.values());
 const EXAMPLE_INDEX_BY_ID = new Map();
@@ -4584,7 +5035,7 @@ function exampleGroup(n, id) {
   if (/^Horizontal loop/.test(n)) return '80 m';
   if (/^(Inverted V|Elevated ground plane|Coil-loaded|Delta loop|4-square)/.test(n)) return '40 m';
   if (/^(3-element Yagi|Half-wave dipole|Quad loop|Moxon|Two-element|Magnetic loop)/.test(n)) return '20 m';
-  if (/^Dual-band/.test(n)) return 'VHF / UHF';
+  if (/^(Dual-band|6 m,|2 m,|70 cm,)/.test(n)) return 'VHF / UHF';   // upstream d0676f6 names its VHF/UHF examples by band
   return 'Multi-band HF';
 }
 // Show the feed-end EFOC29 inverted L (34) before the flat top (27) in the menu.
@@ -4658,12 +5109,49 @@ $('#fileIn').onchange = e => {
   };
   rd.readAsText(f); e.target.value = '';
 };
+/* a new design: a starting antenna sized with R (one wavelength at the design frequency), or nothing at all */
+const NEW_HINTS = {
+  dipole: 'A straight 1 mm copper wire, 0.485 λ long, fed at its centre: close to resonance at 10 m on the HF bands. Its lengths are written with R, so they follow the design frequency.',
+  vertical: 'A 0.25 λ radiator with four horizontal 0.25 λ radials, fed at the base, 3 m above the ground: close to resonance, about 25–35 Ω.',
+  loop: 'A vertical square of 1.05 λ around, fed at the middle of the bottom side: close to resonance, about 100–130 Ω.',
+  empty: 'No wires yet: add them on the Geometry tab, or draw them in the 3D editor (and add a source there).'
+};
+function newModel(kind, name, freq, gtype) {
+  const w = (x1, y1, z1, x2, y2, z2, r) => ({ x1, y1, z1, x2, y2, z2, r: r || '1', seg: '-1' });
+  const m = { name, freq, wires: [], sources: [], loads: [], tls: [], objects: [], material: 1, z0: 50, comment: '',
+    ground: { type: gtype, height: 0, eps: 13, sigma: 0.005, nf: 'sommerfeld' } };
+  if (kind === 'dipole') { m.wires = [w('0', '-0.2425*R', '10', '0', '0.2425*R', '10')]; m.sources = [{ pos: 'w1c', phase: 0, mag: 1 }]; }
+  if (kind === 'vertical') {
+    m.wires = [w('0', '0', '3', '0', '0', '3+0.25*R', '2')].concat([['0.25*R', '0'], ['0', '0.25*R'], ['-0.25*R', '0'], ['0', '-0.25*R']].map(([x, y]) => w('0', '0', '3', x, y, '3')));
+    m.sources = [{ pos: 'w1b', phase: 0, mag: 1 }];
+  }
+  if (kind === 'loop') {
+    const a = '0.263*R', h = '0.1315*R';
+    m.wires = [w('0', '-' + h, '10', '0', h, '10'), w('0', h, '10', '0', h, '10+' + a), w('0', h, '10+' + a, '0', '-' + h, '10+' + a), w('0', '-' + h, '10+' + a, '0', '-' + h, '10')];
+    m.sources = [{ pos: 'w1c', phase: 0, mag: 1 }];
+  }
+  return m;
+}
+$('#newBtn').onclick = () => {
+  $('#nFreq').value = S.calcFreq || 14.15; $('#nHint').textContent = NEW_HINTS[$('#nStart').value];
+  $('#newDlg').showModal(); $('#nName').select();
+};
+$('#nStart').onchange = e => { $('#nHint').textContent = NEW_HINTS[e.target.value]; };
+$('#newDlg').addEventListener('close', () => {
+  if ($('#newDlg').returnValue !== 'ok') return;
+  const f = +$('#nFreq').value > 0 ? +$('#nFreq').value : 14.15, kind = $('#nStart').value;
+  S.history = []; loadModel(newModel(kind, $('#nName').value.trim() || 'New antenna', f, +$('#nGround').value));
+  renderResults();
+  if (kind === 'empty') { const t = $('button[data-tab=geometry]'); if (t) t.click(); }
+});
 function maaFile() {
   const m = S.model, lam = MM.lambdaOf(+m.freq);
   const out = Object.assign({}, m, { wires: m.wires.map(w => {
     const ev = v => { const x = MM.evalExpr(v, lam); return Number.isFinite(x) ? x : 0; };
     return { x1: ev(w.x1), y1: ev(w.y1), z1: ev(w.z1), x2: ev(w.x2), y2: ev(w.y2), z2: ev(w.z2), r: ev(w.r) / 1000, seg: Math.round(ev(w.seg)) };
-  }) });
+  }),
+  // [system lane] a ferrite choke as Calculate solves it (the load table keeps what was typed), so its row is its R + jX
+  loads: m.loads.map(l => ((+l.type | 0) === 4 ? Object.assign({}, l, { type: 4 }, chokeOf(l)) : l)) });
   const name = (String(m.name || '').replace(/[\\/:*?"<>|\x00-\x1f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'antenna') + '.maa';
   return { text: MM.toMAA(out), name };
 }

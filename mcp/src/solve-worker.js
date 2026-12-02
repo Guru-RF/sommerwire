@@ -1,4 +1,4 @@
-/* Sommerwire MCP — RF.Guru fork contribution, Apache-2.0. The upstream Sommerwire app by ON9PK Koen Van den Heuvel remains under the Unlicense. See the repository LICENSE for scope. */
+/* Sommerwire MCP — Copyright (c) 2026 ON6URE Joeri Van Dooren (RF.Guru). It runs the Sommerwire app, Copyright (c) 2026 ON9PK Koen Van den Heuvel. MIT License (see the repository LICENSE). */
 /* One solve job in its own thread: the app's numeric model at each frequency, through the engine and the page's own
  * result payload (packZ + finish from index.html). The parent kills the thread when the time budget runs out. */
 import { parentPort, workerData } from 'node:worker_threads';
