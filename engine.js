@@ -1551,9 +1551,8 @@
   const cexp = a => { const e = Math.exp(a[0]); return [e * Math.cos(a[1]), e * Math.sin(a[1])]; };
   /* A lossy line of length len (m) loaded by ZL = [R, X]. R, L, G, C per metre follow from Z0, the velocity factor and
      the split of the matched loss into conductor (R = 2 Z0 alpha_c) and dielectric (G = 2 alpha_d / Z0) parts, so the
-     characteristic impedance turns slightly complex at low frequencies, as in real coax. Returns the impedance at the
-     input, the power that reaches the load over the power put in, and the matched loss. */
-  function feedLine(line, fMHz, ZL) {
+     characteristic impedance turns slightly complex at low frequencies, as in real coax. */
+  function feedLineAtLoad(line, fMHz, ZL) {
     const w = 2 * Math.PI * fMHz * 1e6, z0 = +line.z0 > 0 ? +line.z0 : 50, v = C0 * 1e6 * Math.min(1, Math.max(0.1, +line.vf || 0.66));
     const np = 1 / (20 / Math.LN10) / 100;   // dB/100 m to Np/m
     const ac = (+line.k1 || 0) * Math.sqrt(fMHz) * np, ad = (+line.k2 || 0) * fMHz * np;
@@ -1563,12 +1562,17 @@
     const ep = cexp(gl), em = cexp([-gl[0], -gl[1]]);
     const ch = [(ep[0] + em[0]) / 2, (ep[1] + em[1]) / 2], sh = [(ep[0] - em[0]) / 2, (ep[1] - em[1]) / 2];
     // load end: V2 = ZL, I2 = 1; input: V1 = ch V2 + Zc sh I2, I1 = sh/Zc V2 + ch I2
-    const V2 = [ZL[0], ZL[1]], I2 = [1, 0];
-    const t = cmul(Zc, sh), V1 = [cmul(ch, V2)[0] + t[0], cmul(ch, V2)[1] + t[1]];
-    const u = cmul(cdiv(sh, Zc), V2), I1 = [u[0] + ch[0], u[1] + ch[1]];
+    const chV = cmul(ch, ZL), t = cmul(Zc, sh), V1 = [chV[0] + t[0], chV[1] + t[1]];
+    const u = cmul(cdiv(sh, Zc), ZL), I1 = [u[0] + ch[0], u[1] + ch[1]];
     const Zin = cdiv(V1, I1);
     const Pin = 0.5 * (V1[0] * I1[0] + V1[1] * I1[1]), Pout = 0.5 * ZL[0];
-    return { R: Zin[0], X: Zin[1], eta: Pin > 0 ? Math.max(0, Math.min(1, Pout / Pin)) : 0, matchedDb: cableLoss(line, fMHz) * line.len / 100, Zc };
+    const eta = Pin > 0 ? Math.max(0, Math.min(1, Pout / Pin)) : 0;
+    const lossAt1A = line.k1 || line.k2 ? Math.max(0, Pin - Pout) : 0;
+    return { R: Zin[0], X: Zin[1], eta, Zc, lossAt1A };
+  }
+  function feedLine(line, fMHz, ZL) {
+    const { R, X, eta, Zc } = feedLineAtLoad(line, fMHz, ZL);
+    return { R, X, eta, matchedDb: cableLoss(line, fMHz) * line.len / 100, Zc };
   }
   const fmtZ = (R, X) => R.toFixed(1) + (X >= 0 ? ' + j' : ' − j') + Math.abs(X).toFixed(1) + ' Ω';
   const swrOf = (R, X, z0) => { const g = Math.hypot(R - z0, X) / Math.hypot(R + z0, X); return g >= 1 ? Infinity : (1 + g) / (1 - g); };
@@ -1660,16 +1664,35 @@
     if (line) {
       // every source gets its own line of this cable and length, as in a phased array fed from a combiner or a
       // phasing box; the first source's line is what the readout shows, and the share passed on is for all lines
+      const single = res.sources.length === 1, first = feedLineAtLoad(line, f, Zf);
+      const lossDb = eta => eta > 0 ? -10 * Math.log10(eta) : null;
       const lines = res.sources.map((sr, i) => {
-        const fl = feedLine(line, f, i === 0 ? Zf : [sr.R, sr.X]);
-        // power at the antenna end (the source's own power; ideal baluns are lossless) and at the radio end; a source
-        // that takes power from the array sends it back down its line, which then loses part of it on the way
-        const Pa = i === 0 && xfmr ? sr.P / Math.max(xfmr.eta, 1e-12) : sr.P, Pr = Pa >= 0 ? Pa / Math.max(fl.eta, 1e-12) : Pa * fl.eta;
-        return { spec: sr.spec, R: fl.R, X: fl.X, swr: swrOf(fl.R, fl.X, z0), eta: fl.eta, lossDb: -dB(fl.eta), Pa, Pr };
+        const fl = i === 0 ? first : feedLineAtLoad(line, f, [sr.R, sr.X]);
+        let Pa = sr.P, Pr = null, eta = null;
+        if (single && Pa > 0 && fl.eta > 0 && (!xfmr || xfmr.eta > 0)) {
+          // Keep the forward power figures for a single driven antenna.
+          if (xfmr) Pa /= xfmr.eta;
+          Pr = Pa / fl.eta;
+          eta = fl.eta;
+        } else if (!xfmr && !(tuner && tuner.ok)) {
+          // The solved peak current is at the antenna. An ideal n:1 impedance ratio multiplies |I|² by n
+          // at the coax. Its passive dissipation adds to signed Pa even when another source drives this port.
+          const current2 = (sr.Ir * sr.Ir + sr.Ii * sr.Ii) * sr.ratio;
+          Pr = Pa + (current2 === 0 && sr.V === 0 ? 0 : current2 * fl.lossAt1A);
+          if (Pr > 0 && Pa >= 0) eta = line.k1 || line.k2 ? fl.eta : 1;
+          else if (Pr <= 0 && Pa < 0) eta = Pr / Pa;
+        }
+        // A network's forward efficiency cannot recover the current on its input side at zero or reverse power.
+        if (!Number.isFinite(Pr) || !Number.isFinite(Pa)) Pa = Pr = eta = null;
+        return { spec: sr.spec, R: fl.R, X: fl.X, swr: swrOf(fl.R, fl.X, z0), eta, lossDb: lossDb(eta), Pa, Pr };
       });
-      const Pa = lines.reduce((a, l) => a + l.Pa, 0), Pr = lines.reduce((a, l) => a + l.Pr, 0), l0 = lines[0];
-      const eta = lines.length === 1 ? l0.eta : Pr > 0 ? Math.max(0, Math.min(1, Pa / Pr)) : 0;
-      feed = { cable: line.id, len: line.len, z0line: line.z0, R: l0.R, X: l0.X, swr: l0.swr, eta, lossDb: -dB(eta), matchedDb: line.k1 || line.k2 ? cableLoss(line, f) * line.len / 100 : 0, n: lines.length, lines };
+      const l0 = lines[0];
+      let eta = first.eta;
+      if (!single && lines.every(l => l.Pr !== null)) {
+        const Pa = lines.reduce((sum, l) => sum + l.Pa, 0), Pr = lines.reduce((sum, l) => sum + l.Pr, 0);
+        eta = Pr > 0 ? Math.max(0, Math.min(1, Pa / Pr)) : lines.every(l => l.Pr === l.Pa) ? 1 : 0;
+      }
+      feed = { cable: line.id, len: line.len, z0line: line.z0, R: l0.R, X: l0.X, swr: l0.swr, eta, lossDb: lossDb(eta), matchedDb: line.k1 || line.k2 ? cableLoss(line, f) * line.len / 100 : 0, n: lines.length, lines };
     }
     if (tun && tun.at === 'radio') {
       const Zr = feed ? [feed.R, feed.X] : Zf, m = tunerMatch(tun, f, Zr, z0);
