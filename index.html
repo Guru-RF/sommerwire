@@ -471,7 +471,7 @@ footer a { color: var(--accent); }
     <div class="card">
       <div class="row" style="justify-content:space-between;align-items:center"><h2>Results</h2><button type="button" id="clearRes" class="ghost">Clear list</button></div>
       <p class="hint">Each calculation adds a row so you can compare changes. The newest row is highlighted.</p>
-      <div class="tscroll"><table class="results" id="resTbl"><thead><tr><th>#</th><th>Antenna</th><th>MHz</th><th>R Ω</th><th>jX Ω</th><th>SWR</th><th>Gain dBi</th><th>Eff %</th><th>SWR radio</th><th>System %</th><th>F/B dB</th><th>Elev °</th><th>Ground</th><th>H m</th><th>Pol</th><th>Unknowns</th></tr></thead><tbody></tbody></table></div>
+      <div class="tscroll"><table class="results" id="resTbl"><thead><tr><th>#</th><th>Antenna</th><th>MHz</th><th>R Ω</th><th>jX Ω</th><th>SWR</th><th>Gain dBi</th><th>Eff %</th><th>SWR radio</th><th>System %</th><th>F/B dB</th><th>Elev °</th><th>Ground</th><th>H m</th><th title="Larger local H or V component toward maximum gain">H/V at max</th><th>Unknowns</th></tr></thead><tbody></tbody></table></div>
       <div id="srcRes"></div>
       <div id="effRes"></div>
       <div id="heatRes"></div>
@@ -484,7 +484,7 @@ footer a { color: var(--accent); }
       <div class="row" style="justify-content:space-between;align-items:center">
         <h2>Far-field patterns</h2>
         <div class="toolbar">
-          <select id="polSel" aria-label="Polarization shown"><option value="tot">Total field</option><option value="h">Horizontal</option><option value="v">Vertical</option><option value="all">All three</option></select>
+          <select id="polSel" aria-label="Polarization shown"><option value="tot">Total field</option><option value="h">Horizontal</option><option value="v">Vertical</option><option value="all">All three</option><option value="hv">H/V overlay</option></select>
           <button type="button" id="holdBtn">Hold for comparison</button>
           <button type="button" id="dropHold" class="ghost" hidden>Clear held</button>
         </div>
@@ -494,6 +494,7 @@ footer a { color: var(--accent); }
         <div class="fld"><span id="elTitle">Elevation</span><div class="canvasbox polar"><canvas id="elPlot"></canvas></div></div>
       </div>
       <div class="legend" id="patLegend"></div>
+      <p class="hint" id="patPolDetail"></p>
       <p class="hint">Scale: dB relative to the maximum, rings at −3, −6, −10, −20 and −30 dB. Azimuth 0° is the +X axis, counter-clockwise, matching the top view.</p>
     </div>
     <div class="card">
@@ -508,7 +509,7 @@ footer a { color: var(--accent); }
       </div>
       <div class="canvasbox view3d" id="ffBox"><canvas id="ff3d"></canvas><div class="overlay-note">Drag to rotate · wheel or pinch to zoom</div></div>
       <div class="legend" id="ffLegend"></div>
-      <p class="hint">Same scale as the plots above: distance from the centre is dB relative to the maximum, down to −40 dB, sampled every 5°. It follows the polarization chosen above ("All three" shows the total field).</p>
+      <p class="hint">Same scale as the plots above: distance from the centre is dB relative to the maximum, down to −40 dB, sampled every 5°. It follows the polarization chosen above (“All three” shows the total field). The H/V overlay shows both component surfaces on that same scale.</p>
     </div>
   </section>
 
@@ -968,7 +969,7 @@ function pack(model, f) {
   for (let d = 0; d < 360; d += 5) gAzs.push(d);
   for (const e of gEls) for (const d of gAzs) { const G = a.pat.gain(e, d); gT.push(toDb(G.tot)); gH.push(toDb(G.h)); gV.push(toDb(G.v)); }
   const grid = { els: gEls, azs: gAzs, tot: gT, h: gH, v: gV };
-  return { grid, f, R: a.R, X: a.X, swr: a.swr, z0: a.z0, approx: a.approx, capDb: a.capDb, gain: a.gain, gainH: a.gainH, gainV: a.gainV, fb: a.fb, el: a.el, az: a.az, pol: a.pol,
+  return { grid, field: a.pat.field, f, R: a.R, X: a.X, swr: a.swr, z0: a.z0, approx: a.approx, capDb: a.capDb, gain: a.gain, gainH: a.gainH, gainV: a.gainV, fb: a.fb, el: a.el, az: a.az, pol: a.pol,
     N: r.N, nseg: r.mesh.segs.length, sources: r.sources, Pin: r.Pin, eff: a.eff, feed: a.feed, xfmr: a.xfmr, tuner: a.tuner, segs, cutAz: az, cutEl: el, warnings: r.warnings, earthed: r.earthed, ground: g, height: model.ground.height };
 }`;
 let worker = null, workerUrl = null;
@@ -1035,7 +1036,7 @@ function swrClass(s) { return s <= 1.5 ? 'good' : s <= 2.5 ? 'warn' : 'bad'; }
 function renderReadout() {
   const r = S.last;
   const set = (id, html, cls) => { const el = $(id); el.innerHTML = html; el.className = 'v' + (cls ? ' ' + cls : ''); };
-  if (!r) { ['#roF', '#roZ', '#roSWR', '#roG', '#roEff', '#roFB', '#roEl', '#roPol'].forEach(i => set(i, '–')); return; }
+  if (!r) { ['#roF', '#roZ', '#roSWR', '#roG', '#roEff', '#roFB', '#roEl', '#roPol'].forEach(i => set(i, '–')); $('#roPol').title = ''; showPatternSummary(null); return; }
   set('#roF', fmt(r.f, 3) + ' <small>MHz</small>');
   // with a feed line, the strip shows what the radio sees
   // with a tuner at the radio the strip shows what the tuner has to match
@@ -1058,7 +1059,16 @@ function renderReadout() {
   } else set('#roEff', '–');
   set('#roFB', r.ground === 0 && Math.abs(r.fb) < 0.05 ? fmt(r.fb, 1) + ' <small>dB</small>' : fmt(r.fb, 1) + ' <small>dB</small>');
   set('#roEl', fmt(r.el, 1) + '<small>°</small>');
-  set('#roPol', r.pol);
+  const s = r.patternSummary, pol = s && s.polarization;
+  if (pol) {
+    set('#roPol', (s.approx || s.coarse || s.overUnity ? '≈ ' : '') + pol.label);
+    $('#roPol').title = 'Share of whole-pattern power: H ' + fmt(100 * pol.hFraction, 1) + '%, V ' + fmt(100 * pol.vFraction, 1) + '%.';
+  } else {
+    const local = { Horizontal: 'H at max', Vertical: 'V at max' }[r.pol];
+    set('#roPol', s === null || !(r.Pin > 0) || !local ? '–' : local);
+    $('#roPol').title = s === null ? 'Whole-pattern polarization is unavailable.' :
+      'Larger local component toward maximum gain. Open Far field for the whole-pattern power split.';
+  }
 }
 
 /* ---------------- tables ---------------- */
@@ -2162,19 +2172,58 @@ function drawPolar(cv, series, half, ref) {
     c.stroke(); c.setLineDash([]);
   }
 }
+function renderPatternSummary(r) {
+  const box = $('#patPolDetail'), s = r.patternSummary;
+  if (!s) { box.textContent = 'Whole-pattern figures are unavailable for this result.'; return; }
+  const p = s.polarization;
+  const atMax = db => db > -300 ? fmt(db, 2) + ' dBi' : 'below the gain floor';
+  let text = 'Whole-pattern power at ' + fmt(r.f, 3) + ' MHz · H ' + fmt(100 * p.hFraction, 1) + '% · V ' + fmt(100 * p.vFraction, 1) + '%. ' +
+    'Toward the total maximum · H ' + atMax(r.gainH) + ' · V ' + atMax(r.gainV) + '.';
+  if (Math.abs(r.el) >= 60) text += ' Near either pole both local components approach horizontal in space.';
+  if (s.approx) text += ' Approximate ground pattern' + (r.capDb > 0 ? ', gains limited by ' + fmt(r.capDb, 2) + ' dB' : '') + '.';
+  if (s.coarse) text += ' The sky samples miss the total maximum by more than 1 dB.';
+  if (s.overUnity) text += ' Integrated radiation exceeds accepted power by more than 5%.';
+  box.textContent = text;
+}
+
+let samplingPattern = null;
+function showPatternSummary(r) {
+  const box = $('#patPolDetail');
+  if (!r || !r.field) { samplingPattern = null; box.textContent = ''; return; }
+  if (r.patternSummary !== undefined) { renderPatternSummary(r); return; }
+  if (samplingPattern === r) return;
+  samplingPattern = r;
+  box.textContent = 'Sampling the far field…';
+  const scan = MM.patternSummary(r);
+  function next() {
+    if (samplingPattern !== r) return;
+    if (S.last !== r || !box.offsetParent) { samplingPattern = null; return; }
+    const end = performance.now() + 8;
+    let step;
+    do { step = scan.next(); } while (!step.done && performance.now() < end);
+    if (!step.done) { setTimeout(next, 0); return; }
+    samplingPattern = null;
+    r.patternSummary = step.value;
+    renderPatternSummary(r);
+    renderReadout();
+  }
+  setTimeout(next, 0);
+}
+
 function drawPatterns() {
   const az = $('#azPlot'); if (!az.offsetParent) return;
   const r = S.last;
+  showPatternSummary(r);
   if (!r) { prep(az); prep($('#elPlot')); return; }
   const mode = $('#polSel').value;
-  const acc = css('--accent'), tr2 = css('--trace2'), tr3 = css('--trace3'), muted = css('--muted');
+  const cols = { tot: [1], h: [2], v: [3], all: [1, 2, 3], hv: [2, 3] }[mode];
+  const names = ['', 'Total', 'Horizontal', 'Vertical'];
+  const color = col => cols.length === 1 ? '--accent' : ['', '--accent', '--trace2', '--trace3'][col];
   const pick = (cut, col) => cut.map(p => [p[0], p[col]]);
   const build = (cut, heldCut) => {
     const out = [];
-    if (heldCut) out.push({ pts: pick(heldCut, 1), color: muted, dash: true, width: 1.5 });
-    if (mode === 'tot' || mode === 'all') out.push({ pts: pick(cut, 1), color: acc });
-    if (mode === 'h' || mode === 'all') out.push({ pts: pick(cut, 2), color: mode === 'all' ? tr2 : acc });
-    if (mode === 'v' || mode === 'all') out.push({ pts: pick(cut, 3), color: mode === 'all' ? tr3 : acc });
+    if (heldCut) out.push({ pts: pick(heldCut, 1), color: css('--muted'), dash: true, width: 1.5 });
+    for (const col of cols) out.push({ pts: pick(cut, col), color: css(color(col)) });
     return out;
   };
   const ref = Math.max(r.gain, S.held ? S.held.gain : -999);
@@ -2182,9 +2231,8 @@ function drawPatterns() {
   drawPolar($('#elPlot'), build(r.cutEl, S.held && S.held.cutEl), r.ground > 0, ref);
   $('#azTitle').textContent = 'Azimuth at ' + fmt(r.el, 1) + '° elevation · max ' + fmt(r.gain, 2) + ' dBi';
   $('#elTitle').textContent = 'Elevation toward ' + fmt(r.az, 1) + '° azimuth · F/B ' + fmt(r.fb, 1) + ' dB';
-  let lg = '';
-  if (mode === 'all') lg += '<span><i style="border-color:var(--accent)"></i>Total</span><span><i style="border-color:var(--trace2)"></i>Horizontal</span><span><i style="border-color:var(--trace3)"></i>Vertical</span>';
-  else lg += '<span><i style="border-color:var(--accent)"></i>' + { tot: 'Total', h: 'Horizontal', v: 'Vertical' }[mode] + ' · ' + fmt(r.f, 3) + ' MHz</span>';
+  let lg = cols.map(col => '<span><i style="border-color:var(' + color(col) + ')"></i>' + names[col] +
+    (cols.length === 1 ? ' · ' + fmt(r.f, 3) + ' MHz' : '') + '</span>').join('');
   if (S.held) lg += '<span><i class="dash" style="border-color:var(--muted)"></i>Held: <span class="heldName"></span></span>';
   $('#patLegend').innerHTML = lg;
   if (S.held) $('#patLegend .heldName').textContent = S.held.label;
@@ -2212,21 +2260,11 @@ function drawFF3D() {
   const r = S.last, muted = css('--muted'), ink = css('--ink'), grid = css('--grid'), panel = css('--panel');
   if (!r || !r.grid) { c.fillStyle = muted; c.font = '13px ' + css('--f-body'); c.fillText('Calculate to see the 3D pattern.', 16, 24); $('#ffLegend').innerHTML = ''; return; }
   const G = r.grid, mode = $('#polSel').value;
-  const arr = mode === 'h' ? G.h : mode === 'v' ? G.v : G.tot;
+  const overlay = mode === 'hv';
   const ref = r.gain, nE = G.els.length, nA = G.azs.length;
   const R = Math.min(w, h) * 0.4 * FV.zoom;
   const cy = Math.cos(FV.yaw), sy = Math.sin(FV.yaw), cp = Math.cos(FV.pitch), sp = Math.sin(FV.pitch);
   const P = (x, y, z) => { const x1 = x * cy + y * sy, y1 = x * sy - y * cy; return [w / 2 + x1, h / 2 + R * 0.08 - (z * cp - y1 * sp), y1 * cp + z * sp]; };
-  const N = nE * nA, px = new Float64Array(N), py = new Float64Array(N), pd = new Float64Array(N), pt = new Float64Array(N);
-  for (let i = 0; i < nE; i++) {
-    const e = G.els[i] * Math.PI / 180, ce = Math.cos(e), se = Math.sin(e);
-    for (let j = 0; j < nA; j++) {
-      const k = i * nA + j, a = G.azs[j] * Math.PI / 180;
-      const t = Math.max(0, (arr[k] - ref + 40) / 40), rr = t * R;
-      const q = P(rr * ce * Math.cos(a), rr * ce * Math.sin(a), rr * se);
-      px[k] = q[0]; py[k] = q[1]; pd[k] = q[2]; pt[k] = t;
-    }
-  }
   // ground circle and axes behind the surface
   c.lineWidth = 1;
   if (r.ground > 0) {
@@ -2240,21 +2278,41 @@ function drawFF3D() {
   axes.forEach(([, v]) => { const q = P(v[0], v[1], v[2]); c.beginPath(); c.moveTo(o[0], o[1]); c.lineTo(q[0], q[1]); c.stroke(); });
   // surface quads, painter's order (far first)
   const quads = [];
-  for (let i = 0; i < nE - 1; i++) for (let j = 0; j < nA; j++) {
-    const a = i * nA + j, b = i * nA + (j + 1) % nA, cc = (i + 1) * nA + (j + 1) % nA, d = (i + 1) * nA + j;
-    const tt = (pt[a] + pt[b] + pt[cc] + pt[d]) / 4;
-    if (tt <= 0) continue;
-    quads.push([a, b, cc, d, (pd[a] + pd[b] + pd[cc] + pd[d]) / 4, tt]);
+  function addSurface(arr, color) {
+    const N = nE * nA, px = new Float64Array(N), py = new Float64Array(N), pd = new Float64Array(N), pt = new Float64Array(N);
+    const surface = { px, py, color };
+    for (let i = 0; i < nE; i++) {
+      const e = G.els[i] * Math.PI / 180, ce = Math.cos(e), se = Math.sin(e);
+      for (let j = 0; j < nA; j++) {
+        const k = i * nA + j, a = G.azs[j] * Math.PI / 180;
+        const t = Math.max(0, (arr[k] - ref + 40) / 40), rr = t * R;
+        const q = P(rr * ce * Math.cos(a), rr * ce * Math.sin(a), rr * se);
+        px[k] = q[0]; py[k] = q[1]; pd[k] = q[2]; pt[k] = t;
+      }
+    }
+    for (let i = 0; i < nE - 1; i++) for (let j = 0; j < nA; j++) {
+      const a = i * nA + j, b = i * nA + (j + 1) % nA, cc = (i + 1) * nA + (j + 1) % nA, d = (i + 1) * nA + j;
+      const tt = (pt[a] + pt[b] + pt[cc] + pt[d]) / 4;
+      if (tt <= 0) continue;
+      quads.push([a, b, cc, d, (pd[a] + pd[b] + pd[cc] + pd[d]) / 4, tt, surface]);
+    }
   }
+  if (overlay) {
+    addSurface(G.h, css('--trace2'));
+    addSurface(G.v, css('--trace3'));
+  } else addSurface(mode === 'h' ? G.h : mode === 'v' ? G.v : G.tot);
   quads.sort((p, q) => p[4] - q[4]);
   const L = css('--cur-light') || '46%', mesh = $('#ffMesh').checked;
   c.lineWidth = 0.5; c.lineJoin = 'round';
-  for (const [a, b, cc, d, , tt] of quads) {
+  if (overlay) c.globalAlpha = 0.38;
+  for (const [a, b, cc, d, , tt, surface] of quads) {
+    const { px, py } = surface;
     c.beginPath(); c.moveTo(px[a], py[a]); c.lineTo(px[b], py[b]); c.lineTo(px[cc], py[cc]); c.lineTo(px[d], py[d]); c.closePath();
-    const col = 'hsl(' + (215 - 205 * tt) + ' 70% ' + L + ')';
+    const col = surface.color || 'hsl(' + (215 - 205 * tt) + ' 70% ' + L + ')';
     c.fillStyle = col; c.fill();
     c.strokeStyle = mesh ? panel : col; c.stroke();
   }
+  c.globalAlpha = 1;
   // antenna, scaled into the middle of the plot
   if ($('#ffAnt').checked && r.segs.length) {
     const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
@@ -2270,7 +2328,10 @@ function drawFF3D() {
   c.fillStyle = muted; c.font = FONT();
   axes.forEach(([n, v]) => { const q = P(v[0], v[1], v[2]); c.fillText(n, q[0] + 4, q[1] - 4); });
   const pol = { tot: 'Total field', all: 'Total field', h: 'Horizontal', v: 'Vertical' }[mode];
-  $('#ffLegend').innerHTML = '<span>−40 dB<span class="ramp"></span>0 dB = ' + fmt(r.gain, 2) + ' dBi max</span><span>' + pol + ' · ' + fmt(r.f, 3) + ' MHz</span>';
+  if (overlay) {
+    $('#ffLegend').innerHTML = '<span><i style="border-color:var(--trace2)"></i>Horizontal</span><span><i style="border-color:var(--trace3)"></i>Vertical</span>' +
+      '<span>0 dB = ' + fmt(ref, 2) + ' dBi total max · ' + fmt(r.f, 3) + ' MHz</span>';
+  } else $('#ffLegend').innerHTML = '<span>−40 dB<span class="ramp"></span>0 dB = ' + fmt(r.gain, 2) + ' dBi max</span><span>' + pol + ' · ' + fmt(r.f, 3) + ' MHz</span>';
 }
 (function ffInput() {
   const box = $('#ffBox'); let drag = null; const ptrs = new Map(); let pinch = null;

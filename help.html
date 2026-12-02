@@ -115,7 +115,7 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f
 </ul>
 
 <h3 id="h-readout">The readout strip</h3>
-<p>After every calculation the strip at the top shows the frequency, feed impedance R + jX of the first source (after its balun, if it has one; with a feed line, at the radio; with a tuner at the radio, what the tuner sees), SWR against the reference impedance (likewise), maximum gain (dBi), the antenna's efficiency (see <a href="#m-eff">Antenna efficiency</a>), F/B, the elevation of the main lobe and the dominant polarization. The status line underneath gives the number of segments and unknowns, the time taken and how many warnings were raised; warnings are listed on the Calculate tab and should be read, because they flag situations where the numbers are not trustworthy.</p>
+<p>After every calculation the strip at the top shows the frequency, feed impedance R + jX of the first source (after its balun, if it has one; with a feed line, at the radio; with a tuner at the radio, what the tuner sees), SWR against the reference impedance (likewise), maximum gain (dBi), the antenna's efficiency (see <a href="#m-eff">Antenna efficiency</a>), F/B, the elevation of the main lobe and the larger local H or V component toward the maximum. Opening Far field also gives the <a href="#m-pol">whole-pattern polarization</a> in the strip. The status line underneath gives the number of segments and unknowns, the time taken and how many warnings were raised; warnings are listed on the Calculate tab and should be read, because they flag situations where the numbers are not trustworthy.</p>
 
 <h3 id="h-geometry">Geometry tab</h3>
 <p>The top section holds the antenna name, the design frequency and an editable <b>comment</b>: the comment section of a <code>.maa</code> file is shown there when you open it, and whatever you type is written back on <b>Save .maa</b>.</p>
@@ -163,7 +163,7 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f
 <h3 id="h-pattern">Far field tab</h3>
 <ul>
   <li>Azimuth and elevation plots in dB relative to the maximum (rings at −3, −6, −10, −20, −30 dB). The azimuth cut is at the elevation of maximum gain; the elevation cut is toward the azimuth of maximum gain.</li>
-  <li>Choose total, horizontal or vertical polarization, or all three. <b>Hold for comparison</b> keeps the current pattern on the plots as a reference; <b>Clear held</b> removes it.</li>
+  <li>Choose total, horizontal, vertical or all three traces. <b>H/V overlay</b> draws just the two components against the same total-gain reference, in both cuts and the 3D pattern. <b>Hold for comparison</b> adds the held total cut as a dashed line. With a held pattern the two cuts use the larger total maximum as their reference. <b>Clear held</b> removes the comparison.</li>
   <li><b>3D pattern</b>: drag to rotate, wheel or pinch to zoom, sampled every 5°, down to −40 dB.</li>
 </ul>
 
@@ -231,7 +231,13 @@ Two workable stand-ins: leave the radials out, put the vertical on the ground an
   <li>The far field is the sum of the radiation of all half segments. Over ground, each contribution is reflected with the Fresnel coefficients for vertical and horizontal polarization at the angle of the ray (space wave). Over perfect ground the reflection is ±1.</li>
   <li>Gain is in dBi, relative to the net power accepted by all sources together, so wire loss, load loss, line loss and (with Sommerfeld) ground loss lower it; mismatch loss at the transmitter is not included. Power lost to the ground and to the surface wave does not show up in the sky-wave pattern.</li>
   <li>The maximum is found on a 5° grid and refined down to 0.25°. F/B compares the maximum with the direction 180° away in azimuth at the same elevation.</li>
-  <li>Polarization is horizontal or vertical according to which component is larger toward the maximum.</li>
+</ul>
+
+<h3 id="m-pol">Pattern polarization</h3>
+<ul>
+  <li>H (φ) and V (θ) are the local spherical components. At the horizon V is vertical. At the zenith or nadir both components are horizontal in space and their split depends on the azimuth basis. Total gain is the sum of their linear power gains.</li>
+  <li>Before the Far field tab samples the sky, the strip identifies the larger component toward the total maximum as “H at max” or “V at max”. The H/V at max column in the calculation history always refers to that direction.</li>
+  <li>Opening Far field integrates the local H and V powers over all azimuths and the full visible sky. The samples are 1° apart in elevation and 4° apart in azimuth, from the horizon over ground or from −90° in free space. Linear gain is weighted by solid angle. The strip shows <b>Mixed H+V</b> when the integrated powers are within 3 dB, <b>Mostly H</b> or <b>Mostly V</b> from 3 dB, and <b>Horizontal</b> or <b>Vertical</b> from 20 dB. The Far field tab gives both percentages and the local gains toward the maximum. Changing the plot selection only redraws the pattern.</li>
 </ul>
 
 <h3 id="m-loss">Wire loss and loads</h3>

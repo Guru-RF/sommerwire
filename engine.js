@@ -1123,7 +1123,8 @@
   }
   function divC(ar, ai, br, bi) { const d = br * br + bi * bi; return [(ar * br + ai * bi) / d, (ai * br - ar * bi) / d]; }
 
-  function makePattern(res, model) {
+  // The packed result can sample these same currents later, including the scale set by the power check.
+  function patternSource(res, model) {
     const { mesh, k } = res;
     const g = model.ground || { type: 0 };
     const H = mesh.halves;
@@ -1140,9 +1141,13 @@
     const epsC = [(+g.eps || 13), -60 * lambda * (Number.isFinite(+g.sigma) && g.sigma !== '' ? +g.sigma : 0.005)];
     const Pin = res.Pin;
     const K = ETA * k * k / (32 * Math.PI * Math.PI);
+    return { X, Y, Z, Jr, Ji, k, g, epsC, Pin, K, scale: 1 };
+  }
 
+  function patternGain(field) {
+    const { X, Y, Z, Jr, Ji, k, g, epsC, Pin, K } = field, n = X.length;
     // returns gains in linear (relative to isotropic): {tot, v, h}
-    function gain(elDeg, azDeg) {
+    return function gain(elDeg, azDeg) {
       const e = elDeg * Math.PI / 180, a = azDeg * Math.PI / 180;
       if (g.type > 0 && e < 0) return { tot: 0, v: 0, h: 0 };
       const ce = Math.cos(e), se = Math.sin(e), ca = Math.cos(a), sa = Math.sin(a);
@@ -1177,11 +1182,14 @@
         // horizontal: -Rh * image
         dpr += -(rhr * ipr - rhi * ipi); dpi += -(rhr * ipi + rhi * ipr);
       }
-      const v = 4 * Math.PI * K * (dtr * dtr + dti * dti) / Pin * scale;
-      const h = 4 * Math.PI * K * (dpr * dpr + dpi * dpi) / Pin * scale;
+      const v = 4 * Math.PI * K * (dtr * dtr + dti * dti) / Pin * field.scale;
+      const h = 4 * Math.PI * K * (dpr * dpr + dpi * dpi) / Pin * field.scale;
       return { tot: v + h, v, h };
-    }
+    };
+  }
 
+  function makePattern(res, model) {
+    const field = patternSource(res, model), { g, Pin } = field, gain = patternGain(field);
     // Radiated power over input power: the mean gain over the sphere (hemisphere above ground), midpoint rule
     function powerRatio() {
       const de = 2, da = 5, e0 = g.type > 0 ? 0 : -90, r = Math.PI / 180;
@@ -1194,8 +1202,8 @@
     }
     // With mirror currents and real-ground reflection the pattern can hold more power than the feed supplies.
     // Then scale it down so radiated power equals input power: still optimistic, but no longer impossible.
-    let scale = 1, ratio = null;
-    if (res.mirrorMix && Pin > 0) { ratio = powerRatio(); if (ratio > 1) scale = 1 / ratio; }
+    let ratio = null;
+    if (res.mirrorMix && Pin > 0) { ratio = powerRatio(); if (ratio > 1) field.scale = 1 / ratio; }
 
     function findMax() {
       const e0 = g.type > 0 ? 0 : -90;
@@ -1217,10 +1225,55 @@
       }
       return best;
     }
-    return { gain, findMax, powerRatio, ratio, scale };
+    return { gain, findMax, powerRatio, ratio, scale: field.scale, field };
   }
 
   const dB = x => (x > 1e-30 ? 10 * Math.log10(x) : -300);
+
+  // Integrate linear ring means over solid angle. Between adjacent elevations the gain
+  // is piecewise linear. The two endpoint weights integrate that line times cos(el).
+  function bandPower(rings, lo, hi) {
+    const rad = Math.PI / 180, start = rings[0].el;
+    let h = 0, v = 0;
+    for (let el = lo; el < hi; el++) {
+      const a = el * rad, b = (el + 1) * rad, meanSin = (Math.cos(a) - Math.cos(b)) / rad;
+      const left = meanSin - Math.sin(a), right = Math.sin(b) - meanSin;
+      const p = rings[el - start], q = rings[el + 1 - start];
+      h += left * p.h + right * q.h;
+      v += left * p.v + right * q.v;
+    }
+    return { h: 2 * Math.PI * h, v: 2 * Math.PI * v };
+  }
+
+  // Optional scan of an already solved pattern. Yield after each ring so the display
+  // can paint the impedance first and abandon work when another result is selected.
+  function* patternSummary(result, gain = patternGain(result.field)) {
+    const lo = result.ground > 0 ? 0 : -90, rings = [];
+    let gridMax = 0;
+    for (let el = lo; el <= 90; el++) {
+      let sumH = 0, sumV = 0;
+      // The seam occurs once. At the poles phi and theta still rotate with azimuth.
+      for (let az = 0; az < 360; az += 4) {
+        const { h, v } = gain(el, az);
+        if (!(h >= 0 && v >= 0 && Number.isFinite(h + v))) return null;
+        sumH += h; sumV += v;
+        gridMax = Math.max(gridMax, h + v);
+      }
+      rings.push({ el, h: sumH / 90, v: sumV / 90 });
+      yield;
+    }
+    const power = bandPower(rings, lo, 90), total = power.h + power.v;
+    if (!(total > 1e-30 && Number.isFinite(total))) return null;
+    const hFraction = power.h / total, vFraction = power.v / total;
+    const diff = 10 * Math.log10(power.h / power.v), gap = Math.abs(diff);
+    // Include the exact 3 and 20 dB boundaries despite quadrature roundoff.
+    let label = 'Mixed H+V';
+    if (gap >= 20 - 1e-12) label = diff > 0 ? 'Horizontal' : 'Vertical';
+    else if (gap >= 3 - 1e-12) label = diff > 0 ? 'Mostly H' : 'Mostly V';
+    const skyPower = total / (4 * Math.PI);
+    return { polarization: { label, hFraction, vFraction }, skyPower, approx: !!result.approx,
+      coarse: result.gain - dB(gridMax) > 1, overUnity: skyPower > 1.05 };
+  }
 
   /* ---------- ferrite: ununs, baluns and chokes ----------
      Based on the work of Owen Duffy (VK1OD, owenduffy.net): a winding of N turns on a toroid has
@@ -1952,5 +2005,5 @@
   }
 
   root.MM = { efficiency, tunerMatch, FERRITE, TOROIDS, CURIE, XFMR_PRESETS, ferriteMu, toroid, windingZ, xfmrAnalyze, xfmrRatio, coreRise, coreLimit, HTC, chokeZ, CABLES, cableLoss, cableFit, feedLine, feedOf, boomFraction, straightGroups, complexDepth, portPoint, evalExpr, buildMesh, solve, makePattern, analyze, parseMAA, toMAA, parsePos, MATERIALS, lambdaOf, dB, C0,
-    varValue, applyVars, evalGoals, makeOptimizer };
+    patternGain, patternSummary, varValue, applyVars, evalGoals, makeOptimizer };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
