@@ -97,10 +97,12 @@ for (const f of BANDS) {
   });
 }
 
-test('EFOC29 in the built-in examples: the RF.Guru flat top, sloper, inverted U and feed-end inverted L only; the separate non-RF.Guru flat top is gone', () => {
+test('EFOC29 in the built-in examples: the RF.Guru flat top, sloper, inverted U and feed-end inverted L, and Koen\'s radio-side example with RG-58; the separate non-RF.Guru flat top is gone', () => {
   assert.deepEqual(JSON.parse(JSON.stringify(EXAMPLES.filter(e => /EFOC29/.test(e.name)).map(e => e.name))),
     ['RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, flat top', 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, sloper',
       'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, inverted U',
-      'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, inverted L']);
+      'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, inverted L',
+      // ID 66: Koen's example of the radio side (25 m of RG-58 between the 4:1 and the radio), not a second flat top to pick
+      'EFOC29 end-fed, flat top at 8 m, with 25 m of RG-58 to the radio']);
   assert.ok(!EXAMPLES.some(e => e.name === 'EFOC29 end-fed, flat top at 8 m'));
 });

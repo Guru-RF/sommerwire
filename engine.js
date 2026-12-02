@@ -1,4 +1,4 @@
-/* Sommerwire — by ON9PK Koen Van den Heuvel. Upstream material: Unlicense. Original RF.Guru fork contributions: Apache-2.0. See repository LICENSE for scope and earlier grants. */
+/* Sommerwire — Copyright (c) 2026 ON9PK Koen Van den Heuvel, Copyright (c) 2026 ON6URE Joeri Van Dooren (RF.Guru). MIT License (see LICENSE). */
 /* Sommerwire engine — thin-wire method-of-moments solver in the MININEC style.
  * Pulse current expansion centred on nodes, constant charge per segment,
  * reduced thin-wire kernel, point matching at nodes, image theory for ground.
@@ -979,6 +979,12 @@
     if (!N) throw new Error('No connected current paths — every wire has two free ends and no source can drive it.');
     if (N > MAX_UNKNOWNS) throw new Error('Model too large (' + N + ' unknowns, maximum ' + MAX_UNKNOWNS + '), even with long passive wires cut into λ/10 segments. Reduce segment density.');
     // [feed-network lane] a measured Z(f) table (load type 3) that cannot be used at this frequency is refused here, before the matrix is built
+    // [system lane] load type 3 is the measured table here; a ferrite choke (upstream's type 3) is type 4 in this edition
+    if (f > 120 && (model.loads || []).some(ld => ld && ld.type === 4)) warnings.push('Ferrite data (Fair-Rite) only go up to 120 MHz; at ' + +f.toFixed(1) + ' MHz the ferrite chokes use the 120 MHz permeability, so their impedance and loss are uncertain.');
+    (model.loads || []).forEach((ld, i) => {
+      if (ld && ld.type === 3 && CHOKE_KEYS.some(k => ld[k] !== undefined && ld[k] !== null)) throw new Error('Load ' + (i + 1) + ' (' + ld.pos + ') is type 3, a measured Z(f) table in this model, but it carries ferrite-choke fields (' + CHOKE_KEYS.filter(k => ld[k] !== undefined && ld[k] !== null).join(', ') + '): a ferrite choke is load type 4 here.');
+      if (ld && ld.type === 4) checkChoke(ld, 'Load ' + (i + 1) + ' (' + ld.pos + ')');
+    });
     (model.loads || []).forEach((ld, i) => { if (ld.type === 3) measuredZ(ld, f, i); });
     const k = 2 * Math.PI / mesh.lambda;
     const omega = 2 * Math.PI * f * 1e6;
@@ -1139,6 +1145,7 @@
       const loc = locate(mesh, ld.pos); if (!loc) return;
       let zr, zi;
       if (zm) { zr = zm[0]; zi = zm[1]; } else   // [feed-network lane]
+      if (ld.type === 4) [zr, zi] = chokeZ(ld, f * 1e6); else   // [system lane] ferrite choke: its winding impedance across Cs
       if (ld.type === 1) { zr = +ld.R || 0; zi = +ld.X || 0; }
       else {
         // coil: omega*L/Q in series with jwL, optionally across its own self-capacitance Cp;
@@ -1415,13 +1422,17 @@
   const dB = x => (x > 1e-30 ? 10 * Math.log10(x) : -300);
 
   // Feed impedance and SWR of the first source, from a solve alone: no pattern is needed for them
+  // [system lane] plane: 'source' (the gap itself), 'ideal ratio' (after the source's lossless Balun ratio) or
+  // 'transformer input' (a real unun or balun at a single source replaces the ratio: the coax sees its input)
   function feedpoint(res, model) {
     const s0 = res.sources[0];
     const z0 = +(model.z0 || 50);
-    const gr = divC(s0.R - z0, s0.X, s0.R + z0, s0.X);
+    const X = model.xfmr && model.xfmr.topo && res.sources.length === 1 ? model.xfmr : null;
+    const zx = X ? xfmrAnalyze(X, res.f * 1e6, [s0.Rant, s0.Xant]) : null, R = zx ? zx.R : s0.R, Xi = zx ? zx.X : s0.X;
+    const gr = divC(R - z0, Xi, R + z0, Xi);
     const gm = Math.hypot(gr[0], gr[1]);
     const swr = gm >= 1 ? Infinity : (1 + gm) / (1 - gm);
-    return { R: s0.R, X: s0.X, swr, z0 };
+    return { R, X: Xi, swr, z0, plane: zx ? 'transformer input' : s0.ratio !== undefined && s0.ratio !== 1 ? 'ideal ratio' : 'source' };
   }
 
   function analyze(model, f, opts) {
@@ -1642,6 +1653,558 @@
     return out;
   }
 
+  /* ---------- [system lane] the radio side of the antenna: ferrite chokes, ununs and baluns, tuner, feed line ----------
+   * Ported from Koen's upstream Sommerwire (KoenVdH/sommerwire, commits 672c852 to eb1df17, MIT) as it stands at
+   * eb1df17, function for function, so the numbers are his. In this edition a ferrite choke is load type 4 (type 3 is
+   * the measured Z(f) table); the system chain is applied in system() below, which leaves the solve and its feed point
+   * as they are and gives each reference plane on its own. */
+  /* ---------- ferrite: ununs, baluns and chokes ----------
+     Based on the work of Owen Duffy (VK1OD, owenduffy.net): a winding of N turns on a toroid has
+     Zw = j w mu0 N^2 (A/l) (mu' - j mu''), so any voltage across it loses |V|^2 Re(1/Zw) in the core.
+     Complex permeability: Fair-Rite "Complex Permeability vs. Frequency" data for 31, 43, 52 and 61 material
+     (small signal, B < 1 mT, 25 degC), 0.1-120 MHz, interpolated linearly in log f. Toroid sizes: Fair-Rite nominal. */
+  const FERRITE = {
+    '31': [
+    [1.00e5,1401.93,41.61],[2.00e5,1386.57,72.67],[3.00e5,1387.50,106.76],[5.00e5,1390.55,183.07],
+    [6.67e5,1390.14,260.16],[1.00e6,1400.65,463.22],[2.00e6,980.76,734.77],[2.33e6,854.67,752.33],
+    [2.68e6,757.67,728.33],[3.09e6,668.67,696.33],[3.56e6,590.00,657.67],[4.09e6,520.67,616.00],
+    [4.71e6,460.33,571.33],[5.43e6,409.00,527.00],[6.25e6,365.67,484.33],[7.20e6,329.0,444.33],
+    [8.29e6,299.0,408.33],[9.54e6,272.0,375.33],[1.10e7,248.0,346.67],[1.26e7,227.0,321.67],
+    [1.46e7,206.0,299.00],[1.68e7,187.0,278.67],[1.93e7,168.0,260.00],[2.22e7,149.67,242.33],
+    [2.56e7,132.33,226.33],[2.95e7,115.67,210.33],[3.39e7,100.7,195.0],[3.91e7,86.2,180.0],
+    [4.50e7,73.33,165.33],[5.18e7,61.8,151.67],[5.96e7,51.27,138.67],[6.87e7,43.0,130.0],
+    [7.56e7,39.06,125.0],[1.24e8,14.7,86.5],
+    ],
+    '43': [
+    [1.17e5,788.0,6.0],[3.00e5,790.6,10.9],[5.48e5,795.1,17.9],[7.00e5,787.8,24.9],
+    [1.00e6,747.1,62.8],[1.17e6,713.5,83.0],[1.36e6,673.6,107.3],[1.60e6,637.4,131.6],
+    [1.84e6,608.7,155.2],[2.15e6,572.3,176.3],[2.50e6,544.2,194.4],[2.92e6,513.4,208.9],
+    [3.40e6,480.6,219.6],[3.96e6,446.9,226.8],[4.62e6,413.5,230.6],[5.38e6,380.8,231.5],
+    [6.27e6,349.2,230.3],[7.31e6,318.9,227.4],[8.51e6,289.8,223.5],[9.92e6,261.7,218.7],
+    [1.16e7,234.3,212.7],[1.35e7,207.7,205.8],[1.57e7,182.0,197.6],[1.83e7,157.5,188.2],
+    [2.13e7,134.6,177.5],[2.48e7,113.8,165.8],[2.89e7,94.9,153.5],[3.37e7,78.7,140.9],
+    [3.93e7,64.2,128.3],[4.58e7,51.9,116.0],[5.34e7,41.5,104.2],[6.22e7,32.8,92.9],
+    [7.25e7,25.7,82.3],[8.44e7,19.9,72.6],[9.84e7,15.3,63.8],[1.15e8,11.6,55.9],
+    ],
+    '52': [
+    [1.00e5,268.08,3.14],[3.00e5,266.51,2.74],[5.00e5,265.73,2.74],[9.60e5,265.25,3.01],
+    [3.00e6,268.44,5.62],[5.00e6,293.51,18.88],[5.29e6,290.76,24.42],[5.74e6,295.23,33.27],
+    [6.19e6,298.26,43.80],[6.64e6,299.66,55.65],[7.16e6,298.92,70.27],[7.77e6,295.43,87.04],
+    [8.38e6,288.51,103.16],[8.99e6,278.83,117.07],[9.69e6,265.16,129.99],[1.05e7,249.12,139.81],
+    [1.13e7,233.44,145.57],[1.22e7,217.14,148.73],[1.32e7,200.97,149.32],[1.42e7,186.96,148.17],
+    [1.53e7,174.90,145.94],[1.65e7,162.89,142.49],[1.79e7,151.28,137.95],[1.93e7,141.63,133.21],
+    [2.07e7,133.64,128.53],[2.23e7,126.05,123.35],[2.41e7,119.14,118.07],[2.59e7,113.54,113.46],
+    [2.80e7,108.44,108.87],[3.04e7,103.41,104.39],[3.27e7,99.30,100.66],[3.51e7,95.63,97.55],
+    [3.79e7,91.73,94.55],[4.11e7,87.85,91.53],[4.43e7,84.32,89.01],[4.75e7,81.03,86.86],
+    [5.13e7,77.51,84.65],[5.55e7,73.90,82.51],[6.43e7,67.17,78.73],[7.53e7,60.20,75.03],
+    [8.71e7,53.85,71.85],[1.02e8,47.02,68.63],[1.18e8,40.44,65.52],
+    ],
+    '61': [
+    [1.00e6,123.63,0.497],[1.49e6,123.60,0.520],[2.06e6,123.69,0.490],[3.07e6,123.83,0.567],
+    [4.06e6,124.19,0.644],[5.16e6,124.68,0.758],[6.06e6,125.19,0.842],[7.11e6,125.98,0.953],
+    [8.02e6,126.72,1.080],[9.04e6,127.70,1.230],[1.02e7,129.10,1.492],[1.11e7,129.14,1.758],
+    [1.23e7,130.88,2.191],[1.34e7,132.62,2.704],[1.44e7,134.62,3.359],[1.55e7,136.86,4.233],
+    [1.66e7,139.62,5.515],[1.80e7,143.43,7.752],[1.94e7,147.58,10.923],[2.08e7,151.80,15.316],
+    [2.16e7,154.11,18.431],[2.25e7,156.53,22.544],[2.34e7,158.61,27.286],[2.43e7,160.14,32.535],
+    [2.52e7,161.01,38.278],[2.62e7,161.11,44.287],[2.71e7,160.39,50.416],[2.81e7,158.30,57.409],
+    [2.93e7,154.55,64.979],[3.05e7,149.89,71.434],[3.17e7,144.33,76.886],[3.29e7,138.30,81.204],
+    [3.41e7,132.23,84.361],[3.53e7,126.29,86.575],[3.65e7,120.52,88.059],[3.79e7,114.38,88.922],
+    [3.95e7,108.09,89.144],[4.27e7,97.31,88.268],[4.59e7,88.67,86.347],[4.93e7,81.28,83.851],
+    [5.35e7,74.11,80.710],[5.77e7,68.43,77.844],[6.66e7,59.39,72.861],[7.77e7,50.96,67.713],
+    [9.01e7,44.08,63.044],[1.01e8,39.42,59.682],[1.17e8,33.81,55.538],
+    ],
+    };
+  // Curie temperature (degC, Fair-Rite minimum)
+  const CURIE = { '31': 130, '43': 130, '52': 250, '61': 300 };
+  // toroid OD, ID, height in mm
+  const TOROIDS = { FT50: [12.70, 7.15, 4.90], FT82: [21.00, 13.20, 6.35], FT114: [29.00, 19.00, 7.50], FT140: [35.55, 22.90, 12.70], FT240: [61.00, 35.55, 12.70] };
+  const MU0F = 4e-7 * Math.PI, RHO_CU = 1.72e-8;
+  function ferriteMu(mix, fHz) {
+    const d = FERRITE[mix] || FERRITE['43'];
+    if (fHz <= d[0][0]) return [d[0][1], -d[0][2]];
+    if (fHz >= d[d.length - 1][0]) return [d[d.length - 1][1], -d[d.length - 1][2]];
+    for (let i = 0; i < d.length - 1; i++) {
+      const [f1, a1, b1] = d[i], [f2, a2, b2] = d[i + 1];
+      if (f1 <= fHz && fHz <= f2) { const t = Math.log(fHz / f1) / Math.log(f2 / f1); return [a1 + t * (a2 - a1), -(b1 + t * (b2 - b1))]; }
+    }
+    return [d[0][1], -d[0][2]];
+  }
+  function toroid(size, mix, stack) {
+    const [OD, ID, h] = (TOROIDS[size] || TOROIDS.FT240).map(x => x * 1e-3), n = Math.max(1, Math.round(+stack || 1));
+    const odc = OD * 100, idc = ID * 100, H = h * 100 * n;
+    return {
+      size, mix: FERRITE[mix] ? mix : '43', stack: n,
+      k: n * h * Math.log(OD / ID) / (2 * Math.PI),          // A/l, m
+      Ae: n * (OD - ID) / 2 * h,                              // m^2
+      surface: 2 * Math.PI / 4 * (odc * odc - idc * idc) + Math.PI * (odc + idc) * H,   // cm^2
+      turn: 2 * (h * n + (OD - ID) / 2) + 0.006               // m of wire per turn
+    };
+  }
+  // winding impedance (series form) of N turns at fHz, as [re, im]
+  function windingZ(core, N, fHz) { const w = 2 * Math.PI * fHz, m = ferriteMu(core.mix, fHz), s = w * MU0F * N * N * core.k; return [-s * m[1], s * m[0]]; }
+  // AC resistance of round copper wire with skin effect, times a proximity factor
+  function rAC(len, dmm, fHz, prox = 2) {
+    const d = dmm * 1e-3, del = Math.sqrt(RHO_CU / (Math.PI * fHz * MU0F));
+    return prox * RHO_CU * len / (d > 2 * del ? Math.PI * d * del : Math.PI * d * d / 4);
+  }
+  const cadd = (...z) => z.reduce((a, b) => [a[0] + b[0], a[1] + b[1]], [0, 0]);
+  const cinv = a => cdiv([1, 0], a);
+  const cpar = (...z) => cinv(cadd(...z.map(cinv)));
+  const cabs2 = a => a[0] * a[0] + a[1] * a[1];
+  const capC = (fHz, C) => [0, -1 / (2 * Math.PI * fHz * C)];
+  // ABCD of a short line: Z0 (real), length, velocity factor, matched loss in dB/m at 10 MHz scaled with sqrt(f)
+  function lineABCD(fHz, z0, len, vf, lossDbM10) {
+    const al = lossDbM10 / 8.686 * Math.sqrt(fHz / 10e6), be = 2 * Math.PI * fHz / (C0 * 1e6 * vf);
+    const ep = cexp([al * len, be * len]), em = cexp([-al * len, -be * len]);
+    const ch = [(ep[0] + em[0]) / 2, (ep[1] + em[1]) / 2], sh = [(ep[0] - em[0]) / 2, (ep[1] - em[1]) / 2];
+    return [ch, [z0 * sh[0], z0 * sh[1]], [sh[0] / z0, sh[1] / z0], ch];
+  }
+  /* One transformer at fHz loaded by ZL ([R, X]); RMS convention with 1 V at the input.
+     Returns the input impedance, the share of the input power that reaches the load, the shares lost in core, copper
+     and line, and what is needed to scale flux and heating to a real power. */
+  function xfmrAnalyze(x, fHz, ZL) {
+    const core = toroid(x.core, x.mix, x.stack), w = 2 * Math.PI * fHz;
+    let Zin, Pin, Pload, Pcore, Pcu = 0, Pline = 0, Vc, Nc;
+    if (x.topo === 'auto') {
+      const n = x.Ns / x.Np, Lk = (+x.lleak || 70) * 1e-9 * x.Np * x.Np;
+      const Zm = windingZ(core, x.Np, fHz);
+      const Rcu = rAC(core.turn * x.Np, +x.wire || 1, fHz) + rAC(core.turn * x.Ns, +x.wire || 1, fHz) / (n * n);
+      const Zser = [Rcu, w * Lk];
+      const Zsec = +x.cs > 0 ? cpar(ZL, capC(fHz, x.cs * 1e-12)) : ZL;
+      const ZM = cpar(Zm, [Zsec[0] / (n * n), Zsec[1] / (n * n)]), Zb = cadd(Zser, ZM);
+      const Cc = x.ccomp === 'auto' ? Lk / 2500 : (+x.ccomp || 0) * 1e-12;
+      Zin = Cc > 0 ? cpar(Zb, capC(fHz, Cc)) : Zb;
+      const I = cinv(Zb), VM = cmul(I, ZM);
+      Pcu = cabs2(I) * Rcu; Pcore = cabs2(VM) * cinv(Zm)[0];
+      const Vs = [VM[0] * n, VM[1] * n]; Pload = cabs2(Vs) * cinv(ZL)[0];
+      Pin = cinv(Zin)[0]; Vc = Math.sqrt(cabs2(VM)); Nc = x.Np;
+    } else {
+      const L = +x.len > 0 ? +x.len : x.N * core.turn, z0 = +x.z0 || 50, vf = +x.vf || 0.7, lo = +x.lineLoss >= 0 ? +x.lineLoss : 0.05;
+      const [A, B, C, D] = lineABCD(fHz, z0, L, vf, lo), Zch = windingZ(core, x.N, fHz);
+      if (x.topo === 'ruthroff') {
+        const I2 = cdiv([1 + A[0], A[1]], cadd(cmul(A, ZL), B));
+        const V2 = cadd(cmul(I2, ZL), [-1, 0]);
+        const I1 = cadd(cmul(C, V2), cmul(D, I2));
+        const Is = cadd(I1, I2, cinv(Zch));
+        Zin = cinv(Is); Pin = Is[0]; Pload = cabs2(I2) * ZL[0]; Pcore = cinv(Zch)[0]; Vc = 1;
+      } else {   // guanella: two lines in parallel at the input, in series at the output
+        const Zh = [ZL[0] / 2, ZL[1] / 2];
+        const Z1 = cdiv(cadd(cmul(A, Zh), B), cadd(cmul(C, Zh), D));
+        const I1 = cinv(Z1), I2 = cinv(cadd(cmul(A, Zh), B)), V2 = cmul(I2, Zh);
+        Pcore = cabs2(V2) * cinv(Zch)[0];
+        const Is = cadd([2 * I1[0], 2 * I1[1]], cdiv(V2, Zch));
+        Zin = cinv(Is); Pin = Is[0]; Pload = cabs2(I2) * ZL[0]; Vc = Math.sqrt(cabs2(V2));
+      }
+      Pline = Math.max(0, Pin - Pload - Pcore); Nc = x.N;
+    }
+    const fr = v => (Pin > 0 ? v / Pin : 0);
+    // flux at 1 W into the transformer, peak, mT: B = sqrt(2) Vrms / (w N Ae)
+    const B1 = Math.sqrt(2) * Vc / Math.sqrt(Math.max(Pin, 1e-30)) / (w * Nc * core.Ae) * 1e3;
+    // rms volts at the input at 1 W in (the voltage across the input capacitor)
+    const V1 = 1 / Math.sqrt(Math.max(Pin, 1e-30));
+    return { R: Zin[0], X: Zin[1], eta: fr(Pload), core: fr(Pcore), cu: fr(Pcu), line: fr(Pline), B1, V1, surface: core.surface, curie: CURIE[core.mix] };
+  }
+  const xfmrRatio = x => (x.topo === 'auto' ? (x.Ns / x.Np) * (x.Ns / x.Np) : 4);
+  /* Temperature rise of a core in still air, steady state: natural convection from its whole surface,
+     dT = P / (h A), with h = 10 W/m2K (Owen Duffy's figure, as used by N1FD / K1FQL; the US Army Research Laboratory
+     measured up to about 14 W/m2K, ARL-MR-595). This reproduces N1FD's limits: 6.17 W for an FT240 and 2.79 W for an
+     FT140 between a 50 degC enclosure and the 130 degC Curie point of 43 material. The ferrite-industry rule
+     (P_mW / A_cm2)^0.833 gives about half this rise at tens of watts, which is too optimistic for a closed box. */
+  const HTC = 10;
+  const coreRise = (P, surface) => (P > 0 ? P / (HTC * surface * 1e-4) : 0);
+  // the average power a core can dissipate before it reaches its Curie temperature, at an ambient temperature
+  const coreLimit = (surface, curie, amb) => Math.max(0, HTC * surface * 1e-4 * (curie - amb));
+  // ferrite choke on a wire: the winding impedance across its own capacitance
+  function chokeZ(ld, fHz) {
+    const core = toroid(ld.core, ld.mix, ld.stack), Zw = windingZ(core, Math.max(1, +ld.N || 1), fHz);
+    return +ld.Cs > 0 ? cpar(Zw, capC(fHz, ld.Cs * 1e-12)) : Zw;
+  }
+  // [system lane] The fields of a ferrite choke (load type 4) and their rules, the same in a file, a link and the API:
+  // a core and a material this version has data for, a whole number of stacked cores, turns and a winding capacitance in
+  // range. Upstream falls back to FT240, 31, 1, 12 and 3 for what it cannot read; here such a load is refused, by name.
+  const CHOKE_KEYS = ['core', 'mix', 'stack', 'N', 'Cs'];
+  function checkChoke(ld, who) {
+    const core = ld && ld.core, mix = ld && ld.mix, own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+    if (typeof core !== 'string' || !own(TOROIDS, core)) throw new Error(who + ': the ferrite choke names core ' + core + ', which this version does not know (' + Object.keys(TOROIDS).join(', ') + ').');
+    if (typeof mix !== 'string' || !own(FERRITE, mix)) throw new Error(who + ': the ferrite choke names material ' + mix + ', which this version does not know (' + Object.keys(FERRITE).join(', ') + ').');
+    if (!(Number.isInteger(ld.stack) && ld.stack >= 1 && ld.stack <= 20)) throw new Error(who + ': the number of cores stacked must be a whole number from 1 to 20 (it is ' + ld.stack + ').');
+    if (!(typeof ld.N === 'number' && ld.N > 0 && ld.N <= 200)) throw new Error(who + ': the number of turns must be above 0 and at most 200 (it is ' + ld.N + ').');
+    if (!(typeof ld.Cs === 'number' && ld.Cs >= 0 && ld.Cs <= 1000)) throw new Error(who + ': the winding capacitance Cs must be from 0 to 1000 pF (it is ' + ld.Cs + ').');
+    return true;
+  }
+  // twelve common designs (1:1 chokes are a choke load on the shield wire instead)
+  const XFMR_PRESETS = [
+    { id: 'EFHW 49:1, FT240-43, 2:14, 100 pF', topo: 'auto', core: 'FT240', mix: '43', stack: 1, Np: 2, Ns: 14, ccomp: 100 },
+    { id: 'EFHW 49:1, FT240-43, 3:21, auto C', topo: 'auto', core: 'FT240', mix: '43', stack: 1, Np: 3, Ns: 21, ccomp: 'auto', lleak: 35 },
+    { id: 'EFHW 49:1, 2 × FT240-43, 2:14, 100 pF', topo: 'auto', core: 'FT240', mix: '43', stack: 2, Np: 2, Ns: 14, ccomp: 100, lleak: 90 },
+    { id: 'EFHW 49:1, FT240-52, 3:21, auto C', topo: 'auto', core: 'FT240', mix: '52', stack: 1, Np: 3, Ns: 21, ccomp: 'auto', lleak: 35 },
+    { id: 'EFHW 49:1, FT240-61, 4:28, auto C', topo: 'auto', core: 'FT240', mix: '61', stack: 1, Np: 4, Ns: 28, ccomp: 'auto', lleak: 20 },
+    { id: 'EFHW 64:1, FT140-43, 2:16 (QRP 25 W)', topo: 'auto', core: 'FT140', mix: '43', stack: 1, Np: 2, Ns: 16, ccomp: 'auto', lleak: 50, wire: 0.6 },
+    { id: 'EFHW 49:1, FT82-43, 3:21 (QRP 10 W)', topo: 'auto', core: 'FT82', mix: '43', stack: 1, Np: 3, Ns: 21, ccomp: 'auto', lleak: 20, wire: 0.4 },
+    { id: '9:1 auto, FT240-43, 9 t trifilar', topo: 'auto', core: 'FT240', mix: '43', stack: 1, Np: 9, Ns: 27, lleak: 8, cs: 10 },
+    { id: '9:1 auto, FT140-43, 7 t trifilar', topo: 'auto', core: 'FT140', mix: '43', stack: 1, Np: 7, Ns: 21, lleak: 10, cs: 8, wire: 0.8 },
+    { id: '4:1 Ruthroff, FT140-43, 10 t bifilar', topo: 'ruthroff', core: 'FT140', mix: '43', stack: 1, N: 10, z0: 50 },
+    { id: '4:1 Ruthroff, FT240-61, 12 t (Z0 100)', topo: 'ruthroff', core: 'FT240', mix: '61', stack: 1, N: 12, z0: 100 },
+    { id: '4:1 Guanella, FT240-31, 8 t (Z0 100)', topo: 'guanella', core: 'FT240', mix: '31', stack: 1, N: 8, z0: 100 }
+  ].map(p => Object.assign({ lleak: 70, cs: p.topo === 'auto' ? 4 : 0, ccomp: 0, wire: 1, vf: 0.7, lineLoss: 0.05, len: 0 }, p));
+
+  /* ---------- antenna tuner ----------
+     Matches the impedance at its output to the reference z0 at its input, with lossy parts: a coil is wL/Q + jwL, a
+     capacitor 1/(wC Qc) - j/(wC). "L network": one series and one shunt part, the shunt either at the load or at the
+     input, each a coil or a capacitor (up to four solutions; the one that loses least is used). "T network": the usual
+     high-pass C-L-C of amateur tuners (series C at the input, shunt coil, series C at the output); for every input
+     capacitance on a sweep up to the largest one it has, the coil and output capacitor that match are found, and the
+     setting with the least loss is used. The lossless solution is the starting point and Newton's method then finds
+     the exact match with the lossy parts. */
+  const zCoil = (w, L, Q) => [Q > 0 ? w * L / Q : 0, w * L];
+  const zCap = (w, C, Q) => [Q > 0 ? 1 / (w * C * Q) : 0, -1 / (w * C)];
+  // a part from its reactance (series) or susceptance (shunt): kind 'L' or 'C' and value in H or F
+  const partFromX = (w, X) => (X >= 0 ? { k: 'L', v: Math.max(X, 1e-9) / w } : { k: 'C', v: -1 / (w * X) });
+  const partFromB = (w, B) => (B >= 0 ? { k: 'C', v: Math.max(B, 1e-12) / w } : { k: 'L', v: -1 / (w * B) });
+  const zPart = (w, p, t) => (p.k === 'L' ? zCoil(w, p.v, t.qL) : zCap(w, p.v, t.qC));
+  // input impedance and power flow of a network given as a list of steps from the load toward the input
+  function netEval(w, t, steps, ZL) {
+    // work from the load back: series adds, shunt goes in parallel; keep each part's impedance for the losses
+    let Z = ZL; const zs = [];
+    for (const st of steps) { const zp = zPart(w, st.p, t); zs.push(zp); Z = st.shunt ? cpar(Z, zp) : cadd(Z, zp); }
+    // forward from 1 A rms... use 1 V at the input: walk back toward the load and collect the dissipation
+    let V = [1, 0], I = cinv(Z), Pin = cmul(V, [I[0], -I[1]])[0], loss = 0, Zr = Z;
+    const vParts = [];
+    for (let i = steps.length - 1; i >= 0; i--) {
+      const st = steps[i], zp = zs[i];
+      // impedance seen at the load side of this step
+      let Zl = ZL; for (let j = 0; j < i; j++) Zl = steps[j].shunt ? cpar(Zl, zs[j]) : cadd(Zl, zs[j]);
+      if (st.shunt) { const Ip = cdiv(V, zp); loss += cabs2(Ip) * zp[0]; vParts.push({ p: st.p, V: Math.sqrt(cabs2(V)), I: Math.sqrt(cabs2(Ip)) }); I = cdiv(V, Zl); }
+      else { const Vp = cmul(I, zp); loss += cabs2(I) * zp[0]; vParts.push({ p: st.p, V: Math.sqrt(cabs2(Vp)), I: Math.sqrt(cabs2(I)) }); V = cmul(I, Zl); }
+      Zr = Zl;
+    }
+    const Pload = cabs2(I) * ZL[0];
+    return { Z, Pin, Pload, loss, parts: vParts.reverse() };
+  }
+  // Newton on the values of the parts listed in `free` (log scale, so they stay positive) for Zin = z0
+  function netSolve(w, t, steps, ZL, z0, free) {
+    const F = () => { const z = netEval(w, t, steps, ZL).Z; return [z[0] - z0, z[1]]; };
+    for (let it = 0; it < 40; it++) {
+      const f0 = F(); if (Math.hypot(f0[0], f0[1]) < 1e-7 * z0) return true;
+      const J = free.map(k => { const p = steps[k].p, v = p.v; p.v = v * (1 + 1e-6); const f1 = F(); p.v = v; return [(f1[0] - f0[0]) / 1e-6, (f1[1] - f0[1]) / 1e-6]; });
+      const det = J[0][0] * J[1][1] - J[1][0] * J[0][1]; if (!Number.isFinite(det) || Math.abs(det) < 1e-30) return false;
+      let d0 = (-f0[0] * J[1][1] + f0[1] * J[1][0]) / det, d1 = (-J[0][0] * f0[1] + J[0][1] * f0[0]) / det;
+      const m = Math.max(Math.abs(d0), Math.abs(d1)); if (m > 0.5) { d0 *= 0.5 / m; d1 *= 0.5 / m; }
+      steps[free[0]].p.v *= Math.exp(d0); steps[free[1]].p.v *= Math.exp(d1);
+      if (!steps.every(st => Number.isFinite(st.p.v) && st.p.v > 0)) return false;
+    }
+    const f = F(); return Math.hypot(f[0], f[1]) < 1e-4 * z0;
+  }
+  function tunerL(w, t, ZL, z0) {
+    const cands = [], [R, X] = ZL, Y = cinv(ZL), G = Y[0], Bl = Y[1];
+    // shunt at the load, then series toward the input
+    if (G > 0 && G <= 1 / z0) for (const sg of [1, -1]) {
+      const B = -Bl + sg * Math.sqrt(Math.max(0, G / z0 - G * G)), Zp = cinv([G, Bl + B]);
+      cands.push([{ shunt: true, p: partFromB(w, B), name: 'across the antenna side' }, { shunt: false, p: partFromX(w, -Zp[1]), name: 'in series' }]);
+    }
+    // series at the load, then shunt across the input
+    if (R > 0 && R <= z0) for (const sg of [1, -1]) {
+      const Xs = -X + sg * Math.sqrt(Math.max(0, R * z0 - R * R)), Yp = cinv([R, X + Xs]);
+      cands.push([{ shunt: false, p: partFromX(w, Xs), name: 'in series' }, { shunt: true, p: partFromB(w, -Yp[1]), name: 'across the radio side' }]);
+    }
+    let best = null; const cmax = (+t.cmax > 0 ? +t.cmax : 2000) * 1e-12, lmax = (+t.lmax > 0 ? +t.lmax : 25) * 1e-6;
+    for (const st of cands) {
+      if (!netSolve(w, t, st, ZL, z0, [0, 1])) continue;
+      if (st.some(x => x.p.v > (x.p.k === 'C' ? cmax : lmax) * 1.0001)) continue;
+      const e = netEval(w, t, st, ZL), eta = e.Pin > 0 ? e.Pload / e.Pin : 0;
+      if (!best || eta > best.eta) best = { steps: st, e, eta };
+    }
+    return best;
+  }
+  function tunerT(w, t, ZL, z0) {
+    const cmax = (+t.cmax > 0 ? +t.cmax : 250) * 1e-12, lmax = (+t.lmax > 0 ? +t.lmax : 30) * 1e-6, cmin = Math.min(5e-12, cmax / 2);
+    // the best match for one input capacitance C1, or null
+    const atC1 = C1 => {
+      const X1 = 1 / (w * C1), Yb = cinv([z0, X1]), Ga = Yb[0], Ba = Yb[1], [R, X] = ZL;
+      if (!(R > 0) || R > 1 / Ga) return null;
+      let best = null;
+      for (const sg of [1, -1]) {
+        // lossless: the output C and the coil must make the impedance after them R0 + jX1
+        const Xa = sg * Math.sqrt(Math.max(0, R / Ga - R * R)), xc2 = X - Xa;
+        if (!(xc2 > 0)) continue;
+        const C2 = 1 / (w * xc2), Ya = cinv([R, Xa]), bl = Ya[1] - Ba;
+        if (!(bl > 0)) continue;
+        const st = [{ shunt: false, p: { k: 'C', v: C2 }, name: 'output (antenna side)' }, { shunt: true, p: { k: 'L', v: 1 / (w * bl) }, name: 'to ground' }, { shunt: false, p: { k: 'C', v: C1 }, name: 'input (radio side)' }];
+        if (!netSolve(w, t, st, ZL, z0, [0, 1])) continue;
+        if (st[0].p.v > cmax * 1.0001 || st[1].p.v > lmax * 1.0001) continue;
+        const e = netEval(w, t, st, ZL), eta = e.Pin > 0 ? e.Pload / e.Pin : 0;
+        if (!best || eta > best.eta) best = { steps: st, e, eta };
+      }
+      return best;
+    };
+    // a coarse sweep of C1, then a golden-section search between the neighbours of the best one
+    const n = 30, u = i => cmin * Math.pow(cmax / cmin, i / n);
+    let best = null, bi = -1;
+    for (let i = 0; i <= n; i++) { const r = atC1(u(i)); if (r && (!best || r.eta > best.eta)) { best = r; bi = i; } }
+    if (!best) return null;
+    let lo = Math.max(0, bi - 1), hi = Math.min(n, bi + 1);
+    const val = x => { const r = atC1(u(x)); return r ? r : null; };
+    const g = (Math.sqrt(5) - 1) / 2;
+    let x1 = hi - g * (hi - lo), x2 = lo + g * (hi - lo), r1 = val(x1), r2 = val(x2);
+    for (let it = 0; it < 18; it++) {
+      const e1 = r1 ? r1.eta : -1, e2 = r2 ? r2.eta : -1;
+      if (e1 > e2) { hi = x2; x2 = x1; r2 = r1; x1 = hi - g * (hi - lo); r1 = val(x1); }
+      else { lo = x1; x1 = x2; r1 = r2; x2 = lo + g * (hi - lo); r2 = val(x2); }
+    }
+    for (const r of [r1, r2]) if (r && r.eta > best.eta) best = r;
+    return best;
+  }
+  // one tuner: type 'none' (a radio of the reference impedance z0 straight into the load), 'ideal', 'L' or 'T'
+  function tunerMatch(t, fMHz, ZL, z0) {
+    const w = 2 * Math.PI * fMHz * 1e6, g = Math.hypot(ZL[0] - z0, ZL[1]) / Math.hypot(ZL[0] + z0, ZL[1]);
+    if (t.type === 'none') return { ok: true, R: ZL[0], X: ZL[1], eta: Math.max(0, 1 - g * g), mismatch: true, parts: [] };
+    if (t.type === 'ideal') return { ok: true, R: z0, X: 0, eta: 1, parts: [] };
+    const sol = t.type === 'T' ? tunerT(w, t, ZL, z0) : tunerL(w, t, ZL, z0);
+    if (!sol) return { ok: false, R: ZL[0], X: ZL[1], eta: Math.max(0, 1 - g * g), mismatch: true, parts: [] };
+    // parts listed from the radio side; V1 and I1 are rms volts and amps at 1 W into the tuner
+    return { ok: true, R: sol.e.Z[0], X: sol.e.Z[1], eta: sol.eta, parts: sol.e.parts.map((q, i) => ({ k: q.p.k, v: q.p.v, name: sol.steps[i].name, V1: q.V / Math.sqrt(sol.e.Pin), I1: q.I / Math.sqrt(sol.e.Pin) })).reverse() };
+  }
+
+  /* ---------- feed line from the radio ----------
+     Matched loss in dB/100 m = k1 sqrt(f) + k2 f (f in MHz): the first term is conductor loss (skin effect), the second
+     dielectric loss. Fitted to published tables: W2VA (qsl.net/w2va/coax.htm, converted from dB/100 ft), VK5BAR
+     (qsl.net/vk5bar) for LMR-400, SV1BSX (qsl.net/sv1bsx/coaxial_data.htm, 50 MHz and up) for the Messi & Paoloni
+     and Ecoflex cables; within about 7 % of the tables from 10 MHz up. Velocity factors are typical datasheet values. */
+  const CABLES = [
+    { id: 'RG-58', z0: 50, vf: 0.66, k1: 1.3138, k2: 0.02874 },
+    { id: 'RG-8X', z0: 50, vf: 0.78, k1: 1.1595, k2: 0.00688 },
+    { id: 'RG-213', z0: 50, vf: 0.66, k1: 0.6455, k2: 0.006926 },
+    { id: 'H155', z0: 50, vf: 0.79, k1: 0.9113, k2: 0.001702 },
+    { id: 'Aircell 7', z0: 50, vf: 0.83, k1: 0.6487, k2: 0.001898 },
+    { id: 'LMR-400', z0: 50, vf: 0.85, k1: 0.3897, k2: 0.001279 },
+    { id: 'Ecoflex 10', z0: 50, vf: 0.86, k1: 0.3737, k2: 0.002405 },
+    { id: 'H2000 Flex', z0: 50, vf: 0.83, k1: 0.3732, k2: 0.001766 },
+    { id: 'Ecoflex 15', z0: 50, vf: 0.86, k1: 0.2669, k2: 0.001357 },
+    { id: 'RG-174', z0: 50, vf: 0.66, k1: 3.1369, k2: 0 },
+    { id: 'RG-6', z0: 75, vf: 0.82, k1: 0.6464, k2: 0.000628 },
+    { id: 'RG-11', z0: 75, vf: 0.78, k1: 0.4717, k2: 0.003877 }
+  ];
+  // matched loss in dB/100 m at f MHz
+  const cableLoss = (c, fMHz) => (+c.k1 || 0) * Math.sqrt(fMHz) + (+c.k2 || 0) * fMHz;
+  // k1, k2 from the matched loss at two frequencies (dB/100 m), for a cable the user describes
+  function cableFit(a1, f1, a2, f2) {
+    const s1 = Math.sqrt(f1), s2 = Math.sqrt(f2), d = s1 * f2 - s2 * f1;
+    let k1 = (a1 * f2 - a2 * f1) / d, k2 = (s1 * a2 - s2 * a1) / d;
+    if (k2 < 0) { k2 = 0; k1 = (a1 * s1 + a2 * s2) / (f1 + f2); }
+    if (k1 < 0) { k1 = 0; k2 = (a1 * f1 + a2 * f2) / (f1 * f1 + f2 * f2); }
+    return { k1, k2 };
+  }
+  const cmul = (a, b) => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]];
+  const cdiv = (a, b) => divC(a[0], a[1], b[0], b[1]);
+  const csqrt = a => sqrtC(a[0], a[1]);
+  const cexp = a => { const e = Math.exp(a[0]); return [e * Math.cos(a[1]), e * Math.sin(a[1])]; };
+  /* A lossy line of length len (m) loaded by ZL = [R, X]. R, L, G, C per metre follow from Z0, the velocity factor and
+     the split of the matched loss into conductor (R = 2 Z0 alpha_c) and dielectric (G = 2 alpha_d / Z0) parts, so the
+     characteristic impedance turns slightly complex at low frequencies, as in real coax. Returns the impedance at the
+     input, the power that reaches the load over the power put in, and the matched loss. */
+  function feedLine(line, fMHz, ZL) {
+    const e = lineEnds(line, fMHz, ZL);
+    return { R: e.Zin[0], X: e.Zin[1], eta: e.Pin > 0 ? Math.max(0, Math.min(1, e.Pout / e.Pin)) : 0, matchedDb: cableLoss(line, fMHz) * line.len / 100, Zc: e.Zc };
+  }
+  // the same line as a two-port with 1 A into ZL: the impedance at its input and the power at both ends, signed (positive
+  // towards ZL), so a load that gives power back to the line (R < 0) is followed through the line too
+  function lineEnds(line, fMHz, ZL) {
+    const w = 2 * Math.PI * fMHz * 1e6, z0 = +line.z0 > 0 ? +line.z0 : 50, v = C0 * 1e6 * Math.min(1, Math.max(0.1, +line.vf || 0.66));
+    const np = 1 / (20 / Math.LN10) / 100;   // dB/100 m to Np/m
+    const ac = (+line.k1 || 0) * Math.sqrt(fMHz) * np, ad = (+line.k2 || 0) * fMHz * np;
+    const Zs = [2 * z0 * ac, w * z0 / v], Yp = [2 * ad / z0, w / (z0 * v)];
+    const g = csqrt(cmul(Zs, Yp)), Zc = csqrt(cdiv(Zs, Yp)), gl = [g[0] * line.len, g[1] * line.len];
+    // cosh and sinh of gamma*l
+    const ep = cexp(gl), em = cexp([-gl[0], -gl[1]]);
+    const ch = [(ep[0] + em[0]) / 2, (ep[1] + em[1]) / 2], sh = [(ep[0] - em[0]) / 2, (ep[1] - em[1]) / 2];
+    // load end: V2 = ZL, I2 = 1; input: V1 = ch V2 + Zc sh I2, I1 = sh/Zc V2 + ch I2
+    const V2 = [ZL[0], ZL[1]], I2 = [1, 0];
+    const t = cmul(Zc, sh), V1 = [cmul(ch, V2)[0] + t[0], cmul(ch, V2)[1] + t[1]];
+    const u = cmul(cdiv(sh, Zc), V2), I1 = [u[0] + ch[0], u[1] + ch[1]];
+    const Zin = cdiv(V1, I1);
+    const Pin = 0.5 * (V1[0] * I1[0] + V1[1] * I1[1]), Pout = 0.5 * ZL[0];
+    return { Zin, Pin, Pout, Zc };
+  }
+  const fmtZ = (R, X) => R.toFixed(1) + (X >= 0 ? ' + j' : ' − j') + Math.abs(X).toFixed(1) + ' Ω';
+  const swrOf = (R, X, z0) => { const g = Math.hypot(R - z0, X) / Math.hypot(R + z0, X); return g >= 1 ? Infinity : (1 + g) / (1 - g); };
+  // the feed line described on the model, or null when there is none
+  function feedOf(model) {
+    const fd = model.feed; if (!fd || !fd.cable || !(+fd.len > 0)) return null;
+    const c = CABLES.find(x => x.id === fd.cable);
+    return c && !fd.custom ? { id: c.id, z0: c.z0, vf: c.vf, k1: c.k1, k2: c.k2, len: +fd.len }
+      : { id: fd.cable || 'custom', z0: +fd.z0 || 50, vf: +fd.vf || 0.66, k1: +fd.k1 || 0, k2: +fd.k2 || 0, len: +fd.len };
+  }
+
+  /* [system lane] What a model may say about its radio side, checked the same way for files, links, the page and the
+   * tool server: a feed line (model.feed: a cable from CABLES or one described by its own numbers, its length, and the
+   * transmit power, duty and ambient temperature used for heating), a real unun or balun at the first source
+   * (model.xfmr, the fields of XFMR_PRESETS) and a tuner (model.tuner). Values out of range are refused by name, never
+   * repaired. Absent means not modelled. */
+  const SYS = { cable: 40, id: 80, len: 10000, pw: 1e6 };
+  const TUNER_TYPES = ['none', 'ideal', 'L', 'T'], XFMR_TOPOS = ['auto', 'ruthroff', 'guanella'];
+  const isNum = v => typeof v === 'number' && Number.isFinite(v), inR = (v, lo, hi) => isNum(v) && v >= lo && v <= hi;
+  const given = (o, k) => o[k] !== undefined && o[k] !== null;
+  function checkFeed(fd, who) {
+    const w = (who || 'The feed line') + ': ';
+    if (!fd || typeof fd !== 'object' || Array.isArray(fd)) throw new Error(w + 'it must be an object.');
+    if (given(fd, 'cable') || given(fd, 'len')) {
+      if (typeof fd.cable !== 'string' || !fd.cable.trim() || fd.cable.length > SYS.cable) throw new Error(w + 'the cable must be named, in at most ' + SYS.cable + ' characters.');
+      if (!inR(fd.len, 0, SYS.len)) throw new Error(w + 'the length must be from 0 to ' + SYS.len + ' m (it is ' + fd.len + ').');
+      if (given(fd, 'custom') && typeof fd.custom !== 'boolean') throw new Error(w + 'custom must be true or false.');
+      if (fd.custom || !CABLES.some(c => c.id === fd.cable)) {
+        if (!inR(fd.z0, 1, 1000)) throw new Error(w + 'the cable ' + fd.cable + ' is described by its own numbers: Z0 must be from 1 to 1000 ohm (it is ' + fd.z0 + ').');
+        if (!inR(fd.vf, 0.1, 1)) throw new Error(w + 'the velocity factor must be from 0.1 to 1 (it is ' + fd.vf + ').');
+        if (!inR(fd.k1, 0, 1000) || !inR(fd.k2, 0, 1000)) throw new Error(w + 'the loss coefficients k1 and k2 must be from 0 to 1000 (dB/100 m at sqrt(f) and f in MHz).');
+      }
+    }
+    if (given(fd, 'pw') && !inR(fd.pw, 0, SYS.pw)) throw new Error(w + 'the transmit power must be from 0 to ' + SYS.pw + ' W (it is ' + fd.pw + ').');
+    if (given(fd, 'duty') && !(isNum(fd.duty) && fd.duty > 0 && fd.duty <= 1)) throw new Error(w + 'the duty cycle must be above 0 and at most 1 (it is ' + fd.duty + ').');
+    if (given(fd, 'amb') && !inR(fd.amb, -50, 150)) throw new Error(w + 'the ambient temperature must be from -50 to 150 °C (it is ' + fd.amb + ').');
+    return true;
+  }
+  function checkXfmr(x, who) {
+    const w = (who || 'The unun or balun') + ': ';
+    if (!x || typeof x !== 'object' || Array.isArray(x)) throw new Error(w + 'it must be an object.');
+    if (!XFMR_TOPOS.includes(x.topo)) throw new Error(w + 'the winding must be ' + XFMR_TOPOS.join(', ') + ' (it is ' + x.topo + ').');
+    checkChoke({ core: x.core, mix: x.mix, stack: x.stack, N: x.topo === 'auto' ? 1 : x.N, Cs: 0 }, w.slice(0, -2));
+    if (x.topo === 'auto') {
+      if (!(Number.isInteger(x.Np) && x.Np >= 1 && x.Np <= 100)) throw new Error(w + 'the primary turns must be a whole number from 1 to 100 (it is ' + x.Np + ').');
+      if (!(Number.isInteger(x.Ns) && x.Ns >= 1 && x.Ns <= 400)) throw new Error(w + 'the secondary turns must be a whole number from 1 to 400 (it is ' + x.Ns + ').');
+    }
+    const opt = [['lleak', 0, 1e4, 'the leakage inductance (nH per turn squared)'], ['cs', 0, 1e4, 'the secondary capacitance (pF)'], ['wire', 0.05, 10, 'the wire diameter (mm)'],
+      ['z0', 1, 1000, 'the line impedance (ohm)'], ['vf', 0.1, 1, 'the velocity factor'], ['lineLoss', 0, 100, 'the line loss (dB per metre at 10 MHz)'], ['len', 0, 100, 'the line length (m)'],
+      ['Np', 0, 100, 'the primary turns'], ['Ns', 0, 400, 'the secondary turns'], ['N', 0, 200, 'the turns']];
+    opt.forEach(([k, lo, hi, what]) => { if (given(x, k) && !inR(x[k], lo, hi)) throw new Error(w + what + ' must be from ' + lo + ' to ' + hi + ' (it is ' + x[k] + ').'); });
+    if (given(x, 'ccomp') && x.ccomp !== 'auto' && !inR(x.ccomp, 0, 1e5)) throw new Error(w + 'the input capacitor must be auto or from 0 to 100000 pF (it is ' + x.ccomp + ').');
+    if (given(x, 'id') && (typeof x.id !== 'string' || x.id.length > SYS.id)) throw new Error(w + 'its name must be text of at most ' + SYS.id + ' characters.');
+    return true;
+  }
+  function checkTuner(t, who) {
+    const w = (who || 'The tuner') + ': ';
+    if (!t || typeof t !== 'object' || Array.isArray(t)) throw new Error(w + 'it must be an object.');
+    if (!TUNER_TYPES.includes(t.type)) throw new Error(w + 'the type must be ' + TUNER_TYPES.join(', ') + ' (it is ' + t.type + ').');
+    if (given(t, 'at') && t.at !== 'radio' && t.at !== 'antenna') throw new Error(w + 'it is at the radio or at the antenna (it is ' + t.at + ').');
+    if (t.type === 'L' || t.type === 'T') {
+      if (!inR(t.qL, 1, 1e9) || !inR(t.qC, 1, 1e9)) throw new Error(w + 'the Q of its coil and capacitors must be from 1 to 1e9 (they are ' + t.qL + ' and ' + t.qC + ').');
+      if (!(isNum(t.cmax) && t.cmax > 0 && t.cmax <= 1e6)) throw new Error(w + 'the largest capacitor must be above 0 and at most 1e6 pF (it is ' + t.cmax + ').');
+      if (!(isNum(t.lmax) && t.lmax > 0 && t.lmax <= 1e4)) throw new Error(w + 'the largest coil must be above 0 and at most 1e4 µH (it is ' + t.lmax + ').');
+    }
+    return true;
+  }
+  function checkSystem(model) {
+    if (given(model, 'feed')) checkFeed(model.feed);
+    if (given(model, 'xfmr')) checkXfmr(model.xfmr);
+    if (given(model, 'tuner')) checkTuner(model.tuner);
+    return true;
+  }
+
+  /* [system lane] The radio side of the first source, plane by plane, from the antenna to the radio:
+   *   antenna terminals | unun or balun (else the ideal ratio) | feed point | tuner at the antenna | feed line |
+   *   line end | tuner at the radio | radio
+   * Every plane keeps its own impedance; nothing is written back into the solve. A mismatch is taken once, at the radio:
+   * with a tuner set (also 'none', a radio of the reference impedance z0 without one) the reference is the power the
+   * radio delivers into a matched load (ref 'available'), of which 1 - |G|^2 is accepted, G at the radio's own terminals
+   * against z0; a tuner that cannot match is out of circuit (bypassed), as a radio without one. With no tuner set the
+   * reference is the power that goes into the system (ref 'delivered') and no mismatch is taken. The unun or balun and
+   * the tuner apply to a single source; with several sources they are left out with a warning, and every source gets its
+   * own line of the same cable. feedline.lines, one per source: Pa and Pr, the power at its antenna and radio end, signed
+   * (positive towards the antenna, in the solve's units), lost = Pr - Pa, what the line dissipates at the source's own
+   * current (so also for a source of no real power of its own: 0 V, a reactive load), flow ('to the antenna', 'to the
+   * radio', 'into the line from both ends', 'none' without real power at either end, or 'not available' behind the
+   * first source's network when its antenna takes no power, and for a record with neither a current nor a resistance:
+   * its powers are then null) and eta, the share the line passes on in the direction of
+   * flow (0 when none reaches the antenna; null for both ends, none or not available), lossDb the same in dB (null where
+   * it has no bound); feedline.eta is the sum of Pa over the sum of Pr (one source: its line's forward efficiency; 1
+   * where no current flows at all, as nothing is lost).
+   * stages: from the radio, each passing on eta of what reaches it (before), losing lost; k: the share of the reference
+   * power that reaches the antenna terminals. null when the model has no feed line, unun, balun or tuner. */
+  function systemChain(res, model) {
+    checkSystem(model);
+    const s0 = res.sources[0], f = res.f, z0 = +(model.z0 || 50), n = res.sources.length, warnings = [];
+    const X = model.xfmr && model.xfmr.topo ? model.xfmr : null, tn = model.tuner && model.tuner.type ? model.tuner : null, line = feedOf(model);
+    if (!X && !tn && !line) return null;
+    let xfmr = null;
+    if (X && n === 1) {
+      xfmr = Object.assign({ name: X.id || 'Transformer', ratio: xfmrRatio(X) }, xfmrAnalyze(X, f * 1e6, [s0.Rant, s0.Xant]));
+      const want = +(model.sources[0] || {}).ratio > 0 ? +model.sources[0].ratio : 1, lab = r => +r.toFixed(r < 10 ? 2 : 1) + ':1';
+      if (want !== 1 && Math.abs(Math.log(xfmr.ratio / want)) > Math.log(1.25))
+        warnings.push('The unun or balun (' + xfmr.name + ') is ' + lab(xfmr.ratio) + ', but the source is set up for ' + lab(want) + ' (its Balun ratio). The antenna is the same, but the coax sees a very different impedance, so the SWR is far off. Check the ratio of the source or choose another unun or balun.');
+    } else if (X) warnings.push('The unun or balun is left out because the model has ' + n + ' sources; it applies to a single source only. Use the ideal Balun ratio on each source instead.');
+    if (f > 120 && xfmr) warnings.push('Ferrite data (Fair-Rite) only go up to 120 MHz; at ' + +f.toFixed(1) + ' MHz the unun or balun uses the 120 MHz permeability, so its loss is uncertain.');
+    if (tn && n !== 1) warnings.push('The tuner is left out because the model has ' + n + ' sources; a tuner applies to a single source only. The feed line is given to every source.');
+    const tun = tn && n === 1 ? Object.assign({}, tn, { at: tn.type === 'none' ? 'radio' : tn.at === 'antenna' ? 'antenna' : 'radio' }) : null;
+    let Zf = xfmr ? [xfmr.R, xfmr.X] : [s0.R, s0.X];
+    const feedpoint = { R: Zf[0], X: Zf[1], swr: swrOf(Zf[0], Zf[1], z0), plane: xfmr ? 'transformer input' : s0.ratio !== undefined && s0.ratio !== 1 ? 'ideal ratio' : 'source' };
+    // a tuner out of circuit (none, or one that cannot match) loses nothing itself: the mismatch is taken at the radio
+    const tunerAt = (at, Z) => {
+      const m = tunerMatch(tun, f, Z, z0), t = Object.assign({ type: tun.type, at, inR: Z[0], inX: Z[1], swrIn: swrOf(Z[0], Z[1], z0) }, m);
+      delete t.mismatch; if (tun.type === 'none' || !m.ok) { t.eta = 1; t.inCircuit = false; } else t.inCircuit = true;
+      if (!m.ok) t.bypassed = true;
+      return t;
+    };
+    let tuner = null;
+    if (tun && tun.at === 'antenna') { tuner = tunerAt('antenna', Zf); if (tuner.inCircuit) Zf = [tuner.R, tuner.X]; }
+    let feedline = null;
+    if (line) {
+      // the first source's network (a real unun or balun, a tuner at the antenna in circuit) is modelled by its forward
+      // efficiency only, so the power into it is the source's over that efficiency: known while the antenna takes power,
+      // as the one source of a passive antenna always does
+      const net = !!xfmr || !!(tuner && tuner.inCircuit), at0 = (xfmr ? xfmr.eta : 1) * (tuner && tuner.inCircuit ? tuner.eta : 1);
+      const lossOf = e => (e > 0 ? -10 * Math.log10(e) : null);   // dB; none (null) where nothing is passed on
+      let fwd0 = 0;
+      const lines = res.sources.map((sr, i) => {
+        const ZL = i === 0 ? Zf : [sr.R, sr.X], fl = feedLine(line, f, ZL), base = { spec: sr.spec, R: fl.R, X: fl.X, swr: swrOf(fl.R, fl.X, z0) };
+        if (i === 0) fwd0 = fl.eta;
+        const none = () => Object.assign(base, { eta: null, lossDb: null, Pa: null, Pr: null, lost: null, flow: 'not available' });
+        // the line's current at its antenna end (I2: |I|^2, peak A^2) and the power there (Pa, signed: positive towards
+        // the antenna): a source fed directly gives its solved current, on the coax side of an ideal ratio, and its own
+        // power (a record that carries no current, only its power and impedance, gives it by P = R |I|^2 / 2 where R is
+        // not 0); behind the network, the power into the network at the line's load Zf
+        let I2 = null, Pa = null;
+        if (i === 0 && net) { if (sr.P > 0 && at0 > 0 && ZL[0] > 0) { Pa = sr.P / at0; I2 = 2 * Pa / ZL[0]; } }
+        else {
+          Pa = sr.P;
+          I2 = Number.isFinite(sr.Ir) && Number.isFinite(sr.Ii) ? (sr.Ir * sr.Ir + sr.Ii * sr.Ii) * (+sr.ratio > 0 ? +sr.ratio : 1) : sr.R !== 0 ? 2 * sr.P / sr.R : NaN;
+        }
+        if (!(Number.isFinite(I2) && I2 >= 0 && Number.isFinite(Pa))) return none();
+        // what the line dissipates is its own two-port's loss at that current (Pin - Pout for 1 A into ZL, never below 0:
+        // a passive line), whatever the sign of Pa, and the radio end has Pr = Pa + lost. Nothing is divided by an
+        // efficiency, so a source of little or no real power of its own (0 V with its current induced, a reactive load)
+        // keeps its line's loss, and one with no current none.
+        const e = lineEnds(line, f, ZL), lost = I2 > 0 ? I2 * Math.max(0, e.Pin - e.Pout) : 0, Pr = Pa + lost;
+        if (!Number.isFinite(Pr)) return none();
+        // the share passed on in the direction the power flows: towards the antenna the line's forward efficiency, as
+        // before (0 when none reaches the antenna; its loss in dB then has no bound: null), towards the radio Pr / Pa;
+        // none for a line fed at both ends, or with no real power at either end ('none')
+        if (Pr > 0 && Pa >= 0) return Object.assign(base, { eta: fl.eta, lossDb: lossOf(fl.eta), Pa, Pr, lost, flow: 'to the antenna' });
+        if (Pa < 0 && Pr < 0) { const eta = Math.max(0, Math.min(1, Pr / Pa)); return Object.assign(base, { eta, lossDb: lossOf(eta), Pa, Pr, lost, flow: 'to the radio' }); }
+        return Object.assign(base, { eta: null, lossDb: null, Pa, Pr, lost, flow: Pa === 0 && Pr === 0 ? 'none' : 'into the line from both ends' });
+      });
+      // all lines together: what reaches the antennas over what the radios put in, both net of the power that flows back;
+      // one source keeps its line's forward efficiency at its load, as before, and so does the chain where a line's
+      // powers are not available (none is made up from the other lines). Where no power goes in on balance (no current
+      // at all) a line that dissipates nothing passes everything on: no loss is made up either
+      const avail = lines.every(l => l.Pr !== null), Pa = avail ? lines.reduce((a, l) => a + l.Pa, 0) : null, Pr = avail ? lines.reduce((a, l) => a + l.Pr, 0) : null, l0 = lines[0];
+      const eta = !avail || (lines.length === 1 && l0.flow !== 'none') ? fwd0 : Pr > 0 ? Math.max(0, Math.min(1, Pa / Pr)) : lines.some(l => l.lost > 0) ? 0 : 1;
+      feedline = { cable: line.id, len: line.len, z0line: line.z0, R: l0.R, X: l0.X, swr: l0.swr, eta, lossDb: lossOf(eta), matchedDb: line.k1 || line.k2 ? cableLoss(line, f) * line.len / 100 : 0, n: lines.length, lines,
+        coax: !model.feed.custom && CABLES.some(c => c.id === line.id) };
+    }
+    const lineEnd = feedline ? { R: feedline.R, X: feedline.X, swr: feedline.swr } : { R: Zf[0], X: Zf[1], swr: swrOf(Zf[0], Zf[1], z0) };
+    let radio = lineEnd;
+    if (tun && tun.at === 'radio') { tuner = tunerAt('radio', [lineEnd.R, lineEnd.X]); if (tuner.inCircuit) radio = { R: tuner.R, X: tuner.X, swr: swrOf(tuner.R, tuner.X, z0) }; }
+    if (tuner && tuner.bypassed) warnings.push('The ' + (tuner.type === 'T' ? 'T-network' : tuner.type === 'L' ? 'L-network' : '') + ' tuner ' + (tuner.at === 'antenna' ? 'at the antenna ' : '') + 'cannot match ' + fmtZ(tuner.inR, tuner.inX) + ' with its largest coil and capacitor; it is left out of circuit, as a radio without a tuner, and the mismatch is taken at the radio.');
+    let mismatch = null;
+    if (tun) { const g = Math.hypot(radio.R - z0, radio.X) / Math.hypot(radio.R + z0, radio.X); mismatch = { gamma: g, eta: g < 1 ? 1 - g * g : 0 }; }
+    const stages = [];
+    if (mismatch) stages.push({ key: 'mismatch', eta: mismatch.eta });
+    if (tuner && tuner.at === 'radio' && tuner.inCircuit) stages.push({ key: 'tuner', eta: tuner.eta });
+    if (feedline) stages.push({ key: 'feedline', eta: feedline.eta });
+    if (tuner && tuner.at === 'antenna' && tuner.inCircuit) stages.push({ key: 'tuner', eta: tuner.eta });
+    if (xfmr) stages.push({ key: 'xfmr', eta: xfmr.eta });
+    let k = 1; stages.forEach(x => { x.before = k; x.lost = k * (1 - x.eta); k *= x.eta; });
+    return { f, z0, antenna: { R: s0.Rant, X: s0.Xant }, feedpoint, xfmr, tuner, feedline, lineEnd, radio, mismatch, ref: mismatch ? 'available' : 'delivered', stages, k, warnings };
+  }
+
   /* ---------- MAA files ---------- */
   function parseMAA(text) {
     const lines = text.replace(/\r/g, '').split('\n');
@@ -1657,10 +2220,10 @@
     };
     const model = { name: (next() || 'Untitled').trim(), wires: [], sources: [], loads: [], seg: { dm1: 400, dm2: 40, sc: 2, ec: 1 },
       ground: { type: 0, height: 0, eps: 13, sigma: 0.005 }, material: 0, z0: 50, comment: '', tls: [], objects: [] };
-    let l;
+    let l, freqText = '';   // the design frequency as the file writes it: its digits say how far it was rounded
     while ((l = next()) !== null) {
       if (/^\s*\*\s*$/.test(l)) continue;
-      if (!isHdr(l) && !model.freq && parseFloat(l) > 0) { model.freq = parseFloat(l); continue; }
+      if (!isHdr(l) && !model.freq && parseFloat(l) > 0) { model.freq = parseFloat(l); freqText = l; continue; }
       const h = l.toLowerCase();
       if (/wire/.test(h)) {
         const n = rowCount(next(), 'wire');
@@ -1674,8 +2237,14 @@
       } else if (/load/.test(h)) {
         const n = rowCount(nums(next() || '0')[0], 'load');
         for (let k = 0; k < n; k++) {
-          const v = nums(next() || '');
-          const type = parseInt(v[1], 10) || 0;
+          const row = next();
+          // a load section shorter than its count: the next section's header (or a blank line) is not read as a load
+          if (row === null || !row.trim() || isHdr(row)) throw new Error('The .maa load section ends before its declared row count: it declares ' + n + (n === 1 ? ' load' : ' loads') + ' and has ' + k + '.');
+          const v = nums(row);
+          // [system lane] the three row types of the format, as a number: a ferrite choke or a measured table is a type 1 row
+          // with its own Sommerwire line, so a row of any other type (another program's own kind) is refused, not read as a coil
+          const type = /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(v[1] === undefined ? '' : v[1]) ? +v[1] : NaN;
+          if (type !== 0 && type !== 1 && type !== 2) throw new Error('Load ' + (k + 1) + ' (' + v[0] + ') in the .maa file has ' + (v[1] === undefined ? 'no type' : 'type "' + v[1] + '"') + '. A load row holds type 0 (series L/C), 1 (R + jX) or 2 (parallel L/C); a ferrite choke or a measured Z(f) table is a type 1 row with a Sommerwire CHOKE or ZF line. The row is not read as a coil or as anything else.');
           if (type === 1) model.loads.push({ pos: v[0], type: 1, R: +v[2] || 0, X: +v[3] || 0 });
           else model.loads.push({ pos: v[0], type: type === 2 ? 2 : 0, L: +v[2] || 0, C: +v[3] || 0, Q: +v[4] || 0, R: 0 });
         }
@@ -1703,7 +2272,7 @@
           // [feed-network lane] the reference plane of a measured table: the load number, then free text to the end of the line
           const zp = /^\s*Sommerwire ZFPLANE:\s*(\d+)\s*,(.*)$/i.exec(line);
           if (zp) { extra.push(['ZFPLANE', [zp[1], zp[2].trim()]]); return; }
-          const ex = /^\s*Sommerwire (SRC|LOAD|INS|MAT|BOOM|JUNCTIONS|ZF):\s*(.*)$/i.exec(line);
+          const ex = /^\s*Sommerwire (SRC|LOAD|INS|MAT|BOOM|JUNCTIONS|ZF|CHOKE|FEED|XFMR|TUNER|DUTY):\s*(.*)$/i.exec(line);
           if (ex) { extra.push([ex[1].toUpperCase(), ex[2].split(/[,\t]+/).map(x => x.trim())]); return; }
           const mm = /^\s*(?:Sommerwire|WireModel) TL:\s*(.*)$/i.exec(line);
           if (!mm) { keep.push(line); return; }
@@ -1730,10 +2299,86 @@
             if (v.length > 1) d.zf.push(v.slice(1).map(x => (/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(x) ? +x : NaN)));
           }
         });
+        // [system lane] ferrite chokes last, when every row and every measured table is known; then the radio side
+        chokeRows(model, extra.filter(([kind]) => kind === 'CHOKE').map(([, v]) => v), freqText);
+        systemLines(model, extra);
       }
     }
     if (!model.freq) model.freq = 14.0;
     return model;
+  }
+
+  /* [system lane] 'Sommerwire CHOKE: <load>, <core>, <material>, <cores stacked>, <turns>, <Cs pF>' (upstream's line) makes
+   * that load a ferrite choke, type 4 here. The load is named by its place in the Load section, and the row MMANA reads
+   * there is the choke's R + jX at the design frequency, so the line is taken only when it belongs to that row: well
+   * formed, one per load, an R + jX row (not a coil or a measured table) whose value is the choke's own. Both editions
+   * write the header to three decimals and the row at the frequency as set (1.837 and the choke at 1.8366 MHz), so the
+   * row is the choke's own when it is within 0.1 % plus 2 mΩ of the choke at the header's frequency, plus the most that
+   * R or X changes over the frequencies the header rounds from (half a unit of its last digit either side, sampled at
+   * both ends and in between). Anything else is refused with the load named; nothing is guessed or defaulted. */
+  /* [system lane] The radio side as upstream writes it: 'Sommerwire FEED: cable, length m, Z0, vf, k1, k2, custom|lib,
+   * power W', 'Sommerwire DUTY: duty, ambient °C', 'Sommerwire XFMR: topo, core, material, stack, Np, Ns, N, leakage,
+   * Cs, Ccomp, wire, Z0, vf, line loss, line length, name' and 'Sommerwire TUNER: type, at, QL, QC, Cmax pF, Lmax µH'.
+   * A model without a feed line has no FEED line; this edition then writes its transmit power as a third DUTY field
+   * ('duty, ambient °C, power W'), which upstream's reader passes over, and a file with the power in both is refused.
+   * One line of each at most; every field is read as written and checked as for a link, so a field that is not a number
+   * or out of range is refused with the line named, never replaced by a default. */
+  function systemLines(model, extra) {
+    const num = x => (/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(String(x)) ? +x : NaN), seen = new Set();
+    const lines = extra.filter(([kind]) => kind === 'FEED' || kind === 'XFMR' || kind === 'TUNER' || kind === 'DUTY');
+    lines.forEach(([kind]) => { if (seen.has(kind)) throw new Error('The .maa file has more than one Sommerwire ' + kind + ' line.'); seen.add(kind); });
+    const at = (kind, n, v) => { if (v.length < n) throw new Error('The Sommerwire ' + kind + ' line of the .maa file has ' + v.length + ' fields; it needs ' + n + '.'); };
+    lines.forEach(([kind, v]) => {
+      const who = 'The Sommerwire ' + kind + ' line of the .maa file';
+      if (kind === 'FEED') {
+        at(kind, 8, v); if (v.length > 8) throw new Error(who + ' has ' + v.length + ' fields; it has 8.');
+        if (v[6] !== 'custom' && v[6] !== 'lib') throw new Error(who + ': field 7 is custom or lib (it is ' + v[6] + ').');
+        const c = CABLES.find(x => x.id === v[0]);
+        model.feed = Object.assign(model.feed || {}, { cable: v[0], len: num(v[1]), z0: num(v[2]), vf: num(v[3]), k1: num(v[4]), k2: num(v[5]), custom: !c || v[6] === 'custom', pw: num(v[7]) });
+        checkFeed(model.feed, who);
+      } else if (kind === 'DUTY') {
+        if (v.length < 1 || v.length > 3) throw new Error(who + ' has ' + v.length + ' fields; it has 1 to 3.');
+        if (v.length > 2 && seen.has('FEED')) throw new Error('The .maa file gives the transmit power twice: in its Sommerwire FEED line and as the third field of its DUTY line.');
+        model.feed = Object.assign(model.feed || {}, { duty: num(v[0]) }, v.length > 1 ? { amb: num(v[1]) } : {}, v.length > 2 ? { pw: num(v[2]) } : {});
+        checkFeed(model.feed, who);
+      } else if (kind === 'XFMR') {
+        at(kind, 16, v);
+        const x = { topo: v[0], core: v[1], mix: v[2], stack: num(v[3]), Np: num(v[4]), Ns: num(v[5]), N: num(v[6]), lleak: num(v[7]), cs: num(v[8]), ccomp: v[9] === 'auto' ? 'auto' : num(v[9]),
+          wire: num(v[10]), z0: num(v[11]), vf: num(v[12]), lineLoss: num(v[13]), len: num(v[14]), id: v.slice(15).join(', ').replace(/;/g, ',') };
+        checkXfmr(x, who); model.xfmr = x;
+      } else {
+        if (v.length !== 6) throw new Error(who + ' has ' + v.length + ' fields; it has 6.');
+        const t = { type: v[0], at: v[1], qL: num(v[2]), qC: num(v[3]), cmax: num(v[4]), lmax: num(v[5]) };
+        checkTuner(t, who); model.tuner = t;
+      }
+    });
+    // a model that came with a power, duty or temperature but no cable keeps them: they are used for the unun's heating
+  }
+  function chokeRows(model, lines, freqText) {
+    const seen = new Set(), num = x => (/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(x) ? +x : NaN);
+    const fz = (R, X) => +R.toFixed(3) + (X < 0 ? ' − j' : ' + j') + +Math.abs(X).toFixed(3) + ' ohm';
+    // the header as written (the number parseFloat read) and half a unit of its last digit: 0.0005 MHz for '1.837'
+    const hm = /^\s*[-+]?(\d*)(?:\.(\d*))?(?:e([-+]?\d+))?/i.exec(String(freqText || '')), hdr = hm && (hm[1] || hm[2]) ? hm[0].trim() : '';
+    const half = hdr ? 0.5 * Math.pow(10, (hm[3] ? +hm[3] : 0) - (hm[2] ? hm[2].length : 0)) : 0;
+    lines.forEach(v => {
+      const tag = String(v[0] === undefined ? '' : v[0]).trim(), n = /^\d+$/.test(tag) ? +tag : NaN, d = model.loads[n - 1];
+      if (!(n >= 1) || !d) throw new Error('The .maa file has a ferrite choke (Sommerwire CHOKE) for load ' + tag + ', but it has ' + model.loads.length + (model.loads.length === 1 ? ' load.' : ' loads.'));
+      const who = 'Load ' + n + ' (' + d.pos + ')';
+      if (seen.has(n)) throw new Error(who + ': the .maa file has more than one ferrite choke line (Sommerwire CHOKE) for it.');
+      seen.add(n);
+      if (v.length !== 6) throw new Error(who + ': its Sommerwire CHOKE line must have six fields (load, core, material, cores stacked, turns, Cs pF); it has ' + v.length + '.');
+      if (d.type === 3) throw new Error(who + ' has both a measured Z(f) table (Sommerwire ZF) and a ferrite choke (Sommerwire CHOKE); a load is one or the other.');
+      if (d.type !== 1) throw new Error(who + ': a ferrite choke is written as an R + jX row, but this row is a coil or capacitor (type ' + d.type + ').');
+      const ch = { core: v[1], mix: v[2], stack: num(v[3]), N: num(v[4]), Cs: num(v[5]) };
+      checkChoke(ch, who);
+      const fd = +model.freq || 14, z = chokeZ(ch, fd * 1e6), tol = Math.hypot(z[0], z[1]) * 1e-3 + 2e-3, spread = [0, 0];
+      // how far R and X move over the frequencies the header rounds from: both ends and seven points between on each side
+      if (half > 0) for (let s = -8; s <= 8; s++) if (s) { const y = chokeZ(ch, (fd + s * half / 8) * 1e6); spread[0] = Math.max(spread[0], Math.abs(y[0] - z[0])); spread[1] = Math.max(spread[1], Math.abs(y[1] - z[1])); }
+      if (!(Math.abs(d.R - z[0]) <= tol + spread[0] && Math.abs(d.X - z[1]) <= tol + spread[1])) throw new Error(who + ': its Sommerwire CHOKE line does not match the R + jX the file gives this load (the choke is ' + fz(z[0], z[1]) + ' at ' + fd + ' MHz' +
+        (half > 0 ? ', and its R and X move by up to ' + +spread[0].toFixed(3) + ' and ' + +spread[1].toFixed(3) + ' ohm from ' + +(fd - half).toPrecision(12) + ' to ' + +(fd + half).toPrecision(12) + ' MHz, the frequencies the header ' + hdr + ' rounds from' : '') +
+        '; the row says ' + fz(d.R, d.X) + '). The load was changed in another program, or the line belongs to another load: remove the line to keep the fixed R + jX.');
+      Object.assign(d, { type: 4, R: 0, X: 0 }, ch);
+    });
   }
 
   // [feed-network lane] What an .maa file gives MMANA in place of a measured Z(f) table, which MMANA does not have: the
@@ -1743,6 +2388,12 @@
     const short = z => z.map(v => +v.toPrecision(9));
     try { return short(measuredZ(d, f, 0)); } catch (e) { /* outside the table, or no usable table */ }
     try { const n = checkZf(d.zf, ''), end = d.zf[f < d.zf[0][0] ? 0 : n - 1]; return short([end[1], end[2]]); } catch (e) { return [0, 0]; }
+  }
+  // [system lane] the R + jX row MMANA and older readers get for a ferrite choke: its impedance at the design frequency,
+  // rounded as upstream writes it; 0 + j0 for a choke that cannot be used (it is refused again when the file is opened)
+  function chokeFallback(d, f) {
+    try { checkChoke(d, ''); } catch (e) { return [0, 0]; }
+    const z = chokeZ(d, (f || 14) * 1e6); return [+z[0].toFixed(3), +z[1].toFixed(3)];
   }
   function toMAA(model) {
     const L = [];
@@ -1754,6 +2405,7 @@
     L.push('*** Load ***', model.loads.length + ',\t1');
     model.loads.forEach(d => L.push(
       d.type === 3 ? d.pos + ',\t1,\t' + zfFallback(d, +model.freq).join(',\t') :   // [feed-network lane] MMANA has no measured table: a fixed R + jX stands in
+      d.type === 4 ? d.pos + ',\t1,\t' + chokeFallback(d, +model.freq).join(',\t') :   // [system lane] a choke: its R + jX at the design frequency, as upstream writes it
       d.type === 1 ? d.pos + ',\t1,\t' + d.R + ',\t' + d.X : d.pos + ',\t' + (d.type === 2 ? 2 : 0) + ',\t' + d.L + ',\t' + d.C + ',\t' + (d.Q || 0)));
     L.push('*** Segmentation ***', [model.seg.dm1, model.seg.dm2, model.seg.sc, model.seg.ec].join(',\t'));
     // MMANA gets its nearest material (steel as iron, brass as copper); Sommerwire's own is named in a separate line
@@ -1763,7 +2415,7 @@
     const ext = [];
     if (mat > 3) ext.push('Sommerwire MAT: ' + mat);
     model.sources.forEach((s, i) => { if (+s.ratio > 0 && +s.ratio !== 1) ext.push('Sommerwire SRC: ' + (i + 1) + ', ' + +s.ratio); });
-    model.loads.forEach((d, i) => { if (d.type !== 1 && (+d.Qc > 0 || +d.Cp > 0)) ext.push('Sommerwire LOAD: ' + (i + 1) + ', ' + (+d.Qc || 0) + ', ' + (+d.Cp || 0)); });
+    model.loads.forEach((d, i) => { if (d.type !== 1 && d.type !== 4 && (+d.Qc > 0 || +d.Cp > 0)) ext.push('Sommerwire LOAD: ' + (i + 1) + ', ' + (+d.Qc || 0) + ', ' + (+d.Cp || 0)); });
     // [feed-network lane] measured Z(f) tables, one row per line, and the description of their reference plane
     model.loads.forEach((d, i) => {
       if (d.type !== 3) return;
@@ -1774,6 +2426,17 @@
       if (plane) ext.push('Sommerwire ZFPLANE: ' + (i + 1) + ', ' + plane);
     });
     const bm = model.boom; if (bm && +bm.d > 0 && (bm.mount === 'bonded' || bm.mount === 'insulated')) ext.push('Sommerwire BOOM: ' + [+bm.d, bm.mount, bm.axis || 'x'].join(', '));
+    // [system lane] each ferrite choke on its own line, as written (never repaired; an unusable one gets a 0 + j0 row)
+    model.loads.forEach((d, i) => { if (d.type === 4) ext.push('Sommerwire CHOKE: ' + [i + 1, d.core, d.mix, +d.stack, +d.N, +d.Cs].join(', ')); });
+    // [system lane] the radio side, in upstream's order and format (an unset field is written as upstream writes it)
+    const xm = model.xfmr; if (xm && xm.topo) ext.push('Sommerwire XFMR: ' + [xm.topo, xm.core, xm.mix, +xm.stack || 1, +xm.Np || 0, +xm.Ns || 0, +xm.N || 0, +xm.lleak || 0, +xm.cs || 0, String(xm.ccomp).trim().toLowerCase() === 'auto' ? 'auto' : +xm.ccomp || 0, +xm.wire || 1, +xm.z0 || 50, +xm.vf || 0.7, +xm.lineLoss || 0, +xm.len || 0].join(', ') + ', ' + String(xm.id || '').replace(/,/g, ';'));
+    const tu = model.tuner; if (tu && tu.type) ext.push('Sommerwire TUNER: ' + [tu.type, tu.at === 'antenna' ? 'antenna' : 'radio', +tu.qL || 0, +tu.qC || 0, +tu.cmax || 0, +tu.lmax || 0].join(', '));
+    // the transmit power as given (0 W too) goes in the FEED line, which upstream writes only for a feed line; without one
+    // it is a third field of the DUTY line (upstream reads the first two), so a model without coax keeps its power as well
+    const fd = model.feed, fl = feedOf(model), pwSet = !!fd && fd.pw !== undefined && fd.pw !== null && fd.pw !== '' && Number.isFinite(+fd.pw);
+    const duty = fd && +fd.duty > 0 ? +fd.duty : 1, amb = fd && Number.isFinite(+fd.amb) && fd.amb !== '' && fd.amb != null ? +fd.amb : 50;
+    if (fd && (duty !== 1 || amb !== 50 || (!fl && pwSet))) ext.push('Sommerwire DUTY: ' + [duty, amb].concat(!fl && pwSet ? [+fd.pw] : []).join(', '));
+    if (fl) ext.push('Sommerwire FEED: ' + [fl.id, fl.len, fl.z0, fl.vf, fl.k1, fl.k2, fd.custom ? 'custom' : 'lib', pwSet ? +fd.pw : 100].join(', '));
     const ins = model.ins; if (ins && +ins.t > 0) ext.push('Sommerwire INS: ' + [+ins.t, +ins.er || 1, +ins.tand || 0].join(', ') + (ins.wires && String(ins.wires).trim() ? ', ' + String(ins.wires).trim() : ''));
     if (model.junctions === 'explicit') ext.push('Sommerwire JUNCTIONS: explicit');   // junction opt-in (topology.js): written only when chosen
     const ho = (model.objects || []).filter(o => o.type === 'house').map(o => 'Sommerwire HOUSE: ' + [o.x, o.y, o.len, o.wid, o.eave, o.ridge, o.rot, o.roof, o.grid, o.gutters || 'none', +o.pipes || 0, +o.rEarth || 0].map(v => (typeof v === 'number' ? +(+v).toFixed(4) : v)).join(', '));
@@ -1838,9 +2501,9 @@
       let r;
       if (needPat) { const a = analyze(model, f); r = { f, R: a.R, X: a.X, swr: a.swr, gain: a.gain, fb: a.fb, el: a.el, approx: a.approx }; }
       else {
-        const res = solve(model, f), s = res.sources[0];
-        const g = divC(s.R - z0, s.X, s.R + z0, s.X), gm = Math.hypot(g[0], g[1]);
-        r = { f, R: s.R, X: s.X, swr: gm >= 1 ? Infinity : (1 + gm) / (1 - gm), gain: NaN, fb: NaN, el: NaN, approx: !!res.mirrorMix };
+        // the feed point Calculate shows (the input of a real unun or balun when there is one), as analyze() gives it
+        const res = solve(model, f), fp = feedpoint(res, model);
+        r = { f, R: fp.R, X: fp.X, swr: fp.swr, gain: NaN, fb: NaN, el: NaN, approx: !!res.mirrorMix };
       }
       let c = 0;
       if (goals.swr.w) c += goals.swr.w * Math.max(0, Math.min(r.swr, 50) - goals.swr.target);
@@ -2131,12 +2794,14 @@
       const srcItems = res.sources.map(s => ({ pos: s.spec, power: s.P, share: share(s.P) }));
       // loads, in the order of model.loads
       const placed = new Map(t.loads.map(l => [l.index, l]));
-      let pLoads = 0; const idle = [], gone = [];
+      let pLoads = 0, pChokes = 0; const idle = [], gone = [];
       const loadItems = (model.loads || []).map((ld, i) => {
         const l = placed.get(i), pos = String(ld.pos);
         if (!l) { gone.push(pos); return { index: i, pos, connected: false, power: null, share: null, why: 'not on a wire of the model, so the solver left it out' }; }
         if (!l.on) { idle.push(pos); return { index: i, pos, connected: false, power: 0, share: share(0), why: 'on a free wire end, where no current flows' }; }
-        const p = 0.5 * l.zr * i2(res, l.half) + 0; pLoads += p;
+        const p = 0.5 * l.zr * i2(res, l.half) + 0; pLoads += p; if (ld.type === 4) pChokes += p;
+        // [system lane] a ferrite choke also gives its peak current and impedance, for the voltage across it and its heating
+        if (ld.type === 4) return { index: i, pos, connected: true, power: p, share: share(p), choke: { core: ld.core, mix: ld.mix, stack: ld.stack, N: ld.N, Cs: ld.Cs }, amps: Math.sqrt(i2(res, l.half)), ohms: Math.hypot(l.zr, l.zi) };
         return { index: i, pos, connected: true, power: p, share: share(p) };
       });
       // conductor and insulation: the resistances as stamped, with the half-segment currents
@@ -2204,6 +2869,8 @@
       if (!passive) out.sources.why = 'The solution is not passive, so the figure at each source is that of the solved equations, not a flow of power.';
       else if (doubt && srcItems.length > 1) out.sources.why = 'The far field does not confirm the total of this result, so the split between the sources is not reliable.';
       if (t.lossless) out.conductor.lossless = true;
+      // [system lane] the ferrite chokes among the loads (type 4), only for a model that has them
+      if ((model.loads || []).some(l => l && l.type === 4)) out.chokes = term(pChokes);
       const tr = res.sources.filter(s => s.ratio !== 1);
       if (tr.length) out.transformer = { power: null, share: null, why: 'The feed transformer is ideal in this model (an impedance ratio only); the loss of a real transformer is not included.' };
       out.flags = flags; out.notes = notes;
@@ -2235,12 +2902,85 @@
       const b = bound(wires, max); b.items.forEach(x => { delete x.power; });
       return { ref: { pos: s.spec, amps: Math.sqrt(d) }, wires: b.items, omitted: b.omitted };
     }
-    return { budget, radiated, branchCurrents, LIST, CLOSE };
+    /* [system lane] Where the power goes from the radio to the sky: the stages of systemChain (reflected at the radio,
+     * a tuner, the feed line, the unun or balun) and the antenna's own account (budget), all as shares of the chain's
+     * reference power: with a radio described (ref 'available') the power it would deliver into a matched load, else
+     * the power into the system (ref 'delivered'); without a chain the antenna's accepted power (ref 'accepted').
+     * The antenna's shares are its budget shares times k, the part that reaches its terminals; the remainder keeps the
+     * kind and name of the budget (ground and unresolved over real ground, unresolved otherwise), and a feed line is the
+     * loss inside it (between its conductors), not the outside of a coax shield, which is a wire of the model if drawn.
+     * kind: 'radiated', 'reflected', 'dissipated' or 'remainder'. Shares are null where the budget has none. */
+    function system(chain, bud) {
+      const k = chain ? chain.k : 1, ok = !!bud && bud.passive, ant = sh => (ok && sh != null ? k * sh : null), rows = [];
+      const st = key => (chain ? chain.stages.find(x => x.key === key) : null), tu = chain && chain.tuner, fl = chain && chain.feedline, xf = chain && chain.xfmr;
+      const tName = t => (t.type === 'ideal' ? 'Ideal tuner' : t.type === 'T' ? 'T-network tuner' : 'L-network tuner') + (t.at === 'antenna' ? ' at the antenna' : ' at the radio');
+      rows.push({ key: 'radiated', kind: 'radiated', label: bud && bud.radiated.domain === 'sky' ? 'Radiated to the sky' : 'Radiated', share: ant(bud && bud.radiated.share) });
+      const m = st('mismatch');
+      if (m) rows.push({ key: 'reflected', kind: 'reflected', share: m.lost, swr: chain.radio.swr,
+        label: tu && tu.bypassed ? 'Reflected at the radio: the tuner cannot match' : tu && tu.type === 'none' ? 'Reflected at the radio (no tuner)' : 'Reflected at the radio' });
+      const t = st('tuner'); if (t) rows.push({ key: 'tuner', kind: 'dissipated', share: t.lost, label: tName(tu) });
+      const f = st('feedline'); if (f) rows.push({ key: 'feedline', kind: 'dissipated', share: f.lost,
+        label: 'Feed line ' + (fl.n > 1 ? '(' + fl.n + ' lines of ' : '(') + fl.len + ' m of ' + fl.cable + '): ' + (fl.coax ? 'inside of the coax' : 'between its conductors') });
+      const x = st('xfmr'); if (x) rows.push({ key: 'xfmr', kind: 'dissipated', share: x.lost, label: 'Unun or balun (' + xf.name + ')',
+        parts: { core: x.before * xf.core, winding: x.before * xf.cu, line: x.before * xf.line } });
+      if (bud) {
+        const ch = bud.chokes ? bud.chokes.share : 0;
+        if (bud.chokes) rows.push({ key: 'chokes', kind: 'dissipated', label: 'Ferrite chokes on the antenna', share: ant(ch) });
+        if (bud.loads.items.length > (bud.chokes ? bud.loads.items.filter(l => l.choke).length : 0) || bud.loads.omitted) rows.push({ key: 'loads', kind: 'dissipated', label: bud.chokes ? 'Other loads' : 'Loads', share: ant(bud.loads.share == null ? null : bud.loads.share - (ch || 0)) });
+        rows.push({ key: 'conductor', kind: 'dissipated', label: 'Wires (conductor)', share: ant(bud.conductor.share) });
+        if (bud.insulation.power) rows.push({ key: 'insulation', kind: 'dissipated', label: 'Wire insulation', share: ant(bud.insulation.share) });
+        if (bud.lines.items.length || bud.lines.omitted) rows.push({ key: 'lines', kind: 'dissipated', label: 'Transmission lines in the model', share: ant(bud.lines.share) });
+        rows.push({ key: 'remainder', kind: 'remainder', remainder: bud.remainder.kind, label: bud.remainder.label, share: ant(bud.remainder.share), why: bud.remainder.why });
+      }
+      const tot = kind => { const r = rows.filter(q => q.kind === kind); return r.some(q => q.share == null) ? null : r.reduce((a, q) => a + q.share, 0); };
+      const refl = m ? m.lost : 0;
+      return { ref: chain ? chain.ref : 'accepted', k, rows, totals: { accepted: 1 - refl, reflected: refl, dissipated: tot('dissipated'), radiated: tot('radiated'), remainder: tot('remainder') },
+        why: chain && chain.ref === 'available' ? 'Shares of the power the radio would deliver into a matched load (' + chain.z0 + ' ohm); into a mismatch it delivers less, and the rest is reflected.'
+          : chain ? 'Shares of the power that goes into the feed line or the antenna side: no radio or tuner is described, so no mismatch is taken.' : 'Shares of the power the antenna accepts.' };
+    }
+
+    /* [system lane] Heat in the ferrite at a transmit power (upstream's heatSection): the core of the unun or balun and
+     * every ferrite choke, as watts in the core (key down and averaged over the duty cycle), its temperature in still air
+     * over the ambient, its Curie temperature, its flux, and the transmit power at which it reaches Curie. The power is
+     * the chain's reference power (pw W). opts: { pw, duty, amb }. Simulated: small-signal Fair-Rite data, natural
+     * convection (N1FD, K1FQL). */
+    function heat(chain, bud, model, opts) {
+      const o = opts || {}, pw = +o.pw, duty = o.duty > 0 ? +o.duty : 1, amb = Number.isFinite(+o.amb) && o.amb !== null && o.amb !== '' ? +o.amb : 50;
+      if (!(pw >= 0)) return null;   // 0 W heats nothing: every core at the air temperature
+      const k = chain ? chain.k : 1, f = chain ? chain.f : o.f > 0 ? +o.f : null, rows = [], notes = [];
+      const add = (what, extra, Pc, surface, curie, B, frac) => {
+        const dT = coreRise(Pc * duty, surface), t = amb + dT, P = coreLimit(surface, curie, amb);
+        rows.push(Object.assign({ what, watts: Pc, average: Pc * duty, temp: t, curie, flux: B, limitW: frac > 0 ? P / (frac * duty) : Infinity, status: t >= curie ? 'hot' : t >= curie - 20 ? 'warm' : 'ok' }, extra));
+      };
+      const xs = chain && chain.stages.find(x => x.key === 'xfmr'), xf = chain && chain.xfmr;
+      if (xs && xf) {
+        const P = pw * xs.before;
+        add('xfmr', { name: xf.name, inputW: P, inputVpeak: xf.V1 * Math.sqrt(P) * Math.SQRT2 }, P * xf.core, xf.surface, xf.curie, xf.B1 * Math.sqrt(P), xs.before * xf.core);
+      }
+      if (bud && bud.passive && bud.chokes) {
+        const w = 2 * Math.PI * (f || 0) * 1e6;
+        bud.loads.items.filter(l => l.choke && l.share > 0).forEach(l => {
+          const c = l.choke, core = toroid(c.core, c.mix, c.stack), sc = pw * k / bud.accepted, V = l.amps * l.ohms * Math.sqrt(sc);
+          add('choke', { pos: l.pos, core: c.core, mix: c.mix, stack: c.stack, N: c.N, ohms: l.ohms, vrms: V / Math.SQRT2 }, pw * k * l.share, core.surface, CURIE[core.mix], w > 0 ? V / (w * c.N * core.Ae) * 1e3 : null, k * l.share);
+        });
+      }
+      const ts = chain && chain.stages.find(x => x.key === 'tuner'), tu = chain && chain.tuner;
+      if (ts && tu && tu.parts && tu.parts.length) {
+        const P = pw * ts.before;
+        notes.push({ what: 'tuner', inputW: P, parts: tu.parts.map(q => ({ k: q.k, name: q.name, value: q.v, arms: q.I1 * Math.sqrt(P), vpeak: q.V1 * Math.sqrt(P) * Math.SQRT2 })) });
+      }
+      if (!rows.length && !notes.length) return null;
+      return { pw, duty, amb, rows, notes, worst: rows.some(x => x.status === 'hot') ? 'hot' : rows.some(x => x.status === 'warm') ? 'warm' : 'ok', flux: rows.some(x => x.flux > 5) };
+    }
+    return { budget, radiated, branchCurrents, system, heat, LIST, CLOSE };
   })();
 
   root.MM = { geometrySummary, skyGrid, bandStats, angleSummary, rdf, polarization, componentPeak, componentPeaks, patternSummary, ANGLE_BANDS, PEAK_WINDOWS, RDF_BACKGROUNDS, POL_RULE, boomFraction, straightGroups, complexDepth, portPoint, evalExpr, buildMesh, solvedMesh, solve, makePattern, analyze, analyzeSolved, feedpoint, parseMAA, toMAA, parsePos, MATERIALS, lambdaOf, dB, C0,
     varValue, applyVars, evalGoals, makeOptimizer,
     _lu: { luFactor, luFactorSimple, luFactorBlocked, luSolve, LU_BLOCK_MIN } };   // internal, for tests and benchmarks
   root.MM.power = power;   // [power] energy accounting, one namespace
-  Object.assign(root.MM, { measuredZ, checkZf, locate });   // [feed-network lane] the measured Z(f) table of a load and its rules; where a position's gap sits in a mesh
+  Object.assign(root.MM, { measuredZ, checkZf, locate });
+  // [system lane] upstream's ferrite, transformer, tuner and feed-line models (names as upstream), and this edition's choke rules
+  Object.assign(root.MM, { FERRITE, TOROIDS, CURIE, XFMR_PRESETS, ferriteMu, toroid, windingZ, xfmrAnalyze, xfmrRatio, coreRise, coreLimit, HTC, chokeZ, CHOKE_KEYS, checkChoke,
+    tunerMatch, CABLES, cableLoss, cableFit, feedLine, feedOf, swrOf, systemChain, checkFeed, checkXfmr, checkTuner, checkSystem, TUNER_TYPES, XFMR_TOPOS });   // [feed-network lane] the measured Z(f) table of a load and its rules; where a position's gap sits in a mesh
 })(typeof globalThis !== 'undefined' ? globalThis : self);

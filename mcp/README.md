@@ -125,10 +125,12 @@ the wire's first end to its second. It is off by default.
 `export_maa` lists, in `format_loss`, what reopening the file would not give back: the soil (`.maa` keeps no
 permittivity or conductivity), the real-ground method, the band list, the calculation frequency and pattern view,
 expressions (written as their values at the design frequency), materials MMANA-GAL has no match for, and the
-Sommerwire-only extensions (transformer ratios, trap extras, lines, insulation, boom, houses) that travel as
-`Sommerwire …` comment lines which Sommerwire reads back and MMANA-GAL ignores. It also reopens its own output and
-compares the solver input, so any other change (for example a phase with more decimals than `.maa` keeps) is
-reported too. An empty list means the file reopens in Sommerwire as the same model.
+Sommerwire-only extensions (transformer ratios, trap extras, lines, insulation, boom, houses, the radio side and
+ferrite chokes) that travel as `Sommerwire …` comment lines which Sommerwire reads back and MMANA-GAL ignores. It also
+reopens its own output and compares the solver input, so any other change (for example a phase with more decimals
+than `.maa` keeps) is reported too. The transmit conditions are compared as the result uses them: a duty, air
+temperature or power that is not given is its default (1, 50 °C, 100 W), so writing a default out is no change. An
+empty list means the file reopens in Sommerwire as the same model.
 
 ### Measured loads
 
@@ -153,6 +155,71 @@ There is no new tool: the four tools take it as part of the model.
   in `Sommerwire ZF` comment lines that Sommerwire reads back.
 - The hosted limits are unchanged: a request holds at most 48 000 JSON values and 1 MiB, so eleven full tables fit
   one request and twelve do not.
+
+<!-- [system lane] the radio side -->
+### The radio side and ferrite chokes: `system` and `heat`
+
+A `model` may describe what lies between the antenna and the radio, with upstream Sommerwire's fields. A part that is
+absent is not modelled, so a model without any gives the result it always gave. Share links and `.maa` text carry the
+same parts. Out-of-range values are refused by name, never repaired.
+
+| input | fields and units |
+|---|---|
+| `feed` | `cable`: a library cable, or your own with `custom: true` and `z0` (ohm), `vf` and `k1`, `k2` (matched loss in dB/100 m = k1·√f + k2·f, f in MHz); `len` in m (0 or absent: no feed line). `pw`: the transmit power in W, 0 to 10⁶ (100 when absent; 0 is 0 W). `duty`: above 0 to 1 (1 when absent, key down). `amb`: the air at the cores in °C, −50 to 150 (50 when absent). `pw`, `duty` and `amb` apply with or without a feed line |
+| `xfmr` | a real unun or balun at the first source in place of its ideal ratio: `topo` (`auto`, `ruthroff`, `guanella`), `core`, `mix`, `stack`, turns `Np`, `Ns` or `N`, `lleak` (nH per turn²), `cs` (pF), `ccomp` (pF or `auto`), `wire` (mm), the line's `z0` (ohm), `vf`, `lineLoss` (matched loss in dB per metre at 10 MHz, scaled with √f; 0.05 when absent, which is 5 dB/100 m) and `len` (m), `id` |
+| `tuner` | `type`: `none` (a radio of the model's `z0` without a tuner), `ideal`, `L` or `T`; `at`: `radio` or `antenna`; `qL`, `qC`; `cmax` (pF); `lmax` (µH) |
+| load `type: 4` | a ferrite choke: `core`, `mix`, `stack` (cores stacked), `N` (turns) and `Cs` (winding capacitance, pF). Upstream numbers it 3; here `type: 3` stays the measured table, so `zf` or `plane` on type 4 and choke fields on any other type are refused |
+
+**Reference planes.** Each result's `R`, `X` and `swr` are at the feed point the page's Calculate tab shows: with a
+real unun or balun its input (the coax side), otherwise the source after its ideal ratio. The page's optimizer, Find
+resonance and sweep use the same plane. `z0` is the reference of every SWR, the impedance a tuner matches to, and the
+radio of `tuner.type: "none"`. With a radio side, `system` gives every plane and stage:
+
+| field | meaning |
+|---|---|
+| `antenna` | `R`, `X` at the antenna terminals: the source in the wires, before any ratio |
+| `feedpoint` | `R`, `X`, `swr` and `plane` (`transformer input`, `ideal ratio` or `source`): the result's own `R`, `X` and `swr` |
+| `xfmr` | the unun or balun: `name`, `ratio`, its input `R`, `X`, the share it passes on (`eta`) and its core figures |
+| `tuner` | `type`, `at`, what it sees (`inR`, `inX`, `swrIn`), what it gives (`R`, `X`), `eta`, its `parts` (`k`: L or C, `v` in H or F), `inCircuit`, and `bypassed` when it cannot match |
+| `feedline` | `cable`, `len` (m), `z0line`, the radio end of the first source's line (`R`, `X`, `swr`), `eta` and `lossDb` of all lines together, `matchedDb`, `n` and `lines` (below) |
+| `lineEnd`, `radio` | `R`, `X`, `swr` at the radio end of the line, and at the radio after a tuner there |
+| `mismatch`, `ref` | the reflection at the radio (`gamma`, `eta`), taken only when a tuner (or `none`) is given; `ref` is then `available`, else `delivered` |
+| `stages`, `k` | from the radio: `key` (`mismatch`, `tuner`, `feedline`, `xfmr`), `eta`, `before`, `lost`; `k` is the share that reaches the antenna terminals |
+| `shares`, `pw` | where the radio's power goes (`rows` with `key`, `kind`, `label`, `share`), its `totals`, and `pw`: the transmit power in W, so a row's watts are `share × pw` |
+| `warnings` | the radio side's own warnings, also in the result's `warnings` |
+
+**Several sources** each get their own line of the same cable; the unun or balun and the tuner apply to one source and
+are left out with a warning. `feedline.lines` has one entry per source: `spec`, the radio end of its line (`R`, `X`,
+`swr`), and the power at its antenna end `Pa` and its radio end `Pr`, in W for the source voltages given (as in
+`power`) and signed, positive towards the antenna. A source that takes power from the array has `Pa` below 0: its
+line carries that power back to its radio (`flow: "to the radio"`, `Pr` below 0), or, where the line loses more than
+it gets, the radio feeds it too (`flow: "into the line from both ends"`, `Pr` 0 or more); otherwise `flow` is
+`"to the antenna"`. `lost` = `Pr − Pa` is what the line dissipates at the source's own current, never below 0 for a
+passive line. A source with no real power of its own (0 V with its current induced by the array, or a purely reactive
+load) still loads its line: its radio puts in `Pr` = `lost` and none of it reaches the antenna (`flow: "to the
+antenna"`, `eta` 0, `lossDb` `null`, as the loss in dB has no bound). `eta` is the share the line passes on in the
+direction the power flows (`Pa/Pr` towards the antenna, `Pr/Pa` towards the radio), and `lossDb` the same in dB; for a
+line fed at both ends both are `null`, because no such share exists, and so for a line with no real power at either
+end (`flow: "none"`: no current, or a lossless line at 0 V). With one source, a real unun or balun or a tuner at the
+antenna is modelled by the share it passes on, so the power into it is known only while the antenna takes power; where
+it takes none, the line's powers are `null` (`flow: "not available"`). `feedline.eta` is the sum of `Pa` over the sum of
+`Pr`: what reaches the antennas over what the radios put in (with one source, its line's forward efficiency; 1, nothing
+lost, where no current flows at all).
+
+**`heat`** comes with a radio side or a choke: `pw` (W), `duty`, `amb` (°C), `worst` (`ok`, `warm` or `hot`), `flux`
+(true when a core is above 5 mT, far beyond the small-signal data) and `rows`, one per core: `what` (`xfmr` or
+`choke`), `watts` in the core key down and its `average` over the duty cycle (W), `temp` and `curie` (°C), `flux`
+(mT), `limitW` (the transmit power in W at which the core reaches its Curie temperature) and `status`; for the unun or
+balun `name`, `inputW` (W) and `inputVpeak` (V); for a choke `pos`, `core`, `mix`, `stack`, `N`, `ohms` (|Z|) and
+`vrms` (V). `notes` give a tuner's parts at the transmit power (`value` in H or F, `arms` in A rms, `vpeak` in V). At
+0 W nothing heats and every core is at `amb`.
+
+**`.maa`**: the radio side travels in `Sommerwire FEED`, `XFMR`, `TUNER` and `DUTY` comment lines as upstream writes
+them, and a choke as a fixed R + jX row (its impedance at the design frequency) with a `Sommerwire CHOKE` line.
+Upstream writes the transmit power only in its FEED line, which exists only with a feed line; without one this
+edition writes it as a third field of the DUTY line (`duty, air °C, power W`), which upstream's reader passes over. A
+file that gives the power in both lines is refused.
+<!-- [system lane] end -->
 
 ## Local stdio limits
 
@@ -552,7 +619,13 @@ Origin checks, body, JSON and mesh limits, admission and solve quotas, the `publ
 loopback. `test/smoke.test.js` runs the deployment smoke test (`deploy/cloudrun/smoke.mjs --public-native`) against a
 loopback `public-native` server. `test/feed-network.test.js` covers measured loads (load type 3) over stdio and over
 the hosted transport: the schema, validation and solve against the engine, refusals, share links, `.maa` export and
-the unchanged request bounds. `test/integration.test.js` covers one model with the junction rule, a fixed resistor
+the unchanged request bounds. `test/system-chain.test.js` covers the radio side and the ferrite choke (load type 4)
+over stdio: upstream's file with its planes and account from the radio, the choke's fields and refusals, upstream's
+`.maa` lines through `export_maa` and `share_link`, the transmit power kept through `solve`, `export_maa` and `solve`
+again with or without a feed line (0 W too), and the signed power at both ends of each line of two coupled dipoles,
+one of them taking power from the array, with lossless lines passing on all of it; with the second source at 0 V (its
+feed point shorted) or a tiny voltage either way, its line dissipating what its radio puts in; and every tool that
+takes a model giving the unun or balun's winding line loss in dB per metre at 10 MHz. `test/integration.test.js` covers one model with the junction rule, a fixed resistor
 and a measured load through all four tools, over stdio and the hosted transport (the page's figures, the loss of the
 same solve on the measured load, a band outside the table refused by name, links and `.maa` files that carry both
 fields), and the runtime files: the loader, the Dockerfile, `.dockerignore` and the deploy check name the same

@@ -1,4 +1,4 @@
-/* Sommerwire — by ON9PK Koen Van den Heuvel. Upstream material: Unlicense. Original RF.Guru fork contributions: Apache-2.0. See repository LICENSE for scope and earlier grants. */
+/* Sommerwire — Copyright (c) 2026 ON9PK Koen Van den Heuvel, Copyright (c) 2026 ON6URE Joeri Van Dooren (RF.Guru). MIT License (see LICENSE). */
 /* Share links: the editable model in the URL fragment, with no server.
  *
  *   https://…/index.html#sw=1.d.<base64url>
@@ -88,6 +88,9 @@
     });
   }
   const WIRE = ['x1', 'y1', 'z1', 'x2', 'y2', 'z2', 'r', 'seg'];
+  // [system lane] the fields of the radio side, as the engine reads them (upstream's names)
+  const SYSTEM_FIELDS = { feed: ['cable', 'len', 'z0', 'vf', 'k1', 'k2', 'custom', 'pw', 'duty', 'amb'], tuner: ['type', 'at', 'qL', 'qC', 'cmax', 'lmax'],
+    xfmr: ['topo', 'core', 'mix', 'stack', 'Np', 'Ns', 'N', 'lleak', 'cs', 'ccomp', 'wire', 'z0', 'vf', 'lineLoss', 'len', 'id'] };
   function sanitizeModel(m) {
     if (!isObj(m)) fail('The link holds no model.');
     const mm = MMx(), out = {};
@@ -108,7 +111,18 @@
     out.loads = arr(own(m, 'loads') ? m.loads : [], LIMITS.loads, 'Loads').map((l, i) => {
       const o = cells(l, ['L', 'C', 'Q', 'Qc', 'Cp', 'R', 'X'], 'Load ' + (i + 1));
       o.pos = str(l.pos, LIMITS.pos, 'Load ' + (i + 1) + ' position');
-      o.type = intOf(own(l, 'type') ? l.type : 0, [0, 1, 2, 3], 'Load ' + (i + 1) + ' type');
+      o.type = intOf(own(l, 'type') ? l.type : 0, [0, 1, 2, 3, 4], 'Load ' + (i + 1) + ' type');
+      // [system lane] type 3 is the measured table and type 4 the ferrite choke; a load never carries the other's fields
+      const who = 'Load ' + (i + 1) + ' (' + o.pos + ')', has = k => own(l, k) && l[k] !== undefined && l[k] !== null;
+      const chokeKeys = mm.CHOKE_KEYS.filter(has);
+      if (o.type === 3 && chokeKeys.length) fail(who + ' is type 3, a measured Z(f) table in this format, but it carries ferrite-choke fields (' + chokeKeys.join(', ') + '): a ferrite choke is load type 4.');
+      if (o.type === 4) {
+        if (has('zf') || has('plane')) fail(who + ' is type 4, a ferrite choke: a measured Z(f) table (zf, plane) belongs to load type 3.');
+        const num = v => (typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' && v.length <= 32 ? +v : NaN);
+        const ch = { core: l.core, mix: Number.isInteger(l.mix) ? String(l.mix) : l.mix, stack: num(l.stack), N: num(l.N), Cs: num(l.Cs) };
+        try { mm.checkChoke(ch, who); } catch (e) { fail(e.message); }
+        Object.assign(o, ch);
+      }
       // [feed-network lane] a measured termination carries its table and, if given, the description of its reference plane;
       // every other load keeps exactly the fields it always had
       if (o.type === 3) {
@@ -164,6 +178,22 @@
     out.bands = arr(own(m, 'bands') ? m.bands : [], LIMITS.bands, 'Band frequencies').map((f, i) => freqOf(f, 'Band frequency ' + (i + 1)));
     // junction opt-in (topology.js): present only as 'explicit', so a model without it keeps the payload it always had
     if (own(m, 'junctions') && m.junctions != null && oneOf(m.junctions, ['legacy', 'explicit'], 'Junctions') === 'explicit') out.junctions = 'explicit';
+    // [system lane] the radio side: a feed line, a real unun or balun and a tuner, each present only when the model has
+    // it (a model without them keeps the payload it always had), with exactly the fields the engine reads, checked by
+    // the engine's own rules (MM.checkFeed, checkXfmr, checkTuner). A field this version does not know is refused, not
+    // dropped: the radio side would otherwise be another one than the link describes.
+    const part = (k, keys, check, what) => {
+      if (!own(m, k) || m[k] === undefined || m[k] === null) return;
+      const src = m[k], o = {};
+      if (!isObj(src)) fail(what + ' must be an object.');
+      Object.keys(src).forEach(x => { if (!keys.includes(x)) fail(what + ' has a field this version does not know (' + String(x).slice(0, 40) + ').'); });
+      keys.forEach(x => { if (own(src, x) && src[x] !== undefined && src[x] !== null) o[x] = typeof src[x] === 'string' ? str(src[x], LIMITS.cell, what + ' ' + x) : src[x]; });
+      try { check(o, what); } catch (e) { if (e instanceof ShareError) throw e; fail(e.message); }
+      out[k] = o;
+    };
+    part('feed', SYSTEM_FIELDS.feed, (o, w) => mm.checkFeed(o, w), 'The feed line');
+    part('xfmr', SYSTEM_FIELDS.xfmr, (o, w) => mm.checkXfmr(o, w), 'The unun or balun');
+    part('tuner', SYSTEM_FIELDS.tuner, (o, w) => mm.checkTuner(o, w), 'The tuner');
     return out;
   }
 
@@ -288,5 +318,5 @@
     catch (e) { if (e instanceof ShareError) throw e; fail('The model in the link is not valid.'); }
   }
 
-  root.SWShare = { VERSION, PREFIX, LIMITS, ShareError, isShareHash, sanitize, estimate, encode, decode, canDeflate };
+  root.SWShare = { VERSION, PREFIX, LIMITS, SYSTEM_FIELDS, ShareError, isShareHash, sanitize, estimate, encode, decode, canDeflate };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

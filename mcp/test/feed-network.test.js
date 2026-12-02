@@ -30,7 +30,8 @@ test('the tool list is still the four tools, and the model schema describes the 
   const { tools } = await S.client.listTools();
   assert.deepEqual(tools.map(t => t.name).sort(), ['export_maa', 'share_link', 'solve', 'validate_model']);
   const load = tools.find(t => t.name === 'solve').inputSchema.properties.model.properties.loads.items;
-  assert.deepEqual(Object.keys(load.properties).sort(), ['C', 'Cp', 'L', 'Q', 'Qc', 'R', 'X', 'plane', 'pos', 'type', 'zf']);
+  // [system lane] plus the five fields of a ferrite choke, load type 4 (test/system-chain.test.js); type 3 stays the table
+  assert.deepEqual(Object.keys(load.properties).sort(), ['C', 'Cp', 'Cs', 'L', 'N', 'Q', 'Qc', 'R', 'X', 'core', 'mix', 'plane', 'pos', 'stack', 'type', 'zf']);
   assert.equal(load.additionalProperties, false);
   assert.equal(load.properties.zf.maxItems, 1001);
   assert.match(load.properties.zf.description, /\[frequency MHz, R ohm, X ohm\].*never extrapolated.*not a transformer.*not a mixed-mode choke/);

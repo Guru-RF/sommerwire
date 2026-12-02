@@ -1,10 +1,6 @@
 # Only source files used by the container and its production dependency install.
 *
 !LICENSE
-!LICENSES
-LICENSES/**
-!LICENSES/Apache-2.0.txt
-!LICENSES/Unlicense.txt
 !index.html
 !engine.js
 !structgen.js

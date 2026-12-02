@@ -359,9 +359,17 @@ test('wording: the SWR label and the help say where SWR comes from, and what H a
   assert.doesNotMatch(help, /the polarization component that is larger there/);
 });
 
-test('the upstream Unlicense and credits are preserved alongside the fork license', () => {
-  assert.equal(crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, 'LICENSES', 'Unlicense.txt'))).digest('hex'), '6b0382b16279f26ff69014300541967a356a666eb0b91b422f6862f6b7dad17e');
-  for (const f of ['engine.js', 'efhwgen.js', 'structgen.js', 'hexgen.js']) assert.match(fs.readFileSync(path.join(ROOT, f), 'utf8').split('\n')[0], /ON9PK Koen Van den Heuvel.*Upstream material: Unlicense.*Apache-2.0/);
+test('Koen\'s MIT notice comes first in LICENSE and in the headers, with the edition\'s beside it', () => {
+  // upstream LICENSE at eb1df17 (sha256 66ce1461…) with one line added after Koen's copyright line, nothing else changed
+  const lic = fs.readFileSync(path.join(ROOT, 'LICENSE'), 'utf8').split('\n');
+  assert.deepEqual(lic.slice(0, 5), ['MIT License', '', 'Copyright (c) 2026 ON9PK Koen Van den Heuvel', 'Copyright (c) 2026 ON6URE Joeri Van Dooren (RF.Guru)', '']);
+  const upstream = lic.slice(0, 3).concat(lic.slice(4)).join('\n');
+  assert.equal(crypto.createHash('sha256').update(upstream).digest('hex'), '66ce146154924c1a46b3e552f8fab4b11df0fb0d41dd08552cad671cad146f0a');
+  // no Apache-2.0 or Unlicense text in the current distribution (LICENSES/ may hold third-party notices only)
+  for (const f of ['Apache-2.0.txt', 'Unlicense.txt']) assert.ok(!fs.existsSync(path.join(ROOT, 'LICENSES', f)), f);
+  // files only Koen wrote carry his upstream header unchanged; the others name both notices, Koen first
+  for (const f of ['structgen.js', 'hexgen.js']) assert.equal(fs.readFileSync(path.join(ROOT, f), 'utf8').split('\n')[0], '/* Sommerwire — Copyright (c) 2026 ON9PK Koen Van den Heuvel. MIT License (see LICENSE). */');
+  for (const f of ['engine.js', 'efhwgen.js']) assert.equal(fs.readFileSync(path.join(ROOT, f), 'utf8').split('\n')[0], '/* Sommerwire — Copyright (c) 2026 ON9PK Koen Van den Heuvel, Copyright (c) 2026 ON6URE Joeri Van Dooren (RF.Guru). MIT License (see LICENSE). */');
 });
 
 test('the footer, Help and README credit both people in the RF.Guru edition byline', () => {
@@ -392,6 +400,6 @@ test('the footer has two independent, initially collapsed credits and links to t
     assert.ok(ledger.includes('](' + pr + ')'), 'Missing ledger entry for ' + pr);
   }
   assert.match(footer, /href="https:\/\/github\.com\/Guru-RF\/sommerwire\/pulls\?[^"]*is%3Amerged/);
-  assert.match(footer, /href="https:\/\/unlicense\.org"/);
+  assert.match(footer, /<a href="LICENSE">MIT License<\/a>/);
   assert.doesNotMatch(footer, /swVer|version \d/i, 'the footer shows no edition version');
 });

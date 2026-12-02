@@ -62,7 +62,9 @@ test('touch targets: 44 px controls, 16 px typed text, larger tick boxes inside 
 });
 
 test('phone flow: examples and Calculate at the top, frequency and SWR lead the readout, the tab bar stays on screen', () => {
-  assert.match(decl('html:not(.embed) header.top > .toolbar > #exampleSel'), /grid-column: 1 \/ -1;/);
+  // New (span 2, upstream a8d4254) and Antennas (span 4) share the first row of the six-column toolbar
+  assert.match(decl('html:not(.embed) header.top > .toolbar > #exampleSel'), /grid-column: span 4;/);
+  assert.match(html, /<div class="toolbar">\n\s*<button type="button" id="newBtn"[^>]*>New<\/button>\n\s*<select id="exampleSel"/);
   assert.match(decl('html:not(.embed) header.top > .toolbar > #calcBtn'), /grid-column: span 3;/);
   assert.match(decl('html:not(.embed) .readout'), /grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/);
   // the tiles the order rules name: 1 Frequency, 4 Impedance, 5 SWR; the Feed height (2) pairs with the Top height (3)
@@ -165,7 +167,8 @@ test('the selected tab is kept in view inside the tab strip without moving the p
 test('3D editor touch: a finger on empty space turns the view in Select mode; mouse and the presentation as before', () => {
   const input = section('(function edInput() {', '/* auto-rotate');
   assert.match(input, /ED\.touch = e\.pointerType === 'touch';/);
-  assert.match(input, /selectDown\(sx, sy\);\n[^\n]*\n\s*if \(ED\.touch && !ED\.drag\) orbit = \{ x: e\.clientX, y: e\.clientY, yaw: V\.yaw, pitch: V\.pitch, pan: false,/);
+  // the turn starts around the middle of the view, as every orbit does since upstream 71f3806 (foldPan)
+  assert.match(input, /selectDown\(sx, sy\);\n[^\n]*\n\s*if \(ED\.touch && !ED\.drag\) \{ foldPan\(\); orbit = \{ x: e\.clientX, y: e\.clientY, yaw: V\.yaw, pitch: V\.pitch, pan: false,/);
   // unchanged: the rotate / presentation / right-drag / Alt+drag orbit, two-finger pinch, wheel
   assert.match(input, /if \(ED\.mode === 'rotate' \|\| isEmbed\(\) \|\| e\.altKey \|\| e\.button === 1 \|\| e\.button === 2\) \{/);
   assert.match(input, /if \(ptrs\.size === 2\) \{\n\s*const \[a, b\] = \[\.\.\.ptrs\.values\(\)\]; pinch = /);

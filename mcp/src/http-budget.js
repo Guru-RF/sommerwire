@@ -1,4 +1,4 @@
-/* Sommerwire MCP — RF.Guru fork contribution, Apache-2.0. See the repository LICENSE for scope. */
+/* Sommerwire MCP — Copyright (c) 2026 ON6URE Joeri Van Dooren (RF.Guru). MIT License (see the repository LICENSE). */
 import { InputError, MM, BUDGET } from './core.js';
 
 export const HTTP_BUDGET = Object.freeze({

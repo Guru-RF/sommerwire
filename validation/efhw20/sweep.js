@@ -1,4 +1,4 @@
-/* Sommerwire — by ON9PK Koen Van den Heuvel. Upstream material: Unlicense. Original RF.Guru fork contributions: Apache-2.0. See repository LICENSE for scope and earlier grants. */
+/* Sommerwire — Copyright (c) 2026 ON9PK Koen Van den Heuvel, Copyright (c) 2026 ON6URE Joeri Van Dooren (RF.Guru). MIT License (see LICENSE). */
 /* RF.Guru EFHW20 flat top, 20 m, ideal 49:1: derived from the EFHW4020 flat top with half its radiator length as the
  * starting point, then the radiator length alone trimmed for the widest SWR 2 window in 14.000-14.350 MHz.
  * See README.md here for the method, bounds, limits and results.

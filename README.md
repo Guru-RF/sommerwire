@@ -22,6 +22,24 @@ Koen created Sommerwire with Claude Opus 5.5 in November 2026 and maintains the
 and unsupported buried wires, and reported issues Koen addressed separately. [Upstream PR #2](https://github.com/KoenVdH/sommerwire/pull/2) ·
 [Upstream PR #6](https://github.com/KoenVdH/sommerwire/pull/6) · [Upstream reports and outcomes](CONTRIBUTION-HISTORY.md#joeris-upstream-reports-and-fixes)
 
+This edition now follows Koen's upstream changes up to [eb1df17](https://github.com/KoenVdH/sommerwire/commit/eb1df17a1692713c21fd96f8b940c72fb79e7916) where they fit as they
+are, and Sommerwire is free software under the **MIT License**, as Koen's upstream is. Koen's **New** button
+starts a design from a dipole, a vertical, a loop or nothing. His 3D editor zooms toward the pointer, turns around a
+double-clicked wire and zooms in on the **Feed point**. Band sweeps run a little past the band edges. His five VHF/UHF
+examples (6 m and 2 m Yagis, a 2 m ground plane and 5/8-wave vertical, a 70 cm Yagi) join the **VHF / UHF** group as
+IDs 61 to 65. Every earlier ID, name and share link and the `?embed=1` presentation are unchanged.
+
+Koen's radio side is in this edition too, his models function for function: the coax library and feed line, real ununs
+and baluns with core, copper and line loss, ferrite chokes on the antenna wires, L and T tuners at the radio or at the
+antenna, and the heat in each ferrite core at your power, mode and air temperature (Curie limit included). Joeri fitted
+it to this edition: a ferrite choke is load **type 4** here, because type 3 already is the measured Z(f) table, and
+upstream's `.maa` files open with their chokes as type 4 only when each `Sommerwire CHOKE` line belongs to its row
+(anything else is refused with the load named), so old files, links and models keep their meaning. The page keeps each
+plane apart (antenna terminals, feed point on the coax side, radio end of the line, radio), takes a mismatch once, at
+the radio, and shows where the radio's power goes below the power box, with the remainder still named ground and
+unresolved. Koen's EFOC29 with 25 m of RG-58 is example ID 66. Modelled, not measured.
+[What changed](help.html#change-upstream-sync) · [Licence](#licence)
+
 Joeri added **RF.Guru VertX D, 20–10 m**, designed in Sommerwire rather than taken from a link: VertX C's 35 mm tube
 is the 20 m radiator, the 17 and 15 m wires run straight up beside it, and the 12 and 10 m wires slope up and out from
 their own clamp holes, over VertX C's 64 radials. The tube height, the wire lengths and the slopes were tuned on the
@@ -67,12 +85,14 @@ comparisons. The field protocol includes capture templates and registered holdou
 
 The [contribution history](CONTRIBUTION-HISTORY.md) documents the original app, upstream fixes and RF.Guru additions.
 GitHub lists [every pull request merged into RF.Guru main](https://github.com/Guru-RF/sommerwire/pulls?q=is%3Apr+is%3Amerged+base%3Amain).
-Original RF.Guru fork contributions are offered under [Apache-2.0](LICENSES/Apache-2.0.txt). Upstream material remains under the [Unlicense](LICENSES/Unlicense.txt). See [Licence](#licence) for scope.
+Sommerwire, this edition included, is free software under the [MIT License](LICENSE). See [Licence](#licence) for the copyright notices and earlier terms.
 
 ## Features
 
 - **Geometry** as editable tables (with expressions such as `R/4` or `33*F`) or drawn in a **3D editor** with snapping,
-  wire splitting, undo/redo and live recalculation while you drag.
+  wire splitting, undo/redo and live recalculation while you drag. The editor zooms toward the pointer, turns around a
+  double-clicked wire and zooms in on the feed point. **New** starts a design from a half-wave dipole, a quarter-wave
+  vertical, a full-wave square loop or nothing.
 - **Sources** with an optional ideal balun or unun (4:1, 49:1…), **loads** (series L–C or parallel L–C traps with coil and
   capacitor loss and coil self-capacitance, or R + jX) and **transmission lines** across feed gaps, like NEC's TL card, with
   velocity factor and cable loss, for example a coax centre line in a hexbeam.
@@ -86,15 +106,16 @@ Original RF.Guru fork contributions are offered under [Apache-2.0](LICENSES/Apac
 - **Far field**: azimuth and elevation plots, horizontal/vertical/total polarization, a rotatable 3D pattern, and an angle summary (low-angle V and H, high-angle total, RDF). The readout shows the H and V peak gains, each over the whole pattern with its own elevation and azimuth and apart from the total-field Max gain, plus the H and V peaks side by side in a stated 5–30° low-angle (DX) window and in a 60–90° high-angle window, with the component of the antenna's own modelled polarization at that frequency highlighted (H for mostly-H, V for mostly-V, neither for *Mixed H+V*) and no propagation or dominance claim; the high-angle window is called NVIS only inside the amateur bands from 160 m to 30 m and is a high-angle antenna figure, not a propagation prediction, ground-wave figure or coverage promise; it also shows RDF beside F/B and names the polarization from the whole pattern (for example *Mixed H+V*), apart from the components toward the maximum; the 3D editor can draw the total, H, V or H + V far field on one scale. SWR always comes from the feedpoint of the coupled solve of all wires, never from the pattern.
 - **HF, VHF and UHF**: the same solver from 160 m to 23 cm; long passive wires such as masts are coarsened automatically
   when a VHF/UHF model would otherwise exceed the 2500-unknown limit.
-- **Frequency sweep** over a custom range, one HF or VHF/UHF amateur band, both 2 m and 70 cm at once (split axis), or the whole
+- **Frequency sweep** over a custom range, one HF or VHF/UHF amateur band (with a margin past its edges), both 2 m and 70 cm at once (split axis), or the whole
   HF range (IARU Region 1, 2 or 3), with SWR,
   R/jX, gain and F/B charts, a Smith chart and a per-band summary. Runs on all processor cores.
 - **Optimizer** (bounded Nelder–Mead) for lengths, positions and load values against SWR, jX, gain, F/B and
   elevation goals over several frequencies.
 - **Examples**: Yagi, a 20 m Yagi of telescoping tubes on a metal boom, dipoles, inverted V, ground plane, quad loop, loaded dipole, 80/40 m trap dipole, fan dipole, OCF dipole, G5RV, ZS6BKW, delta loop, horizontal loop, Moxon,
   two-element quad, spiderbeam-style tri-band wire Yagi, 14–30 MHz LPDA, 160 m inverted-L, 40 m 4-square, 20 m magnetic loop, 40/20 m trap vertical, 160 m Beverage, a G3TXQ 5-band hexbeam tuned per band,
-  an EFHW-8010 end-fed half-wave for 80–10 m, RF.Guru EFHW16080 (160/80 m, 68:1) and EFHW8040 (80/40 m, 70:1) end-fed inverted-Ls, an RF.Guru EFOC29 (80–10 m, 4:1) flat top with its coax return section and the same EFOC29 as a sloper (10 m feed, 4 m far end), as an inverted U and as an inverted L with the vertical at the feed end (4 m feed, 12 m top), the [RF.Guru VertX](#rfguru-vertx-rigid-multiband-verticals) tube vertical in three supplied layouts and as the 20–10 m VertX D, the DX Commander vertical fed against the ground and with 16 radials, the [DX Commander catalogue](#dx-commander-catalogue) (Classic, Signature 9, Expedition and its speed build, Rapide, Nebula), and a dual-band 2 m/70 cm Yagi pair
-  on a mast. The [RF.Guru EFOC17 flat top](#rfguru-efoc17-flat-top) covers 40, 20, 17, 15 and 10 m. The supplied
+  an EFHW-8010 end-fed half-wave for 80–10 m, RF.Guru EFHW16080 (160/80 m, 68:1) and EFHW8040 (80/40 m, 70:1) end-fed inverted-Ls, an RF.Guru EFOC29 (80–10 m, 4:1) flat top with its coax return section and the same EFOC29 as a sloper (10 m feed, 4 m far end), as an inverted U and as an inverted L with the vertical at the feed end (4 m feed, 12 m top), the [RF.Guru VertX](#rfguru-vertx-rigid-multiband-verticals) tube vertical in three supplied layouts and as the 20–10 m VertX D, the DX Commander vertical fed against the ground and with 16 radials, the [DX Commander catalogue](#dx-commander-catalogue) (Classic, Signature 9, Expedition and its speed build, Rapide, Nebula), a dual-band 2 m/70 cm Yagi pair
+  on a mast, and Koen's VHF/UHF set: a 6 m 3-element Yagi, a 2 m ground plane, a 2 m 5/8-wave vertical, a 2 m 6-element
+  Yagi and a 70 cm 9-element Yagi. The [RF.Guru EFOC17 flat top](#rfguru-efoc17-flat-top) covers 40, 20, 17, 15 and 10 m. The supplied
   [EFOC17 sloper and inverted L](#rfguru-efoc17-sloper-and-inverted-l) each have seven. The **Antennas** menu lists
   **RF.Guru Monoband**, **RF.Guru Dualband**, **RF.Guru Multiband** and **RF.Guru Rigid Multiband Verticals** in
   that order. Monoband contains EFOC30 and
@@ -223,6 +244,8 @@ Original RF.Guru fork contributions are offered under [Apache-2.0](LICENSES/Apac
   [contribution history](CONTRIBUTION-HISTORY.md)).
 - Koen’s upstream project: <https://github.com/KoenVdH/sommerwire>.
   [Try Koen’s upstream app online](https://koenvdh.github.io/sommerwire/).
+- Koen's upstream changes up to [eb1df17](https://github.com/KoenVdH/sommerwire/commit/eb1df17a1692713c21fd96f8b940c72fb79e7916) are in this edition, his radio side included;
+  [What changed](help.html#change-upstream-sync) lists them, how they were fitted and what stays as it was here.
 
 ## Running it
 
@@ -1093,4 +1116,14 @@ group adds a catalogue rebuilt from the manufacturer's public guides beside Koen
 
 ## Licence
 
-Original RF.Guru fork contributions are offered under [Apache-2.0](LICENSES/Apache-2.0.txt). Upstream material remains under the [Unlicense](LICENSES/Unlicense.txt). This includes upstream code merged after the fork. In mixed files each license applies to its respective portions. Earlier Unlicense grants for published fork contributions remain available. Third-party material retains its applicable terms. See [LICENSE](LICENSE).
+Sommerwire, this edition included, is free software under the [MIT License](LICENSE):
+Copyright (c) 2026 ON9PK Koen Van den Heuvel, and Copyright (c) 2026 ON6URE Joeri Van Dooren (RF.Guru) for the RF.Guru
+edition. Anyone may use, copy, modify, merge, publish, distribute, sublicense or sell it, for any purpose, as long as
+the copyright notices and the licence text are kept with it. It comes without any warranty.
+
+Copies published earlier keep the terms they came with. Koen released upstream versions up to 1.10.0 under the
+Unlicense and moved to the MIT License from 1.11.0 ([8aed595](https://github.com/KoenVdH/sommerwire/commit/8aed595468871c4ae8d850bc44c6ffb24a3b6a23)). Earlier
+copies of this edition offered upstream material under the Unlicense and original RF.Guru contributions under
+Apache-2.0, after earlier Unlicense grants ([last licence before MIT](https://github.com/Guru-RF/sommerwire/blob/905ab997f80efd0dabbde6aba1ebefcf7ced3037/LICENSE)).
+nec2c, used for the NEC-2 comparison in `validation/nec2c`, is not included and keeps its own licence (GPL-3.0); the MCP
+server's npm dependencies keep theirs.

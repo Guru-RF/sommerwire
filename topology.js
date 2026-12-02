@@ -1,4 +1,4 @@
-/* Sommerwire — by ON9PK Koen Van den Heuvel. Upstream material: Unlicense. Original RF.Guru fork contributions: Apache-2.0. See repository LICENSE for scope and earlier grants. */
+/* Sommerwire — Copyright (c) 2026 ON9PK Koen Van den Heuvel, Copyright (c) 2026 ON6URE Joeri Van Dooren (RF.Guru). MIT License (see LICENSE). */
 /* Electrical topology of a model as the solver meshes it (README "Electrical topology and junction diagnostics").
  *
  * The solver (engine.js buildMesh) joins conductors wherever two mesh nodes fall in the same 10 µm grid cell. Wire

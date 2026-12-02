@@ -51,7 +51,7 @@ test('a share link with a measured termination opens, solves to the engine\'s fi
   // the loads table: the type is selected, the row says what the table holds, the L/C/R/X cells are gone for this row
   const row = await p.evaluate(ROW);
   assert.equal(row.type, '3');
-  assert.deepEqual(row.options, ['0:Series L / C', '2:Parallel L / C (trap)', '1:R + jX', '3:Measured Z(f) table']);
+  assert.deepEqual(row.options, ['0:Series L / C', '2:Parallel L / C (trap)', '1:R + jX', '3:Measured Z(f) table', '4:Ferrite choke']);   // 4: Koen's choke, after the table
   assert.match(row.text, /^5 rows, 3\.5 to 30 MHz · at 7\.1 MHz: 420\.0 − j40\.0 Ω$/);
   assert.equal(row.bad, false);
   assert.equal(row.title, 'Reference plane: ' + PLANE);

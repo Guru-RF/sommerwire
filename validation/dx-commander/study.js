@@ -1,4 +1,4 @@
-/* Sommerwire — by ON9PK Koen Van den Heuvel. Upstream material: Unlicense. Original RF.Guru fork contributions: Apache-2.0. See repository LICENSE for scope and earlier grants. */
+/* Sommerwire — Copyright (c) 2026 ON9PK Koen Van den Heuvel, Copyright (c) 2026 ON6URE Joeri Van Dooren (RF.Guru). MIT License (see LICENSE). */
 /* DX Commander catalogue study (README.md here). Solves each preset of the DX Commander group (IDs 51-56) at each of its
  * bands exactly as the app builds it (index.html: dxCommanderModel, DX_COMMANDER_SPECS), with the energy account, the
  * current at the foot of every element, a coupling check and the sensitivity to the fold spacing, the hole circle and

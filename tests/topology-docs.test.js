@@ -17,7 +17,7 @@ function section(text, start, end) {
 test('topology.js is one of the app\'s browser files: same licence line, no dependency, loaded by the page after the engine', () => {
   const src = read('topology.js');
   assert.equal(src.split('\n')[0], read('engine.js').split('\n')[0], 'the licence line of the other browser files');
-  assert.match(src.split('\n')[0], /ON9PK Koen Van den Heuvel.*Upstream material: Unlicense.*Apache-2.0/);
+  assert.match(src.split('\n')[0], /Copyright \(c\) 2026 ON9PK Koen Van den Heuvel, Copyright \(c\) 2026 ON6URE Joeri Van Dooren \(RF\.Guru\)\. MIT License/);
   assert.doesNotMatch(src, /\brequire\(|\bimport\s|\bfetch\(|XMLHttpRequest|localStorage|document\.|window\./, 'no dependency, no network, no storage, no DOM');
   assert.match(read('index.html'), /<script src="engine\.js"><\/script>\n<script src="topology\.js"><\/script>/);
   // the solver worker is the engine alone, as before: the report is made on the page, beside the geometry summary

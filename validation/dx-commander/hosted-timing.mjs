@@ -1,4 +1,4 @@
-/* Sommerwire — by ON9PK Koen Van den Heuvel. Upstream material: Unlicense. Original RF.Guru fork contributions: Apache-2.0. See repository LICENSE for scope and earlier grants. */
+/* Sommerwire — Copyright (c) 2026 ON9PK Koen Van den Heuvel, Copyright (c) 2026 ON6URE Joeri Van Dooren (RF.Guru). MIT License (see LICENSE). */
 /* DX Commander presets against the MCP budgets (README.md here, "Hosted MCP"). For each preset and band: the hosted
  * guard's verdict for one frequency (mcp/src/http-budget.js, unchanged) and the time of that one-frequency solve through
  * the MCP worker (mcp/src/solver.js), the path both the local and the hosted server take. The times are those of the

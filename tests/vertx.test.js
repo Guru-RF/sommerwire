@@ -110,7 +110,7 @@ test('codec: each link decodes with share.js as supplied, and its payload is unc
 /* ---------- catalogue and menu ---------- */
 test('catalogue: IDs 57-59 are VertX A, B and C; every older ID and name is unchanged; 29 and 37 stay retired', () => {
   const ids = plain(APP.run('[...EXAMPLE_INDEX_BY_ID].map(([id, i]) => [id, EXAMPLES[i].name])'));
-  assert.deepEqual(ids.map(([id]) => id).sort((a, b) => a - b), Array.from({ length: 61 }, (_, i) => i).filter(i => i !== 29 && i !== 37));
+  assert.deepEqual(ids.map(([id]) => id).sort((a, b) => a - b), Array.from({ length: 67 }, (_, i) => i).filter(i => i !== 29 && i !== 37));
   assert.equal(new Set(ids.map(([, n]) => n)).size, ids.length, 'names are unique (MCP takes them as identifiers)');
   const byId = new Map(ids);
   for (const p of PRESETS) assert.equal(byId.get(p.id), p.name);
@@ -132,7 +132,7 @@ test('menu: RF.Guru Rigid Multiband Verticals sits between RF.Guru Multiband and
   assert.deepEqual(ids('RF.Guru Multiband'), [34, 27, 28, 30, 35, 40, 41, 38, 39]);
   assert.deepEqual(ids('DX Commander'), [31, 32, 51, 52, 53, 54, 55, 56]);
   for (const [label, want] of [['160 m', [18, 22]], ['80 m', [13]], ['40 m', [3, 4, 6, 12, 19]], ['20 m', [0, 1, 2, 5, 14, 15, 20]],
-    ['Multi-band HF', [7, 8, 9, 10, 11, 16, 17, 21, 23, 24]], ['VHF / UHF', [33]]]) assert.deepEqual(ids(label), want, label);
+    ['Multi-band HF', [7, 8, 9, 10, 11, 16, 17, 21, 23, 24, 66]], ['VHF / UHF', [33, 61, 62, 63, 64, 65]]]) assert.deepEqual(ids(label), want, label);
   assert.equal(groups.flatMap(g => g.children).length, APP.run('EXAMPLES.length'), 'every preset is in exactly one group');
 });
 
@@ -218,7 +218,7 @@ test('docs: README, Help, MCP README, the validation notes and the footer name V
   // Help: the group's place in the Antennas list, and a dated What changed entry, unchanged, right after VertX D's (newest first)
   assert.match(help, /<b>RF\.Guru Multiband<\/b>[^]*<b>RF\.Guru Rigid Multiband Verticals<\/b>[^]*<b>DX Commander<\/b> follows/);
   const changes = help.slice(help.indexOf('<h2 id="h-changes">'));
-  assert.match(changes, /^<h2 id="h-changes">What changed<\/h2>\n<p>[^\n]*<\/p>\n<h3 id="change-vertx-d">[^\n]*<\/h3>\n<ul>\n(?:  <li>[^\n]*<\/li>\n)+<\/ul>\n<h3 id="change-vertx">2026-12-01 · RF\.Guru VertX rigid multiband verticals<\/h3>/);
+  assert.match(changes, /^<h2 id="h-changes">What changed<\/h2>\n<p>[^\n]*<\/p>\n<h3 id="change-upstream-sync">[^\n]*<\/h3>\n<ul>\n(?:  <li>[^\n]*<\/li>\n)+<\/ul>\n<h3 id="change-vertx-d">[^\n]*<\/h3>\n<ul>\n(?:  <li>[^\n]*<\/li>\n)+<\/ul>\n<h3 id="change-vertx">2026-12-01 · RF\.Guru VertX rigid multiband verticals<\/h3>/);
   // MCP README: the hosted service refuses every band; local stdio, one band per call or a longer budget for all of them
   assert.match(mcp, /RF\.Guru VertX C, no 40\/80 m wires, 15 and 10 m wires sloped out[^]*hosted solve work budget/);
   assert.match(mcp, /120 s/);
@@ -228,8 +228,9 @@ test('docs: README, Help, MCP README, the validation notes and the footer name V
   assert.ok(footer.indexOf('ON9PK Koen') < footer.indexOf('ON6URE Joeri Van Dooren · RF.Guru development'), 'Koen first');
   const joeri = footer.slice(footer.indexOf('ON6URE Joeri Van Dooren · RF.Guru development'));
   const items = joeri.split('<li>').slice(1).map(x => x.slice(0, x.indexOf('</li>')));
-  assert.match(items[0], /VertX D/, 'VertX D first');
-  const abc = items[1];
+  assert.match(items[0], /Koen’s upstream changes up to eb1df17/, 'the upstream-sync item first (tests/upstream-sync.test.js)');
+  assert.match(items[1], /VertX D/, 'then VertX D');
+  const abc = items[2];
   assert.match(abc, /VertX A[^]*VertX B[^]*VertX C/);
   assert.match(abc, /href="help\.html#change-vertx"/); assert.match(abc, /href="validation\/vertx\/README\.md"/);
   assert.match(abc, /simulated, not measured/);
