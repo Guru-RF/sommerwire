@@ -1083,9 +1083,11 @@ function renderTables() {
     '<td class="x"><button type="button" data-del="s" data-i="' + i + '" aria-label="Delete source">×</button></td></tr>').join('');
   $('#loadTbl tbody').innerHTML = m.loads.map((l, i) => '<tr><td class="n">' + (i + 1) + '</td>' +
     '<td>' + cellInput(l.pos, 'id="l' + i + 'pos" data-t="l" data-i="' + i + '" data-c="pos"') + '</td>' +
-    '<td><select id="l' + i + 'type" data-t="l" data-i="' + i + '" data-c="type"><option value="0"' + (l.type == 0 ? ' selected' : '') + '>Series L / C</option><option value="2"' + (l.type == 2 ? ' selected' : '') + '>Parallel L / C (trap)</option><option value="1"' + (l.type == 1 ? ' selected' : '') + '>R + jX</option><option value="3"' + (l.type == 3 ? ' selected' : '') + '>Ferrite choke</option></select></td>' +
+    '<td><select id="l' + i + 'type" data-t="l" data-i="' + i + '" data-c="type"><option value="0"' + (l.type == 0 ? ' selected' : '') + '>Series L / C</option><option value="2"' + (l.type == 2 ? ' selected' : '') + '>Parallel L / C (trap)</option><option value="1"' + (l.type == 1 ? ' selected' : '') + '>R + jX</option><option value="3"' + (l.type == 3 ? ' selected' : '') + '>Ferrite choke</option>' +
+      // a measured table comes from a .maa file; only a load that has one can be a measured load
+      (l.type == 4 || Array.isArray(l.zf) ? '<option value="4"' + (l.type == 4 ? ' selected' : '') + '>Measured Z(f)</option>' : '') + '</select></td>' +
     '<td class="choke">' + chokeCells(l, i) + '</td>' +
-    ['L', 'C', 'Q', 'Qc', 'Cp', 'R', 'X'].map(c => '<td>' + cellInput(l[c], 'id="l' + i + c + '" data-t="l" data-i="' + i + '" data-c="' + c + '"' + (l.type == 3 || (l.type == 1) === ['L', 'C', 'Q', 'Qc', 'Cp'].includes(c) ? ' disabled' : '')) + '</td>').join('') +
+    ['L', 'C', 'Q', 'Qc', 'Cp', 'R', 'X'].map(c => '<td>' + cellInput(l[c], 'id="l' + i + c + '" data-t="l" data-i="' + i + '" data-c="' + c + '"' + (l.type == 3 || l.type == 4 || (l.type == 1) === ['L', 'C', 'Q', 'Qc', 'Cp'].includes(c) ? ' disabled' : '')) + '</td>').join('') +
     '<td class="x"><button type="button" data-del="l" data-i="' + i + '" aria-label="Delete load">×</button></td></tr>').join('');
   $('#objTbl tbody').innerHTML = (m.objects || []).map((o, i) => '<tr><td class="n">' + (i + 1) + '</td>' +
     ['x', 'y', 'len', 'wid', 'eave', 'ridge', 'rot'].map(c => '<td>' + cellInput(o[c], 'id="o' + i + c + '" data-t="o" data-i="' + i + '" data-c="' + c + '"') + '</td>').join('') +
