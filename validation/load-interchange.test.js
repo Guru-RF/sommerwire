@@ -1,6 +1,6 @@
 // Load kinds in .maa files. MMANA-GAL knows series L/C, R + jX and (Sommerwire) parallel L/C rows. A richer kind is
 // written as an R + jX row that stands in for it at the design frequency, plus comment lines that name that row:
-// a ferrite choke as 'Sommerwire CHOKE: n, …', a measured impedance table from another Sommerwire edition as
+// a ferrite choke as 'Sommerwire CHOKE: n, …', a measured impedance table (load type 4 here) as
 // 'Sommerwire ZF: n, f MHz, R ohm, X ohm' rows and 'Sommerwire ZFPLANE: n, text'. The number n is the load's place in
 // the file. The load type numbers inside a program are not part of the file and differ between editions.
 const assert = require('node:assert/strict');
@@ -50,38 +50,29 @@ test('a ferrite choke file reads and writes exactly as before', () => {
   assert.equal(MM.toMAA(m), CHOKE);
 });
 
-test('a measured table from another edition stays with its load, whose R + jX row stands in for it', () => {
+test('a measured table in a .maa file is a measured Z(f) load (type 4); its R + jX row is what MMANA-GAL gets', () => {
   const m = MM.parseMAA(OTHER);
   assert.deepEqual(JSON.parse(JSON.stringify(m.loads)), [
     { pos: 'w3c', type: 1, R: 22, X: 0 },
-    { pos: 'w2c', type: 1, R: 410, X: -45, zf: TABLE, plane: 'at the choke leads, SOL calibrated' }]);
+    { pos: 'w2c', type: 4, R: 0, X: 0, zf: TABLE, plane: 'at the choke leads, SOL calibrated' }]);
   assert.equal(m.comment, 'measured table', 'the tag lines are no longer loose comment text');
-  // saved again: the same rows, under the same load number
-  const out = lines(MM.toMAA(m));
-  ZF2.concat(PLANE2).forEach(l => assert.ok(out.includes(l), l));
-  assert.ok(out.includes('w2c,\t1,\t410,\t-45'));
-  assert.deepEqual(loadsOf(MM.toMAA(m)), loadsOf(OTHER));
+  // saved again: the same file, byte for byte (its R + jX row is the table's value at the design frequency, 7.1 MHz)
+  assert.equal(MM.toMAA(m), OTHER);
 });
 
 // the parsed model as the solver takes it: wire coordinates as numbers
 const solvable = text => { const m = MM.parseMAA(text); m.wires = m.wires.map(w => Object.fromEntries(Object.entries(w).map(([k, v]) => [k, +v]))); return m; };
-const isTableNote = w => /measured Z\(f\) table/.test(w);
 
-test('this version solves the stand-in R + jX and says so; the result is that of the plain R + jX load', () => {
+test('the measured load is solved from its table, not from the R + jX row that stood in for it', () => {
   const m = solvable(OTHER);
-  const bare = JSON.parse(JSON.stringify(m)); delete bare.loads[1].zf; delete bare.loads[1].plane;
-  for (const f of [7.1, 3.6, 14.2]) {   // inside the table, and far outside it: nothing is taken from the table
-    const a = MM.solve(m, f), b = MM.solve(bare, f);
+  for (const [f, R, X] of [[7.1, 410, -45], [7, 400, -50], [7.2, 420, -40]]) {   // at each row: that row as a plain R + jX load
+    const plain = JSON.parse(JSON.stringify(m)); Object.assign(plain.loads[1], { type: 1, R, X }); delete plain.loads[1].zf; delete plain.loads[1].plane;
+    const a = MM.solve(m, f), b = MM.solve(plain, f);
     assert.deepEqual([a.N, a.sources, a.Pin, Array.from(a.halfRe), Array.from(a.halfIm)], [b.N, b.sources, b.Pin, Array.from(b.halfRe), Array.from(b.halfIm)], f + ' MHz');
-    assert.deepEqual(a.warnings.filter(w => !isTableNote(w)), b.warnings);
-    assert.deepEqual(b.warnings.filter(isTableNote), []);
-    const notes = a.warnings.filter(isTableNote);
-    assert.equal(notes.length, 1);
-    assert.match(notes[0], /^Load 2 \(w2c\) has a measured Z\(f\) table \(3 rows\).*does not model.*R 410 Ω, X -45 Ω.*every frequency.*saved with it\.$/);
+    assert.deepEqual(a.warnings, b.warnings);
   }
-  // the efficiency counts the stand-in's loss, as for any R + jX load
-  const ea = MM.analyze(m, 7.1, { eff: true }).eff, eb = MM.analyze(bare, 7.1, { eff: true }).eff;
-  assert.deepEqual(ea, eb);
+  // outside the table: refused, not extrapolated and not replaced by the R + jX row
+  for (const f of [3.6, 14.2]) assert.throws(() => MM.solve(m, f), /Load 2 \(w2c\): the measured Z\(f\) table covers 7 to 7\.2 MHz; [\d.]+ MHz is outside it\. Measured data is not extrapolated\./);
 });
 
 test('the table follows its load when loads are deleted or changed', () => {
@@ -90,7 +81,7 @@ test('the table follows its load when loads are deleted or changed', () => {
   const outA = lines(MM.toMAA(a));
   assert.deepEqual(outA.filter(l => /^Sommerwire ZF/.test(l)), ZF2.concat(PLANE2).map(l => l.replace(': 2,', ': 1,')));
   assert.deepEqual(loadsOf(MM.toMAA(a)), loadsOf(OTHER).slice(1));
-  // the load with the table deleted: no table left in the file
+  // the measured load deleted: no table left in the file
   const b = MM.parseMAA(OTHER); b.loads.splice(1, 1);
   assert.ok(!MM.toMAA(b).includes('Sommerwire ZF'));
   // the load turned into something else (here a choke): saved as that, without the table
@@ -98,14 +89,17 @@ test('the table follows its load when loads are deleted or changed', () => {
   const outC = MM.toMAA(c);
   assert.ok(!outC.includes('Sommerwire ZF') && outC.includes('Sommerwire CHOKE: 2, FT240, 31, 1, 12, 3'));
   assert.equal(MM.parseMAA(outC).loads[1].type, 3);
-  // set back to R + jX before saving: like its R and X, the load's table is there again (the app's type select only sets the type)
+  // …or into a plain R + jX load: saved as that, without the table
   c.loads[1].type = 1;
+  assert.deepEqual(lines(MM.toMAA(c)).filter(l => /^Sommerwire ZF|^w2c/.test(l)), ['w2c,\t1,\t0,\t0']);
+  // set back to a measured load before saving: like its other values, the load's table is there again (the app's type select only sets the type)
+  c.loads[1].type = 4;
   assert.deepEqual(lines(MM.toMAA(c)).filter(l => /^Sommerwire ZF|^w2c/.test(l)), ['w2c,\t1,\t410,\t-45'].concat(ZF2, PLANE2));
 });
 
 test('a choke and a measured table on different loads are both kept', () => {
   const m = MM.parseMAA(MIXED);
-  assert.deepEqual(m.loads.map(l => [l.pos, l.type, !!l.zf, l.core || null]), [['w3c', 1, false, null], ['w2c', 1, true, null], ['w3b', 3, false, 'FT140']]);
+  assert.deepEqual(m.loads.map(l => [l.pos, l.type, !!l.zf, l.core || null]), [['w3c', 1, false, null], ['w2c', 4, true, null], ['w3b', 3, false, 'FT140']]);
   assert.deepEqual(m.loads[1].zf, TABLE);
   const again = MM.toMAA(m);
   assert.deepEqual(loadsOf(again), loadsOf(MIXED));
@@ -113,7 +107,7 @@ test('a choke and a measured table on different loads are both kept', () => {
   ZF2.forEach(l => assert.ok(lines(again).includes(l), l));
   // the file the other edition wrote: the choke line it kept as comment text is a choke here again
   const n = MM.parseMAA(MIXED2);
-  assert.deepEqual(n.loads.map(l => [l.pos, l.type, !!l.zf, l.core || null]), [['w2c', 3, false, 'FT240'], ['w3c', 1, false, null], ['w3b', 1, true, null]]);
+  assert.deepEqual(n.loads.map(l => [l.pos, l.type, !!l.zf, l.core || null]), [['w2c', 3, false, 'FT240'], ['w3c', 1, false, null], ['w3b', 4, true, null]]);
   assert.equal(n.comment, 'choke');
   // written back as it came, its lines in the order both editions write them: the table's before the choke's
   assert.equal(MM.toMAA(n), maa(['w2c,\t1,\t8836.465,\t-3585.423', 'w3c,\t1,\t22,\t0', 'w3b,\t1,\t410,\t-45'],
@@ -182,25 +176,27 @@ test('a load row with a type number the .maa format does not have is refused, no
 test('a measured table on a load of another type is refused by the solver, not solved as that type', () => {
   const m = solvable(OTHER);
   // another edition's own model has the table on its own type number, for example 3, which is a ferrite choke here
-  for (const [type, name] of [[3, 'ferrite choke'], [0, 'series L\\/C load'], [2, 'parallel L\\/C load'], [7, 'load of type 7']]) {
+  for (const [type, name] of [[3, 'a ferrite choke'], [1, 'an R \\+ jX load'], [0, 'a series L\\/C load'], [2, 'a parallel L\\/C load \\(trap\\)'], [7, 'a load of type 7']]) {
     const x = JSON.parse(JSON.stringify(m)); x.loads[1].type = type;
-    assert.throws(() => MM.solve(x, 7.1), new RegExp('Load 2 \\(w2c\\) has a measured Z\\(f\\) table but is a ' + name));
+    assert.throws(() => MM.solve(x, 7.1), new RegExp('Load 2 \\(w2c\\) has a measured Z\\(f\\) table but is ' + name + '\\. Here a table belongs to a measured Z\\(f\\) load \\(type 4\\)'));
   }
 });
 
-// The app's own model helper (index.html) gives the solver the table of a load that carries one, and nothing new otherwise.
+// The app's own model helper (index.html) gives the solver the table of a measured load, and nothing new otherwise.
 const html = readFileSync(require.resolve('../index.html'), 'utf8');
 const section = (start, end) => { const i = html.indexOf(start), j = html.indexOf(end, i); assert.ok(i >= 0 && j > i, start); return html.slice(i, j); };
 const app = vm.createContext({ MM, WMStruct });
 vm.runInContext(section('const NF_MODES', '\n') + section('function xfmrNumeric(x)', '/* ---------------- worker'), app);
 const numeric = loads => { app.__l = loads; return JSON.parse(JSON.stringify(vm.runInContext('S.model = normalize({ name: "t", freq: 7.1, wires: [], sources: [], loads: __l, tls: [], objects: [], seg: {}, ground: { type: 0 }, material: 0, z0: 50 }); numericModel()', app).loads)); };
-test('the app gives the solver the table of a load that carries one, and every other load its old fields', () => {
+test('the app gives the solver the table of a measured load, and every other load its old fields', () => {
   const old = ['pos', 'type', 'L', 'C', 'Q', 'Qc', 'Cp', 'R', 'X', 'core', 'mix', 'stack', 'N', 'Cs'];
-  const [plain, carried, choke, typed] = numeric([{ pos: 'w3c', type: 1, R: 22, X: 0 }, MM.parseMAA(OTHER).loads[1],
-    { pos: 'w2c', type: 3, core: 'FT240', mix: '31', stack: 1, N: 12, Cs: 3 }, Object.assign({}, MM.parseMAA(OTHER).loads[1], { type: 0 })]);
+  const [plain, carried, choke, typed, rx] = numeric([{ pos: 'w3c', type: 1, R: 22, X: 0 }, MM.parseMAA(OTHER).loads[1],
+    { pos: 'w2c', type: 3, core: 'FT240', mix: '31', stack: 1, N: 12, Cs: 3 }, Object.assign({}, MM.parseMAA(OTHER).loads[1], { type: 0 }),
+    Object.assign({}, MM.parseMAA(OTHER).loads[1], { type: '1' })]);
   assert.deepEqual(Object.keys(plain), old);
   assert.deepEqual(Object.keys(carried), old.concat('zf'));
-  assert.deepEqual(carried.zf, TABLE);
+  assert.deepEqual([carried.type, carried.zf], [4, TABLE]);
   assert.deepEqual(Object.keys(choke), old);
   assert.deepEqual(Object.keys(typed), old, 'a table left on a load changed to another type does not reach the solver');
+  assert.deepEqual(Object.keys(rx), old);
 });

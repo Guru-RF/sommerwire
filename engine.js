@@ -590,6 +590,46 @@
     return s;
   }
 
+  /* ---------- measured Z(f) load: load type 4 ----------
+   * ld.zf = [[f MHz, R ohm, X ohm], ...]: the series impedance R + jX between the two terminals of the gap at ld.pos,
+   * as measured at those two terminals (e^{jwt}: an inductive reactance is positive), frequencies strictly increasing.
+   * Between two rows R and X are each interpolated linearly in frequency, so two passive rows stay passive in between.
+   * Outside the first and last row nothing is extrapolated: the solve is refused (a relative 1e-9 at the two end rows
+   * is rounding, and takes the end row as it is). The whole table is checked on every use: a malformed row, or a row
+   * with R < 0 (not passive), is refused and never repaired. A two-terminal series element has no orientation.
+   * It is a one-port: not a transformer, and on a coax shield only the series common-mode impedance of that conductor.
+   * ld.plane is free text on where the table was measured; it is kept with the load, not used. */
+  const ZF_EDGE = 1e-9;
+  // a frequency in a message: to the hertz (a computed 3.4495999999999998 reads 3.4496), unless that would put it inside lo..hi
+  const zfMHz = (f, lo, hi) => { const r = +(+f).toFixed(6); return r >= lo && r <= hi ? f : r; };
+  // the table's own rules; who names the load in the message. Returns the number of rows.
+  function checkZf(zf, who) {
+    const n = Array.isArray(zf) ? zf.length : 0;
+    if (!n) throw new Error(who + ' has no measured Z(f) table: load type 4 needs zf, a list of [frequency MHz, R ohm, X ohm] rows.');
+    const row = k => who + ': measured Z(f) table row ' + (k + 1);
+    for (let k = 0; k < n; k++) {
+      const p = zf[k];
+      if (!Array.isArray(p) || p.length !== 3 || !p.every(v => typeof v === 'number' && Number.isFinite(v))) throw new Error(row(k) + ' must be [frequency MHz, R ohm, X ohm], three finite numbers.');
+      if (!(p[0] > 0)) throw new Error(row(k) + ': the frequency must be above 0 MHz.');
+      if (k && !(p[0] > zf[k - 1][0])) throw new Error(row(k) + ': frequencies must increase (' + p[0] + ' MHz after ' + zf[k - 1][0] + ' MHz).');
+      if (p[1] < 0) throw new Error(row(k) + ' (' + p[0] + ' MHz) has R = ' + p[1] + ' ohm. A negative resistance is not passive; measured data is not repaired here: correct it or measure again.');
+    }
+    return n;
+  }
+  // [R, X] of the load's table at f MHz. index: the load's place in model.loads, for the message (or who, a name to use instead).
+  function measuredZ(ld, f, index, who) {
+    if (who === undefined) who = 'Load ' + ((index | 0) + 1) + ' (' + (ld && ld.pos) + ')';
+    const zf = ld && ld.zf, n = checkZf(zf, who), a = zf[0], b = zf[n - 1];
+    if (!(f >= a[0] * (1 - ZF_EDGE) && f <= b[0] * (1 + ZF_EDGE))) throw new Error(who + ': the measured Z(f) table covers ' + (n > 1 ? a[0] + ' to ' + b[0] + ' MHz' : a[0] + ' MHz only') + '; ' + zfMHz(f, a[0], b[0]) + ' MHz is outside it. Measured data is not extrapolated.');
+    if (f <= a[0]) return [a[1], a[2]];
+    if (f >= b[0]) return [b[1], b[2]];
+    let k = 1; while (zf[k][0] < f) k++;
+    const hi = zf[k], lo = zf[k - 1];
+    if (hi[0] === f) return [hi[1], hi[2]];
+    const t = (f - lo[0]) / (hi[0] - lo[0]);
+    return [lo[1] + (hi[1] - lo[1]) * t, lo[2] + (hi[2] - lo[2]) * t];
+  }
+
   /* ---------- main solve ---------- */
   /* Sommerfeld remainder: for every pair of half segments (test i, source j), with unit directions u,
    *   G_ij = int_i int_j u_i . E_rem(r_i; r_j, u_j) dl dl,   E_rem from the interpolation table,
@@ -782,6 +822,8 @@
     if (!segs.length) throw new Error('No wires defined.');
     if (!N) throw new Error('No connected current paths — every wire has two free ends and no source can drive it.');
     if (N > MAX_UNKNOWNS) throw new Error('Model too large (' + N + ' unknowns, maximum ' + MAX_UNKNOWNS + '), even with long passive wires cut into λ/10 segments. Reduce segment density.');
+    // a measured Z(f) table (load type 4) that cannot be used at this frequency is refused here, before the matrix is built
+    (model.loads || []).forEach((ld, i) => { if (ld.type === 4) measuredZ(ld, f, i); });
     const k = 2 * Math.PI / mesh.lambda;
     const omega = 2 * Math.PI * f * 1e6;
     const S = segs.length, Hn = halves.length;
@@ -934,13 +976,16 @@
     // lumped loads
     const loadsUsed = [];
     (model.loads || []).forEach((ld, li) => {
-      // a measured Z(f) table read from a .maa file stays with its R + jX row, which stands in for it (see parseMAA);
-      // on a load of any other type it is refused rather than solved as that type
-      if (ld.zf != null && ld.type !== 1) throw new Error('Load ' + (li + 1) + ' (' + ld.pos + ') has a measured Z(f) table but is a ' + loadKind(ld.type) + '. Here a table can only stay with the R + jX load that stands in for it (type 1), and other Sommerwire editions number their load types differently, so it is not solved as something else. Exchange such models as .maa files.');
+      // a measured Z(f) table belongs to a measured load (type 4); on a load of any other type it is refused rather than
+      // solved as that type, since other Sommerwire editions number their load types differently
+      if (ld.zf != null && ld.type !== 4) throw new Error('Load ' + (li + 1) + ' (' + ld.pos + ') has a measured Z(f) table but is ' + (ld.type === 1 ? 'an ' : 'a ') + loadKind(ld.type) + '. Here a table belongs to a measured Z(f) load (type 4), and other Sommerwire editions number their load types differently, so it is not solved as something else. Exchange such models as .maa files.');
+      // a measured load: its table at this frequency (checked above, also where the load cannot be placed)
+      const zm = ld.type === 4 ? measuredZ(ld, f, li) : null;
+      if (zm && !locate(mesh, ld.pos)) mesh.warnings.push('Load ' + (li + 1) + ' (' + ld.pos + '), a measured Z(f) table, is not a position on a wire of this model. It was left out.');
       const loc = locate(mesh, ld.pos); if (!loc) return;
-      if (ld.zf != null) { const n = Array.isArray(ld.zf) ? ld.zf.length : 0; mesh.warnings.push('Load ' + (li + 1) + ' (' + ld.pos + ') has a measured Z(f) table (' + n + (n === 1 ? ' row' : ' rows') + ') from its .maa file, which this version does not model: the fixed value of its load row (R ' + (+ld.R || 0) + ' Ω, X ' + (+ld.X || 0) + ' Ω) is used at every frequency. The table stays with the load and is saved with it.'); }
       let zr, zi;
-      if (ld.type === 1) { zr = +ld.R || 0; zi = +ld.X || 0; }
+      if (zm) [zr, zi] = zm;
+      else if (ld.type === 1) { zr = +ld.R || 0; zi = +ld.X || 0; }
       else if (ld.type === 3) [zr, zi] = chokeZ(ld, f * 1e6);
       else {
         // coil: omega*L/Q in series with jwL, optionally across its own self-capacitance Cp;
@@ -958,6 +1003,8 @@
         if (+ld.R) zr += +ld.R;
       }
       const sg = bases.map(b => partSign(b, loc.half, loc.dir));
+      // no current path through the gap: a measured load says so (the other load types stay silent, as they always were)
+      if (zm && !sg.some(x => x)) mesh.warnings.push('Load ' + (li + 1) + ' (' + ld.pos + '), a measured Z(f) table, sits on a free wire end: no current can flow through it, so it has no effect. Put it inside a wire or where two wires meet.');
       for (let i = 0; i < N; i++) if (sg[i]) for (let j = 0; j < N; j++) if (sg[j]) { Zr[i * N + j] += zr * sg[i] * sg[j]; Zi[i * N + j] += zi * sg[i] * sg[j]; }
       loadsUsed.push({ ld, sg, zr, zi });
     });
@@ -1690,13 +1737,13 @@
 
   /* ---------- MAA files ---------- */
   /* Load types. MMANA-GAL's load rows know series L/C (0) and R + jX (1); Sommerwire adds parallel L/C (2) and, in the
-   * program only, the ferrite choke (3). A .maa file never holds a 3: a choke is written as an R + jX row that stands
-   * in for it at the design frequency, plus a 'Sommerwire CHOKE' line that names that row by its place in the file.
-   * Another Sommerwire edition writes a measured impedance table the same way, as 'Sommerwire ZF' rows (and a
-   * 'Sommerwire ZFPLANE' line) on an R + jX row; this version keeps such a table with its load but does not model it.
-   * Editions number these kinds differently inside the program, so only the named lines carry a kind between them. */
+   * program only, the ferrite choke (3) and the measured Z(f) table (4). A .maa file never holds a 3 or a 4: such a
+   * load is written as an R + jX row that stands in for it at the design frequency, plus lines that name that row by
+   * its place in the file: 'Sommerwire CHOKE' for a choke, 'Sommerwire ZF' rows (and a 'Sommerwire ZFPLANE' line) for
+   * a measured table. Editions number these kinds differently inside the program (another edition has the measured
+   * table as 3), so only the named lines carry a kind between them. */
   function loadKind(type) {
-    return ['series L/C load', 'R + jX load', 'parallel L/C load (trap)', 'ferrite choke'][type] || 'load of type ' + type;
+    return ['series L/C load', 'R + jX load', 'parallel L/C load (trap)', 'ferrite choke', 'measured Z(f) load'][type] || 'load of type ' + type;
   }
   // a field of a measured table row: a plain decimal number, or NaN. Rows are kept as written, never repaired.
   const zfNumber = x => (/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(x) ? +x : NaN);
@@ -1802,8 +1849,9 @@
             model.xfmr = { topo: ['auto', 'ruthroff', 'guanella'].includes(v[0]) ? v[0] : 'auto', core: TOROIDS[v[1]] ? v[1] : 'FT240', mix: FERRITE[v[2]] ? v[2] : '43', stack: n(3) || 1,
               Np: n(4), Ns: n(5), N: n(6), lleak: n(7), cs: n(8), ccomp: v[9] === 'auto' ? 'auto' : n(9), wire: n(10) || 1, z0: n(11) || 50, vf: n(12) || 0.7, lineLoss: n(13), len: n(14), id: v.slice(15).join(', ').replace(/;/g, ',') || 'Transformer' };
           }
-          // a measured table this version does not model: one row per line, kept with its R + jX row as written
-          else if (kind === 'ZF') { const d = model.loads[+v[0] - 1]; d.zf = d.zf || []; if (v.length > 1) d.zf.push(v.slice(1).map(zfNumber)); }
+          // a measured table, one row per line: the R + jX row that stood in for it becomes the measured load (type 4).
+          // Rows are taken as written: a field that is not a number stays not a number, and the solver refuses the row.
+          else if (kind === 'ZF') { const d = model.loads[+v[0] - 1]; if (d.type !== 4) Object.assign(d, { type: 4, R: 0, X: 0, zf: [] }); if (v.length > 1) d.zf.push(v.slice(1).map(zfNumber)); }
           else if (kind === 'ZFPLANE') { if (v[1]) model.loads[+v[0] - 1].plane = v[1]; }
           else if (kind === 'TUNER') model.tuner = { type: ['none', 'ideal', 'L', 'T'].includes(v[0]) ? v[0] : '', at: v[1] === 'antenna' ? 'antenna' : 'radio', qL: +v[2] || 0, qC: +v[3] || 0, cmax: +v[4] || 0, lmax: +v[5] || 0 };
           else if (kind === 'DUTY') { model.feed = Object.assign(model.feed || {}, { duty: +v[0] > 0 ? Math.min(1, +v[0]) : 1 }, v[1] !== undefined && v[1] !== '' && Number.isFinite(+v[1]) ? { amb: +v[1] } : {}); }
@@ -1815,6 +1863,14 @@
     return model;
   }
 
+  // What a .maa file gives MMANA-GAL in place of a measured table, which it does not have: the table's value at the
+  // design frequency, or its nearest end row when the design frequency is outside it (a table that cannot be used
+  // gives 0 + j0). The table itself is in 'Sommerwire ZF' lines, which only Sommerwire reads.
+  function zfFallback(d, f) {
+    const short = z => z.map(v => +v.toPrecision(9));
+    try { return short(measuredZ(d, f, 0)); } catch (e) { /* outside the table, or no usable table */ }
+    try { const n = checkZf(d.zf, ''), end = d.zf[f < d.zf[0][0] ? 0 : n - 1]; return short([end[1], end[2]]); } catch (e) { return [0, 0]; }
+  }
   function toMAA(model) {
     const L = [];
     const f = x => (typeof x === 'number' ? (+x.toFixed(6)).toString() : String(x));
@@ -1825,6 +1881,7 @@
     L.push('*** Load ***', model.loads.length + ',\t1');
     model.loads.forEach(d => {
       if (+d.type === 3) { const z = chokeZ(d, (+model.freq || 14) * 1e6); L.push(d.pos + ',\t1,\t' + +z[0].toFixed(3) + ',\t' + +z[1].toFixed(3)); return; }
+      if (+d.type === 4) { L.push(d.pos + ',\t1,\t' + zfFallback(d, +model.freq || 14).join(',\t')); return; }
       L.push(d.type === 1 ? d.pos + ',\t1,\t' + d.R + ',\t' + d.X : d.pos + ',\t' + (d.type === 2 ? 2 : 0) + ',\t' + d.L + ',\t' + d.C + ',\t' + (d.Q || 0));
     });
     L.push('*** Segmentation ***', [model.seg.dm1, model.seg.dm2, model.seg.sc, model.seg.ec].join(',\t'));
@@ -1836,11 +1893,11 @@
     if (mat > 3) ext.push('Sommerwire MAT: ' + mat);
     model.sources.forEach((s, i) => { if (+s.ratio > 0 && +s.ratio !== 1) ext.push('Sommerwire SRC: ' + (i + 1) + ', ' + +s.ratio); });
     model.loads.forEach((d, i) => { if (d.type !== 1 && (+d.Qc > 0 || +d.Cp > 0)) ext.push('Sommerwire LOAD: ' + (i + 1) + ', ' + (+d.Qc || 0) + ', ' + (+d.Cp || 0)); });
-    // a measured table kept with its R + jX row (see parseMAA): written again under the load's present number, right
-    // after the LOAD lines as the other edition writes it (then both write the same bytes for the same model)
+    // a measured table (see parseMAA): its rows under the load's present number, right after the LOAD lines as the
+    // other edition writes them (then both write the same bytes for the same model)
     model.loads.forEach((d, i) => {
-      if (d.type !== 1 || !Array.isArray(d.zf)) return;
-      const rows = d.zf.filter(Array.isArray), plane = String(d.plane == null ? '' : d.plane).replace(/\s*[\r\n]+\s*/g, ' ').trim();
+      if (+d.type !== 4) return;
+      const rows = Array.isArray(d.zf) ? d.zf.filter(Array.isArray) : [], plane = String(d.plane == null ? '' : d.plane).replace(/\s*[\r\n]+\s*/g, ' ').trim();
       if (!rows.length) ext.push('Sommerwire ZF: ' + (i + 1));
       rows.forEach(p => ext.push('Sommerwire ZF: ' + (i + 1) + ', ' + p.join(', ')));
       if (plane) ext.push('Sommerwire ZFPLANE: ' + (i + 1) + ', ' + plane);
@@ -2002,6 +2059,6 @@
     const sg = mesh.segs[loc.seg]; return loc.half % 2 ? sg.p1 : sg.p0;
   }
 
-  root.MM = { efficiency, tunerMatch, FERRITE, TOROIDS, CURIE, XFMR_PRESETS, ferriteMu, toroid, windingZ, xfmrAnalyze, xfmrRatio, coreRise, coreLimit, HTC, chokeZ, CABLES, cableLoss, cableFit, feedLine, feedOf, boomFraction, straightGroups, complexDepth, portPoint, evalExpr, buildMesh, solve, makePattern, analyze, parseMAA, toMAA, parsePos, MATERIALS, lambdaOf, dB, C0,
+  root.MM = { efficiency, tunerMatch, FERRITE, TOROIDS, CURIE, XFMR_PRESETS, ferriteMu, toroid, windingZ, xfmrAnalyze, xfmrRatio, coreRise, coreLimit, HTC, chokeZ, measuredZ, checkZf, CABLES, cableLoss, cableFit, feedLine, feedOf, boomFraction, straightGroups, complexDepth, portPoint, evalExpr, buildMesh, solve, makePattern, analyze, parseMAA, toMAA, parsePos, MATERIALS, lambdaOf, dB, C0,
     varValue, applyVars, evalGoals, makeOptimizer };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

@@ -898,8 +898,8 @@ function numericModel() {
   return { name: m.name, freq: +m.freq, wires, sources: m.sources.map(s => ({ pos: s.pos, phase: +s.phase || 0, mag: s.mag === '' ? 1 : +s.mag, ratio: +s.ratio > 0 ? +s.ratio : 1 })),
     loads: m.loads.map(l => Object.assign({ pos: l.pos, type: +l.type | 0, L: +l.L || 0, C: +l.C || 0, Q: +l.Q || 0, Qc: +l.Qc || 0, Cp: +l.Cp || 0, R: +l.R || 0, X: +l.X || 0,
       core: l.core || 'FT240', mix: l.mix || '31', stack: +l.stack || 1, N: +l.N || 12, Cs: +l.Cs >= 0 ? +l.Cs : 3 },
-      // a measured table from a .maa file stays with its R + jX load: the solver uses the R + jX and says so
-      +l.type === 1 && Array.isArray(l.zf) ? { zf: l.zf } : {})).concat(objLoads),
+      // a measured Z(f) load takes its table along; a table left on a load set to another type stays behind
+      +l.type === 4 ? { zf: l.zf } : {})).concat(objLoads),
     xfmr: m.xfmr && m.xfmr.topo ? xfmrNumeric(m.xfmr) : null,
     tuner: m.tuner && m.tuner.type ? { type: m.tuner.type, at: m.tuner.at === 'antenna' ? 'antenna' : 'radio', qL: +m.tuner.qL || 0, qC: +m.tuner.qC || 0, cmax: +m.tuner.cmax || 0, lmax: +m.tuner.lmax || 0 } : null,
     tls: (m.tls || []).map(t => { const L = MM.evalExpr(t.len, lam); return { p1: t.p1, p2: t.p2, z0: +t.z0 || 50, vf: +t.vf || 1, len: Number.isFinite(L) && L > 0 ? L : '', rev: !!t.rev, loss: +t.loss > 0 ? +t.loss : 0, lossF: +t.lossF > 0 ? +t.lossF : 0 }; }),
