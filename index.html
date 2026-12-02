@@ -122,6 +122,7 @@ td.x button { border: 0; background: none; color: var(--muted); padding: 4px 8px
 td.x button:hover { color: var(--bad); }
 tr:last-child td { border-bottom: 0; }
 table.results td { padding: 5px 9px; font-family: var(--f-mono); font-size: 12.5px; white-space: nowrap; }
+#patMetrics th, #patMetrics td { white-space: normal; padding-inline: 6px; }
 table.results tr.latest td { background: var(--sel); }
 table.results.eff td:last-child { width: 30%; min-width: 80px; }
 table.results.eff td:first-child { white-space: normal; font-family: var(--f-body); min-width: 14em; }
@@ -236,9 +237,9 @@ footer a { color: var(--accent); }
     <div class="ro"><div class="k">Frequency</div><div class="v" id="roF">–</div></div>
     <div class="ro wide"><div class="k" id="roZK">Impedance (Ω)</div><div class="v" id="roZ">–</div></div>
     <div class="ro"><div class="k" id="roSwrK">SWR 50 Ω</div><div class="v" id="roSWR">–</div></div>
-    <div class="ro"><div class="k">Gain</div><div class="v" id="roG">–</div></div>
+    <div class="ro"><div class="k" title="Maximum total gain relative to isotropic, referenced to net power accepted at the antenna sources">Max gain</div><div class="v" id="roG">–</div></div>
     <div class="ro"><div class="k" id="roEffK">Efficiency</div><div class="v" id="roEff">–</div></div>
-    <div class="ro"><div class="k">F/B</div><div class="v" id="roFB">–</div></div>
+    <div class="ro"><div class="k" title="Total gain at the maximum compared with 180° opposite in azimuth at the same elevation">F/B</div><div class="v" id="roFB">–</div></div>
     <div class="ro"><div class="k">Elevation</div><div class="v" id="roEl">–</div></div>
     <div class="ro"><div class="k">Polarization</div><div class="v" id="roPol">–</div></div>
   </section>
@@ -471,7 +472,7 @@ footer a { color: var(--accent); }
     <div class="card">
       <div class="row" style="justify-content:space-between;align-items:center"><h2>Results</h2><button type="button" id="clearRes" class="ghost">Clear list</button></div>
       <p class="hint">Each calculation adds a row so you can compare changes. The newest row is highlighted.</p>
-      <div class="tscroll"><table class="results" id="resTbl"><thead><tr><th>#</th><th>Antenna</th><th>MHz</th><th>R Ω</th><th>jX Ω</th><th>SWR</th><th>Gain dBi</th><th>Eff %</th><th>SWR radio</th><th>System %</th><th>F/B dB</th><th>Elev °</th><th>Ground</th><th>H m</th><th title="Larger local H or V component toward maximum gain">H/V at max</th><th>Unknowns</th></tr></thead><tbody></tbody></table></div>
+      <div class="tscroll"><table class="results" id="resTbl"><thead><tr><th>#</th><th>Antenna</th><th>MHz</th><th>R Ω</th><th>jX Ω</th><th>SWR</th><th>Max gain dBi</th><th>Eff %</th><th>SWR radio</th><th>System %</th><th>F/B dB</th><th>Elev °</th><th>Ground</th><th>H m</th><th title="Larger local H or V component toward maximum gain">H/V at max</th><th>Unknowns</th></tr></thead><tbody></tbody></table></div>
       <div id="srcRes"></div>
       <div id="effRes"></div>
       <div id="heatRes"></div>
@@ -494,7 +495,6 @@ footer a { color: var(--accent); }
         <div class="fld"><span id="elTitle">Elevation</span><div class="canvasbox polar"><canvas id="elPlot"></canvas></div></div>
       </div>
       <div class="legend" id="patLegend"></div>
-      <p class="hint" id="patPolDetail"></p>
       <p class="hint">Scale: dB relative to the maximum, rings at −3, −6, −10, −20 and −30 dB. Azimuth 0° is the +X axis, counter-clockwise, matching the top view.</p>
     </div>
     <div class="card">
@@ -510,6 +510,11 @@ footer a { color: var(--accent); }
       <div class="canvasbox view3d" id="ffBox"><canvas id="ff3d"></canvas><div class="overlay-note">Drag to rotate · wheel or pinch to zoom</div></div>
       <div class="legend" id="ffLegend"></div>
       <p class="hint">Same scale as the plots above: distance from the centre is dB relative to the maximum, down to −40 dB, sampled every 5°. It follows the polarization chosen above (“All three” shows the total field). The H/V overlay shows both component surfaces on that same scale.</p>
+    </div>
+    <div class="card">
+      <h2>Pattern readouts</h2>
+      <p class="hint" id="patPolDetail"></p>
+      <div class="stack" id="patMetrics"></div>
     </div>
   </section>
 
@@ -1057,12 +1062,12 @@ function renderReadout() {
     $('#roEff').title = (chain ? 'Radiated power over the power from the radio (' : 'Radiated power over the power at the feed point (') + fmt(10 * Math.log10(Math.max(sys, 1e-9)), 2) + ' dB). ' +
       (chain ? 'The antenna alone: ' + effPct(r.eff.rad) + ' %; ' + ch.st.map(x => nm[x.key] + ' passes on ' + effPct(x.eta) + ' %').join('; ') + '. ' : 'Feed line, balun and tuner losses are not included. ') + 'The breakdown is on the Calculate tab.';
   } else set('#roEff', '–');
-  set('#roFB', r.ground === 0 && Math.abs(r.fb) < 0.05 ? fmt(r.fb, 1) + ' <small>dB</small>' : fmt(r.fb, 1) + ' <small>dB</small>');
+  set('#roFB', fmt(r.fb, 1) + ' <small>dB</small>');
   set('#roEl', fmt(r.el, 1) + '<small>°</small>');
   const s = r.patternSummary, pol = s && s.polarization;
   if (pol) {
     set('#roPol', (s.approx || s.coarse || s.overUnity ? '≈ ' : '') + pol.label);
-    $('#roPol').title = 'Share of whole-pattern power: H ' + fmt(100 * pol.hFraction, 1) + '%, V ' + fmt(100 * pol.vFraction, 1) + '%.';
+    $('#roPol').title = 'Whole-pattern power · H ' + fmt(100 * pol.hFraction, 1) + '%, V ' + fmt(100 * pol.vFraction, 1) + '%.';
   } else {
     const local = { Horizontal: 'H at max', Vertical: 'V at max' }[r.pol];
     set('#roPol', s === null || !(r.Pin > 0) || !local ? '–' : local);
@@ -2172,8 +2177,32 @@ function drawPolar(cv, series, half, ref) {
     c.stroke(); c.setLineDash([]);
   }
 }
+function patternMetricsHtml(s) {
+  const approx = s.approx || s.coarse || s.overUnity ? '≈ ' : '';
+  const value = db => Number.isFinite(db) ? approx + fmt(db, 2) : '–';
+  const direction = (p, total) => +p.el.toFixed(2) + '° / ' +
+    (total && Math.abs(p.el) === 90 ? 'any az' : +p.az.toFixed(2) + '°');
+  const row = (label, mean, peak, total) => '<tr><td>' + label + '</td><td>' + value(mean) + '</td><td>' +
+    value(peak && peak.db) + '</td><td>' + (peak ? direction(peak, total) : '–') + '</td></tr>';
+  const band = b => b.el0 + '–' + b.el1 + '°';
+  let rows = row('H peak (φ)', null, s.peaks.h) + row('V peak (θ)', null, s.peaks.v);
+  if (s.low) {
+    rows += row(band(s.low) + ' · V', s.low.v.meanDb, s.low.v.peak) + row(band(s.low) + ' · H', s.low.h.meanDb, s.low.h.peak);
+    rows += row(band(s.high) + ' · total', s.high.total.meanDb, s.high.total.peak, true);
+  }
+  const rdf = s.rdf;
+  let noise = '<b>All-sky RDF</b> ' + value(rdf.allSky.db) + ' dB (visible sky, 4π reference).';
+  if (rdf.lowAngleNoise) noise += ' <b>Low-angle noise RDF</b> ' + value(rdf.lowAngleNoise.db) + ' dB (mean over 0–30°).';
+  return '<div class="tscroll"><table class="results" aria-label="Far-field gains"><thead><tr><th>Component</th><th>Mean dBi</th>' +
+    '<th>Peak dBi</th><th>Peak el / az</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+    '<p class="hint">' + (s.low ? 'Whole-sky peaks cover the upper hemisphere. Window means use linear gain weighted by solid angle.' :
+      'Free space uses the full sphere for the component peaks and all-sky RDF.') + '</p><p class="hint">' + noise +
+    ' The desired direction is the total maximum at ' + direction(s.desired, true) + ' (el / az).</p>';
+}
+
 function renderPatternSummary(r) {
   const box = $('#patPolDetail'), s = r.patternSummary;
+  $('#patMetrics').innerHTML = s && s.rdf ? patternMetricsHtml(s) : '';
   if (!s) { box.textContent = 'Whole-pattern figures are unavailable for this result.'; return; }
   const p = s.polarization;
   const atMax = db => db > -300 ? fmt(db, 2) + ' dBi' : 'below the gain floor';
@@ -2189,11 +2218,12 @@ function renderPatternSummary(r) {
 let samplingPattern = null;
 function showPatternSummary(r) {
   const box = $('#patPolDetail');
-  if (!r || !r.field) { samplingPattern = null; box.textContent = ''; return; }
-  if (r.patternSummary !== undefined) { renderPatternSummary(r); return; }
+  if (r && r.patternSummary !== undefined) { renderPatternSummary(r); return; }
+  if (!r || !r.field) { samplingPattern = null; box.textContent = ''; $('#patMetrics').replaceChildren(); return; }
   if (samplingPattern === r) return;
   samplingPattern = r;
   box.textContent = 'Sampling the far field…';
+  $('#patMetrics').replaceChildren();
   const scan = MM.patternSummary(r);
   function next() {
     if (samplingPattern !== r) return;
@@ -2207,7 +2237,7 @@ function showPatternSummary(r) {
     renderPatternSummary(r);
     renderReadout();
   }
-  setTimeout(next, 0);
+  requestAnimationFrame(() => setTimeout(next, 0));
 }
 
 function drawPatterns() {

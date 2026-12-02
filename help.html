@@ -65,6 +65,8 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f
   <a class="sub" href="#m-seg">Segmentation</a>
   <a class="sub" href="#m-ground">Ground models</a>
   <a class="sub" href="#m-ff">Far field and gain</a>
+  <a class="sub" href="#m-pol">Pattern polarization</a>
+  <a class="sub" href="#m-angle">Angle windows and RDF</a>
   <a class="sub" href="#m-eff">Antenna efficiency</a>
   <a class="sub" href="#m-feed">Feed line</a>
   <a class="sub" href="#m-xfmr">Ununs, baluns and chokes</a>
@@ -163,8 +165,9 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f
 <h3 id="h-pattern">Far field tab</h3>
 <ul>
   <li>Azimuth and elevation plots in dB relative to the maximum (rings at −3, −6, −10, −20, −30 dB). The azimuth cut is at the elevation of maximum gain; the elevation cut is toward the azimuth of maximum gain.</li>
-  <li>Choose total, horizontal, vertical or all three traces. <b>H/V overlay</b> draws just the two components against the same total-gain reference, in both cuts and the 3D pattern. <b>Hold for comparison</b> adds the held total cut as a dashed line. With a held pattern the two cuts use the larger total maximum as their reference. <b>Clear held</b> removes the comparison.</li>
+  <li>Choose total, horizontal, vertical or all three traces. <b>H/V overlay</b> draws just the two components in both cuts and in 3D. They share a total-gain reference within each plot. <b>Hold for comparison</b> adds the held total cut as a dashed line. With a held pattern the cuts use the larger total maximum as their reference. The 3D surfaces use the current pattern’s total maximum. <b>Clear held</b> removes the comparison.</li>
   <li><b>3D pattern</b>: drag to rotate, wheel or pinch to zoom, sampled every 5°, down to −40 dB.</li>
+  <li>The <b>Pattern readouts</b> table gives the independent H and V peaks, gain by elevation range over ground, and receiving directivity factor (RDF). See <a href="#m-angle">Angle windows and RDF</a> for their references.</li>
 </ul>
 
 <h3 id="h-sweep">Frequency sweep</h3>
@@ -230,14 +233,24 @@ Two workable stand-ins: leave the radials out, put the vertical on the ground an
 <ul>
   <li>The far field is the sum of the radiation of all half segments. Over ground, each contribution is reflected with the Fresnel coefficients for vertical and horizontal polarization at the angle of the ray (space wave). Over perfect ground the reflection is ±1.</li>
   <li>Gain is in dBi, relative to the net power accepted by all sources together, so wire loss, load loss, line loss and (with Sommerfeld) ground loss lower it; mismatch loss at the transmitter is not included. Power lost to the ground and to the surface wave does not show up in the sky-wave pattern.</li>
-  <li>The maximum is found on a 5° grid and refined down to 0.25°. F/B compares the maximum with the direction 180° away in azimuth at the same elevation.</li>
+  <li><b>Max gain</b> is the total-field maximum, found on a 5° grid and refined down to 0.25°. F/B compares the maximum with the direction 180° away in azimuth at the same elevation.</li>
 </ul>
 
 <h3 id="m-pol">Pattern polarization</h3>
 <ul>
   <li>H (φ) and V (θ) are the local spherical components. At the horizon V is vertical. At the zenith or nadir both components are horizontal in space and their split depends on the azimuth basis. Total gain is the sum of their linear power gains.</li>
   <li>Before the Far field tab samples the sky, the strip identifies the larger component toward the total maximum as “H at max” or “V at max”. The H/V at max column in the calculation history always refers to that direction.</li>
-  <li>Opening Far field integrates the local H and V powers over all azimuths and the full visible sky. The samples are 1° apart in elevation and 4° apart in azimuth, from the horizon over ground or from −90° in free space. Linear gain is weighted by solid angle. The strip shows <b>Mixed H+V</b> when the integrated powers are within 3 dB, <b>Mostly H</b> or <b>Mostly V</b> from 3 dB, and <b>Horizontal</b> or <b>Vertical</b> from 20 dB. The Far field tab gives both percentages and the local gains toward the maximum. Changing the plot selection only redraws the pattern.</li>
+  <li>Opening Far field integrates the local H and V powers over all azimuths and the full visible sky. The samples are 1° apart in elevation and 4° apart in azimuth, from the horizon over ground or from −90° in free space. Linear gain is weighted by solid angle. The strip shows <b>Mixed H+V</b> when the integrated powers are less than 3 dB apart, <b>Mostly H</b> or <b>Mostly V</b> from 3 dB, and <b>Horizontal</b> or <b>Vertical</b> from 20 dB. The Far field tab gives both percentages and the local gains toward the maximum. Changing the plot selection only redraws the pattern.</li>
+</ul>
+
+<h3 id="m-angle">Angle windows and RDF</h3>
+<ul>
+  <li>The <a href="#m-ff">antenna gain reference</a> and any ground gain limit apply to every direction and component. The separate radio feed line, transformer and tuner have their own efficiency readouts.</li>
+  <li><b>H peak</b> and <b>V peak</b> search the visible sky independently. Each search starts at its strongest sample and refines the direction in steps down to 0.25°. Near the poles a component’s azimuth describes the local φ/θ basis. At either pole a total-field peak has no unique azimuth.</li>
+  <li>Over ground the <b>5–30°</b> window gives the mean and refined peak of each component, with refinement confined to that window. The <b>60–90°</b> window gives the mean total gain and its largest sky sample. All window edges are included. Each mean integrates linear power gain over all azimuths and divides by the window’s solid angle before conversion to dBi. The 1° × 4° grid counts the azimuth seam once and integrates between elevation rings with the cos(elevation) weight. Free space uses the full sphere for the component peaks and all-sky RDF.</li>
+  <li><b>All-sky RDF</b> is 10 log<sub>10</sub> of total gain toward the total maximum divided by the visible-sky integral of total gain normalized to 4π. The assumed noise is unpolarized and uniform per unit solid angle. Over ground the integral covers the upper hemisphere. The 4π reference gives a figure 3.01 dB above one calculated with a hemispheric mean.</li>
+  <li><b>Low-angle noise RDF</b> uses the same desired direction and the mean total gain over 0–30° above ground, normalized to that band’s solid angle (π sr). The two RDF figures describe different assumed noise distributions. A uniform gain scale cancels in each ratio. Propagation and local noise conditions require independent information.</li>
+  <li>“≈” marks a pattern using mirror currents with real-ground reflection, a sky grid whose largest sample is more than 1 dB below the refined total maximum, or a radiated-power integral more than 5% above accepted power. An unresolved component or noise reference gives a dash.</li>
 </ul>
 
 <h3 id="m-loss">Wire loss and loads</h3>

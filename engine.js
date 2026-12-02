@@ -1245,10 +1245,36 @@
     return { h: 2 * Math.PI * h, v: 2 * Math.PI * v };
   }
 
+  function largerPeak(best, g, el, az) {
+    return g > (best ? best.g : 1e-30) ? { g, el, az } : best;
+  }
+  function peakReading(best) {
+    return best && { db: dB(best.g), el: best.el, az: best.az };
+  }
+  // Refine from this component's strongest sky sample, staying inside the window.
+  function* refinePeak(best, component, lo, hi, gain) {
+    if (!best) return null;
+    for (const step of [2, 1, 0.5, 0.25]) {
+      const centre = best;
+      for (let i = -3; i <= 3; i++) {
+        const el = centre.el + i * step;
+        if (el < lo || el > hi) continue;
+        for (let j = -3; j <= 3; j++) {
+          const az = (centre.az + j * step + 360) % 360, g = gain(el, az)[component];
+          if (g > best.g * (1 + 1e-9)) best = { g, el, az };
+        }
+      }
+      yield;
+    }
+    return peakReading(best);
+  }
+
   // Optional scan of an already solved pattern. Yield after each ring so the display
   // can paint the impedance first and abandon work when another result is selected.
   function* patternSummary(result, gain = patternGain(result.field)) {
-    const lo = result.ground > 0 ? 0 : -90, rings = [];
+    const grounded = result.ground > 0, lo = grounded ? 0 : -90, rings = [];
+    const low0 = 5, low1 = 30, high0 = 60;
+    let bestH = null, bestV = null, lowH = null, lowV = null, highTotal = null;
     let gridMax = 0;
     for (let el = lo; el <= 90; el++) {
       let sumH = 0, sumV = 0;
@@ -1258,6 +1284,13 @@
         if (!(h >= 0 && v >= 0 && Number.isFinite(h + v))) return null;
         sumH += h; sumV += v;
         gridMax = Math.max(gridMax, h + v);
+        bestH = largerPeak(bestH, h, el, az);
+        bestV = largerPeak(bestV, v, el, az);
+        if (grounded && el >= low0 && el <= low1) {
+          lowH = largerPeak(lowH, h, el, az);
+          lowV = largerPeak(lowV, v, el, az);
+        }
+        if (grounded && el >= high0) highTotal = largerPeak(highTotal, h + v, el, az);
       }
       rings.push({ el, h: sumH / 90, v: sumV / 90 });
       yield;
@@ -1271,8 +1304,27 @@
     if (gap >= 20 - 1e-12) label = diff > 0 ? 'Horizontal' : 'Vertical';
     else if (gap >= 3 - 1e-12) label = diff > 0 ? 'Mostly H' : 'Mostly V';
     const skyPower = total / (4 * Math.PI);
-    return { polarization: { label, hFraction, vFraction }, skyPower, approx: !!result.approx,
-      coarse: result.gain - dB(gridMax) > 1, overUnity: skyPower > 1.05 };
+    const desired = { el: result.el, az: result.az }, front = gain(desired.el, desired.az);
+    const db = g => g > 1e-30 && Number.isFinite(g) ? dB(g) : null;
+    const frontDb = db(front.h + front.v);
+    function rdf(mean, el0, el1, reference) {
+      const meanDb = db(mean);
+      return { db: frontDb !== null && meanDb !== null ? frontDb - meanDb : null, meanDb, el0, el1, reference };
+    }
+    const peaks = { h: yield* refinePeak(bestH, 'h', lo, 90, gain), v: yield* refinePeak(bestV, 'v', lo, 90, gain) };
+    const out = { polarization: { label, hFraction, vFraction }, skyPower, approx: !!result.approx,
+      coarse: result.gain - dB(gridMax) > 1, overUnity: skyPower > 1.05, desired, peaks, low: null, high: null,
+      rdf: { allSky: rdf(skyPower, lo, 90, '4pi'), lowAngleNoise: null } };
+    if (grounded) {
+      const sr = (a, b) => 2 * Math.PI * (Math.sin(b * Math.PI / 180) - Math.sin(a * Math.PI / 180));
+      const low = bandPower(rings, low0, low1), high = bandPower(rings, high0, 90), noise = bandPower(rings, 0, low1);
+      out.low = { el0: low0, el1: low1,
+        h: { meanDb: db(low.h / sr(low0, low1)), peak: yield* refinePeak(lowH, 'h', low0, low1, gain) },
+        v: { meanDb: db(low.v / sr(low0, low1)), peak: yield* refinePeak(lowV, 'v', low0, low1, gain) } };
+      out.high = { el0: high0, el1: 90, total: { meanDb: db((high.h + high.v) / sr(high0, 90)), peak: peakReading(highTotal) } };
+      out.rdf.lowAngleNoise = rdf((noise.h + noise.v) / sr(0, low1), 0, low1, 'domain');
+    }
+    return out;
   }
 
   /* ---------- ferrite: ununs, baluns and chokes ----------
