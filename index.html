@@ -924,7 +924,11 @@ self.onmessage = (e) => {
     return;
   }
   try {
-    if (kind === 'calc') self.postMessage({ id, ok: true, data: pack(model, f) });
+    if (kind === 'calc') {
+      const solved = MM.solveFeed(model, f), z = packImpedance(solved, model);
+      self.postMessage({ id, progress: z });
+      self.postMessage({ id, ok: true, data: packDetail(solved, model, z) });
+    }
     else if (kind === 'sweep') {
       const fl = e.data.freqs || Array.from({ length: n }, (_, i) => (n === 1 ? from : from + (to - from) * i / (n - 1)));
       const pts = [];
@@ -950,10 +954,14 @@ self.onmessage = (e) => {
 function tunPt(t) { return t && { eta: t.eta, at: t.at, type: t.type, ok: t.ok, swrIn: t.swrIn }; }
 function feedPt(d) { return d && { R: d.R, X: d.X, swr: d.swr, eta: d.eta }; }
 function effPt(e) { return e && { rad: e.rad, ground: e.ground, cond: e.wire + e.ins, load: e.load, line: e.line, approx: e.approx }; }
-function pack(model, f) {
-  const a = MM.analyze(model, f, { eff: true });
-  const r = a.res, g = model.ground.type;
+function packImpedance(a, model) {
+  const r = a.res;
   const segs = r.mesh.segs.map((s, i) => [s.p0[0], s.p0[1], s.p0[2], s.p1[0], s.p1[1], s.p1[2], r.segCur[i].mag]);
+  return { f: a.f, R: a.R, X: a.X, swr: a.swr, z0: a.z0, feed: a.feed, xfmr: a.xfmr, tuner: a.tuner,
+    N: r.N, nseg: segs.length, sources: r.sources, Pin: r.Pin, segs, earthed: r.earthed, ground: model.ground.type, height: model.ground.height };
+}
+function packDetail(solved, model, z) {
+  const a = MM.finishAnalysis(model, solved, { eff: true }), g = model.ground.type;
   const az = [], el = [];
   const toDb = x => MM.dB(x);
   for (let d = 0; d <= 360; d += 1) { const G = a.pat.gain(a.el, d); az.push([d, toDb(G.tot), toDb(G.h), toDb(G.v)]); }
@@ -968,8 +976,8 @@ function pack(model, f) {
   for (let d = 0; d < 360; d += 5) gAzs.push(d);
   for (const e of gEls) for (const d of gAzs) { const G = a.pat.gain(e, d); gT.push(toDb(G.tot)); gH.push(toDb(G.h)); gV.push(toDb(G.v)); }
   const grid = { els: gEls, azs: gAzs, tot: gT, h: gH, v: gV };
-  return { grid, f, R: a.R, X: a.X, swr: a.swr, z0: a.z0, approx: a.approx, capDb: a.capDb, gain: a.gain, gainH: a.gainH, gainV: a.gainV, fb: a.fb, el: a.el, az: a.az, pol: a.pol,
-    N: r.N, nseg: r.mesh.segs.length, sources: r.sources, Pin: r.Pin, eff: a.eff, feed: a.feed, xfmr: a.xfmr, tuner: a.tuner, segs, cutAz: az, cutEl: el, warnings: r.warnings, earthed: r.earthed, ground: g, height: model.ground.height };
+  return { ...z, grid, approx: a.approx, capDb: a.capDb, gain: a.gain, gainH: a.gainH, gainV: a.gainV,
+    fb: a.fb, el: a.el, az: a.az, pol: a.pol, eff: a.eff, cutAz: az, cutEl: el, warnings: a.res.warnings };
 }`;
 let worker = null, workerUrl = null;
 const pending = new Map();
@@ -979,23 +987,48 @@ function onWorkerMsg(e) {
   pending.delete(e.data.id);
   e.data.ok ? p.resolve(e.data.data) : p.reject(new Error(e.data.error));
 }
-function makeWorker() { const w = new Worker(workerUrl); w.onmessage = onWorkerMsg; return w; }
+function makeWorker() {
+  const w = new Worker(workerUrl);
+  w.onmessage = onWorkerMsg;
+  w.onerror = () => {
+    w.terminate();
+    if (worker === w) { worker = null; workerUrl = null; }
+    for (const [id, p] of pending) if (p.worker === w) {
+      pending.delete(id);
+      p.reject(Object.assign(new Error('A background worker failed.'), { workerLost: true }));
+    }
+  };
+  return w;
+}
 async function startWorker() {
   try {
     const src = await (await fetch('engine.js')).text();
     workerUrl = URL.createObjectURL(new Blob([src + '\n' + WORKER_SRC], { type: 'text/javascript' }));
     worker = makeWorker();
-    worker.onerror = () => { worker = null; };
   } catch (e) { worker = null; workerUrl = null; }
 }
 const snapOpt = (o, maxEval) => ({ evals: o.evals, maxEval, best: o.best && { cost: o.best.cost, vals: o.best.vals, per: o.best.per }, start: o.start, history: o.history, switched: o.switched || 0 });
 // main-thread fallback mirrors the worker
-const fallback = (() => { const self = { postMessage: () => {} }; let fn; try { fn = new Function('self', 'MM', WORKER_SRC + '; return { pack, effPt, feedPt, tunPt };')(self, MM); } catch (e) { fn = null; } return fn; })();
+const fallback = (() => { const self = { postMessage: () => {} }; let fn; try { fn = new Function('self', 'MM', WORKER_SRC + '; return { packImpedance, packDetail, effPt, feedPt, tunPt };')(self, MM); } catch (e) { fn = null; } return fn; })();
+// On the page thread, sample the far field after a frame can show the impedance.
+function afterImpedancePaint(fn) {
+  if (document.hidden) { setTimeout(fn, 0); return; }
+  const frame = requestAnimationFrame(next);
+  document.addEventListener('visibilitychange', next);
+  function next() {
+    cancelAnimationFrame(frame);
+    document.removeEventListener('visibilitychange', next);
+    setTimeout(fn, 0);
+  }
+}
 function job(msg, onProgress, w) {
   const id = ++S.seq;
   w = w || worker;
   if (msg.kind === 'opt') S.opt.jobId = id;
-  if (w) return new Promise((resolve, reject) => { pending.set(id, { resolve, reject, onProgress }); w.postMessage(Object.assign({ id }, msg)); });
+  if (w) return new Promise((resolve, reject) => {
+    pending.set(id, { worker: w, resolve, reject, onProgress });
+    try { w.postMessage(Object.assign({ id }, msg)); } catch (e) { pending.delete(id); reject(e); }
+  });
   return new Promise((resolve, reject) => setTimeout(() => {
     try {
       if (msg.kind === 'opt') {
@@ -1009,7 +1042,14 @@ function job(msg, onProgress, w) {
         };
         return tick();
       }
-      if (msg.kind === 'calc') return resolve(fallback.pack(msg.model, msg.f));
+      if (msg.kind === 'calc') {
+        const solved = MM.solveFeed(msg.model, msg.f), z = fallback.packImpedance(solved, msg.model);
+        const detail = () => {
+          try { resolve(fallback.packDetail(solved, msg.model, z)); } catch (e) { reject(e); }
+        };
+        if (!onProgress) return detail();
+        onProgress(z); return afterImpedancePaint(detail);
+      }
       if (msg.kind === 'sweep') {
         const pts = [];
         for (const fi of msg.freqs) { const a = MM.analyze(msg.model, fi, { eff: true }); pts.push({ f: fi, R: a.R, X: a.X, swr: a.swr, gain: a.gain, fb: a.fb, el: a.el, approx: a.approx, eff: fallback.effPt(a.eff), feed: fallback.feedPt(a.feed), xf: a.xfmr && { eta: a.xfmr.eta }, tun: fallback.tunPt(a.tuner) }); }
@@ -1046,6 +1086,12 @@ function renderReadout() {
   $('#roZ').title = fdl ? 'Through ' + fdl.len + ' m of ' + fdl.cable + '. At the feed point: ' + fmt(r.R, 1) + (r.X >= 0 ? ' + j' : ' − j') + fmt(Math.abs(r.X), 1) + ' Ω, SWR ' + (r.swr < 100 ? fmt(r.swr, 2) : '> 99') + '.' : '';
   $('#roSwrK').textContent = (tr ? 'SWR into the tuner ' : fdl ? 'SWR at radio ' : 'SWR ') + (+r.z0).toFixed(0) + ' Ω';
   set('#roSWR', Number.isFinite(sw) && sw < 100 ? fmt(sw, 2) : '> 99', swrClass(sw));
+  if (!r.grid) {
+    for (const id of ['#roG', '#roEff', '#roFB', '#roEl', '#roPol']) {
+      set(id, '–'); $(id).title = fieldMessage(r);
+    }
+    return;
+  }
   set('#roG', (r.approx ? '≈ ' : '') + fmt(r.gain, 2) + ' <small>dBi</small>');
   $('#roG').title = r.approx ? 'Approximate: currents over a perfect mirror, pattern over real ground' + (r.capDb > 0 ? '; limited by ' + r.capDb.toFixed(1) + ' dB so radiated power does not exceed input power' : '') + '. See the warning on the Calculate tab.' : '';
   if (r.eff) {
@@ -1059,6 +1105,7 @@ function renderReadout() {
   set('#roFB', r.ground === 0 && Math.abs(r.fb) < 0.05 ? fmt(r.fb, 1) + ' <small>dB</small>' : fmt(r.fb, 1) + ' <small>dB</small>');
   set('#roEl', fmt(r.el, 1) + '<small>°</small>');
   set('#roPol', r.pol);
+  for (const id of ['#roFB', '#roEl', '#roPol']) $(id).title = '';
 }
 
 /* ---------------- tables ---------------- */
@@ -1140,7 +1187,12 @@ function loadModel(m, keepFreq) {
 }
 
 /* ---------------- edits ---------------- */
-let calcTimer = null;
+let calcTimer = null, calcVersion = 0, selectedCalc = null, activeCalc = null;
+function invalidateCalculation(modelEdited) {
+  if (calcTimer !== null) { clearTimeout(calcTimer); calcTimer = null; }
+  selectedCalc = null;
+  if (modelEdited) calcVersion++;
+}
 // what the radio-to-antenna sections can do with this many sources, said where you set them
 function renderChainNotes() {
   const m = S.model; if (!m || !m.sources || !m.feed || !m.tuner) return;
@@ -1152,6 +1204,7 @@ function renderChainNotes() {
   if (!many && f > 120 && (m.xfmr || hasChoke)) note('#xNote', true, 'The Fair-Rite ferrite data stop at 120 MHz; at ' + fmt(f, 1) + ' MHz the unun, balun or choke uses the 120 MHz values, so its loss and impedance are rough guesses.');
 }
 function changed(immediate, modelEdited = true) {
+  invalidateCalculation(modelEdited);
   renderChainNotes();
   if (modelEdited) invalidateSweep();
   S.dirty = true;
@@ -1159,7 +1212,7 @@ function changed(immediate, modelEdited = true) {
   setStatus('stale', 'Press Calculate to update the results.');
   drawView();
   if (!$('#varTbl').contains(document.activeElement)) renderVars();
-  if ($('#autoCalc').checked) { clearTimeout(calcTimer); calcTimer = setTimeout(calculate, immediate ? 0 : 350); }
+  if ($('#autoCalc').checked) calcTimer = setTimeout(() => { if ($('#autoCalc').checked) calculate(); }, immediate ? 0 : 350);
 }
 document.addEventListener('input', e => {
   const t = e.target; if (!t.dataset || !t.dataset.t) return;
@@ -1329,38 +1382,78 @@ $('#iW').oninput = e => { S.model.ins.wires = e.target.value; changed(); };
 MM.MATERIALS.forEach((m, i) => { const o = document.createElement('option'); o.value = i; o.textContent = m.name; $('#cMat').appendChild(o); });
 
 /* ---------------- calculate ---------------- */
-// One calculation at a time. A request that arrives while one runs is remembered and runs next,
-// so dragging in the editor gives a steady stream of fresh results instead of a queue.
-// Live calculations (during a drag) do not add rows to the results list.
-async function calculate(opts) {
-  const live = !!(opts && opts.live === true);
+// Keep only the latest requested frequency. Selecting a frequency already in flight
+// reattaches to it, including while its field is still being sampled.
+function calculate(opts) {
   clearTimeout(calcTimer);
-  if (S.calcBusy) { if (S.calcAgain !== 'full') S.calcAgain = live ? 'live' : 'full'; return; }
+  const live = opts && opts.live === true;
+  if (!S.model.wires.length) {
+    S.last = null; showCalculation(null); setStatus('idle', 'No wires yet: add them on the Geometry tab or draw them in the 3D editor, then add a source.'); return;
+  }
   let model;
-  // a new, empty design: nothing to solve yet, and the old numbers must not linger in the strip
-  if (!S.model.wires.length) { S.last = null; renderReadout(); renderResults(); setStatus('idle', 'No wires yet: add them on the Geometry tab or draw them in the 3D editor, then add a source.'); return; }
   try { model = numericModel(); } catch (e) { setStatus('err', e.message); return; }
-  const key = JSON.stringify(model);
-  S.calcBusy = true;
+  const f = S.calcFreq;
+  const entry = activeCalc && activeCalc.version === calcVersion && activeCalc.f === f
+    ? activeCalc : { model, f, version: calcVersion };
+  selectedCalc = entry;
+  entry.live = live;
+  entry.drag = live && ED.drag;
   if (!live) setStatus('busy', 'Solving…');
+  if (entry.preview) showImpedance(entry);
+  runSelected();
+}
+
+function fieldMessage(r) {
+  return r.fieldError ? 'Far field unavailable: ' + r.fieldError : S.dirty ? 'Calculate to update the far field.' : 'Computing the far field…';
+}
+
+function showCalculation(r) {
+  S.last = r;
+  $('#holdBtn').disabled = !(r && r.grid);
+  $('#warnList').replaceChildren();
+  for (const warning of (r && r.warnings || [])) {
+    const li = document.createElement('li'); li.textContent = warning; $('#warnList').appendChild(li);
+  }
+  renderReadout(); renderResults(); drawView(); drawPatterns(); drawSmith(); drawEdPolar();
+}
+
+function showImpedance(entry) {
+  S.dirty = entry.version !== calcVersion;
+  showCalculation(entry.preview);
+  setStatus(S.dirty ? 'stale' : 'busy', fieldMessage(entry.preview));
+}
+
+async function runSelected() {
+  if (activeCalc || !selectedCalc) return;
+  const entry = activeCalc = selectedCalc;
+  const current = () => entry === selectedCalc;
+  // During a continuous drag, keep showing completed live frames until the pointer is released.
+  const visible = () => current() || (entry.drag && ED.drag === entry.drag && selectedCalc && selectedCalc.live);
+  const progress = z => { entry.preview = z; if (visible()) showImpedance(entry); };
+  const msg = { kind: 'calc', model: entry.model, f: entry.f };
+  const t0 = performance.now();
   try {
-    const t0 = performance.now();
-    const r = await job({ kind: 'calc', model, f: S.calcFreq });
+    let r;
+    try { r = await job(msg, progress); } catch (e) {
+      if (!e.workerLost || !current()) throw e;
+      r = await job(msg, progress);
+    }
+    if (!visible()) return;
     r.name = S.model.name; r.ms = performance.now() - t0;
-    S.last = r;
-    let now = null; try { now = JSON.stringify(numericModel()); } catch (e) { now = null; }
-    S.dirty = now !== key;
-    if (!live) { S.history.unshift(r); if (S.history.length > 40) S.history.pop(); renderResults(); }
-    renderReadout(); drawView(); drawPatterns(); drawSmith(); drawEdPolar();
+    S.dirty = !current();
+    if (!entry.live) { S.history.unshift(r); if (S.history.length > 40) S.history.pop(); }
+    showCalculation(r);
     const mirrorNote = r.ground === 2 && r.earthed && r.earthed.length ? ' · impedance over the perfect mirror because ' + r.earthed.slice(0, 4).map(w => 'w' + (w + 1)).join(', ') + (r.earthed.length > 4 ? ' …' : '') + (r.earthed.length > 1 ? ' touch' : ' touches') + ' the ground' : '';
-    setStatus(S.dirty ? 'stale' : 'ok', (live ? 'Live while editing · ' : '') + r.nseg + ' segments, ' + r.N + ' unknowns, ' + Math.round(r.ms) + ' ms' + mirrorNote + (r.warnings.length ? ' · ' + r.warnings.length + ' warning(s) on the Calculate tab' : ''));
-    $('#warnList').innerHTML = r.warnings.map(w => '<li></li>').join('');
-    $$('#warnList li').forEach((li, i) => li.textContent = r.warnings[i]);
+    setStatus(S.dirty ? 'stale' : 'ok', (entry.live ? 'Live while editing · ' : '') + r.nseg + ' segments, ' + r.N + ' unknowns, ' + Math.round(r.ms) + ' ms' + mirrorNote + (r.warnings.length ? ' · ' + r.warnings.length + ' warning(s) on the Calculate tab' : ''));
   } catch (e) {
-    setStatus('err', e.message);
+    if (current()) {
+      if (entry.preview) { entry.preview.fieldError = e.message; showCalculation(entry.preview); }
+      setStatus('err', e.message);
+    }
   } finally {
-    S.calcBusy = false;
-    if (S.calcAgain) { const k = S.calcAgain; S.calcAgain = null; calculate(k === 'live' ? { live: true } : undefined); }
+    if (current()) selectedCalc = null;
+    activeCalc = null;
+    runSelected();
   }
 }
 $('#calcBtn').onclick = calculate;
@@ -1489,7 +1582,7 @@ function renderEffBreakdown(r) {
     (notIn.length ? 'Not included: ' + notIn.join(', ') + '; choose them on the Calculate tab.' : '') + '</p>';
   $('#heatRes').innerHTML = heatSection(r, e, pw, duty, ch, amb);
 }
-$('#clearRes').onclick = () => { S.history = S.last ? [S.last] : []; renderResults(); };
+$('#clearRes').onclick = () => { S.history = S.last && S.last.grid ? [S.last] : []; renderResults(); };
 
 /* ---------------- canvas helpers ---------------- */
 function prep(canvas) {
@@ -1688,7 +1781,9 @@ function dragMove(sx, sy) {
     let np; const e = hitEnd(sx, sy, p => same(p, d.orig));
     if (e) np = e.p;
     else { const h = planeHit(sx, sy, d.orig[pl.k]); if (!h) return; np = gridSnap(h, d.orig[pl.k]); }
-    back(); d.group.forEach(([i, k]) => setEnd(S.model.wires[i], k, np));
+    if (same(np, d.position || d.orig)) return;
+    d.position = np;
+    back(); if (!same(np, d.orig)) d.group.forEach(([i, k]) => setEnd(S.model.wires[i], k, np));
     ED.hover = { kind: e ? 'end' : 'grid', p: np };
   } else {
     if (!d.grab) return;
@@ -1696,14 +1791,18 @@ function dragMove(sx, sy) {
     const delta = v3.sub(h, d.grab);
     if ($('#edSnap').checked) pl.ax.forEach(k => { delta[k] = Math.round(delta[k] / ED.step) * ED.step; });
     delta[pl.k] = 0;
-    back(); d.groups.forEach(([p, g]) => { const np = v3.add(p, delta); g.forEach(([i, k]) => setEnd(S.model.wires[i], k, np)); });
+    if (same(delta, d.position || [0, 0, 0])) return;
+    d.position = delta;
+    back(); if (!same(delta, [0, 0, 0])) d.groups.forEach(([p, g]) => { const np = v3.add(p, delta); g.forEach(([i, k]) => setEnd(S.model.wires[i], k, np)); });
     ED.hover = { kind: 'grid', p: v3.add(d.groups[0][0], delta) };
   }
+  invalidateCalculation(true);
   S.dirty = true;
+  setStatus('stale', 'Press Calculate to update the results.');
   drawView();
   if ($('#autoCalc').checked) calculate({ live: true });
 }
-function dragEnd() { pushUndo(ED.drag.snap); renderTables(); changed(); renderInspector(); }
+function dragEnd() { if (!ED.drag.position) return; pushUndo(ED.drag.snap); renderTables(); changed(); renderInspector(); }
 
 /* inspector */
 function renderInspector() {
@@ -2031,7 +2130,7 @@ function drawView() {
       const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), z: V.zoom };
       const r = box.getBoundingClientRect(); pinch.mx = (a[0] + b[0]) / 2 - r.left; pinch.my = (a[1] + b[1]) / 2 - r.top;
       orbit = null; down = null;
-      if (ED.drag) { if (ED.drag.moved) S.model.wires = JSON.parse(ED.drag.snap).w; ED.drag = null; }
+      if (ED.drag) { if (ED.drag.position) { S.model.wires = JSON.parse(ED.drag.snap).w; changed(); } ED.drag = null; }
       return;
     }
     const [sx, sy] = pos(e);
@@ -2165,7 +2264,12 @@ function drawPolar(cv, series, half, ref) {
 function drawPatterns() {
   const az = $('#azPlot'); if (!az.offsetParent) return;
   const r = S.last;
-  if (!r) { prep(az); prep($('#elPlot')); return; }
+  if (!r || !r.cutAz) {
+    prep(az); prep($('#elPlot'));
+    $('#azTitle').textContent = r ? fieldMessage(r) : '';
+    $('#elTitle').textContent = ''; $('#patLegend').replaceChildren();
+    drawFF3D(); return;
+  }
   const mode = $('#polSel').value;
   const acc = css('--accent'), tr2 = css('--trace2'), tr3 = css('--trace3'), muted = css('--muted');
   const pick = (cut, col) => cut.map(p => [p[0], p[col]]);
@@ -2196,7 +2300,7 @@ $('#polSel').onchange = drawPatterns;
 function drawEdPolar() {
   const az = $('#edAz'); if (!az || !az.offsetParent) return;
   const r = S.last;
-  if (!r) { prep(az); prep($('#edEl')); $('#edPolTxt').textContent = ''; return; }
+  if (!r || !r.cutAz) { prep(az); prep($('#edEl')); $('#edPolTxt').textContent = r ? fieldMessage(r) : ''; return; }
   const acc = css('--accent');
   drawPolar(az, [{ pts: r.cutAz.map(p => [p[0], p[1]]), color: acc }], false, r.gain);
   drawPolar($('#edEl'), [{ pts: r.cutEl.map(p => [p[0], p[1]]), color: acc }], r.ground > 0, r.gain);
@@ -2210,7 +2314,7 @@ function drawFF3D() {
   const cv = $('#ff3d'); if (!cv || !cv.offsetParent) return;
   const { c, w, h } = prep(cv);
   const r = S.last, muted = css('--muted'), ink = css('--ink'), grid = css('--grid'), panel = css('--panel');
-  if (!r || !r.grid) { c.fillStyle = muted; c.font = '13px ' + css('--f-body'); c.fillText('Calculate to see the 3D pattern.', 16, 24); $('#ffLegend').innerHTML = ''; return; }
+  if (!r || !r.grid) { c.fillStyle = muted; c.font = '13px ' + css('--f-body'); c.fillText(r ? fieldMessage(r) : 'Calculate to see the 3D pattern.', 16, 24); $('#ffLegend').innerHTML = ''; return; }
   const G = r.grid, mode = $('#polSel').value;
   const arr = mode === 'h' ? G.h : mode === 'v' ? G.v : G.tot;
   const ref = r.gain, nE = G.els.length, nA = G.azs.length;
@@ -2290,7 +2394,7 @@ function drawFF3D() {
   $('#ffAnt').onchange = drawFF3D; $('#ffMesh').onchange = drawFF3D;
 })();
 
-$('#holdBtn').onclick = () => { if (!S.last) return; S.held = Object.assign({}, S.last, { label: (S.last.name || '') + ', ' + fmt(S.last.f, 3) + ' MHz, ' + fmt(S.last.gain, 2) + ' dBi' }); $('#dropHold').hidden = false; drawPatterns(); };
+$('#holdBtn').onclick = () => { if (!S.last || !S.last.cutAz) return; S.held = Object.assign({}, S.last, { label: (S.last.name || '') + ', ' + fmt(S.last.f, 3) + ' MHz, ' + fmt(S.last.gain, 2) + ' dBi' }); $('#dropHold').hidden = false; drawPatterns(); };
 $('#dropHold').onclick = () => { S.held = null; $('#dropHold').hidden = true; drawPatterns(); };
 
 /* ---------------- sweep charts ---------------- */

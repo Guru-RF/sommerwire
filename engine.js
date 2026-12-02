@@ -1622,11 +1622,9 @@
       load: fr(pl), line: fr(pt), ground: fr(ground), approx: !!res.mirrorMix || coarse, coarse, realGround: gt === 2 };
   }
 
-  function analyze(model, f, opts) {
+  // The source, transformer, feed line and tuner need only the solved currents.
+  function solveFeed(model, f) {
     const res = solve(model, f);
-    const pat = makePattern(res, model);
-    const mx = pat.findMax();
-    const front = pat.gain(mx.el, mx.az), back = pat.gain(mx.el, (mx.az + 180) % 360);
     const s0 = res.sources[0];
     // a transformer with losses at the first source replaces its ideal ratio: the feed sees its input impedance
     let xfmr = null; const X = model.xfmr && model.xfmr.topo ? model.xfmr : null;
@@ -1645,15 +1643,10 @@
     const gr = divC(s0.R - z0, s0.X, s0.R + z0, s0.X);
     const gm = Math.hypot(gr[0], gr[1]);
     const swr = gm >= 1 ? Infinity : (1 + gm) / (1 - gm);
-    const capDb = pat.scale < 1 ? -dB(pat.scale) : 0;
-    if (res.mirrorMix) res.warnings.push(capDb > 0
-      ? 'Gain is approximate and was limited: the currents are solved over a perfect mirror while the pattern uses real-ground reflection. The pattern held ' + pat.ratio.toFixed(2) + ' times the input power, which is impossible, so all gains were lowered by ' + capDb.toFixed(1) + ' dB to make radiated power equal input power. The real gain is lower still, because the soil absorbs power. Impedance and SWR are those over the perfect mirror.'
-      : 'Gain is approximate: the currents are solved over a perfect mirror while the pattern uses real-ground reflection, as MMANA-GAL does. Close to the ground this overstates gain.');
-    const eff = opts && opts.eff ? efficiency(res, pat, model) : null;
-    // feed line from the radio: it starts after the balun of the first source; with several sources it is left out
+    const tunerWarnings = [];
     const tn = model.tuner && model.tuner.type ? model.tuner : null;
     let tuner = null, Zf = [s0.R, s0.X];
-    if (tn && res.sources.length !== 1) res.warnings.push('The tuner is left out because the model has ' + res.sources.length + ' sources; a tuner applies to a single source only. The feed line is given to every source.');
+    if (tn && res.sources.length !== 1) tunerWarnings.push('The tuner is left out because the model has ' + res.sources.length + ' sources; a tuner applies to a single source only. The feed line is given to every source.');
     const tun = tn && res.sources.length === 1 ? Object.assign({}, tn, { at: tn.type === 'none' ? 'radio' : tn.at === 'antenna' ? 'antenna' : 'radio' }) : null;
     if (tun && tun.at === 'antenna') { const m = tunerMatch(tun, f, Zf, z0); tuner = Object.assign({ type: tun.type, at: 'antenna', inR: Zf[0], inX: Zf[1], swrIn: swrOf(Zf[0], Zf[1], z0) }, m); if (m.ok) Zf = [m.R, m.X]; }
     let feed = null; const line = feedOf(model);
@@ -1675,13 +1668,31 @@
       const Zr = feed ? [feed.R, feed.X] : Zf, m = tunerMatch(tun, f, Zr, z0);
       tuner = Object.assign({ type: tun.type, at: 'radio', inR: Zr[0], inX: Zr[1], swrIn: swrOf(Zr[0], Zr[1], z0) }, m);
     }
-    if (tuner && !tuner.ok) res.warnings.push('The ' + (tuner.type === 'T' ? 'T-network' : 'L-network') + ' tuner cannot match ' + fmtZ(tuner.inR, tuner.inX) + ' with its largest coil and capacitor; it is treated as a radio without a tuner, so the reflected power counts as a loss. Raise the largest coil or capacitor, or choose the other network.');
+    if (tuner && !tuner.ok) tunerWarnings.push('The ' + (tuner.type === 'T' ? 'T-network' : 'L-network') + ' tuner cannot match ' + fmtZ(tuner.inR, tuner.inX) + ' with its largest coil and capacitor; it is treated as a radio without a tuner, so the reflected power counts as a loss. Raise the largest coil or capacitor, or choose the other network.');
+    return { res, f, R: s0.R, X: s0.X, swr, z0, feed, xfmr, tuner, tunerWarnings };
+  }
+
+  function finishAnalysis(model, solved, opts) {
+    const { res, f, R, X, swr, z0, feed, xfmr, tuner, tunerWarnings } = solved;
+    const pat = makePattern(res, model);
+    const mx = pat.findMax();
+    const front = pat.gain(mx.el, mx.az), back = pat.gain(mx.el, (mx.az + 180) % 360);
+    const capDb = pat.scale < 1 ? -dB(pat.scale) : 0;
+    if (res.mirrorMix) res.warnings.push(capDb > 0
+      ? 'Gain is approximate and was limited: the currents are solved over a perfect mirror while the pattern uses real-ground reflection. The pattern held ' + pat.ratio.toFixed(2) + ' times the input power, which is impossible, so all gains were lowered by ' + capDb.toFixed(1) + ' dB to make radiated power equal input power. The real gain is lower still, because the soil absorbs power. Impedance and SWR are those over the perfect mirror.'
+      : 'Gain is approximate: the currents are solved over a perfect mirror while the pattern uses real-ground reflection, as MMANA-GAL does. Close to the ground this overstates gain.');
+    const eff = opts && opts.eff ? efficiency(res, pat, model) : null;
+    res.warnings.push(...tunerWarnings);
     return {
-      res, pat, f, R: s0.R, X: s0.X, swr, z0, approx: !!res.mirrorMix, capDb, eff, feed, xfmr, tuner,
+      res, pat, f, R, X, swr, z0, approx: !!res.mirrorMix, capDb, eff, feed, xfmr, tuner,
       gain: dB(mx.g), el: mx.el, az: mx.az, fb: (fbRaw => (Math.abs(fbRaw) < 1e-9 ? 0 : fbRaw))(dB(front.tot) - dB(back.tot)),
       pol: front.h >= front.v ? 'Horizontal' : 'Vertical',
       gainH: dB(front.h), gainV: dB(front.v)
     };
+  }
+
+  function analyze(model, f, opts) {
+    return finishAnalysis(model, solveFeed(model, f), opts);
   }
 
   /* ---------- MAA files ---------- */
@@ -1951,6 +1962,6 @@
     const sg = mesh.segs[loc.seg]; return loc.half % 2 ? sg.p1 : sg.p0;
   }
 
-  root.MM = { efficiency, tunerMatch, FERRITE, TOROIDS, CURIE, XFMR_PRESETS, ferriteMu, toroid, windingZ, xfmrAnalyze, xfmrRatio, coreRise, coreLimit, HTC, chokeZ, CABLES, cableLoss, cableFit, feedLine, feedOf, boomFraction, straightGroups, complexDepth, portPoint, evalExpr, buildMesh, solve, makePattern, analyze, parseMAA, toMAA, parsePos, MATERIALS, lambdaOf, dB, C0,
+  root.MM = { efficiency, tunerMatch, FERRITE, TOROIDS, CURIE, XFMR_PRESETS, ferriteMu, toroid, windingZ, xfmrAnalyze, xfmrRatio, coreRise, coreLimit, HTC, chokeZ, CABLES, cableLoss, cableFit, feedLine, feedOf, boomFraction, straightGroups, complexDepth, portPoint, evalExpr, buildMesh, solve, makePattern, analyze, solveFeed, finishAnalysis, parseMAA, toMAA, parsePos, MATERIALS, lambdaOf, dB, C0,
     varValue, applyVars, evalGoals, makeOptimizer };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
