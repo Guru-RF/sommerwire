@@ -688,11 +688,260 @@
           mesh2.warnings.push('To stay within ' + MAX_UNKNOWNS + ' unknowns, the long passive wire' + (done.length > 1 ? 's ' : ' ') +
             done.map(i => 'w' + (i + 1)).join(', ') + ' (no source, load or line on ' + (done.length > 1 ? 'them' : 'it') + ') ' + (done.length > 1 ? 'were' : 'was') +
             ' cut into coarser segments, about λ/' + per + ' at ' + f + ' MHz (' + done.map(i => 'w' + (i + 1) + ': ' + mesh2.wireSegs[i].length + ' segments').join(', ') + '). This usually changes the results little, but a passive wire close to the antenna carries induced current. To check, set Seg on those wires to these counts, then try finer counts on one wire at a time and compare impedance and gain.');
+          mesh2.asSet = mesh;   // the junction report compares the two meshes; nothing is solved on it
           return mesh2;
         }
       }
     }
     return mesh;
+  }
+
+  /* ---------- junction report ----------
+   * Which wire ends and mesh nodes the solver joined, read from the mesh it solved; nothing is solved here.
+   * Points join when they round to the same 0.01 mm (buildMesh). Wire ends are always nodes, so ends that meet
+   * are joined at any segmentation. A point inside a wire is a node only at some segment counts and frequencies,
+   * so a junction there holds only while that wire keeps a node at it; the centre of a wire with a source or load
+   * there is kept (segmentLengths), except with a one-sided taper. When fitMesh cut long passive wires coarser,
+   * the mesh as set comes with the solved one, and the junctions the cut changed are shown as changed.
+   * Also listed: wire ends and wires that miss each other by less than the two radii together (at least 1 mm),
+   * unless a short wire nearby joins them (a feed gap), with every end joined at each point named; an end only
+   * where it is the closest point, so a wire that runs on past another crosses or passes it. And wire ends less
+   * than a radius (at least 1 mm) above the ground, wires left out of the mesh, and loads and sources that are
+   * left out or have no effect without a warning.
+   * Geometry cannot tell an intended gap or an insulated crossing from a slip: the notes are places to look.
+   * Wires generated from objects (obj, a house) are labelled with it; junctions among them only are counted,
+   * not listed, and they are not searched against each other. All lists and the pair search are bounded. */
+  const JN = { list: 100, labels: 20, open: 200, notes: 50, pairs: 250000, scan: 4000000 };
+  function closestPoints(p1, q1, p2, q2) {
+    const d1 = sub(q1, p1), d2 = sub(q2, p2), r = sub(p1, p2);
+    const a = dot(d1, d1), e = dot(d2, d2), b = dot(d1, d2), c = dot(d1, r), f = dot(d2, r), den = a * e - b * b;
+    const cl = x => (x < 0 ? 0 : x > 1 ? 1 : x);
+    let s = den > 1e-12 * a * e ? cl((b * f - c * e) / den) : 0, t = (b * s + f) / e;
+    if (t < 0) { t = 0; s = cl(-c / a); } else if (t > 1) { t = 1; s = cl((b - c) / a); }
+    const P = add(p1, scl(d1, s)), Q = add(p2, scl(d2, t));
+    return { s, t, P, Q, d: len(sub(P, Q)) };
+  }
+  function junctions(mesh, model) {
+    const { segs, nodes, wireSegs } = mesh, H = mesh.H || 0, wires = model.wires || [], nW = wireSegs.length, TOL = 1e-5;
+    const f = +(+mesh.f).toFixed(6), fs = String(f);
+    const num = v => String(+(+v).toFixed(4));
+    const r6 = v => { const x = +v.toFixed(6); return x === 0 ? 0 : x; };
+    const xyz = p => 'x ' + num(p[0]) + ', y ' + num(p[1]) + ', z ' + num(p[2] - H);
+    const mm = d => { const v = d * 1000; return v >= 0.1 ? v.toFixed(2) : v >= 0.001 ? v.toFixed(3) : 'less than 0.001'; };
+    const gen = i => !!wires[i] && wires[i].obj != null;
+    const lab = (i, e) => 'w' + (i + 1) + (e || '') + (gen(i) ? ' (house ' + (wires[i].obj + 1) + ')' : '');
+    const list = a => (a.length > 6 ? a.slice(0, 5).join(', ') + ' and ' + (a.length - 5) + ' more' : a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]);
+    const nseg = ws => ws.map(w => lab(w) + ': ' + wireSegs[w].length).join(', ') + (ws.length === 1 && wireSegs[ws[0]].length === 1 ? ' segment' : ' segments') + ' at ' + fs + ' MHz';
+    const keyOf = p => Math.round(p[0] / TOL) + ',' + Math.round(p[1] / TOL) + ',' + Math.round(p[2] / TOL);
+    const pairKey = (i, j) => (i < j ? i + ',' + j : j + ',' + i);
+    const endNode = (w, e) => { const l = wireSegs[w]; return e === 'b' ? segs[l[0]].n0 : segs[l[l.length - 1]].n1; };
+    // the wire ends at a node, and the wires that run through it
+    const termsOf = (m, ni) => {
+      const ends = [], on = [];
+      for (const e of m.nodes[ni].inc) {
+        const s = m.segs[e.seg], l = m.wireSegs[s.wire];
+        if (!e.isEnd && e.seg === l[0]) ends.push([s.wire, 'b']);
+        else if (e.isEnd && e.seg === l[l.length - 1]) ends.push([s.wire, 'e']);
+        else if (!e.isEnd) on.push(s.wire);
+      }
+      ends.sort((a, b) => a[0] - b[0] || (a[1] < b[1] ? -1 : 1));
+      on.sort((a, b) => a - b);
+      return { ends, on };
+    };
+    const counts = { joints: 0, open: 0, ground: 0, houseJoints: 0, houseOpen: 0, notes: 0, skipped: 0 };
+    const kept = { coarse: [], unjoined: [], near: [], ground: [], port: [], mesh: [] };
+    const note = (code, text, short, k = 0) => { counts.notes++; if (kept[code].length < JN.notes) kept[code].push({ code, text, short, k }); };
+    const wk = (i, j) => (i < j ? i * nW + j : j * nW + i);   // sorts the notes on a pair of wires by their numbers
+    // centre nodes a source or load keeps at every segmentation
+    const sureNode = new Map();
+    (model.sources || []).concat(model.loads || []).forEach(s => {
+      const p = parsePos(s.pos); if (!p || p.where !== 'c' || !(p.wire >= 0 && p.wire < nW) || !wireSegs[p.wire].length || sureNode.has(p.wire)) return;
+      const mode = (wires[p.wire] || {}).seg | 0; if (mode === -2 || mode === -3) return;
+      const loc = locate(mesh, 'w' + (p.wire + 1) + 'c'); if (loc) sureNode.set(p.wire, loc.half % 2 ? segs[loc.seg].n1 : segs[loc.seg].n0);
+    });
+
+    // coarsened to fit: junctions through an inner node of a cut wire in one mesh and not in the other
+    const coarse = [], coarsePairs = new Set(), coarseNodes = new Set(), as = mesh.asSet;
+    if (as && as.wireSegs) {
+      const cut = new Set();
+      for (let i = 0; i < nW; i++) if (as.wireSegs[i] && as.wireSegs[i].length !== wireSegs[i].length) { cut.add(i); if (coarse.length < JN.notes) coarse.push(lab(i)); }
+      const index = (m, all) => { const map = new Map(); m.nodes.forEach((nd, ni) => { if (all || nd.inc.length > 2) map.set(keyOf(nd.p), ni); }); return map; };
+      const compare = (m, other, otherAt, lost) => m.nodes.forEach((nd, ni) => {
+        if (nd.inc.length < 3) return;
+        const t = termsOf(m, ni), cw = t.on.filter(w => cut.has(w)); if (!cw.length) return;
+        const oj = otherAt.get(keyOf(nd.p)), o = oj === undefined ? null : termsOf(other, oj);
+        for (const C of cw) {
+          if (o && (o.on.includes(C) || o.ends.some(x => x[0] === C))) continue;
+          const who = t.ends.map(([w, e]) => lab(w, e)).concat(t.on.filter(w => w !== C).map(w => lab(w))); if (!who.length) continue;
+          const many = who.length > 1, c = lab(C);
+          t.ends.forEach(([w]) => coarsePairs.add(pairKey(w, C))); t.on.forEach(w => { if (w !== C) coarsePairs.add(pairKey(w, C)); });
+          if (lost) {
+            const openNow = !many && t.ends.length === 1 && o && o.ends.length + o.on.length === 1 && !other.nodes[oj].ground;
+            note('coarse', 'At the segment counts as set, ' + list(who) + (many ? ' were' : ' was') + ' joined to ' + c + ' at ' + xyz(nd.p) + ' by a mesh node inside ' + c + '. In the mesh that was solved, with ' + c +
+              ' cut coarser to stay within ' + MAX_UNKNOWNS + ' unknowns, that node is gone, so ' + (openNow ? 'it is open there' : (many ? 'they are' : 'it is') + ' no longer joined to ' + c + ' there') +
+              '. Split ' + c + ' at that point to keep the junction in every mesh.', list(who) + ' – ' + c + ', lost when ' + c + ' was cut coarser');
+          } else {
+            coarseNodes.add(ni);
+            note('coarse', list(who) + (many ? ' are' : ' is') + ' joined to ' + c + ' at ' + xyz(nd.p) + ' by a mesh node inside ' + c + ' that is there only because ' + c + ' was cut coarser to stay within ' + MAX_UNKNOWNS +
+              ' unknowns: at the segment counts as set, ' + c + ' has no node there. Split ' + c + ' at that point to keep the junction in every mesh; if they should not touch, move ' + (many ? 'them' : 'it') + ' off ' + c + '.',
+              list(who) + ' – ' + c + ', joined only in the coarser mesh');
+          }
+        }
+      });
+      if (cut.size) { compare(as, mesh, index(mesh, true), true); compare(mesh, as, index(as, false), false); }
+    }
+
+    // nodes: junctions, ground contacts and open ends
+    const joints = [], open = [], jnOf = [], wiresAt = new Map();
+    nodes.forEach((nd, ni) => {
+      const { ends, on } = termsOf(mesh, ni), n = ends.length + on.length;
+      if (!n) return;
+      const house = ends.every(x => gen(x[0])) && on.every(gen);
+      if (mesh.hasGround && !nd.ground && ends.length && !house) {
+        let rr = 0; for (const [w] of ends) rr = Math.max(rr, segs[wireSegs[w][0]].a);
+        const z = nd.p[2];
+        if (z > 0 && z <= Math.max(rr, 0.001)) {
+          const E = ends.map(([w, e]) => lab(w, e)), many = E.length > 1;
+          note('ground', list(E) + (many ? ' are ' : ' is ') + mm(z) + ' mm above the ground and not earthed: a wire end is earthed within ' + +(GROUND_CONTACT_TOL * 1000).toFixed(3) + ' mm of the ground. Put ' + (many ? 'them' : 'it') +
+            ' on the ground (z ' + num(-H) + ') if ' + (many ? 'they' : 'it') + ' should be earthed; if ' + (many ? 'they' : 'it') + ' should be insulated, no change is needed.', list(E) + ', ' + mm(z) + ' mm above the ground');
+        }
+      }
+      if (!nd.ground && n < 2) {
+        if (!ends.length) return;
+        counts.open++;
+        if (house) counts.houseOpen++; else if (open.length < JN.open) open.push(lab(ends[0][0], ends[0][1]));
+        return;
+      }
+      counts.joints++;
+      if (nd.ground) counts.ground++;
+      const ws = new Set(ends.map(x => x[0]).concat(on));
+      if (ws.size > 1) { wiresAt.set(ni, ws); ws.forEach(w => (jnOf[w] || (jnOf[w] = [])).push(ni)); }
+      if (house) { counts.houseJoints++; return; }
+      const unsure = on.filter(w => sureNode.get(w) !== ni);
+      const kind = nd.ground ? 'ground' : !on.length ? 'ends' : unsure.length ? 'mesh' : 'centre';
+      if (joints.length < JN.list) {
+        const el = ends.slice(0, JN.labels).map(([w, e]) => lab(w, e)), ol = on.slice(0, Math.max(0, JN.labels - el.length)).map(w => lab(w));
+        const jt = { kind, ends: el, on: ol, n, at: [r6(nd.p[0]), r6(nd.p[1]), r6(nd.p[2] - H)] };
+        if (n > el.length + ol.length) jt.more = n - el.length - ol.length;
+        joints.push(jt);
+      }
+      if (kind !== 'mesh' || coarseNodes.has(ni)) return;
+      const E = ends.map(([w, e]) => lab(w, e)), O = on.map(w => lab(w)), U = list(unsure.map(w => lab(w))), at = ' at ' + xyz(nd.p) + ' ';
+      if (E.length) note('mesh', list(E) + (E.length > 1 ? ' are' : ' is') + ' joined to ' + list(O) + at + 'only through a mesh node inside ' + U + ' (' + nseg(unsure) + '). Another segment count or frequency can ' +
+        (E.length > 1 ? 'separate them from ' + list(O) : 'leave it open') + '. To keep the junction at every segmentation, split ' + U + ' at that point.', list(E) + ' on ' + list(O) + ', mesh node');
+      else note('mesh', list(O) + ' cross' + at + 'and are joined only through a mesh node inside ' + U + ' (' + nseg(unsure) + '). Another segment count or frequency can leave them apart. ' +
+        'To keep the junction at every segmentation, split ' + U + ' at that point; if they should not touch, move one of them.', O.join(' × ') + ', mesh node');
+    });
+
+    // near misses: pairs of wires (not both generated) closer than the two radii together, at least 1 mm,
+    // found by a sweep along the longest axis of the model; pairs joined at a node are skipped
+    const box = [], span = [[Infinity, -Infinity], [Infinity, -Infinity], [Infinity, -Infinity]];
+    for (let i = 0; i < nW; i++) {
+      if (!wireSegs[i].length) continue;
+      const a = nodes[endNode(i, 'b')].p, b = nodes[endNode(i, 'e')].p, r = segs[wireSegs[i][0]].a, g = Math.max(r, 0.0005), L = len(sub(b, a));
+      if (!(L > 0)) continue;
+      const lo = [0, 1, 2].map(k => Math.min(a[k], b[k]) - g), hi = [0, 1, 2].map(k => Math.max(a[k], b[k]) + g);
+      for (let k = 0; k < 3; k++) { span[k][0] = Math.min(span[k][0], lo[k]); span[k][1] = Math.max(span[k][1], hi[k]); }
+      box.push({ i, a, b, r, L, lo, hi, house: gen(i) });
+    }
+    const ax = [0, 1, 2].reduce((m, k) => (span[k][1] - span[k][0] > span[m][1] - span[m][0] ? k : m), 0);
+    box.sort((p, q) => p.lo[ax] - q.lo[ax]);
+    const shared = (i, j) => { const a = jnOf[i], b = jnOf[j]; if (!a || !b) return false; return a.length <= b.length ? a.some(ni => wiresAt.get(ni).has(j)) : b.some(ni => wiresAt.get(ni).has(i)); };
+    // the wire ends joined at a node, written as in the list of junctions (w1e+w2b), once per node
+    const grp = new Map();
+    const endsAt = ni => {
+      let g = grp.get(ni);
+      if (!g) {
+        const t = termsOf(mesh, ni).ends;
+        g = { w: t[0][0], n: t.length, s: t.slice(0, 4).map(([w, e]) => lab(w, e)).join('+') + (t.length > 4 ? '+' + (t.length - 4) + ' more' : '') };
+        grp.set(ni, g);
+      }
+      return g;
+    };
+    // joined through a few segments within reach, such as a short wire across a feed gap: not a miss
+    const linked = (ni, ok, reach) => {
+      const p0 = nodes[ni].p, met = new Set([ni]), q = [ni];
+      for (let k = 0; k < q.length && k < 16; k++) for (const e of nodes[q[k]].inc) {
+        const s = segs[e.seg], m = s.n0 === q[k] ? s.n1 : s.n0;
+        if (met.has(m)) continue;
+        if (ok(m)) return true;
+        met.add(m);
+        if (len(sub(nodes[m].p, p0)) <= reach) q.push(m);
+      }
+      return false;
+    };
+    const onWire = (ni, y) => { const t = termsOf(mesh, ni); return t.on.includes(y) || t.ends.some(x => x[0] === y); };
+    const toSeg = (p, a, b) => { const d = sub(b, a), e = dot(d, d), t = e > 0 ? Math.min(1, Math.max(0, dot(sub(p, a), d) / e)) : 0; return { t, d: len(sub(p, add(a, scl(d, t)))) }; };
+    const seen = new Set();
+    const pair = (v, w) => {
+      const i = v.i, j = w.i;
+      if (shared(i, j) || coarsePairs.has(pairKey(i, j))) return;
+      const thr = Math.max(v.r + w.r, 0.001), c = closestPoints(v.a, v.b, w.a, w.b);
+      if (!(c.d <= thr)) return;
+      // a wire end is meant only where it is the closest point, within the miss itself: a wire that runs on past
+      // another crosses or passes it
+      const tol = Math.max(c.d, TOL), endAt = (s, L) => (Math.min(s, 1 - s) * L <= tol ? (s <= 0.5 ? 'b' : 'e') : '');
+      const ei = endAt(c.s, v.L), ej = endAt(c.t, w.L);
+      if (ei && ej) {
+        const ni = endNode(i, ei), nj = endNode(j, ej), key = ni < nj ? ni + ',' + nj : nj + ',' + ni;
+        if (ni === nj || seen.has(key)) return;
+        seen.add(key);
+        if (linked(ni, m => m === nj, thr)) return;
+        const gi = endsAt(ni), gj = endsAt(nj), [A, B] = gi.w < gj.w ? [gi.s, gj.s] : [gj.s, gi.s], d = mm(len(sub(nodes[ni].p, nodes[nj].p)));
+        note('near', A + ' and ' + B + ' are ' + d + ' mm apart and not joined: the solver joins points only where their coordinates round to the same 0.01 mm. ' +
+          'If they should connect, give them the same coordinates; an intended gap needs no change.', A + ' – ' + B + ', ' + d + ' mm apart', wk(gi.w, gj.w));
+      } else if (ei || ej) {
+        const x = ei ? v : w, e = ei || ej, y = ei ? w : v, ne = endNode(x.i, e), key = ne + '|' + y.i;
+        if (seen.has(key)) return;
+        seen.add(key);
+        if (linked(ne, m => onWire(m, y.i), thr)) return;
+        const p = nodes[ne].p, o = toSeg(p, y.a, y.b), g = endsAt(ne), E = g.s, many = g.n > 1, Y = lab(y.i), from = num(o.t * y.L) + ' m from ' + lab(y.i, 'b');
+        if (o.d <= TOL) note('unjoined', E + (many ? ' lie on ' : ' lies on ') + Y + ' at ' + xyz(p) + ', ' + from + ', but ' + (many ? 'are' : 'is') + ' not joined: ' + Y + ' has no mesh node there at this segmentation (' + nseg([y.i]) + '). ' +
+          'Split ' + Y + ' at that point to join them; if they should not touch, move ' + (many ? 'them' : E) + ' off ' + Y + '.', E + ' on ' + Y + ', not joined', wk(g.w, y.i));
+        else note('near', E + (many ? ' are ' : ' is ') + mm(o.d) + ' mm from ' + Y + ' (at ' + xyz(p) + ', ' + from + ') and not joined. If ' + (many ? 'they' : 'it') + ' should connect, move ' + (many ? 'them' : 'it') + ' onto ' + Y + ' and split ' + Y + ' there; ' +
+          'an intended gap needs no change.', E + ' – ' + Y + ', ' + mm(o.d) + ' mm apart', wk(g.w, y.i));
+      } else {
+        const A = Math.min(i, j), B = Math.max(i, j), mid = scl(add(c.P, c.Q), 0.5);
+        if (c.d <= TOL) note('unjoined', lab(A) + ' and ' + lab(B) + ' cross at ' + xyz(mid) + ' without a junction: they have no common mesh node there at this segmentation (' + nseg([A, B]) + '). ' +
+          'Split both at the crossing to join them; an insulated crossing needs no change.', lab(A) + ' × ' + lab(B) + ', not joined', wk(A, B));
+        else note('near', lab(A) + ' and ' + lab(B) + ' pass ' + mm(c.d) + ' mm apart at ' + xyz(mid) + ' without a junction. If they should connect, let them cross exactly and split both there; ' +
+          'an intended gap needs no change.', lab(A) + ' – ' + lab(B) + ', ' + mm(c.d) + ' mm apart', wk(A, B));
+      }
+    };
+    let scanned = 0, examined = 0, partial = false;
+    const actO = [], actH = [];
+    sweep: for (const w of box) {
+      for (const act of (w.house ? [actO] : [actO, actH])) {
+        for (let k = act.length - 1; k >= 0; k--) {
+          const v = act[k];
+          if (v.hi[ax] < w.lo[ax]) { act[k] = act[act.length - 1]; act.pop(); continue; }
+          if (++scanned > JN.scan) { partial = true; break sweep; }
+          if (v.lo[0] > w.hi[0] || v.hi[0] < w.lo[0] || v.lo[1] > w.hi[1] || v.hi[1] < w.lo[1] || v.lo[2] > w.hi[2] || v.hi[2] < w.lo[2]) continue;
+          if (++examined > JN.pairs) { partial = true; break sweep; }
+          pair(v, w);
+        }
+      }
+      (w.house ? actH : actO).push(w);
+    }
+
+    // wires left out of the mesh, and sources and loads the solver drops without a warning
+    const skipped = [], why = i => { const w = wires[i] || {}; return Math.hypot(w.x2 - w.x1, w.y2 - w.y1, w.z2 - w.z1) > 0 ? 'zero radius' : 'zero length'; };
+    for (let i = 0; i < nW; i++) if (!wireSegs[i].length) { counts.skipped++; if (skipped.length < JN.notes) skipped.push({ wire: lab(i), why: why(i) }); }
+    const port = (kind, k, pos, load) => {
+      const p = parsePos(pos), ok = p && p.wire >= 0 && p.wire < nW, nm = ok && gen(p.wire) ? 'The ' + kind.toLowerCase() + ' at ' + lab(p.wire, p.where) : kind + ' ' + (k + 1) + ' (' + pos + ')';
+      if (!ok) return note('port', nm + ' names no wire of the model and is left out.', nm + ', no such wire');
+      if (!wireSegs[p.wire].length) return note('port', nm + ' is on ' + lab(p.wire) + ', which is not in the mesh (' + why(p.wire) + '), and is left out.', nm + ', wire not in the mesh');
+      if (!load) return;   // a source on a free wire end is in the solver's warnings
+      const loc = locate(mesh, pos), ni = loc.half % 2 ? segs[loc.seg].n1 : segs[loc.seg].n0;
+      if (nodes[ni].inc.length < 2 && !nodes[ni].ground) note('port', nm + ' is on an open wire end: no current flows there, so it has no effect.', nm + ', open end');
+    };
+    (model.sources || []).forEach((s, k) => port('Source', k, s.pos, false));
+    (model.loads || []).forEach((l, k) => port('Load', k, l.pos, true));
+
+    const byWire = (a, b) => a.k - b.k;
+    const notes = [].concat(kept.coarse, kept.unjoined.sort(byWire), kept.near.sort(byWire), kept.ground, kept.port, kept.mesh).slice(0, JN.notes).map(({ code, text, short }) => ({ code, text, short }));
+    let house = 0; for (let i = 0; i < nW; i++) if (gen(i)) house++;
+    return { f, ground: !!mesh.hasGround, wires: nW, house, joints, open, notes, skipped, coarse, counts, partial };
   }
 
   function checkGroundGeometry(model) {
@@ -1951,6 +2200,6 @@
     const sg = mesh.segs[loc.seg]; return loc.half % 2 ? sg.p1 : sg.p0;
   }
 
-  root.MM = { efficiency, tunerMatch, FERRITE, TOROIDS, CURIE, XFMR_PRESETS, ferriteMu, toroid, windingZ, xfmrAnalyze, xfmrRatio, coreRise, coreLimit, HTC, chokeZ, CABLES, cableLoss, cableFit, feedLine, feedOf, boomFraction, straightGroups, complexDepth, portPoint, evalExpr, buildMesh, solve, makePattern, analyze, parseMAA, toMAA, parsePos, MATERIALS, lambdaOf, dB, C0,
+  root.MM = { efficiency, tunerMatch, FERRITE, TOROIDS, CURIE, XFMR_PRESETS, ferriteMu, toroid, windingZ, xfmrAnalyze, xfmrRatio, coreRise, coreLimit, HTC, chokeZ, CABLES, cableLoss, cableFit, feedLine, feedOf, boomFraction, straightGroups, complexDepth, portPoint, evalExpr, buildMesh, junctions, solve, makePattern, analyze, parseMAA, toMAA, parsePos, MATERIALS, lambdaOf, dB, C0,
     varValue, applyVars, evalGoals, makeOptimizer };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

@@ -165,6 +165,10 @@ table.results.heat tr.h-hot td { background: color-mix(in srgb, var(--bad) 10%, 
 .legend i.dash { border-top-style: dashed; }
 .overlay-note { position: absolute; left: 10px; bottom: 8px; font-size: 11.5px; color: var(--muted); pointer-events: none; }
 .warns { color: var(--warn); font-size: 12.5px; margin: 0; padding-left: 18px; }
+.jn { margin: 8px 0 0; font-size: 12.5px; }
+.jn summary { cursor: pointer; color: var(--accent); font-size: 13px; padding: 4px 0; }
+.jn summary .warn { color: var(--warn); } .jn summary .old { color: var(--muted); }
+.jn p { margin: 4px 0; overflow-wrap: anywhere; }
 .mono { font-family: var(--f-mono); }
 
 dialog { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--ink); padding: 16px; width: min(640px, calc(100vw - 32px)); }
@@ -467,6 +471,7 @@ footer a { color: var(--accent); }
       </section>
       </div>
       <ul class="warns" id="warnList"></ul>
+      <details class="jn" id="jnRep" hidden><summary>Junction check<span id="jnSum"></span><span class="old" id="jnOld" hidden> · model changed since</span></summary><div id="jnBody"></div></details>
     </div>
     <div class="card">
       <div class="row" style="justify-content:space-between;align-items:center"><h2>Results</h2><button type="button" id="clearRes" class="ghost">Clear list</button></div>
@@ -891,7 +896,7 @@ function numericModel() {
   const wires = m.wires.map(w => ({ x1: ev(w.x1), y1: ev(w.y1), z1: ev(w.z1), x2: ev(w.x2), y2: ev(w.y2), z2: ev(w.z2), r: ev(w.r) / 1000, seg: Math.round(ev(w.seg)) || 0 }));
   const bad = wires.findIndex(w => [w.x1, w.y1, w.z1, w.x2, w.y2, w.z2, w.r].some(x => !Number.isFinite(x)));
   const objects = numObjects(), exp = WMStruct.expandObjects(objects), base = wires.length;
-  exp.wires.forEach(w => wires.push({ x1: w.x1, y1: w.y1, z1: w.z1, x2: w.x2, y2: w.y2, z2: w.z2, r: w.r, seg: w.seg }));
+  exp.wires.forEach(w => wires.push({ x1: w.x1, y1: w.y1, z1: w.z1, x2: w.x2, y2: w.y2, z2: w.z2, r: w.r, seg: w.seg, obj: w.obj }));
   // earth resistance of each downpipe: a resistor at its foot (where it meets the ground)
   const objLoads = exp.earth.filter(e => e.R > 0).map(e => ({ pos: 'w' + (base + e.index + 1) + 'b', type: 1, L: 0, C: 0, Q: 0, R: e.R, X: 0 }));
   if (bad >= 0) throw new Error('Wire ' + (bad + 1) + ' has a value that is not a number or valid expression.');
@@ -949,6 +954,8 @@ self.onmessage = (e) => {
 };
 function tunPt(t) { return t && { eta: t.eta, at: t.at, type: t.type, ok: t.ok, swrIn: t.swrIn }; }
 function feedPt(d) { return d && { R: d.R, X: d.X, swr: d.swr, eta: d.eta }; }
+// the junction report, from the mesh just solved; if it fails, the calculation still stands
+function junctionReport(mesh, model) { try { return MM.junctions(mesh, model); } catch (err) { return { error: err.message || String(err) }; } }
 function effPt(e) { return e && { rad: e.rad, ground: e.ground, cond: e.wire + e.ins, load: e.load, line: e.line, approx: e.approx }; }
 function pack(model, f) {
   const a = MM.analyze(model, f, { eff: true });
@@ -969,6 +976,7 @@ function pack(model, f) {
   for (const e of gEls) for (const d of gAzs) { const G = a.pat.gain(e, d); gT.push(toDb(G.tot)); gH.push(toDb(G.h)); gV.push(toDb(G.v)); }
   const grid = { els: gEls, azs: gAzs, tot: gT, h: gH, v: gV };
   return { grid, f, R: a.R, X: a.X, swr: a.swr, z0: a.z0, approx: a.approx, capDb: a.capDb, gain: a.gain, gainH: a.gainH, gainV: a.gainV, fb: a.fb, el: a.el, az: a.az, pol: a.pol,
+    junctions: junctionReport(r.mesh, model),
     N: r.N, nseg: r.mesh.segs.length, sources: r.sources, Pin: r.Pin, eff: a.eff, feed: a.feed, xfmr: a.xfmr, tuner: a.tuner, segs, cutAz: az, cutEl: el, warnings: r.warnings, earthed: r.earthed, ground: g, height: model.ground.height };
 }`;
 let worker = null, workerUrl = null;
@@ -1028,11 +1036,13 @@ function job(msg, onProgress, w) {
 function setStatus(kind, text) {
   const cls = { ok: 'ok', stale: 'stale', err: 'err', busy: 'busy', idle: 'stale' }[kind];
   const lab = { ok: 'Calculated', stale: 'Model changed', err: 'Error', busy: 'Calculating', idle: 'Empty' }[kind];
+  $('#jnOld').hidden = !S.dirty;   // the junction check belongs to the last result, not to the model as edited since
   $('#status').innerHTML = '<span class="pill ' + cls + '">' + lab + '</span><span></span>';
   $('#status span:last-child').textContent = text || '';
 }
 function swrClass(s) { return s <= 1.5 ? 'good' : s <= 2.5 ? 'warn' : 'bad'; }
 function renderReadout() {
+  renderJunctions();
   const r = S.last;
   const set = (id, html, cls) => { const el = $(id); el.innerHTML = html; el.className = 'v' + (cls ? ' ' + cls : ''); };
   if (!r) { ['#roF', '#roZ', '#roSWR', '#roG', '#roEff', '#roFB', '#roEl', '#roPol'].forEach(i => set(i, '–')); return; }
@@ -1365,6 +1375,40 @@ async function calculate(opts) {
 }
 $('#calcBtn').onclick = calculate;
 const GNAME = ['Free', 'Perfect', 'Real'];
+/* ---------------- junction report ---------------- */
+// Which wire ends and mesh nodes the last calculation joined, made in the worker from the mesh it solved
+// (MM.junctions). The box is filled once per result, so opening it does no work; setStatus marks it while the
+// model has changed since, because its wire numbers are those of the calculated model.
+const JN_TITLE = { coarse: 'Mesh cut coarser', unjoined: 'Not joined', near: 'Near miss', ground: 'Near the ground', port: 'Source or load', mesh: 'Mesh node' };
+const JN_KIND = { ends: '', ground: ' (ground)', centre: ' (centre)', mesh: ' (mesh node)' };
+let jnShown;
+function renderJunctions() {
+  const r = S.last, j = r && r.junctions;
+  if (r === jnShown) return;
+  jnShown = r;
+  $('#jnRep').hidden = !j;
+  if (!j) { $('#jnSum').innerHTML = ''; $('#jnBody').innerHTML = ''; return; }
+  if (j.error) { $('#jnSum').innerHTML = ' · not available'; $('#jnBody').innerHTML = '<p>The junction report could not be made: ' + esc(j.error) + '</p>'; return; }
+  const c = j.counts, cnt = (k, one, many) => k + ' ' + (k === 1 ? one : many);
+  $('#jnSum').innerHTML = ' · ' + j.f + ' MHz · ' + cnt(c.joints, 'junction', 'junctions') + ' · ' + cnt(c.open, 'open end', 'open ends') + (c.notes ? ' · <span class="warn">' + c.notes + ' to check</span>' : '');
+  const joint = x => {
+    const e = x.ends.slice(0, 4), more = x.n - e.length - x.on.length, t = e.join('+') + (more > 0 ? '+' + more + ' more' : '');
+    return esc(x.on.length ? (e.length ? t + ' on ' + x.on.join(' and ') : x.on.join(' × ')) : t) + JN_KIND[x.kind];
+  };
+  const full = j.notes.slice(0, 8), rest = j.notes.slice(8), left = c.notes - j.notes.length;
+  let h = full.map(x => '<p><b>' + JN_TITLE[x.code] + ':</b> ' + esc(x.text) + '</p>').join('');
+  if (rest.length || left > 0) h += '<p><b>Also to check:</b> ' + esc(rest.map(x => x.short).join('; ')) + (left > 0 ? (rest.length ? '; ' : '') + '… and ' + left + ' more' : '') + '.</p>';
+  const nj = c.joints - c.houseJoints, js = j.joints.slice(0, 40), no = c.open - c.houseOpen, os = j.open.slice(0, 60);
+  h += '<p><b>Junctions</b> (' + nj + '): ' + (js.length ? js.map(joint).join(', ') : 'none') + (nj > js.length ? ' … and ' + (nj - js.length) + ' more.' : '') + '</p>';
+  h += '<p><b>Open ends</b> (' + no + '): ' + (os.length ? esc(os.join(', ')) : 'none') + (no > os.length ? ' … and ' + (no - os.length) + ' more.' : '') + '</p>';
+  if (j.skipped.length) h += '<p><b>Not in the mesh</b> (' + c.skipped + '): ' + esc(j.skipped.map(s => s.wire + ', ' + s.why).join('; ')) + '</p>';
+  if (j.house) h += '<p><b>Generated wires</b> (' + j.house + ', from houses): ' + cnt(c.houseJoints, 'junction', 'junctions') + ' and ' + cnt(c.houseOpen, 'open end', 'open ends') + ' among them only, counted but not listed or checked against each other.</p>';
+  h += '<p class="hint">From the mesh solved at ' + j.f + ' MHz' + (j.coarse.length ? ' (' + esc(j.coarse.join(', ')) + ' cut coarser to fit, compared with the mesh as set)' : '') + '. ' +
+    'Points join where their coordinates round to the same 0.01 mm, so wire ends that meet are always joined; a junction at a mesh node inside a wire depends on its segment count and the frequency, and other meshes were not calculated. ' +
+    'Near misses are closer than the two radii together (at least 1 mm). Geometry cannot tell an intended gap or an insulated crossing from a slip: these are places to look, not errors.' +
+    (j.partial ? ' The search for near misses stopped at its limit; not every pair of wires was checked.' : '') + ' Wire numbers are those of the calculated model.</p>';
+  $('#jnBody').innerHTML = h;
+}
 function renderResults() {
   $('#resTbl tbody').innerHTML = S.history.map((r, i) => '<tr class="' + (i === 0 ? 'latest' : '') + '"><td>' + (S.history.length - i) + '</td><td class="nm"></td><td>' + fmt(r.f, 3) + '</td><td>' + fmt(r.R, 2) + '</td><td>' + fmt(r.X, 2) + '</td><td>' + (r.swr < 100 ? fmt(r.swr, 2) : '> 99') +
     '</td><td>' + (r.approx ? '≈ ' : '') + fmt(r.gain, 2) + '</td><td>' + (r.eff ? (r.eff.approx ? '≈ ' : '') + effPct(r.eff.rad) : '–') + '</td><td>' + (r.feed ? (r.feed.swr < 100 ? fmt(r.feed.swr, 2) : '> 99') : '–') + '</td><td>' + ((r.feed || r.xfmr || r.tuner) && r.eff ? (r.eff.approx ? '≈ ' : '') + effPct(r.eff.rad * chainOf(r).k) : '–') + '</td><td>' + fmt(r.fb, 2) + '</td><td>' + fmt(r.el, 1) + '</td><td>' + GNAME[r.ground] + '</td><td>' + (r.ground ? fmt(r.height, 1) : '–') + '</td><td>' + r.pol + '</td><td>' + r.N + '</td></tr>').join('');
