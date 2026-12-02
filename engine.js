@@ -933,8 +933,12 @@
 
     // lumped loads
     const loadsUsed = [];
-    (model.loads || []).forEach(ld => {
+    (model.loads || []).forEach((ld, li) => {
+      // a measured Z(f) table read from a .maa file stays with its R + jX row, which stands in for it (see parseMAA);
+      // on a load of any other type it is refused rather than solved as that type
+      if (ld.zf != null && ld.type !== 1) throw new Error('Load ' + (li + 1) + ' (' + ld.pos + ') has a measured Z(f) table but is a ' + loadKind(ld.type) + '. Here a table can only stay with the R + jX load that stands in for it (type 1), and other Sommerwire editions number their load types differently, so it is not solved as something else. Exchange such models as .maa files.');
       const loc = locate(mesh, ld.pos); if (!loc) return;
+      if (ld.zf != null) { const n = Array.isArray(ld.zf) ? ld.zf.length : 0; mesh.warnings.push('Load ' + (li + 1) + ' (' + ld.pos + ') has a measured Z(f) table (' + n + (n === 1 ? ' row' : ' rows') + ') from its .maa file, which this version does not model: the fixed value of its load row (R ' + (+ld.R || 0) + ' Ω, X ' + (+ld.X || 0) + ' Ω) is used at every frequency. The table stays with the load and is saved with it.'); }
       let zr, zi;
       if (ld.type === 1) { zr = +ld.R || 0; zi = +ld.X || 0; }
       else if (ld.type === 3) [zr, zi] = chokeZ(ld, f * 1e6);
@@ -1685,6 +1689,17 @@
   }
 
   /* ---------- MAA files ---------- */
+  /* Load types. MMANA-GAL's load rows know series L/C (0) and R + jX (1); Sommerwire adds parallel L/C (2) and, in the
+   * program only, the ferrite choke (3). A .maa file never holds a 3: a choke is written as an R + jX row that stands
+   * in for it at the design frequency, plus a 'Sommerwire CHOKE' line that names that row by its place in the file.
+   * Another Sommerwire edition writes a measured impedance table the same way, as 'Sommerwire ZF' rows (and a
+   * 'Sommerwire ZFPLANE' line) on an R + jX row; this version keeps such a table with its load but does not model it.
+   * Editions number these kinds differently inside the program, so only the named lines carry a kind between them. */
+  function loadKind(type) {
+    return ['series L/C load', 'R + jX load', 'parallel L/C load (trap)', 'ferrite choke'][type] || 'load of type ' + type;
+  }
+  // a field of a measured table row: a plain decimal number, or NaN. Rows are kept as written, never repaired.
+  const zfNumber = x => (/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(x) ? +x : NaN);
   function parseMAA(text) {
     const lines = text.replace(/\r/g, '').split('\n');
     let i = 0;
@@ -1710,10 +1725,15 @@
       } else if (/load/.test(h)) {
         const n = parseInt(nums(next() || '0')[0], 10) || 0;
         for (let k = 0; k < n; k++) {
-          const v = nums(next() || '');
-          const type = parseInt(v[1], 10) || 0;
+          const row = next();
+          // a load section shorter than its count: the next section's header (or the end of the file) is not read as a load
+          if (row === null || !row.trim() || isHdr(row)) throw new Error('The .maa load section ends before its declared row count: it declares ' + n + ' loads and has ' + k + '.');
+          const v = nums(row);
+          const type = parseInt(v[1], 10);
+          // only the three row types of the format; a program's own number for a richer kind is not guessed at (see loadKind)
+          if (type !== 0 && type !== 1 && type !== 2) throw new Error('Load ' + (k + 1) + ' in the .maa file has type "' + (v[1] === undefined ? '' : v[1]) + '". A load row holds type 0 (series L/C), 1 (R + jX) or 2 (parallel L/C); a ferrite choke or a measured table is a type 1 row with a Sommerwire line that names it.');
           if (type === 1) model.loads.push({ pos: v[0], type: 1, R: +v[2] || 0, X: +v[3] || 0 });
-          else model.loads.push({ pos: v[0], type: type === 2 ? 2 : 0, L: +v[2] || 0, C: +v[3] || 0, Q: +v[4] || 0, R: 0 });
+          else model.loads.push({ pos: v[0], type, L: +v[2] || 0, C: +v[3] || 0, Q: +v[4] || 0, R: 0 });
         }
       } else if (/segment/.test(h)) {
         const v = nums(next() || '');
@@ -1736,7 +1756,10 @@
             model.objects.push({ type: 'house', x: +v[0] || 0, y: +v[1] || 0, len: +v[2] || 10, wid: +v[3] || 8, eave: +v[4] || 0, ridge: +v[5] || 0, rot: +v[6] || 0, roof: v[7] === 'metal' ? 'metal' : 'none', grid: +v[8] || 1, gutters: v[9] === 'metal' ? 'metal' : 'none', pipes: +v[10] || 0, rEarth: v[11] !== undefined ? +v[11] || 0 : 50 });
             return;
           }
-          const ex = /^\s*Sommerwire (SRC|LOAD|INS|MAT|BOOM|FEED|CHOKE|XFMR|DUTY|TUNER):\s*(.*)$/i.exec(line);
+          // the reference plane of a measured table: the load number, then free text to the end of the line
+          const zp = /^\s*Sommerwire ZFPLANE:\s*([^,]*)(?:,(.*))?$/i.exec(line);
+          if (zp) { extra.push(['ZFPLANE', [zp[1].trim(), (zp[2] || '').trim()]]); return; }
+          const ex = /^\s*Sommerwire (SRC|LOAD|INS|MAT|BOOM|FEED|CHOKE|XFMR|DUTY|TUNER|ZF):\s*(.*)$/i.exec(line);
           if (ex) { extra.push([ex[1].toUpperCase(), ex[2].split(/[,\t]+/).map(x => x.trim())]); return; }
           const mm = /^\s*(?:Sommerwire|WireModel) TL:\s*(.*)$/i.exec(line);
           if (!mm) { keep.push(line); return; }
@@ -1744,6 +1767,22 @@
           model.tls.push({ p1: v[0], p2: v[1], z0: +v[2] || 50, vf: +v[3] || 1, len: +v[4] > 0 ? +v[4] : '', rev: v[5] === '1', loss: +v[6] > 0 ? +v[6] : '', lossF: +v[7] > 0 ? +v[7] : '' });
         });
         model.comment = keep.join('\n').trim();
+        // The load kinds an R + jX row stands in for (CHOKE; ZF and ZFPLANE): each line must name an R + jX row of this
+        // file, and a load can be only one kind. A line that does not fit is refused, never applied to another load.
+        const kinds = new Map();
+        extra.forEach(([kind, v]) => {
+          if (kind !== 'CHOKE' && kind !== 'ZF' && kind !== 'ZFPLANE') return;
+          const say = 'The .maa file has a Sommerwire ' + kind + ' line for load ', n = +v[0], d = model.loads[n - 1];
+          if (!/^\d+$/.test(v[0]) || !(n >= 1)) throw new Error(say + '"' + v[0] + '", which is not a load number.');
+          if (!d) throw new Error(say + n + ', but it has ' + model.loads.length + (model.loads.length === 1 ? ' load.' : ' loads.'));
+          if (d.type !== 1) throw new Error(say + n + ', but load ' + n + ' is a ' + loadKind(d.type) + ' in the file, not the R + jX row that stands in for it.');
+          const k = kinds.get(n) || { CHOKE: 0, ZF: 0, ZFPLANE: 0 }; k[kind]++; kinds.set(n, k);
+        });
+        kinds.forEach((k, n) => {
+          if (k.CHOKE && (k.ZF || k.ZFPLANE)) throw new Error('The .maa file describes load ' + n + ' both as a ferrite choke (Sommerwire CHOKE) and as a measured Z(f) table (Sommerwire ZF). It can only be one of them.');
+          ['CHOKE', 'ZFPLANE'].forEach(kind => { if (k[kind] > 1) throw new Error('The .maa file has ' + k[kind] + ' Sommerwire ' + kind + ' lines for load ' + n + '; there can be only one.'); });
+          if (k.ZFPLANE && !k.ZF) throw new Error('The .maa file has a Sommerwire ZFPLANE line for load ' + n + ' but no Sommerwire ZF rows for it.');
+        });
         // Sommerwire extensions that MMANA's own sections have no room for
         extra.forEach(([kind, v]) => {
           if (kind === 'SRC') { const s = model.sources[(+v[0] || 0) - 1]; if (s) s.ratio = +v[1] > 0 ? +v[1] : 1; }
@@ -1763,6 +1802,9 @@
             model.xfmr = { topo: ['auto', 'ruthroff', 'guanella'].includes(v[0]) ? v[0] : 'auto', core: TOROIDS[v[1]] ? v[1] : 'FT240', mix: FERRITE[v[2]] ? v[2] : '43', stack: n(3) || 1,
               Np: n(4), Ns: n(5), N: n(6), lleak: n(7), cs: n(8), ccomp: v[9] === 'auto' ? 'auto' : n(9), wire: n(10) || 1, z0: n(11) || 50, vf: n(12) || 0.7, lineLoss: n(13), len: n(14), id: v.slice(15).join(', ').replace(/;/g, ',') || 'Transformer' };
           }
+          // a measured table this version does not model: one row per line, kept with its R + jX row as written
+          else if (kind === 'ZF') { const d = model.loads[+v[0] - 1]; d.zf = d.zf || []; if (v.length > 1) d.zf.push(v.slice(1).map(zfNumber)); }
+          else if (kind === 'ZFPLANE') { if (v[1]) model.loads[+v[0] - 1].plane = v[1]; }
           else if (kind === 'TUNER') model.tuner = { type: ['none', 'ideal', 'L', 'T'].includes(v[0]) ? v[0] : '', at: v[1] === 'antenna' ? 'antenna' : 'radio', qL: +v[2] || 0, qC: +v[3] || 0, cmax: +v[4] || 0, lmax: +v[5] || 0 };
           else if (kind === 'DUTY') { model.feed = Object.assign(model.feed || {}, { duty: +v[0] > 0 ? Math.min(1, +v[0]) : 1 }, v[1] !== undefined && v[1] !== '' && Number.isFinite(+v[1]) ? { amb: +v[1] } : {}); }
           else if (kind === 'MAT') { const m = parseInt(v[0], 10); if (m >= 0 && m < MATERIALS.length) model.material = m; }
@@ -1794,6 +1836,15 @@
     if (mat > 3) ext.push('Sommerwire MAT: ' + mat);
     model.sources.forEach((s, i) => { if (+s.ratio > 0 && +s.ratio !== 1) ext.push('Sommerwire SRC: ' + (i + 1) + ', ' + +s.ratio); });
     model.loads.forEach((d, i) => { if (d.type !== 1 && (+d.Qc > 0 || +d.Cp > 0)) ext.push('Sommerwire LOAD: ' + (i + 1) + ', ' + (+d.Qc || 0) + ', ' + (+d.Cp || 0)); });
+    // a measured table kept with its R + jX row (see parseMAA): written again under the load's present number, right
+    // after the LOAD lines as the other edition writes it (then both write the same bytes for the same model)
+    model.loads.forEach((d, i) => {
+      if (d.type !== 1 || !Array.isArray(d.zf)) return;
+      const rows = d.zf.filter(Array.isArray), plane = String(d.plane == null ? '' : d.plane).replace(/\s*[\r\n]+\s*/g, ' ').trim();
+      if (!rows.length) ext.push('Sommerwire ZF: ' + (i + 1));
+      rows.forEach(p => ext.push('Sommerwire ZF: ' + (i + 1) + ', ' + p.join(', ')));
+      if (plane) ext.push('Sommerwire ZFPLANE: ' + (i + 1) + ', ' + plane);
+    });
     const bm = model.boom; if (bm && +bm.d > 0 && (bm.mount === 'bonded' || bm.mount === 'insulated')) ext.push('Sommerwire BOOM: ' + [+bm.d, bm.mount, bm.axis || 'x'].join(', '));
     model.loads.forEach((d, i) => { if (+d.type === 3) ext.push('Sommerwire CHOKE: ' + [i + 1, d.core || 'FT240', d.mix || '31', +d.stack || 1, +d.N || 12, +d.Cs >= 0 ? +d.Cs : 3].join(', ')); });
     const xm = model.xfmr; if (xm && xm.topo) ext.push('Sommerwire XFMR: ' + [xm.topo, xm.core, xm.mix, +xm.stack || 1, +xm.Np || 0, +xm.Ns || 0, +xm.N || 0, +xm.lleak || 0, +xm.cs || 0, String(xm.ccomp).trim().toLowerCase() === 'auto' ? 'auto' : +xm.ccomp || 0, +xm.wire || 1, +xm.z0 || 50, +xm.vf || 0.7, +xm.lineLoss || 0, +xm.len || 0].join(', ') + ', ' + String(xm.id || '').replace(/,/g, ';'));
