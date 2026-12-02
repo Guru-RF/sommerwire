@@ -472,6 +472,13 @@ footer a { color: var(--accent); }
       <div class="row" style="justify-content:space-between;align-items:center"><h2>Results</h2><button type="button" id="clearRes" class="ghost">Clear list</button></div>
       <p class="hint">Each calculation adds a row so you can compare changes. The newest row is highlighted.</p>
       <div class="tscroll"><table class="results" id="resTbl"><thead><tr><th>#</th><th>Antenna</th><th>MHz</th><th>R Ω</th><th>jX Ω</th><th>SWR</th><th>Gain dBi</th><th>Eff %</th><th>SWR radio</th><th>System %</th><th>F/B dB</th><th>Elev °</th><th>Ground</th><th>H m</th><th>Pol</th><th>Unknowns</th></tr></thead><tbody></tbody></table></div>
+      <details class="tube" id="bandPanel">
+        <summary>SWR at other frequencies</summary>
+        <label class="fld"><span>Frequencies (MHz, separated by spaces or commas)</span><input id="calcBands" placeholder="7.1, 14.15, 21.2" aria-describedby="bandHint"></label>
+        <p class="hint" id="bandHint">Compare up to 16 frequencies for this antenna. SWR uses the same reference as the readout. Select a frequency to calculate its far field.</p>
+        <p class="hint" id="bandError" role="status" hidden></p>
+        <table class="results" id="bandResults" hidden><thead><tr><th>MHz</th><th>SWR</th></tr></thead><tbody></tbody></table>
+      </details>
       <div id="srcRes"></div>
       <div id="effRes"></div>
       <div id="heatRes"></div>
@@ -928,8 +935,13 @@ self.onmessage = (e) => {
       const solved = MM.solveFeed(model, f), z = packImpedance(solved, model);
       self.postMessage({ id, progress: z });
       self.postMessage({ id, ok: true, data: packDetail(solved, model, z) });
-    }
-    else if (kind === 'sweep') {
+    } else if (kind === 'band') {
+      const solved = MM.solveFeed(model, f);
+      self.postMessage({ id, ok: true, data: { solved, z: packImpedance(solved, model) } });
+    } else if (kind === 'detail') {
+      const solved = e.data.solved;
+      self.postMessage({ id, ok: true, data: packDetail(solved, model, packImpedance(solved, model)) });
+    } else if (kind === 'sweep') {
       const fl = e.data.freqs || Array.from({ length: n }, (_, i) => (n === 1 ? from : from + (to - from) * i / (n - 1)));
       const pts = [];
       for (const fi of fl) {
@@ -981,24 +993,43 @@ function packDetail(solved, model, z) {
 }`;
 let worker = null, workerUrl = null;
 const pending = new Map();
+function pageWorkerBusy() {
+  for (const p of pending.values()) if (p.worker === worker) return true;
+  return false;
+}
+function pageWorkerFree() {
+  queueMicrotask(() => { runSelected(); pumpBands(); });
+}
 function onWorkerMsg(e) {
   const p = pending.get(e.data.id); if (!p) return;
   if (e.data.progress !== undefined) { p.onProgress && p.onProgress(e.data.progress); return; }
   pending.delete(e.data.id);
   e.data.ok ? p.resolve(e.data.data) : p.reject(new Error(e.data.error));
+  if (p.worker === worker) pageWorkerFree();
 }
 function makeWorker() {
   const w = new Worker(workerUrl);
   w.onmessage = onWorkerMsg;
   w.onerror = () => {
-    w.terminate();
     if (worker === w) { worker = null; workerUrl = null; }
-    for (const [id, p] of pending) if (p.worker === w) {
-      pending.delete(id);
-      p.reject(Object.assign(new Error('A background worker failed.'), { workerLost: true }));
-    }
+    closeWorker(w, Object.assign(new Error('A background worker failed.'), { workerLost: true }));
+    pageWorkerFree();
   };
   return w;
+}
+function closeWorker(w, error) {
+  w.terminate();
+  for (const [id, p] of pending) if (p.worker === w) {
+    pending.delete(id); p.reject(error);
+  }
+}
+// A geometry edit supersedes every calculation of the old model. A resonance
+// search that shares the page worker still gets its answer.
+function cancelModelJobs() {
+  if (!worker || !pageWorkerBusy()) return;
+  for (const p of pending.values()) if (p.worker === worker && !['calc', 'band', 'detail'].includes(p.kind)) return;
+  closeWorker(worker, new Error('Model changed.'));
+  try { worker = makeWorker(); } catch (e) { worker = null; workerUrl = null; }
 }
 async function startWorker() {
   try {
@@ -1026,7 +1057,7 @@ function job(msg, onProgress, w) {
   w = w || worker;
   if (msg.kind === 'opt') S.opt.jobId = id;
   if (w) return new Promise((resolve, reject) => {
-    pending.set(id, { worker: w, resolve, reject, onProgress });
+    pending.set(id, { worker: w, kind: msg.kind, resolve, reject, onProgress });
     try { w.postMessage(Object.assign({ id }, msg)); } catch (e) { pending.delete(id); reject(e); }
   });
   return new Promise((resolve, reject) => setTimeout(() => {
@@ -1050,6 +1081,11 @@ function job(msg, onProgress, w) {
         if (!onProgress) return detail();
         onProgress(z); return afterImpedancePaint(detail);
       }
+      if (msg.kind === 'band') {
+        const solved = MM.solveFeed(msg.model, msg.f);
+        return resolve({ solved, z: fallback.packImpedance(solved, msg.model) });
+      }
+      if (msg.kind === 'detail') return resolve(fallback.packDetail(msg.solved, msg.model, fallback.packImpedance(msg.solved, msg.model)));
       if (msg.kind === 'sweep') {
         const pts = [];
         for (const fi of msg.freqs) { const a = MM.analyze(msg.model, fi, { eff: true }); pts.push({ f: fi, R: a.R, X: a.X, swr: a.swr, gain: a.gain, fb: a.fb, el: a.el, approx: a.approx, eff: fallback.effPt(a.eff), feed: fallback.feedPt(a.feed), xf: a.xfmr && { eta: a.xfmr.eta }, tun: fallback.tunPt(a.tuner) }); }
@@ -1072,6 +1108,9 @@ function setStatus(kind, text) {
   $('#status span:last-child').textContent = text || '';
 }
 function swrClass(s) { return s <= 1.5 ? 'good' : s <= 2.5 ? 'warn' : 'bad'; }
+function readoutSWR(r) {
+  return r.tuner && r.tuner.at === 'radio' && r.tuner.type !== 'none' ? r.tuner.swrIn : r.feed ? r.feed.swr : r.swr;
+}
 function renderReadout() {
   const r = S.last;
   const set = (id, html, cls) => { const el = $(id); el.innerHTML = html; el.className = 'v' + (cls ? ' ' + cls : ''); };
@@ -1080,7 +1119,7 @@ function renderReadout() {
   // with a feed line, the strip shows what the radio sees
   // with a tuner at the radio the strip shows what the tuner has to match
   const fdl = r.feed, tr = r.tuner && r.tuner.at === 'radio' && r.tuner.type !== 'none' ? r.tuner : null;
-  const zR = tr ? tr.inR : fdl ? fdl.R : r.R, zX = tr ? tr.inX : fdl ? fdl.X : r.X, sw = tr ? tr.swrIn : fdl ? fdl.swr : r.swr;
+  const zR = tr ? tr.inR : fdl ? fdl.R : r.R, zX = tr ? tr.inX : fdl ? fdl.X : r.X, sw = readoutSWR(r);
   $('#roZK').textContent = tr ? 'Impedance into the tuner (Ω)' : fdl ? 'Impedance at the radio (Ω)' : 'Impedance (Ω)';
   set('#roZ', fmt(zR, 1) + (zX >= 0 ? ' + j' : ' − j') + fmt(Math.abs(zX), 1));
   $('#roZ').title = fdl ? 'Through ' + fdl.len + ' m of ' + fdl.cable + '. At the feed point: ' + fmt(r.R, 1) + (r.X >= 0 ? ' + j' : ' − j') + fmt(Math.abs(r.X), 1) + ' Ω, SWR ' + (r.swr < 100 ? fmt(r.swr, 2) : '> 99') + '.' : '';
@@ -1176,6 +1215,7 @@ function setSweepDefaults() {
 
 function loadModel(m, keepFreq) {
   S.model = normalize(m);
+  $('#calcBands').value = ''; $('#bandError').hidden = true;
   if (!keepFreq) S.calcFreq = +m.freq;
   S.held = null; $('#dropHold').hidden = true;
   renderModelFields(); renderTables(); setSweepDefaults(); drawSweep();
@@ -1188,10 +1228,19 @@ function loadModel(m, keepFreq) {
 
 /* ---------------- edits ---------------- */
 let calcTimer = null, calcVersion = 0, selectedCalc = null, activeCalc = null;
+let bandRun = null, mainBand = null, resonanceSearch = null;
 function invalidateCalculation(modelEdited) {
   if (calcTimer !== null) { clearTimeout(calcTimer); calcTimer = null; }
   selectedCalc = null;
-  if (modelEdited) calcVersion++;
+  if (resonanceSearch) {
+    resonanceSearch = null;
+    if ($('#swStatus').textContent === 'Searching for jX = 0…') $('#swStatus').textContent = 'Inputs changed. Search again to find resonance.';
+  }
+  if (modelEdited) {
+    calcVersion++;
+    if (bandRun) stopBands();
+    if (mainBand || (activeCalc && !activeCalc.live)) cancelModelJobs();
+  }
 }
 // what the radio-to-antenna sections can do with this many sources, said where you set them
 function renderChainNotes() {
@@ -1210,6 +1259,7 @@ function changed(immediate, modelEdited = true) {
   S.dirty = true;
   validateCells();
   setStatus('stale', 'Press Calculate to update the results.');
+  if (S.last && !S.last.grid) { renderReadout(); drawPatterns(); drawEdPolar(); }
   drawView();
   if (!$('#varTbl').contains(document.activeElement)) renderVars();
   if ($('#autoCalc').checked) calcTimer = setTimeout(() => { if ($('#autoCalc').checked) calculate(); }, immediate ? 0 : 350);
@@ -1257,7 +1307,11 @@ $('#addLoad').onclick = () => { S.model.loads.push({ pos: 'w1c', type: 0, L: 1, 
 $('#mName').oninput = e => { S.model.name = e.target.value; };
 $('#mComment').oninput = e => { S.model.comment = e.target.value; };
 $('#mFreq').oninput = e => { const v = +e.target.value; if (v > 0) { const sync = Math.abs(S.calcFreq - S.model.freq) < 1e-9; S.model.freq = v; $('#mLambda').textContent = fmt(MM.lambdaOf(v), 3) + ' m'; if (sync) { S.calcFreq = v; $('#cFreq').value = v; setSweepDefaults(); } changed(); } };
-$('#cFreq').oninput = e => { const v = +e.target.value; if (v > 0) { S.calcFreq = v; setSweepDefaults(); changed(false, false); } };
+$('#cFreq').oninput = e => {
+  const v = +e.target.value;
+  if (Number.isFinite(v) && v > 0) { S.calcFreq = v; setSweepDefaults(); changed(false, false); }
+  else { invalidateCalculation(false); S.dirty = true; setStatus('stale', 'Enter a positive calculation frequency.'); }
+};
 $('#cGround').onchange = e => { S.model.ground.type = +e.target.value; renderModelFields(); changed(); };
 $('#cHeight').oninput = e => { S.model.ground.height = +e.target.value || 0; changed(); };
 $('#cEps').oninput = e => { S.model.ground.eps = +e.target.value || 13; changed(); };
@@ -1386,20 +1440,31 @@ MM.MATERIALS.forEach((m, i) => { const o = document.createElement('option'); o.v
 // reattaches to it, including while its field is still being sampled.
 function calculate(opts) {
   clearTimeout(calcTimer);
-  const live = opts && opts.live === true;
+  const live = !!(opts && opts.live === true);
+  const input = +$('#cFreq').value;
+  if (!Number.isFinite(input) || input <= 0) { setStatus('err', 'Enter a positive calculation frequency.'); return; }
   if (!S.model.wires.length) {
     S.last = null; showCalculation(null); setStatus('idle', 'No wires yet: add them on the Geometry tab or draw them in the 3D editor, then add a source.'); return;
   }
   let model;
   try { model = numericModel(); } catch (e) { setStatus('err', e.message); return; }
   const f = S.calcFreq;
-  const entry = activeCalc && activeCalc.version === calcVersion && activeCalc.f === f
-    ? activeCalc : { model, f, version: calcVersion };
+  const run = live ? null : prepareBands(model);
+  const entry = (run && run.entries.get(f)) || (activeCalc && activeCalc.version === calcVersion && activeCalc.f === f
+    ? activeCalc : { model, f, version: calcVersion });
   selectedCalc = entry;
   entry.live = live;
   entry.drag = live && ED.drag;
+  entry.error = null;
+  if (run) for (const row of run.entries.values()) row.button.setAttribute('aria-pressed', String(row === entry));
+  if (entry.complete) {
+    publishDetail(entry, entry.complete);
+    selectedCalc = null;
+    pumpBands();
+    return;
+  }
   if (!live) setStatus('busy', 'Solving…');
-  if (entry.preview) showImpedance(entry);
+  if (entry.preview) { showImpedance(entry); startBands(); }
   runSelected();
 }
 
@@ -1424,13 +1489,18 @@ function showImpedance(entry) {
 }
 
 async function runSelected() {
-  if (activeCalc || !selectedCalc) return;
+  if (activeCalc || mainBand || !selectedCalc || selectedCalc.loading || pageWorkerBusy()) return;
   const entry = activeCalc = selectedCalc;
   const current = () => entry === selectedCalc;
   // During a continuous drag, keep showing completed live frames until the pointer is released.
   const visible = () => current() || (entry.drag && ED.drag === entry.drag && selectedCalc && selectedCalc.live);
-  const progress = z => { entry.preview = z; if (visible()) showImpedance(entry); };
-  const msg = { kind: 'calc', model: entry.model, f: entry.f };
+  const progress = z => {
+    entry.preview = z;
+    updateBand(entry);
+    if (visible()) { showImpedance(entry); startBands(); }
+  };
+  const msg = entry.solved ? { kind: 'detail', model: entry.model, f: entry.f, solved: entry.solved }
+    : { kind: 'calc', model: entry.model, f: entry.f };
   const t0 = performance.now();
   try {
     let r;
@@ -1438,22 +1508,124 @@ async function runSelected() {
       if (!e.workerLost || !current()) throw e;
       r = await job(msg, progress);
     }
-    if (!visible()) return;
-    r.name = S.model.name; r.ms = performance.now() - t0;
-    S.dirty = !current();
-    if (!entry.live) { S.history.unshift(r); if (S.history.length > 40) S.history.pop(); }
-    showCalculation(r);
-    const mirrorNote = r.ground === 2 && r.earthed && r.earthed.length ? ' · impedance over the perfect mirror because ' + r.earthed.slice(0, 4).map(w => 'w' + (w + 1)).join(', ') + (r.earthed.length > 4 ? ' …' : '') + (r.earthed.length > 1 ? ' touch' : ' touches') + ' the ground' : '';
-    setStatus(S.dirty ? 'stale' : 'ok', (entry.live ? 'Live while editing · ' : '') + r.nseg + ' segments, ' + r.N + ' unknowns, ' + Math.round(r.ms) + ' ms' + mirrorNote + (r.warnings.length ? ' · ' + r.warnings.length + ' warning(s) on the Calculate tab' : ''));
+    r.ms = performance.now() - t0 + (entry.solved ? entry.impedanceMs : 0);
+    entry.solved = null;
+    entry.complete = r;
+    if (visible()) publishDetail(entry, r);
   } catch (e) {
+    if (!entry.preview) { entry.error = e.message; updateBand(entry); }
     if (current()) {
       if (entry.preview) { entry.preview.fieldError = e.message; showCalculation(entry.preview); }
-      setStatus('err', e.message);
+      setStatus('err', e.message); startBands();
     }
   } finally {
     if (current()) selectedCalc = null;
     activeCalc = null;
     runSelected();
+    pumpBands();
+  }
+}
+function publishDetail(entry, result) {
+  const r = { ...result, name: S.model.name };
+  S.dirty = entry !== selectedCalc;
+  if (!entry.live) { S.history.unshift(r); if (S.history.length > 40) S.history.pop(); }
+  showCalculation(r);
+  const mirrorNote = r.ground === 2 && r.earthed && r.earthed.length ? ' · impedance over the perfect mirror because ' + r.earthed.slice(0, 4).map(w => 'w' + (w + 1)).join(', ') + (r.earthed.length > 4 ? ' …' : '') + (r.earthed.length > 1 ? ' touch' : ' touches') + ' the ground' : '';
+  setStatus(S.dirty ? 'stale' : 'ok', (entry.live ? 'Live while editing · ' : '') + r.nseg + ' segments, ' + r.N + ' unknowns, ' + Math.round(r.ms) + ' ms' + mirrorNote + (r.warnings.length ? ' · ' + r.warnings.length + ' warning(s) on the Calculate tab' : ''));
+}
+
+// A band job stops at impedance. Keep its solved currents with the row, so a later
+// selection can sample the field on the main worker even after the band worker exits.
+function prepareBands(model) {
+  if (bandRun) return bandRun;
+  const text = $('#calcBands').value.trim();
+  if (!text) return null;
+  const freqs = [...new Set(text.split(/[\s,;]+/).filter(Boolean).map(Number))];
+  if (!freqs.length || freqs.length > 16 || freqs.some(f => !Number.isFinite(f) || f <= 0)) {
+    $('#bandError').hidden = false; $('#bandError').textContent = 'Enter up to 16 positive frequencies in MHz.';
+    return null;
+  }
+  const memory = navigator.deviceMemory;
+  const limit = worker ? Math.max(0, Math.min(4, (navigator.hardwareConcurrency || 1) - 2,
+    memory < 2 ? 0 : memory < 4 ? 1 : memory < 8 ? 2 : 4)) : 0;
+  const run = bandRun = { entries: new Map(), workers: new Set(), limit, ready: false };
+  for (const f of freqs) {
+    const entry = activeCalc && activeCalc.f === f && activeCalc.version === calcVersion ? activeCalc : { f, model, version: calcVersion };
+    run.entries.set(f, entry);
+    const row = $('#bandResults tbody').insertRow(), button = document.createElement('button');
+    button.type = 'button'; button.className = 'ghost'; button.textContent = String(f);
+    button.onclick = () => {
+      if (f === S.calcFreq && !S.dirty && entry.complete) return;
+      S.calcFreq = f; $('#cFreq').value = f; setSweepDefaults(); changed(false, false); calculate();
+    };
+    row.insertCell().appendChild(button); entry.button = button; entry.cell = row.insertCell(); updateBand(entry);
+  }
+  $('#bandResults').hidden = false;
+  return run;
+}
+function updateBand(entry) {
+  if (!entry.cell) return;
+  const z = entry.preview;
+  const sw = z && readoutSWR(z);
+  entry.cell.textContent = z ? (sw < 100 ? fmt(sw, 2) : '> 99') : entry.error || 'Waiting…';
+  entry.cell.className = z ? swrClass(sw) : entry.error ? 'bad' : '';
+}
+function stopBands() {
+  const run = bandRun; bandRun = null;
+  if (run) for (const w of run.workers) closeWorker(w, new Error('Band list changed.'));
+  $('#bandResults tbody').replaceChildren(); $('#bandResults').hidden = true;
+}
+$('#calcBands').oninput = () => {
+  stopBands(); $('#bandError').hidden = true; changed(false, false);
+};
+function startBands() {
+  if (bandRun && !bandRun.ready) { bandRun.ready = true; pumpBands(); }
+}
+function nextBand(run) {
+  // Start the longer jobs first, leaving the page's worker free for the selected frequency.
+  let next = null;
+  for (const e of run.entries.values()) {
+    if (e === selectedCalc || e === activeCalc || e.preview || e.error || e.loading) continue;
+    if (!next || e.f > next.f) next = e;
+  }
+  return next;
+}
+function pumpBands() {
+  const run = bandRun;
+  if (!run || !run.ready) return;
+  if (!worker) run.limit = 0;
+  while (run.workers.size < run.limit && nextBand(run)) {
+    let w;
+    try { w = makeWorker(); } catch (e) { run.limit = 0; break; }
+    run.workers.add(w); bandLane(run, w);
+  }
+  if (!run.limit && !mainBand && !activeCalc && !selectedCalc && !pageWorkerBusy() && nextBand(run)) bandLane(run, null);
+}
+async function bandLane(run, w) {
+  if (!w) mainBand = run;
+  try {
+    while (run === bandRun && (w ? run.limit : !activeCalc && !selectedCalc && !pageWorkerBusy())) {
+      const entry = nextBand(run);
+      if (!entry) break;
+      entry.loading = true;
+      const t0 = performance.now();
+      try {
+        const { z, solved } = await job({ kind: 'band', model: entry.model, f: entry.f }, null, w);
+        if (run !== bandRun) break;
+        entry.impedanceMs = performance.now() - t0;
+        entry.preview = z; entry.solved = solved; updateBand(entry);
+        if (entry === selectedCalc) showImpedance(entry);
+      } catch (e) {
+        if (run !== bandRun) break;
+        if (e.workerLost) { run.limit = 0; break; } // continue on the page worker or its fallback
+        entry.error = e.message; updateBand(entry);
+        if (entry === selectedCalc) { selectedCalc = null; setStatus('err', e.message); }
+      } finally { entry.loading = false; }
+      if (w) runSelected();
+    }
+  } finally {
+    if (w) { run.workers.delete(w); w.terminate(); } else mainBand = null;
+    runSelected(); pumpBands();
   }
 }
 $('#calcBtn').onclick = calculate;
@@ -2777,15 +2949,18 @@ $('#swRun').onclick = async () => {
 };
 $('#resBtn').onclick = async () => {
   let model; try { model = numericModel(); } catch (e) { $('#swStatus').textContent = e.message; return; }
+  const search = resonanceSearch = {};
   $('#swStatus').textContent = 'Searching for jX = 0…';
   try {
     const r = await job({ kind: 'res', model, f: S.calcFreq });
+    if (resonanceSearch !== search) return;
+    resonanceSearch = null;
     if (Math.abs(r.X) > 1) { $('#swStatus').textContent = 'No resonance found near ' + fmt(S.calcFreq, 3) + ' MHz.'; return; }
     $('#swStatus').textContent = 'Resonant at ' + fmt(r.f, 4) + ' MHz. Set as calculation frequency.';
     S.calcFreq = +r.f.toFixed(4); $('#cFreq').value = S.calcFreq; changed(true, false);
     if (!$('#autoCalc').checked) calculate();
     drawSweep();
-  } catch (e) { $('#swStatus').textContent = e.message; }
+  } catch (e) { if (resonanceSearch === search) { resonanceSearch = null; $('#swStatus').textContent = e.message; } }
 };
 
 /* ---------------- help (help.html, also readable on its own) ---------------- */
