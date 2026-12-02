@@ -38,7 +38,7 @@ upstream's `.maa` files open with their chokes as type 4 only when each `Sommerw
 plane apart (antenna terminals, feed point on the coax side, radio end of the line, radio), takes a mismatch once, at
 the radio, and shows where the radio's power goes below the power box, with the remainder still named ground and
 unresolved. Koen's EFOC29 with 25 m of RG-58 is example ID 66. Modelled, not measured.
-[What changed](help.html#change-upstream-sync) · [Licence](#licence)
+[Integration PR #90](https://github.com/Guru-RF/sommerwire/pull/90) · [What changed](help.html#change-upstream-sync) · [Licence](#licence)
 
 Joeri added **RF.Guru VertX D, 20–10 m**, designed in Sommerwire rather than taken from a link: VertX C's 35 mm tube
 is the 20 m radiator, the 17 and 15 m wires run straight up beside it, and the 12 and 10 m wires slope up and out from
