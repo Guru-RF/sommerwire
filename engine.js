@@ -1865,6 +1865,17 @@
     return m;
   }
 
+  // Find the local zero of the reactance in Calculate's feed-point columns.
+  function findResonance(model, f) {
+    let f0 = f * 0.98, f1 = f * 1.02;
+    let x0 = solveFeed(model, f0).X, x1 = solveFeed(model, f1).X;
+    for (let it = 0; it < 30 && Math.abs(x1) > 0.01 && x1 !== x0; it++) {
+      const f2 = Math.min(Math.max(f1 - x1 * (f1 - f0) / (x1 - x0), f * 0.5), f * 1.5);
+      f0 = f1; x0 = x1; f1 = f2; x1 = solveFeed(model, f1).X;
+    }
+    return { f: f1, X: x1 };
+  }
+
   /* goals = { swr:{w,target}, jx:{w}, gain:{w}, fb:{w,cap}, el:{w,target} } — cost is minimised */
   function evalGoals(model, freqs, goals) {
     const needPat = goals.gain.w > 0 || goals.fb.w > 0 || goals.el.w > 0;
@@ -1874,9 +1885,8 @@
       let r;
       if (needPat) { const a = analyze(model, f); r = { f, R: a.R, X: a.X, swr: a.swr, gain: a.gain, fb: a.fb, el: a.el, approx: a.approx }; }
       else {
-        const res = solve(model, f), s = res.sources[0];
-        const g = divC(s.R - z0, s.X, s.R + z0, s.X), gm = Math.hypot(g[0], g[1]);
-        r = { f, R: s.R, X: s.X, swr: gm >= 1 ? Infinity : (1 + gm) / (1 - gm), gain: NaN, fb: NaN, el: NaN, approx: !!res.mirrorMix };
+        const a = solveFeed(model, f);
+        r = { f, R: a.R, X: a.X, swr: a.swr, gain: NaN, fb: NaN, el: NaN, approx: !!a.res.mirrorMix };
       }
       let c = 0;
       if (goals.swr.w) c += goals.swr.w * Math.max(0, Math.min(r.swr, 50) - goals.swr.target);
@@ -1963,5 +1973,5 @@
   }
 
   root.MM = { efficiency, tunerMatch, FERRITE, TOROIDS, CURIE, XFMR_PRESETS, ferriteMu, toroid, windingZ, xfmrAnalyze, xfmrRatio, coreRise, coreLimit, HTC, chokeZ, CABLES, cableLoss, cableFit, feedLine, feedOf, boomFraction, straightGroups, complexDepth, portPoint, evalExpr, buildMesh, solve, makePattern, analyze, solveFeed, finishAnalysis, parseMAA, toMAA, parsePos, MATERIALS, lambdaOf, dB, C0,
-    varValue, applyVars, evalGoals, makeOptimizer };
+    varValue, applyVars, evalGoals, makeOptimizer, findResonance };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

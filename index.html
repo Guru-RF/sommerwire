@@ -939,15 +939,7 @@ self.onmessage = (e) => {
       }
       self.postMessage({ id, ok: true, data: pts });
     } else if (kind === 'res') {
-      let f0 = f * 0.98, f1 = f * 1.02;
-      let x0 = MM.solve(model, f0).sources[0].X, x1 = MM.solve(model, f1).sources[0].X;
-      for (let it = 0; it < 30 && Math.abs(x1) > 0.01; it++) {
-        if (x1 === x0) break;
-        let f2 = f1 - x1 * (f1 - f0) / (x1 - x0);
-        f2 = Math.min(Math.max(f2, f * 0.5), f * 1.5);
-        f0 = f1; x0 = x1; f1 = f2; x1 = MM.solve(model, f1).sources[0].X;
-      }
-      self.postMessage({ id, ok: true, data: { f: f1, X: x1 } });
+      self.postMessage({ id, ok: true, data: MM.findResonance(model, f) });
     }
   } catch (err) { self.postMessage({ id, ok: false, error: err.message || String(err) }); }
 };
@@ -1055,11 +1047,7 @@ function job(msg, onProgress, w) {
         for (const fi of msg.freqs) { const a = MM.analyze(msg.model, fi, { eff: true }); pts.push({ f: fi, R: a.R, X: a.X, swr: a.swr, gain: a.gain, fb: a.fb, el: a.el, approx: a.approx, eff: fallback.effPt(a.eff), feed: fallback.feedPt(a.feed), xf: a.xfmr && { eta: a.xfmr.eta }, tun: fallback.tunPt(a.tuner) }); }
         return resolve(pts);
       }
-      if (msg.kind === 'res') {
-        let f0 = msg.f * 0.98, f1 = msg.f * 1.02, x0 = MM.solve(msg.model, f0).sources[0].X, x1 = MM.solve(msg.model, f1).sources[0].X;
-        for (let it = 0; it < 30 && Math.abs(x1) > 0.01 && x1 !== x0; it++) { let f2 = f1 - x1 * (f1 - f0) / (x1 - x0); f2 = Math.min(Math.max(f2, msg.f * 0.5), msg.f * 1.5); f0 = f1; x0 = x1; f1 = f2; x1 = MM.solve(msg.model, f1).sources[0].X; }
-        return resolve({ f: f1, X: x1 });
-      }
+      if (msg.kind === 'res') return resolve(MM.findResonance(msg.model, msg.f));
     } catch (e) { reject(e); }
   }, 10));
 }
