@@ -375,6 +375,10 @@ footer a { color: var(--accent); }
             <label class="fld"><span>SC</span><input id="sSc" inputmode="decimal"></label>
           </div>
           <p class="hint">Segmentation of every wire in the model, buildings included: tapered segments run from λ/(SC·DM1) at wire ends to λ/DM2 in the middle (see the Help).</p>
+          <details id="solvedMesh" hidden>
+            <summary>Segments per wire in the last calculation</summary>
+            <p class="hint" id="wireSegments"></p>
+          </details>
         </div>
       </section>
       <section class="stage" aria-labelledby="st-xfmr">
@@ -969,6 +973,7 @@ function pack(model, f) {
   for (const e of gEls) for (const d of gAzs) { const G = a.pat.gain(e, d); gT.push(toDb(G.tot)); gH.push(toDb(G.h)); gV.push(toDb(G.v)); }
   const grid = { els: gEls, azs: gAzs, tot: gT, h: gH, v: gV };
   return { grid, f, R: a.R, X: a.X, swr: a.swr, z0: a.z0, approx: a.approx, capDb: a.capDb, gain: a.gain, gainH: a.gainH, gainV: a.gainV, fb: a.fb, el: a.el, az: a.az, pol: a.pol,
+    wireSegments: r.mesh.wireSegs.map(list => list.length),
     N: r.N, nseg: r.mesh.segs.length, sources: r.sources, Pin: r.Pin, eff: a.eff, feed: a.feed, xfmr: a.xfmr, tuner: a.tuner, segs, cutAz: az, cutEl: el, warnings: r.warnings, earthed: r.earthed, ground: g, height: model.ground.height };
 }`;
 let worker = null, workerUrl = null;
@@ -1034,6 +1039,10 @@ function setStatus(kind, text) {
 function swrClass(s) { return s <= 1.5 ? 'good' : s <= 2.5 ? 'warn' : 'bad'; }
 function renderReadout() {
   const r = S.last;
+  const counts = r && r.wireSegments;
+  $('#solvedMesh').hidden = !counts;
+  $('#wireSegments').textContent = counts ? fmt(r.f, 3) + ' MHz · ' +
+    counts.map((n, i) => 'w' + (i + 1) + ': ' + n + (n ? '' : ' (skipped)')).join(' · ') : '';
   const set = (id, html, cls) => { const el = $(id); el.innerHTML = html; el.className = 'v' + (cls ? ' ' + cls : ''); };
   if (!r) { ['#roF', '#roZ', '#roSWR', '#roG', '#roEff', '#roFB', '#roEl', '#roPol'].forEach(i => set(i, '–')); return; }
   set('#roF', fmt(r.f, 3) + ' <small>MHz</small>');
