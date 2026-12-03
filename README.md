@@ -22,6 +22,22 @@ Koen created Sommerwire with Claude Opus 5.5 in November 2026 and maintains the
 and unsupported buried wires, and reported issues Koen addressed separately. [Upstream PR #2](https://github.com/KoenVdH/sommerwire/pull/2) ·
 [Upstream PR #6](https://github.com/KoenVdH/sommerwire/pull/6) · [Upstream reports and outcomes](CONTRIBUTION-HISTORY.md#joeris-upstream-reports-and-fixes)
 
+Koen's solver gives the segment counts of long passive wires it cuts coarser and says how to check a finer mesh.
+Joeri added readouts of the mesh actually solved, as a diagnostic, not a fix. After a calculation, **Solved segments
+per user wire** on the Calculate tab lists the segments of every wire of the result on screen, numbered as in
+Geometry, skipped wires included. It names the model, frequency and result, solves nothing when opened, and an edit,
+a frequency change, a new calculation or an error clears it. The optional mesh convergence check gives the counts of
+each level, names the source whose R and jX it shows at the antenna terminals, labels a check kept after an edit
+**Previous check** and withholds the changes between levels it cannot compare. Six bundled examples, the G5RV among
+them, are therefore **Unavailable** where the check said **Converged**: their transmission line ends at the centre of
+a wire, and on an odd segment count the solver attaches that end up to half a segment off the centre, so the line
+moves as the mesh is refined. A check that its time estimate stops before level 3 keeps the change from level 1 to
+level 2 when those two levels can be compared. With comparable levels its verdicts and limits are as before. The
+solver, every result, saved models and links, the `?embed=1` presentation and the MCP server are unchanged.
+[What changed](help.html#change-mesh-diagnostics) · [Mesh convergence check](help.html#m-conv) ·
+[Line ends at a wire centre](help.html#m-conv-lines) · [Readout coverage](tests/convergence-browser.test.js) ·
+[Comparison coverage](tests/convergence-run.test.js)
+
 This edition now follows Koen's upstream changes up to [eb1df17](https://github.com/KoenVdH/sommerwire/commit/eb1df17a1692713c21fd96f8b940c72fb79e7916) where they fit as they
 are, and Sommerwire is free software under the **MIT License**, as Koen's upstream is. Koen's **New** button
 starts a design from a dipole, a vertical, a loop or nothing. His 3D editor zooms toward the pointer, turns around a
@@ -213,12 +229,15 @@ Sommerwire, this edition included, is free software under the [MIT License](LICE
   plan-dependent ChatGPT support, and local stdio as the offline and private option. It is hidden in `?embed=1` mode.
 - **Mesh convergence check** (opt-in, at the end of the Calculate tab): solves the model on three meshes in your
   browser, as modelled and with segments half and a quarter as long, and reports **Converged**, **Not converged**,
-  **Topology changed**, **Unstable** or **Unavailable** for the feed impedance (magnitude and phase) and the peak
-  gain, and for the resonance when you tick a frequency window. Converged means the same wire connections on all three
-  levels and, at the last refinement, under 2 % in |Z|, under 2° in its phase and under 0.15 dB in gain, with the
-  change shrinking (at least a tenth smaller than at the refinement before) or too small for a trend to be judged.
+  **Topology changed**, **Unstable** or **Unavailable** for the antenna-terminal impedance (magnitude and phase) and
+  the peak gain, and for the resonance when you tick a frequency window. Converged means the same wire connections on
+  all three levels and, at the last refinement, under 2 % in |Z|, under 2° in its phase and under 0.15 dB in gain, with
+  the change shrinking (at least a tenth smaller than at the refinement before) or too small for a trend to be judged.
   Levels that connect the wires differently are never called converged, and a model whose wires cannot be cut finer is
-  refused, because a level that is no finer than the one before compares a mesh with itself. It runs only when you
+  refused, because a level that is no finer than the one before compares a mesh with itself. Levels that attach a
+  source, load or line at different points are not compared either: a transmission line that ends at the centre of a
+  wire sits up to half a segment off it where the wire has an odd segment count, so it moves from level to level
+  ([Help](help.html#m-conv-lines)). It runs only when you
   press **Check convergence**: unknowns and matrix memory are checked against a budget before anything is solved, the
   solves run in a worker that **Cancel** stops, and a model or frequency edit stops the check or marks its result as
   belonging to the earlier model and withdraws its verdict. A normal calculation is unchanged; nothing is added to the

@@ -158,6 +158,26 @@ test('fallback: the main thread gives the same staged results as the worker, imp
     same(d.cutAz, r.cutAz); same(d.grid, r.grid); assert.equal(d.resolved, false);
   }
 });
+test('Calculate packs only requested user-wire counts from the finished mesh, including skips and fitting', async () => {
+  const wire = { x1: 0, y1: -5, z1: 1, x2: 0, y2: 5, z2: 1, r: 0.001, seg: 5 };
+  const model = { wires: [{ ...wire, r: 0 }, wire, { ...wire, x1: 2, x2: 2, y2: 25, seg: 2600 }, { ...wire, x1: 5, x2: 5 }],
+    ground: { type: 0 }, sources: [{ pos: 'w2c' }] };
+  const f = 14.15, fitted = Math.ceil(30 * 20 / MM.lambdaOf(f));
+  const msg = { id: 1, kind: 'calc', f, model, early: true };
+  const normal = worker(), diagnostic = worker();
+  assert.equal(counting(() => normal.send(msg)), 1);
+  msg.want = { userWires: 3 }; // the final wire belongs to a generated object
+  assert.equal(counting(() => diagnostic.send(msg)), 1);
+  const [early, done] = diagnostic.out;
+  same(early, normal.out[0]);
+  assert.equal('wireSegments' in normal.out[1].data, false);
+  same(omit(done.data, 'wireSegments'), normal.out[1].data);
+  assert.deepEqual(Array.from(done.data.wireSegments), [0, 6, fitted]);
+  assert.equal(done.data.wireSegments.byteLength, 3 * 4);
+  assert.ok(done.data.warnings.some(w => w.includes('w3: ' + fitted + ' segments')));
+  same(await fallbackJob()(msg), done.data);
+});
+
 test('fallback: without early the result comes in one piece and no progress is sent', async () => {
   const job = fallbackJob(), seen = [];
   const r = await job({ kind: 'calc', model: CASES[0].m, f: CASES[0].f }, z => seen.push(z));

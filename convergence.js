@@ -228,6 +228,56 @@
     mesh.wireSegs.forEach((list, i) => { const w = wireMap ? wireMap[i].wire : i; if (w < n) out[w] += list.length; });
     return out;
   }
+  // Identify the driven gaps and the load/line attachments on the returned mesh. A half or
+  // piece number can change on refinement. Its original wire, oriented side and point must agree.
+  function terminalSnapshot(engine, res, lm, original) {
+    const ports = [], rows = new Map();
+    let issue = '';
+    lm.model.sources.forEach((s, i) => rows.set(s.pos, rows.has(s.pos) ? -1 : i));
+    function record(label, spec, originalSpec, active, stampedHalf) {
+      const loc = engine.locate(res.mesh, spec), pos = engine.parsePos(originalSpec);
+      if (!loc || !pos) { issue = 'Cannot locate ' + label + '.'; return; }
+      const sg = res.mesh.segs[loc.seg], end = loc.half % 2, wire = lm.wireMap ? lm.wireMap[sg.wire].wire : sg.wire;
+      const at = end ? sg.p1 : sg.p0;
+      if (wire !== pos.wire || !at.every(Number.isFinite) || (stampedHalf !== undefined && stampedHalf !== loc.half)) {
+        issue = 'Cannot match ' + label + ' to its original wire.'; return;
+      }
+      ports.push({ label, wire, end, at, active });
+    }
+    const sources = res.sources.map(sr => {
+      const index = rows.get(sr.spec), source = original.sources[index];
+      if (!source) issue = 'Cannot identify a unique source row for ' + sr.spec + '.';
+      else record('source ' + (index + 1) + ' (' + source.pos + ')', sr.spec, source.pos, true);
+      return { index, spec: source ? source.pos : null, R: sr.Rant, X: sr.Xant };
+    });
+    for (const load of res.powerTerms.loads) {
+      const i = load.index, spec = original.loads[i].pos;
+      record('load ' + (i + 1) + ' (' + spec + ')', lm.model.loads[i].pos, spec, load.on, load.half);
+    }
+    for (const line of res.powerTerms.lines) {
+      const i = line.index;
+      for (const end of ['p1', 'p2']) {
+        const spec = original.tls[i][end];
+        record('line ' + (i + 1) + ' ' + end + ' (' + spec + ')', lm.model.tls[i][end], spec, true);
+      }
+    }
+    return { sources, ports, issue };
+  }
+
+  function attachmentIssue(base, next, model) {
+    if (base.length !== next.length) return 'The solved sets of source, load or line attachments differ.';
+    for (let i = 0; i < base.length; i++) {
+      const a = base[i], b = next[i], w = model.wires[a.wire];
+      // Allow accumulated floating-point roundoff when a wire is cut into pieces at its mesh nodes.
+      const extent = Math.max(1, ...a.at.map(Math.abs), Math.hypot(w.x2 - w.x1, w.y2 - w.y1, w.z2 - w.z1));
+      if (a.label !== b.label || a.wire !== b.wire || a.end !== b.end || a.active !== b.active ||
+          a.at.some((v, j) => Math.abs(v - b.at[j]) > 1e-12 * extent)) {
+        return 'The physical attachment for ' + a.label + ' differs from level 1.';
+      }
+    }
+    return '';
+  }
+
   function windowOf(opts) {
     const w = opts && opts.window;
     if (!w) return null;
@@ -298,8 +348,9 @@
     const gates = Object.assign({}, GATES, opts && opts.gates);
     const n = levels.length, solved = levels.map(l => !!(l && l.ok)), reasons = [], steps = [];
     const many = levels.some(l => l && l.ok && l.sources.length > 1);
-    const src = j => (many ? ' of source ' + (j + 1) : '');
-    const out = verdict => ({ verdict, reasons, steps, gates });
+    const sourceRows = levels.find(l => l && l.ok)?.sources;
+    const src = j => (many ? ' of source ' + ((sourceRows[j]?.index ?? j) + 1) : '');
+    const out = (verdict, comparable = false) => ({ verdict, reasons, steps: opts?.requireComparable && !comparable ? [] : steps, gates });
 
     // steps between consecutive solved levels
     for (let k = 1; k < n; k++) {
@@ -364,7 +415,10 @@
       missing.filter(k => !idle.includes(k)).forEach(k => reasons.push('Level ' + (k + 1) + ' was not solved' + (levels[k] && levels[k].error ? ': ' + levels[k].error : '.')));
       if (idle.length) reasons.push(notRun(idle));
       if (!missing.length) reasons.push('Three levels are needed.');
-      return out('unavailable');
+      // No verdict from fewer levels. When every missing level was never started (the budget or the time estimate
+      // stopped the check before it), the changes between the solved levels, which passed the rules above, are kept;
+      // after a level that failed they are not.
+      return out('unavailable', missing.length > 0 && idle.length === missing.length);
     }
 
     // 4. gates at the last refinement, and the trend over the two refinements
@@ -384,11 +438,11 @@
       if (isOver && grows(g, g0)) grow.push('The change of the ' + pair[1] + ' grows with refinement: ' + num(g0, 2) + ' dB, then ' + num(g, 2) + ' dB.');
       else if (!shrinks(g, g0) && g > gates.floor * gates.gainDb) drift.push('The change of the ' + pair[1] + ' did not shrink with refinement: ' + num(g0, 3) + ' dB, then ' + num(g, 3) + ' dB.');
     });
-    if (grow.length) { over.concat(grow).forEach(r => reasons.push(r)); return out('unstable'); }
+    if (grow.length) { over.concat(grow).forEach(r => reasons.push(r)); return out('unstable', true); }
     if (over.length || drift.length) {
       over.concat(drift).forEach(r => reasons.push(r));
       if (!over.length) reasons.push('The last refinement is inside the gates, but three levels that do not settle are not evidence of convergence.');
-      return out('unconverged');
+      return out('unconverged', true);
     }
     // what the change of the source that moved most did: above the floor it shrank, or the check would have stopped above
     let lead = 0;
@@ -398,7 +452,7 @@
       '° and the peak gain by ' + num(Math.abs(last.gainDb), 3) + ' dB: inside the gates (' + gates.magPct + ' %, ' + gates.phaseDeg + '°, ' + gates.gainDb + ' dB)' +
       (p.relPct > floorPct ? ', and the ' + change + ' shrank from ' + ohms(q.dZ) + ' to ' + ohms(p.dZ) + '.'
         : '. The ' + change + ' went from ' + ohms(q.dZ) + ' to ' + ohms(p.dZ) + ', under ' + +floorPct.toFixed(3) + ' % of |Z|, where a trend is not judged.'));
-    return out('converged');
+    return out('converged', true);
   }
 
   /* ---------- targeted refinement ----------
@@ -636,6 +690,7 @@
    *
    * opts: policy 'uniform' (default: every wire) or 'targeted', engine (default the global MM),
    *       budget { unknowns, memoryBytes, timeMs }, gates, scales,
+   *       meshDetails (browser readout): actual counts, matched terminals and comparable differences only,
    *       window { from, to } in MHz (resonance is compared only when this is given), windowPoints, windowIterations,
    *       cancelled() -> bool (asked before every solve), now() -> ms, signature, signatureDiff. */
   const clock = () => (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now());
@@ -672,6 +727,15 @@
     const ev = (type, index) => (index === undefined ? { type, report } : { type, index, report });
     const started = now(), stop = [];
     const win = windowOf(opts), targeted = opts.policy === 'targeted';
+    const diagnostic = opts.meshDetails === true;
+    let basePorts = null, comparisonIssue = '';
+    function inspect(res, lm, where) {
+      const snap = terminalSnapshot(engine, res, lm, model);
+      if (!basePorts) basePorts = snap.ports;
+      const why = snap.issue || attachmentIssue(basePorts, snap.ports, model);
+      if (why && !comparisonIssue) comparisonIssue = where + ' — ' + why;
+      return snap.sources;
+    }
     report.policy = targeted ? 'targeted' : 'uniform';
     // a window that leaves a measured Z(f) table is not searched: said once, before anything is solved for it
     if (win && !win.error) {
@@ -693,7 +757,7 @@
     };
     const finish = () => {
       const padded = scales.map((s, k) => report.levels[k] || { index: k, scale: s, ok: false, error: NOT_RUN });
-      const cmp = compare(padded, { gates });
+      const cmp = compare(padded, { gates, requireComparable: diagnostic });
       report.steps = cmp.steps;
       report.verdict = report.cancelled ? 'unavailable' : cmp.verdict;
       // "Nothing was solved" already says that no level ran
@@ -737,7 +801,17 @@
         if (finest.minSegRadius < THIN) report.notes.push('The shortest segments of level ' + (finest.index + 1) + ' are ' + num(finest.minSegRadius, 1) + ' wire radii long. ' +
           'Thin-wire results get less reliable as segments approach the wire radius, so a still finer mesh is not automatically more accurate.');
       }
-      if (win) resonanceVerdict(report, win, scales, gates);
+      if (diagnostic && report.plan && !report.plan.equivalent && done.length === scales.length && !comparisonIssue) comparisonIssue = 'The planned meshes have different wire connections.';
+      if (diagnostic && comparisonIssue && !report.cancelled && report.verdict !== 'topology-changed' && !report.piecesFault) {
+        if (report.verdict === 'unstable' && done.some(l => !l.physical)) report.reasons.push(comparisonIssue);
+        else {
+          report.verdict = 'unavailable';
+          report.reasons = [comparisonIssue].concat(stop);
+        }
+      }
+      // A refused, incomplete or unphysical series has no electrical differences to publish.
+      if (diagnostic && (report.cancelled || comparisonIssue || report.piecesFault)) report.steps = [];
+      if (win && (!diagnostic || report.steps.length)) resonanceVerdict(report, win, scales, gates);
       return report;
     };
     const cancel = () => { report.cancelled = true; stop.push('Cancelled before all levels were solved.'); return finish(); };
@@ -754,6 +828,15 @@
         const sig = sigOf(r.mesh, l.wireMap, l.model);
         // the keys decide; the words are only for the reader
         if (sig.key !== first.key && !out.changed) { out.changed = true; out.diff = inWords(diffOf, first, sig, ['level 1', 'level ' + (k + 1) + ' at ' + fmtF(fq) + ' MHz']); }
+        if (diagnostic) {
+          const where = 'Level ' + (k + 1) + ' at ' + fmtF(fq) + ' MHz';
+          const ports = inspect(r, l, where);
+          const cost = meshCost(r.mesh, l.model);
+          if (!Number.isFinite(r.Pin) || r.Pin <= 0 || !ports.every(s => Number.isFinite(s.R) && Number.isFinite(s.X)) ||
+              cost.unknowns > budget.unknowns || cost.bytes > budget.memoryBytes || r.warnings.some(w => /^To stay within/.test(w))) {
+            comparisonIssue ||= where + ' has no comparable resonance sample.';
+          }
+        }
         return r.sources[0].X;
       };
       const xs = [];
@@ -826,8 +909,22 @@
         const same = sig.key === first.key;
         level = { index: k, scale: scales[k], ok: true, unknowns: res.N, segments: res.mesh.segs.length, bytes: meshCost(res.mesh, lm.model).bytes, ms: 0,
           minSegRadius: res.mesh.segs.reduce((m, sg) => Math.min(m, sg.len / sg.a), Infinity),
-          sources: res.sources.map(sr => ({ R: sr.R, X: sr.X })), pin: res.Pin, gain: engine.dB(mx.g), gainDir: { el: mx.el, az: mx.az }, gainRef: engine.dB(pat.gain(peak.el, peak.az).tot),
+          sources: diagnostic ? inspect(res, lm, 'Level ' + (k + 1)) : res.sources.map(sr => ({ R: sr.R, X: sr.X })),
+          pin: res.Pin, gain: engine.dB(mx.g), gainDir: { el: mx.el, az: mx.az }, gainRef: engine.dB(pat.gain(peak.el, peak.az).tot),
           signature: sig.key, equivalent: same, diff: same ? [] : inWords(diffOf, first, sig, ['level 1', 'level ' + (k + 1)]), warnings: ownWarnings(res.warnings, lm, report.levels.length ? report.levels[0].warnings : null) };
+        if (diagnostic) {
+          const where = 'Level ' + (k + 1);
+          level.wireSegments = wireCounts(res.mesh, lm.wireMap, model.wires.length);
+          level.physical = Number.isFinite(res.Pin) && res.Pin > 0 && level.gain > -200 && Number.isFinite(level.gain) &&
+            level.sources.every(s => Number.isFinite(s.R) && Number.isFinite(s.X));
+          const before = report.levels[k - 1]?.wireSegments;
+          if (before && (level.wireSegments.some((n, i) => n < before[i]) || !level.wireSegments.some((n, i) => n > before[i]))) {
+            comparisonIssue ||= where + ' did not refine the solved mesh.';
+          }
+          if (res.N > budget.unknowns || level.bytes > budget.memoryBytes) comparisonIssue ||= where + ' exceeds the mesh budget.';
+          if (pat.scale < 1) comparisonIssue ||= where + ' has power-limited peak gain.';
+          if (!Number.isFinite(res.Pin) || !Number.isFinite(level.gainRef) || (res.Pin > 0 && level.gain <= -200)) comparisonIssue ||= where + ' has no physical gain comparison.';
+        }
         if (lm.wireMap) level.pieces = true;       // a targeted level: a mesh of one-segment wire pieces
       } catch (e) {
         level = { index: k, scale: scales[k], ok: false, error: String((e && e.message) || e) };
@@ -847,7 +944,7 @@
         const c = classify(model, f, solved, opts), pairs = c.closePairs;
         if (pairs.length) {
           const name = pr => 'w' + (pr.a + 1) + ' and w' + (pr.b + 1), uneq = pairs.filter(pr => pr.unequal).length;
-          report.notes.push('Close wires: ' + (pairs.length === 1
+          report.notes.push((diagnostic ? 'Level 1 · ' : '') + 'Close wires: ' + (pairs.length === 1
             ? name(pairs[0]) + ' run ' + metres(pairs[0].gap) + ' apart, closer than one segment length' + (uneq ? ', and are cut differently (' + metres(pairs[0].segA) + ' and ' + metres(pairs[0].segB) + ' segments)' : '')
             : pairs.length + ' pairs run closer than one segment length; the longest runs are ' + pairs.slice(0, 3).map(pr => name(pr) + ' (' + metres(pr.gap) + ' apart)').join(', ') +
               (uneq ? '. ' + uneq + ' of the pairs ' + (uneq > 1 ? 'are' : 'is') + ' cut differently' : '')) +

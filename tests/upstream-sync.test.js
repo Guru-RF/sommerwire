@@ -283,7 +283,10 @@ test('docs: Koen first; the upstream changes named in README, Help and the foote
   for (const sha of ['eb1df17']) assert.match(first, new RegExp('commit/' + sha));
   assert.match(first, /IDs 61 to 65/); assert.match(first, /<code>\?embed=1<\/code> presentation is unchanged/);
   const footer = section('ON6URE Joeri Van Dooren · RF.Guru development', '</details>');
-  const item = footer.slice(footer.indexOf('<li>'), footer.indexOf('</li>'));
+  // in Joeri's list the item follows the solved mesh readouts (tests/convergence-ui.test.js)
+  const items = footer.split('<li>').slice(1).map(x => x.slice(0, x.indexOf('</li>')));
+  assert.match(items[0], /readouts of the mesh Koen’s solver actually solved/, 'the mesh readouts first');
+  const item = items[1];
   assert.match(item, /Koen’s upstream changes up to eb1df17/);
   assert.match(item, /href="help\.html#change-upstream-sync"/);
   assert.match(item, /compare\/0b99051ae5e9d55210973ea21f419c0da7783556\.\.\.eb1df17a1692713c21fd96f8b940c72fb79e7916/);

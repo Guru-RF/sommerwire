@@ -278,3 +278,130 @@ test('worker glue: serve() answers a convergence message with progress and one f
   assert.equal(end.done, true); assert.equal(end.run, 8);
   assert.equal(end.report.verdict, 'unavailable');
 });
+
+test('browser levels identify the solved antenna terminal, skips and actual mesh of each solve', () => {
+  const model = FX.freeSpace([FX.wire(0, 0, 0, 0, 0, 0, 3), FX.wire(0, -5, 0, 0, 5, 0, 5)],
+    [{ pos: 'w1c' }, { pos: 'w2c', ratio: 4 }]);
+  const s = spy(), report = SC.run(model, F, { engine: s.engine, meshDetails: true });
+  const sr = MM.solve(model, F).sources[0];
+  assert.equal(s.calls.length, 3);
+  assert.deepEqual(report.levels.map(l => l.wireSegments), [[0, 6], [0, 10], [0, 20]]);
+  assert.deepEqual(report.levels[0].sources, [{ index: 1, spec: 'w2c', R: sr.Rant, X: sr.Xant }]);
+  assert.equal(report.levels[0].sources[0].R, 4 * sr.R);
+  assert.equal(report.verdict, SC.run(model, F).verdict);
+  assert.equal(report.steps.length, 2);
+});
+
+test('browser comparison declines a line end moving on the same wire on an otherwise identical graph', () => {
+  const m = FX.closePair({ d: 4, n1: 18, n2: 5 });
+  m.tls = [{ p1: 'w1c', p2: 'w2c', z0: 50, vf: 1, len: 5 }];
+  const s = spy(), report = SC.run(m, F, { engine: s.engine, meshDetails: true });
+  assert.equal(s.calls.length, 3);
+  assert.ok(report.levels.every(l => l.ok && l.equivalent));
+  assert.equal(report.verdict, 'unavailable');
+  assert.match(report.reasons.join(' '), /line 1.*w2c/i);
+  assert.deepEqual(report.steps, []);
+});
+
+test('browser close-pair diagnostic with the frozen drive retains the unphysical verdict and withholds changes', () => {
+  const vr = 0.7183757535339199, vi = -0.007880532496986769;
+  const model = FX.closePair({ sources: [{ pos: 'w1c', mag: Math.hypot(vr, vi), phase: Math.atan2(vi, vr) * 180 / Math.PI },
+    { pos: 'w2c', mag: 0.695610648238033, phase: 180 }] });
+  const r = SC.run(model, F, { meshDetails: true });
+  assert.equal(r.verdict, 'unstable');
+  assert.ok(r.levels[0].pin < 0);
+  assert.deepEqual(r.steps, []);
+  assert.deepEqual(r.levels.map(l => l.wireSegments), [[20, 80], [40, 160], [80, 320]]);
+});
+
+test('browser targeted meshes retain original wire and source numbers across piece boundaries', () => {
+  const m = FX.freeSpace([FX.wire(100, 1, 0, 100, 2, 0, 3), FX.wire(0, -5, 0, 0, 5, 0, 5)], [{ pos: 'w2c' }]);
+  const s = spy(), r = SC.run(m, F, { engine: s.engine, meshDetails: true, policy: 'targeted' });
+  assert.equal(s.calls.length, 3);
+  assert.deepEqual(r.targeted.quiet, [0]);
+  assert.deepEqual(r.levels.map(l => l.wireSegments), [[3, 6], [3, 10], [3, 20]]);
+  assert.ok(r.levels.slice(1).every(l => l.pieces));
+  assert.ok(r.levels.every(l => l.sources[0].spec === 'w2c'));
+  assert.equal(r.steps.length, 2);
+});
+
+test('browser check with ambiguous duplicate sources refuses a port match', () => {
+  const m = FX.freeSpace([FX.wire(0, -5, 0, 0, 5, 0, 5)], [{ pos: 'w1c' }, { pos: 'w1c' }]);
+  const r = SC.run(m, F, { meshDetails: true });
+  assert.ok(r.levels.every(l => l.sources.length === 2));
+  assert.equal(r.verdict, 'unavailable');
+  assert.match(r.reasons[0], /unique source row for w1c/);
+  assert.deepEqual(r.steps, []);
+});
+
+test('browser comparison keeps a physical multi-source result and a lossy-ground result eligible', () => {
+  const absorbed = FX.closePair({ n1: 80, n2: 80, sources: FX.WEAK_MODE });
+  const ground = FX.freeSpace([FX.wire(0, -5, 0, 0, 5, 0, -1)], [{ pos: 'w1c' }]);
+  ground.ground = { type: 2, height: 4, eps: 13, sigma: 0.005 };
+  for (const model of [absorbed, ground]) {
+    const report = SC.run(model, F, { meshDetails: true });
+    assert.ok(report.levels.every(l => l.pin > 0));
+    if (model === absorbed) assert.ok(report.levels[0].sources.some(s => s.R < 0));
+    assert.equal(report.steps.length, 2);
+    assert.equal(report.verdict, SC.run(model, F).verdict);
+  }
+});
+
+test('non-finite terminal results retain their unstable classification and have no browser deltas', () => {
+  const model = FX.closePair({ sources: [{ pos: 'w1c', mag: NaN }] });
+  const r = SC.run(model, F, { meshDetails: true });
+  assert.equal(r.verdict, 'unstable');
+  assert.match(r.reasons.join(' '), /finite numbers/);
+  assert.deepEqual(r.steps, []);
+});
+
+// a clock on which level 1 takes 1 s and level 2 8 s: with a 30 s budget the time estimate lets level 2 run and stops
+// the check before level 3 (as on a large model)
+const stopsBeforeLevel3 = () => spy(n => (n === 1 ? 1000 : 8000)), BEFORE_3 = { timeMs: 30000 };
+
+test('browser check stopped before level 3 by its time estimate keeps the comparable change from level 1 to level 2, and gives no verdict', () => {
+  const on = stopsBeforeLevel3(), off = stopsBeforeLevel3();
+  const r = SC.run(groundPlane(), F, { engine: on.engine, now: on.now, budget: BEFORE_3, meshDetails: true });
+  const plain = SC.run(groundPlane(), F, { engine: off.engine, now: off.now, budget: BEFORE_3 });
+  assert.equal(on.calls.length, 2);
+  assert.deepEqual(r.levels.map(l => l.ok), [true, true]);
+  assert.equal(r.verdict, 'unavailable', 'two levels are never a verdict');
+  assert.match(r.reasons[0], /^Level 3 is estimated at about .* of the 30 s time budget are left\.$/);
+  assert.equal(r.reasons[1], 'Level 3 was not run.');
+  assert.equal(r.steps.length, 1);
+  assert.deepEqual(r.steps, plain.steps, 'the change the check showed before the readouts');
+  assert.deepEqual(r.reasons, plain.reasons);
+});
+
+test('browser check stopped before level 3 shows no change across two levels that cannot be compared, or after a level that failed', () => {
+  const vr = 0.7183757535339199, vi = -0.007880532496986769;
+  const moved = FX.closePair({ d: 4, n1: 18, n2: 5 });
+  moved.tls = [{ p1: 'w1c', p2: 'w2c', z0: 50, vf: 1, len: 5 }];
+  const pairs = [
+    [moved, 'unavailable', /^Level 2 — The physical attachment for line 1 p2 \(w2c\) differs from level 1\.$/],
+    [FX.freeSpace([FX.wire(0, -5, 0, 0, 5, 0, 5)], [{ pos: 'w1c' }, { pos: 'w1c' }]), 'unavailable', /unique source row for w1c/],
+    [FX.closePair({ sources: [{ pos: 'w1c', mag: Math.hypot(vr, vi), phase: Math.atan2(vi, vr) * 180 / Math.PI }, { pos: 'w2c', mag: 0.695610648238033, phase: 180 }] }),
+      'unstable', /^Level 1 is not physical/],
+    [FX.tee({ main: -1, feed: -1, branch: -1 }), 'topology-changed', /^Level 2 connects the wires differently than level 1/]
+  ];
+  for (const [model, verdict, reason] of pairs) {
+    const on = stopsBeforeLevel3(), off = stopsBeforeLevel3();
+    const r = SC.run(model, F, { engine: on.engine, now: on.now, budget: BEFORE_3, meshDetails: true });
+    assert.equal(on.calls.length, 2, verdict);
+    assert.equal(r.verdict, verdict);
+    assert.match(r.reasons[0], reason);
+    assert.deepEqual(r.steps, [], verdict + ': no change across this pair');
+    assert.equal(SC.run(model, F, { engine: off.engine, now: off.now, budget: BEFORE_3 }).steps.length, 1, verdict + ': the check without readouts shows one');
+  }
+  // a level 3 that failed is not a budget or time stop: no change is shown, as for a series that failed earlier
+  let n = 0;
+  const failing = SC.run(groundPlane(), F, { meshDetails: true, engine: Object.assign({}, MM, { solve(m, f) { if (++n === 3) throw new Error('Singular matrix.'); return MM.solve(m, f); } }) });
+  assert.deepEqual(failing.reasons, ['Level 3 was not solved: Singular matrix.']);
+  assert.deepEqual(failing.steps, []);
+  // compare() itself: levels never started keep the steps between the solved levels, a failed level does not
+  const lvl = R => ({ ok: true, sources: [{ R, X: 0 }], pin: 1, gain: 2, gainRef: 2, signature: 's', equivalent: true, warnings: [] });
+  const idle = SC.compare([lvl(50), lvl(50.5), { ok: false, error: 'not run' }], { requireComparable: true });
+  assert.equal(idle.verdict, 'unavailable'); assert.equal(idle.steps.length, 1);
+  assert.deepEqual(SC.compare([lvl(50), lvl(50.5), { ok: false, error: 'Singular matrix.' }], { requireComparable: true }).steps, []);
+  assert.equal(SC.compare([lvl(50), lvl(50.5), { ok: false, error: 'Singular matrix.' }]).steps.length, 1, 'without the readouts, as before');
+});

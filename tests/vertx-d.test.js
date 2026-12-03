@@ -222,18 +222,21 @@ test('docs: README, Help, MCP README and the validation notes name VertX D, its 
   assert.ok(credits.indexOf('VertX D') < credits.indexOf('Joeri added the **RF.Guru VertX** in three layouts'), 'D before the A/B/C release');
   assert.match(credits, /\[What changed\]\(help\.html#change-vertx-d\)/);
   assert.match(credits, /\(validation\/vertx-d\/README\.md\)/);
-  // Help: a dated What changed entry, first after the upstream-sync entry (tests/upstream-sync.test.js), before the A/B/C entry
+  // Help: a dated What changed entry, after the mesh readouts (tests/convergence-ui.test.js) and the upstream-sync entry
+  // (tests/upstream-sync.test.js), before the A/B/C entry
   const changes = help.slice(help.indexOf('<h2 id="h-changes">'));
-  assert.match(changes, /^<h2 id="h-changes">What changed<\/h2>\n<p>[^\n]*<\/p>\n<h3 id="change-upstream-sync">[^\n]*<\/h3>\n<ul>\n(?:  <li>[^\n]*<\/li>\n)+<\/ul>\n<h3 id="change-vertx-d">2026-12-01 · RF\.Guru VertX D, 20–10 m<\/h3>/);
+  assert.match(changes, /^<h2 id="h-changes">What changed<\/h2>\n<p>[^\n]*<\/p>\n<h3 id="change-mesh-diagnostics">[^\n]*<\/h3>\n<ul>\n(?:  <li>[^\n]*<\/li>\n)+<\/ul>\n<h3 id="change-upstream-sync">[^\n]*<\/h3>\n<ul>\n(?:  <li>[^\n]*<\/li>\n)+<\/ul>\n<h3 id="change-vertx-d">2026-12-01 · RF\.Guru VertX D, 20–10 m<\/h3>/);
   assert.ok(changes.indexOf('id="change-vertx-d"') < changes.indexOf('id="change-vertx"'));
   assert.match(help, /<b>RF\.Guru Rigid Multiband Verticals<\/b> holds[^<]*(<[^>]+>[^<]*)*VertX D, 20–10 m/);
-  // the footer: Koen's disclosure first; in Joeri's list D's item follows the upstream-sync item, the A/B/C item follows unchanged
+  // the footer: Koen's disclosure first; in Joeri's list D's item follows the mesh readouts and the upstream-sync item,
+  // the A/B/C item follows unchanged
   const footer = html.slice(html.indexOf('ON9PK Koen Van den Heuvel · Original app'), html.indexOf('</footer>'));
   assert.ok(footer.indexOf('ON9PK Koen') < footer.indexOf('ON6URE Joeri Van Dooren · RF.Guru development'), 'Koen first');
   const joeri = footer.slice(footer.indexOf('ON6URE Joeri Van Dooren · RF.Guru development'));
   const items = joeri.split('<li>').slice(1).map(x => x.slice(0, x.indexOf('</li>')));
-  assert.match(items[0], /Koen’s upstream changes up to eb1df17/);
-  const first = items[1];
+  assert.match(items[0], /readouts of the mesh Koen’s solver actually solved/);
+  assert.match(items[1], /Koen’s upstream changes up to eb1df17/);
+  const first = items[2];
   assert.match(first, /VertX D/);
   assert.match(first, /href="help\.html#change-vertx-d"/); assert.match(first, /href="validation\/vertx-d\/README\.md"/);
   assert.match(first, /simulated, not measured/);

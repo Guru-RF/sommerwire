@@ -60,6 +60,10 @@ body { background: var(--bg); color: var(--ink); font-family: var(--f-body); fon
 .wrap { max-width: 1180px; margin: 0 auto; padding-top: 14px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 14px; }
 header.top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
 .tube { margin: 4px 0 10px; }
+.meshCounts summary { cursor: pointer; color: var(--accent); overflow-wrap: anywhere; }
+.meshCounts p { white-space: normal; max-width: 46em; }
+#convTbl td small { display: block; color: var(--muted); }
+#convTbl caption { text-align: left; white-space: normal; padding-block: 6px; }
 .tube summary { cursor: pointer; color: var(--accent); font-size: 13px; padding: 4px 0; }
 .tube .row { align-items: end; }
 .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -634,6 +638,7 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
         <label class="fld" style="grid-auto-flow:column;align-items:center;gap:6px;align-self:center"><input type="checkbox" id="autoCalc" checked style="width:auto"><span>Recalculate on every edit</span></label>
       </div>
       <p class="hint">With Real ground, the impedance is solved with Sommerfeld integrals, as NEC-2 does: exact for a flat homogeneous ground, so wires a few centimetres above the soil (radials, low dipoles, feed lines) come out right, ground loss included. "Complex image" is a faster approximation that underestimates ground loss closer to the soil than about 0.2 λ. "Perfect mirror" reproduces MININEC and MMANA-GAL. If any wire touches the ground, the whole impedance is solved over the perfect mirror; buried wires are not supported. The far field uses Fresnel reflection. Tapered segments run from λ/(SC·DM1) at wire ends to λ/DM2 in the middle.</p>
+      <details class="meshCounts" id="solvedMesh" hidden><summary></summary><p class="hint"></p></details>
       <ul class="warns" id="warnList"></ul>
     </div>
     <!-- [system lane] the radio side, stage by stage from the antenna to the radio (upstream's models) -->
@@ -846,6 +851,19 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
       <summary>ON6URE Joeri Van Dooren · RF.Guru development and upstream review</summary>
       <h2>Later work in the RF.Guru edition</h2>
       <ul>
+        <li>Added readouts of the mesh Koen’s solver actually solved, as a diagnostic, not a fix. On the Calculate tab,
+          <b>Solved segments per user wire</b> gives the segments of every wire of the result on screen, numbered as in
+          Geometry and with skipped wires, and solves nothing when opened; an edit, a frequency change, a new calculation
+          or an error clears it. The optional mesh convergence check gives the counts of each level, names the source
+          whose R and jX it shows at the antenna terminals, labels a check kept after an edit as the previous one and
+          withholds the changes between levels it cannot compare. Six bundled examples are therefore Unavailable where the
+          check said Converged: their transmission line ends at the centre of a wire, and on an odd segment count the
+          solver attaches that end up to half a segment off the centre. The solver, its meshing and every result are
+          unchanged.
+          <a href="help.html#change-mesh-diagnostics" target="_blank" rel="noopener">What changed</a> ·
+          <a href="help.html#m-conv" target="_blank" rel="noopener">Mesh convergence check</a> ·
+          <a href="tests/convergence-browser.test.js" target="_blank" rel="noopener">Readout coverage</a> ·
+          <a href="tests/convergence-run.test.js" target="_blank" rel="noopener">Comparison coverage</a>.</li>
         <li>Brought Koen’s upstream changes up to eb1df17 into this edition: <b>New</b>, the 3D editor’s zoom toward the
           pointer, turning around a double-clicked wire and <b>Feed point</b>, band sweeps a little past the band edges,
           his five VHF/UHF examples as IDs 61 to 65, and his radio side, his models function for function: the coax
@@ -1996,6 +2014,11 @@ function finish(z, res, model, want, ref) {
     const h = MM.power.heat(z.system || null, out.power, model, { pw, duty: fd.duty, amb: fd.amb, f: res.f });
     if (h) out.heat = h;
   }
+  // Calculate can request one count per editor wire. Empty mesh lists preserve skipped wire numbers.
+  if (want && Number.isInteger(want.userWires) && want.userWires >= 0 && Array.isArray(res.mesh.wireSegs) && want.userWires <= res.mesh.wireSegs.length) {
+    out.wireSegments = new Uint32Array(want.userWires);
+    for (let i = 0; i < want.userWires; i++) out.wireSegments[i] = res.mesh.wireSegs[i].length;
+  }
   if (ref != null) { out.ref = ref; remember(ref, { a, model }); }
   return out;
 }
@@ -2150,6 +2173,9 @@ const afterPaint = fn => { let done = false; const go = () => { if (!done) { don
 function job(msg, onProgress, w, owner) {
   const id = ++S.seq;
   w = w || worker;
+  if (msg.kind === 'calc' && S.model && S.model.wires && !isEmbed()) {
+    msg = Object.assign({}, msg, { want: Object.assign({}, msg.want, { userWires: S.model.wires.length }) });
+  }
   if (msg.kind === 'opt') S.opt.jobId = id;
   if (w) return new Promise((resolve, reject) => { pending.set(id, { resolve, reject, onProgress, w, owner }); w.postMessage(Object.assign({ id }, msg)); });
   return new Promise((resolve, reject) => setTimeout(() => {
@@ -2185,6 +2211,7 @@ function setStatus(kind, text) {
   const lab = { ok: 'Calculated', stale: 'Model changed', err: 'Error', busy: 'Calculating', idle: 'Empty' }[kind];
   $('#status').innerHTML = '<span class="pill ' + cls + '">' + lab + '</span><span></span>';
   $('#status span:last-child').textContent = text || '';
+  if (typeof SWConvergenceUI !== 'undefined') SWConvergenceUI.calculated(kind === 'ok' && !S.dirty ? S.last : null);
   // results on screen that belong to an earlier model (or frequency) are dimmed until the next result arrives
   const ro = $('.readout');
   if (ro) { const old = !!(S.last && S.dirty); ro.classList.toggle('stale', old); ro.title = old ? 'From the last calculation: the model has changed since then. Calculate to update.' : ''; }
@@ -2600,6 +2627,7 @@ function changed(immediate, modelEdited = true) {
 // so counts for nothing; live solves are never dropped by a move. changed() does the rest when the drag ends (or when
 // a pinch cancels it and the wires go back).
 function dragMoved(d) {
+  if (typeof SWConvergenceUI !== 'undefined') SWConvergenceUI.invalidate();
   const run = S.calcRun, full = !!(S.calcBusy && run && !run.live);
   const tell = !d.told && !!S.last && !$('#autoCalc').checked;
   if (!S.bandRes && !bandRun && !full && !tell) return;
@@ -5259,7 +5287,7 @@ function loadEmbedBands(hash) {
  * The card on the Calculate tab. Nothing is solved until its button is pressed; it is not mounted in the
  * presentation (?embed=1), writes nothing into the model or a share link, and is not part of the hosted MCP. */
 // (the worker's scripts: topology.js before convergence.js, so the levels are compared on the graph of the junction report, SWTopology.graph)
-if (typeof SWConvergenceUI !== 'undefined' && !isEmbed()) SWConvergenceUI.mount({ card: $('#convCard'), input: () => ({ model: numericModel(), f: S.calcFreq }), sources: ['engine.js', 'topology.js', 'convergence.js'] });
+if (typeof SWConvergenceUI !== 'undefined' && !isEmbed()) SWConvergenceUI.mount({ card: $('#convCard'), mesh: $('#solvedMesh'), input: () => ({ model: numericModel(), f: S.calcFreq, userWires: S.model.wires.length }), sources: ['engine.js', 'topology.js', 'convergence.js'] });
 
 /* ---------------- boot ---------------- */
 // one theme only: forget the theme choice an earlier version of this edition may have stored
