@@ -22,6 +22,21 @@ Koen created Sommerwire with Claude Opus 5.5 in November 2026 and maintains the
 and unsupported buried wires, and reported issues Koen addressed separately. [Upstream PR #2](https://github.com/KoenVdH/sommerwire/pull/2) ·
 [Upstream PR #6](https://github.com/KoenVdH/sommerwire/pull/6) · [Upstream reports and outcomes](CONTRIBUTION-HISTORY.md#joeris-upstream-reports-and-fixes)
 
+Koen's solver already gives the complex current of every source, and the per-source table under **Results** showed its
+magnitude. Joeri added its **current phase** to that table for a calculation with several sources, read from the same
+solve: **∠I vs** a named feed and **∠I** against the common 0° of the solve, wrapped to (−180°, +180°], at the modelled
+antenna gap (a series load in that gap included, before an ideal balun ratio or a radio-side feed line), with positive
+current from a wire's begin to its end. The reference is the lowest-numbered feed whose phase is defined, whatever the
+order of the sources; **Current phase reference** picks another without solving again, and a feed you pick stays the
+reference while it is in the result, with dashes when its phase cannot be given. A dash gives the reason wherever a
+phase would be undefined or a guess: zero or negligible current, two sources on one gap or on both sides of a two-wire
+junction, a source that shares its gap with a modelled transmission line (the solver's current there includes the
+line's), or sources the page cannot match to the solved mesh. On the bundled 40 m four-square the four feeds carry
+equal currents at −90°, 0°, −90° and 180° against w1b. With one source nothing is added; the solver, every result,
+saved models and links, the `?embed=1` presentation and the MCP server are unchanged.
+[What changed](help.html#change-current-phase) · [Calculate tab](help.html#h-calc) ·
+[Phase coverage](tests/feed-current-phase.test.js) · [Browser coverage](tests/feed-current-phase-browser.test.js)
+
 Koen's solver gives the segment counts of long passive wires it cuts coarser and says how to check a finer mesh.
 Joeri added readouts of the mesh actually solved, as a diagnostic, not a fix. After a calculation, **Solved segments
 per user wire** on the Calculate tab lists the segments of every wire of the result on screen, numbered as in
@@ -112,7 +127,8 @@ Sommerwire, this edition included, is free software under the [MIT License](LICE
   vertical, a full-wave square loop or nothing.
 - **Sources** with an optional ideal balun or unun (4:1, 49:1…), **loads** (series L–C or parallel L–C traps with coil and
   capacitor loss and coil self-capacitance, or R + jX) and **transmission lines** across feed gaps, like NEC's TL card, with
-  velocity factor and cable loss, for example a coax centre line in a hexbeam.
+  velocity factor and cable loss, for example a coax centre line in a hexbeam. With several sources, Calculate gives the
+  solved current phase of each against a feed you choose and against the common 0° of the solve ([Help](help.html#h-calc)).
 - **Insulated wire** (thin-sheath approximation, as NEC-4) and wire materials from copper to magnetic steel.
 - **Tube elements**: build telescoping Yagi elements from their sections; steps in diameter are solved directly (no
   NEC-2-style substitution needed), and the DL6WU/G3SEK boom correction handles elements through a metal boom.

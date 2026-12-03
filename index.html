@@ -197,6 +197,17 @@ td.x button:hover { color: var(--bad); }
 tr:last-child td { border-bottom: 0; }
 table.results td { padding: 5px 9px; font-family: var(--f-mono); font-size: 12.5px; white-space: nowrap; }
 table.results tr.latest td { background: var(--sel); }
+/* [current phase] multi-source current-phase bar, cells and stale dimming */
+#srcRes > * { transition: opacity 0.15s; }
+#srcRes.stale > * { opacity: 0.5; transition-delay: 0.6s; }
+.srcbar { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 14px; margin-bottom: 8px; min-width: 0; }
+.srcbar .fld { min-width: 0; max-width: 100%; }
+.srcbar .fld select { width: auto; max-width: 100%; }
+.srcbar .hint { margin: 0; align-self: center; min-width: 0; overflow-wrap: anywhere; }
+.srcbar .srcwarn { color: var(--warn); font-size: 12.5px; margin: 0; align-self: center; min-width: 0; overflow-wrap: anywhere; }
+.srcbar .srcstale { color: var(--warn); font-size: 12px; align-self: center; }
+table.results td.phaseref { color: var(--accent); font-weight: 600; }
+table.results td.phasedash { color: var(--muted); }
 
 /* canvases */
 .canvasbox { position: relative; width: 100%; background: var(--field); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; touch-action: none; }
@@ -426,6 +437,8 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
   html:not(.embed) .view3d { aspect-ratio: 1 / 1; max-height: min(560px, 62vh); }
   html:not(.embed) .igrid { gap: 8px; }
   /* dialogs fit the screen and scroll inside themselves */
+  html:not(.embed) .srcbar { flex-direction: column; align-items: stretch; }
+  html:not(.embed) .srcbar .fld select { width: 100%; }
   html:not(.embed) dialog { width: calc(100vw - 24px); max-width: none; max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); overflow: auto; padding: 14px; }
   html:not(.embed) dialog textarea { height: min(320px, 38vh); }
   html:not(.embed) dialog .row > button { flex: 1 1 auto; }
@@ -851,6 +864,17 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
       <summary>ON6URE Joeri Van Dooren · RF.Guru development and upstream review</summary>
       <h2>Later work in the RF.Guru edition</h2>
       <ul>
+        <li>Added the current phase of each source to the per-source table of the Calculate tab, for a calculation with
+          several sources, read from the complex currents Koen’s solver already gives: against a named feed, which you can
+          change without solving again, and against the common 0° of the solve, at the modelled antenna gap, before an
+          ideal balun ratio or a radio-side feed line, with positive current from a wire’s begin to its end. A dash gives
+          the reason wherever the phase would be undefined or a guess: no or negligible current, two sources on one gap
+          or junction, a source that shares its gap with a modelled transmission line, or sources the page cannot match
+          to the solved mesh. The solver and every result are unchanged.
+          <a href="help.html#change-current-phase" target="_blank" rel="noopener">What changed</a> ·
+          <a href="help.html#h-calc" target="_blank" rel="noopener">Calculate tab</a> ·
+          <a href="tests/feed-current-phase.test.js" target="_blank" rel="noopener">Phase coverage</a> ·
+          <a href="tests/feed-current-phase-browser.test.js" target="_blank" rel="noopener">Browser coverage</a>.</li>
         <li>Added readouts of the mesh Koen’s solver actually solved, as a diagnostic, not a fix. On the Calculate tab,
           <b>Solved segments per user wire</b> gives the segments of every wire of the result on screen, numbered as in
           Geometry and with skipped wires, and solves nothing when opened; an edit, a frequency change, a new calculation
@@ -2225,6 +2249,16 @@ function setStatus(kind, text) {
   // [system lane] so does the radio side (the radio-end tile is in the readout strip)
   const ys = $('#systemSum');
   if (ys) { const old = !!(S.last && S.dirty); ys.classList.toggle('stale', old); ys.title = old ? 'Radio side of the last calculation: the model has changed since then. Calculate to update.' : ''; }
+  // [current phase] the per-source results table belongs to the same solved result and dims with it
+  const sr = $('#srcRes');
+  if (sr) {
+    const old = !!(S.last && S.dirty);
+    const fTag = S.last && Number.isFinite(S.last.f) ? ' (' + fmt(S.last.f, 3) + ' MHz)' : '';
+    sr.classList.toggle('stale', old);
+    sr.title = old ? 'Per-source results of the last calculation' + fTag + ': the model has changed since then. Calculate to update.' : '';
+    const st = sr.querySelector && sr.querySelector('#srcPhaseStale');
+    if (st) st.hidden = !old;
+  }
 }
 function swrClass(s) {
   if ($('#swrTuner').value === 'none' && !isEmbed()) return s <= 1.5 ? 'good' : s <= 2.5 ? 'warn' : 'bad';
@@ -2596,7 +2630,7 @@ function setSweepDefaults() {
 function loadModel(m, keepFreq) {
   S.model = normalize(m);
   if (!keepFreq) S.calcFreq = +m.freq;
-  S.held = null; $('#dropHold').hidden = true;
+  S.held = null; S.phaseRef = null; $('#dropHold').hidden = true;
   renderModelFields(); renderTables(); setSweepDefaults(); drawSweep();
   edReset();
   S.opt.vars = []; S.opt.best = null; S.opt.start = null; S.opt.history = [];
@@ -2863,6 +2897,7 @@ async function calculate(opts) {
     const showZ = me.showZ = z => {
       if (replaced()) return;
       z.name = S.model.name; z.ms = performance.now() - t0; z.geom = geom; z.topo = topo;
+      RSRC.set(z, model);
       me.staged = z; S.last = z; S.lastKey = key; S.dirty = edited();
       renderReadout(); drawView(); drawPatterns(); drawSmith(); drawEdPolar();
       setStatus('busy', 'Impedance and SWR ready (' + z.N + ' unknowns, ' + Math.round(z.ms) + ' ms) · computing the far field…');
@@ -3309,28 +3344,378 @@ function sysCells(r) {
   const rad = sys.shares && sys.shares.rows.find(q => q.key === 'radiated');
   return (sys.lineEnd.swr < 100 ? fmt(sys.lineEnd.swr, 2) : '> 99') + '</td><td class="sys">' + (rad ? fmt(100 * rad.share, 1) : '–');
 }
+// [current phase] Multi-source antenna-gap current phase readout (full app only, from solved Ir/Ii, zero extra solves).
+// Scale-aware near-null rule: suppress phase when |I| <= max(1 pA, 1e-10 * peak finite |I| across solved sources).
+// Angle range: principal (-180°, +180°], with -0 and rounded -0.0 canonicalized to 0.0, and -180.0 canonicalized to 180.0.
+const PHASE_ABS_FLOOR = 1e-12;
+const PHASE_REL_FLOOR = 1e-10;
+const WHERE_ORDER = { b: 0, c: 1, e: 2 };
+const SRC_PHASE_CACHE = new WeakMap();
+// For a model over 2500 unknowns the solver cuts long passive wires coarser, building the whole mesh again for each wire
+// (engine.js fitMesh). The page repeats that only within the junction report's bound (topology.js FIT_WORK, segments of
+// extra mesh work); beyond it the feeds are not verified and their phases are withheld, never guessed.
+const PHASE_FIT_WORK = 60000;
+function wrapAngleDeg(deg) {
+  if (!Number.isFinite(deg)) return NaN;
+  let a = deg;
+  if (a <= -180 || a > 180) {
+    a = ((a + 180) % 360 + 360) % 360 - 180;
+    if (a <= -180) a = 180;
+  }
+  return a === 0 ? 0 : a;
+}
+function fmtAngleDeg(deg, d = 1) {
+  const a = wrapAngleDeg(deg);
+  if (!Number.isFinite(a)) return '–';
+  const p = Math.pow(10, d);
+  let r = Math.round(a * p) / p;
+  if (r <= -180) r = 180;
+  else if (r > 180) r -= 360;
+  if (r === 0) r = 0;
+  return r.toFixed(d);
+}
+function angleDegOf(re, im) {
+  if (!Number.isFinite(re) || !Number.isFinite(im)) return NaN;
+  return wrapAngleDeg(Math.atan2(im, re) * 180 / Math.PI);
+}
+function relAngleDeg(re, im, refRe, refIm) {
+  const m = Math.hypot(re, im), rm = Math.hypot(refRe, refIm);
+  if (!(m > 0) || !(rm > 0) || !Number.isFinite(m) || !Number.isFinite(rm)) return NaN;
+  const ur = re / m, ui = im / m, rr = refRe / rm, ri = refIm / rm;
+  return wrapAngleDeg(Math.atan2(ui * rr - ur * ri, ur * rr + ui * ri) * 180 / Math.PI);
+}
+function dirLabel(d) {
+  if (!d || d.length < 3 || !d.every(Number.isFinite)) return '';
+  const [x, y, z] = d;
+  if (Math.abs(x) >= 0.999 && Math.abs(y) < 0.05 && Math.abs(z) < 0.05) return x > 0 ? '+X' : '−X';
+  if (Math.abs(y) >= 0.999 && Math.abs(x) < 0.05 && Math.abs(z) < 0.05) return y > 0 ? '+Y' : '−Y';
+  if (Math.abs(z) >= 0.999 && Math.abs(x) < 0.05 && Math.abs(y) < 0.05) return z > 0 ? '+Z' : '−Z';
+  const s = v => (v < 0 ? '−' : '+') + Math.abs(v).toFixed(2);
+  return '(' + s(x) + ', ' + s(y) + ', ' + s(z) + ')';
+}
+// Replay engine.js transmission-line port registration and source acceptance on MM.solvedMesh(model, r.f)
+// so each solved row in r.sources maps 1-to-1 to its exact physical gap, basis signature, wire direction and TL plane.
+function traceSourcePlanes(r, model) {
+  if (!r || !Array.isArray(r.sources) || r.sources.length < 2) return null;
+  if (!model || !Array.isArray(model.wires) || !Array.isArray(model.sources)) return null;
+  const cached = SRC_PHASE_CACHE.get(r);
+  if (cached && cached.model === model) return cached.traced;
+  let mesh;
+  try { mesh = MM.solvedMesh(model, r.f, { left: PHASE_FIT_WORK }); } catch (e) { mesh = null; }
+  if (!mesh || mesh.unfitted || !Array.isArray(mesh.segs) || !Array.isArray(mesh.bases)) {
+    SRC_PHASE_CACHE.set(r, { model, traced: null, unfitted: !!(mesh && mesh.unfitted) });
+    return null;
+  }
+  const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const dist3 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  const basisIds = (half, dir) => {
+    const ids = [];
+    for (let i = 0; i < mesh.bases.length; i++) {
+      const b = mesh.bases[i];
+      let s = 0;
+      if (b.a && b.a.half === half) s += dot3(b.a.d, dir) > 0 ? 1 : -1;
+      if (b.b && b.b.half === half) s += dot3(b.b.d, dir) > 0 ? 1 : -1;
+      if (s) ids.push(i);
+    }
+    return ids;
+  };
+  const gapOf = spec => {
+    const loc = MM.locate(mesh, spec); if (!loc) return null;
+    const ids = basisIds(loc.half, loc.dir);
+    if (!ids.length) return null;
+    const sgm = mesh.segs[loc.seg];
+    return { loc, ids, pt: loc.half % 2 ? sgm.p1 : sgm.p0 };
+  };
+  const portHalves = new Set(), activeTlByHalf = new Map();
+  (model.tls || []).forEach((t, ti) => {
+    const ga = gapOf(t.p1), gb = gapOf(t.p2);
+    if (!ga || !gb || ga.loc.half === gb.loc.half) return;
+    portHalves.add(ga.loc.half);
+    portHalves.add(gb.loc.half);
+    const L = +t.len > 0 ? +t.len : dist3(ga.pt, gb.pt);
+    if (!(L > 0)) return;
+    const id = 'TL' + (ti + 1);
+    for (const h of [ga.loc.half, gb.loc.half]) {
+      if (!activeTlByHalf.has(h)) activeTlByHalf.set(h, []);
+      activeTlByHalf.get(h).push(id);
+    }
+  });
+  const usedPortHalf = new Set(), accepted = [];
+  (model.sources || []).forEach((sc, mi) => {
+    const loc = MM.locate(mesh, sc.pos); if (!loc) return;
+    const p = MM.parsePos(sc.pos);
+    const canon = p ? 'w' + (p.wire + 1) + p.where : null;
+    if (portHalves.has(loc.half)) {
+      if (usedPortHalf.has(loc.half)) return;
+      usedPortHalf.add(loc.half);
+      const ids = basisIds(loc.half, loc.dir), sgm = mesh.segs[loc.seg];
+      accepted.push({
+        modelIndex: mi, spec: sc.pos, canon, wire: p ? p.wire : -1, where: p ? p.where : '',
+        half: loc.half, basisKey: ids.join(','), dir: loc.dir.slice(), dirText: dirLabel(loc.dir),
+        pt: (loc.half % 2 ? sgm.p1 : sgm.p0).slice(), tlIds: activeTlByHalf.get(loc.half) || []
+      });
+      return;
+    }
+    const ids = basisIds(loc.half, loc.dir);
+    if (!ids.length) return;
+    const sgm = mesh.segs[loc.seg];
+    accepted.push({
+      modelIndex: mi, spec: sc.pos, canon, wire: p ? p.wire : -1, where: p ? p.where : '',
+      half: loc.half, basisKey: ids.join(','), dir: loc.dir.slice(), dirText: dirLabel(loc.dir),
+      pt: (loc.half % 2 ? sgm.p1 : sgm.p0).slice(), tlIds: []
+    });
+  });
+  let traced = { accepted, hasGround: !!mesh.hasGround };
+  if (accepted.length !== r.sources.length || accepted.some((a, i) => a.spec !== r.sources[i].spec)) traced = null;
+  SRC_PHASE_CACHE.set(r, { model, traced });
+  return traced;
+}
+function analyzeSourcePhases(r, model, chosenRef) {
+  if (!r || !Array.isArray(r.sources) || r.sources.length < 2) return null;
+  const traced = traceSourcePlanes(r, model);
+  const traceMemo = traced ? null : SRC_PHASE_CACHE.get(r);
+  const unfitted = !!(traceMemo && traceMemo.model === model && traceMemo.unfitted);
+  const byHalf = new Map(), byBasis = new Map(), byCanon = new Map();
+  if (traced) {
+    traced.accepted.forEach((t, i) => {
+      if (!byHalf.has(t.half)) byHalf.set(t.half, []);
+      byHalf.get(t.half).push(i);
+      if (!byBasis.has(t.basisKey)) byBasis.set(t.basisKey, []);
+      byBasis.get(t.basisKey).push(i);
+      if (t.canon) {
+        if (!byCanon.has(t.canon)) byCanon.set(t.canon, []);
+        byCanon.get(t.canon).push(i);
+      }
+    });
+  }
+  let peakI = 0;
+  const mags = r.sources.map(s => {
+    if (!Number.isFinite(s.Ir) || !Number.isFinite(s.Ii)) return NaN;
+    const m = Math.hypot(s.Ir, s.Ii);
+    if (!Number.isFinite(m)) return NaN;
+    if (m > peakI) peakI = m;
+    return m;
+  });
+  const floor = Math.max(PHASE_ABS_FLOOR, PHASE_REL_FLOOR * peakI);
+  const peerList = idxs => idxs.map(k => '#' + (k + 1) + ' (' + String(r.sources[k].spec).trim() + ')').join(', ');
+  const rows = r.sources.map((s, i) => {
+    const rawSpec = String(s.spec ?? '');
+    const trimSpec = rawSpec.trim();
+    const parsed = MM.parsePos(rawSpec);
+    const parsedCanon = parsed ? 'w' + (parsed.wire + 1) + parsed.where : null;
+    const t = traced ? traced.accepted[i] : null;
+    const halfPeers = t ? (byHalf.get(t.half) || []) : [];
+    const basisPeers = t ? (byBasis.get(t.basisKey) || []) : [];
+    const canonPeers = t && t.canon ? (byCanon.get(t.canon) || []) : [];
+    const colliding = !t || halfPeers.length > 1 || basisPeers.length > 1 || !t.canon || canonPeers.length > 1;
+    const canon = t ? t.canon : parsedCanon;
+    const selectable = !colliding && !!canon;
+    const key = selectable ? canon : null;
+    const name = colliding ? (canon || trimSpec || 'source') + ' (#' + (i + 1) + ')' : canon;
+    const displaySpec = colliding ? (trimSpec || canon || 'source') + ' (#' + (i + 1) + ')' : rawSpec;
+    const row = {
+      index: i, spec: rawSpec, displaySpec, canon, key, name, colliding, selectable,
+      wire: t ? t.wire : -1, where: t ? t.where : '',
+      dirText: t ? t.dirText : '', tlIds: t ? t.tlIds.slice() : [],
+      mag: mags[i], status: 'ok', code: 'ok', why: '',
+      absDeg: NaN, absText: '–', absWhy: '',
+      relDeg: NaN, relText: '–', relWhy: '', isRef: false
+    };
+    if (!t) {
+      row.status = 'ambiguous'; row.code = 'unverified';
+      row.why = unfitted
+        ? 'Physical feed identity was not verified: the solver cut long passive wires coarser to keep this model within 2500 unknowns, and repeating that on this page would take too long; current phase is suppressed instead of guessing.'
+        : 'Physical feed identity could not be verified against the solved mesh; current phase is suppressed instead of guessing.';
+    } else if (halfPeers.length > 1) {
+      row.status = 'ambiguous'; row.code = 'same-gap';
+      row.why = 'Ambiguous physical feed: sources ' + peerList(halfPeers) + ' share the same solved gap (' + (canon || trimSpec) + '); current phase is suppressed instead of guessing.';
+    } else if (basisPeers.length > 1) {
+      row.status = 'ambiguous'; row.code = 'same-junction';
+      row.why = 'Ambiguous physical feed: sources ' + peerList(basisPeers) + ' sit on opposite sides of the same unbranched two-wire junction (one shared unknown); current phase is suppressed instead of guessing.';
+    } else if (!t.canon || canonPeers.length > 1) {
+      row.status = 'ambiguous'; row.code = 'invalid-spec';
+      row.why = 'Unrecognized or ambiguous feed position (' + trimSpec + '); current phase is suppressed instead of guessing.';
+    } else if (t.tlIds.length > 0) {
+      row.status = 'unsupported'; row.code = 'tl-port';
+      row.why = 'Unsupported reference plane: ' + canon + ' shares its gap with modelled transmission line ' + t.tlIds.join(', ') + ', so the solver’s Ir, Ii combines antenna-gap and line current rather than isolated radiator current.';
+    } else if (!Number.isFinite(mags[i])) {
+      row.status = 'nonfinite'; row.code = 'nonfinite';
+      row.why = 'Non-finite solved current at ' + canon + ': current phase is unavailable.';
+    } else if (mags[i] === 0) {
+      row.status = 'null'; row.code = 'zero';
+      row.why = 'Zero current at ' + canon + ' (0 A): current phase is undefined and not set to 0°.';
+    } else if (mags[i] <= floor) {
+      row.status = 'null'; row.code = 'near-null';
+      row.why = 'Negligible current at ' + canon + ' (' + mags[i].toExponential(2) + ' A, at or below the ' + floor.toExponential(1) + ' A scale-aware near-null threshold): current phase is suppressed and not set to 0°.';
+    } else {
+      row.absDeg = angleDegOf(s.Ir, s.Ii);
+      row.absText = fmtAngleDeg(row.absDeg, 1);
+      row.absWhy = 'Absolute antenna-gap current phase at ' + canon + ' (' + row.dirText + ') relative to the solve’s 0° reference: ' + row.absText + '°.';
+    }
+    if (row.status !== 'ok') row.absWhy = row.why;
+    return row;
+  });
+  const okRows = rows.filter(x => x.status === 'ok').slice().sort((a, b) =>
+    (a.wire !== b.wire ? a.wire - b.wire : (WHERE_ORDER[a.where] ?? 9) - (WHERE_ORDER[b.where] ?? 9))
+  );
+  const defaultRow = okRows.length ? okRows[0] : null;
+  let refRow = null, refState = 'none', refName = null, refExplicit = false, refWhy = '', refTag = '', selectedKey = '', staleRef = false;
+  if (chosenRef) {
+    // Only canonical physical identities are retained as user-selected references (never row-index keys).
+    const exact = rows.find(x => x.selectable && x.key === chosenRef);
+    const canonMatches = rows.filter(x => x.canon === chosenRef);
+    if (exact) {
+      refRow = exact; refName = exact.name; refExplicit = true; selectedKey = exact.key;
+      if (exact.status === 'ok') refState = 'ok';
+      else { refState = 'invalid-chosen'; refWhy = 'Selected reference ' + exact.name + ' cannot provide a phase reference: ' + exact.why; }
+    } else if (canonMatches.length > 0) {
+      const m0 = canonMatches[0];
+      refState = 'ambiguous-chosen'; refName = chosenRef; refExplicit = true; selectedKey = chosenRef;
+      refTag = m0.code === 'same-junction' ? 'ambiguous: shared junction'
+        : m0.code === 'same-gap' ? 'ambiguous: shared gap'
+        : m0.code === 'unverified' ? 'unverified' : 'ambiguous';
+      refWhy = canonMatches.length > 1
+        ? 'Selected reference ' + chosenRef + ' is ambiguous because multiple sources share that gap (' + canonMatches.map(m => '#' + (m.index + 1)).join(', ') + '); choose another reference or remove the duplicate.'
+        : 'Selected reference ' + chosenRef + ' cannot provide a phase reference: ' + m0.why;
+    } else {
+      staleRef = true;
+    }
+  }
+  if (!refExplicit) {
+    if (defaultRow) {
+      refRow = defaultRow; refState = 'ok'; refName = defaultRow.name; selectedKey = defaultRow.key;
+    } else {
+      refState = 'none'; refName = null; selectedKey = '';
+      if (rows.every(x => x.status === 'null')) {
+        const allZero = rows.every(x => x.code === 'zero');
+        refWhy = allZero ? 'No phase reference: all solved source currents are zero (0 A).' : 'No phase reference: all solved source currents are zero or at or below the ' + floor.toExponential(1) + ' A near-null threshold.';
+      } else if (rows.every(x => x.code === 'tl-port')) {
+        refWhy = 'Antenna-gap current phase unavailable: every source shares its gap with a modelled transmission line, so the solver’s Ir, Ii combines radiator and line current.';
+      } else if (rows.every(x => x.status === 'ambiguous')) {
+        refWhy = rows[0].why;
+      } else {
+        refWhy = 'No valid antenna-gap phase reference is available for this solve.';
+      }
+    }
+  }
+  const refSrc = refRow ? r.sources[refRow.index] : null;
+  rows.forEach(row => {
+    if (refState !== 'ok' || !refRow) {
+      row.relDeg = NaN; row.relText = '–'; row.isRef = false;
+      row.relWhy = row === refRow || row.status !== 'ok' ? row.why : 'Relative phase unavailable: ' + refWhy;
+    } else if (row.status !== 'ok') {
+      row.relDeg = NaN; row.relText = '–'; row.isRef = false; row.relWhy = row.why;
+    } else if (row.index === refRow.index) {
+      row.relDeg = 0; row.relText = '0.0'; row.isRef = true;
+      row.relWhy = 'Phase reference feed (' + row.name + ', ' + row.dirText + '): 0.0° by definition (absolute ' + row.absText + '°).';
+    } else {
+      const s = r.sources[row.index];
+      row.relDeg = relAngleDeg(s.Ir, s.Ii, refSrc.Ir, refSrc.Ii);
+      row.relText = fmtAngleDeg(row.relDeg, 1);
+      row.isRef = false;
+      row.relWhy = 'Current phase at ' + row.name + ' (' + row.dirText + ') relative to ' + refRow.name + ' (' + refRow.dirText + '): ' + row.relText + '° (absolute ' + row.absText + '°).';
+    }
+  });
+  const noteParts = [];
+  if (refState !== 'ok' && refWhy) noteParts.push(refWhy);
+  if (okRows.length) {
+    const dirs = [...new Set(okRows.map(x => x.dirText).filter(Boolean))];
+    const dirNote = dirs.length === 1 ? 'all ' + dirs[0]
+      : 'directions differ (' + okRows.map(x => x.name + ' ' + x.dirText).join(', ') + ' — same physical current flips sign if reference direction is reversed; reversing a driven wire without adjusting its voltage polarity need not preserve the solution)';
+    let base = 'Antenna-gap current phase (exp(+jωt), positive polarity along wire begin → end: ' + dirNote + '), wrapped to (−180°, +180°].';
+    const hasRadioLine = !!(r.system && r.system.feedline);
+    const hasBalun = r.sources.some(s => s.ratio !== 1);
+    if (hasRadioLine && hasBalun) base += ' Evaluated at the modelled antenna gap, before any balun ratio or Radio-side feed line (which shifts phase along the cable).';
+    else if (hasRadioLine) base += ' Evaluated at the modelled antenna gap, before the Radio-side feed line (which shifts phase along the cable).';
+    else if (hasBalun) base += ' Evaluated at the modelled antenna gap, before any ideal balun ratio.';
+    noteParts.push(base);
+    const bad = rows.filter(x => x.status !== 'ok');
+    if (bad.length) {
+      const tag = x => x.code === 'tl-port' ? x.name + ' (shared with ' + x.tlIds.join(', ') + ')'
+        : x.code === 'same-gap' ? x.name + ' (shared gap)'
+        : x.code === 'same-junction' ? x.name + ' (shared junction)'
+        : x.code === 'zero' ? x.name + ' (zero current)'
+        : x.code === 'near-null' ? x.name + ' (negligible current)'
+        : x.code === 'nonfinite' ? x.name + ' (non-finite)' : x.name + ' (unverified)';
+      noteParts.push('Withheld (–): ' + bad.map(tag).join(', ') + '.');
+    }
+  }
+  return {
+    rows, floor, peakI, defaultKey: defaultRow ? defaultRow.key : null,
+    refState, refName, refExplicit, refWhy, refTag, selectedKey, staleRef,
+    relHeader: refName ? '∠I vs ' + refName + ' °' : '∠I rel °',
+    note: noteParts.join(' ')
+  };
+}
+function renderSrcRes(keepFocus) {
+  const box = $('#srcRes'), r = S.last;
+  if (!r || !(r.sources.length > 1 || r.sources.some(s => s.ratio !== 1))) { box.innerHTML = ''; return; }
+  const xf = r.sources.some(s => s.ratio !== 1), z = (R, X) => fmt(R, 1) + (X >= 0 ? ' + j' : ' − j') + fmt(Math.abs(X), 1);
+  const sw = s => { const g = Math.hypot(s.R - r.z0, s.X) / Math.hypot(s.R + r.z0, s.X), v = (1 + g) / (1 - g); return g < 1 && v < 100 ? fmt(v, 2) : '> 99'; };
+  // [system lane] with a feed line, each source's own line: what its radio end shows, the power there (signed, as Power W:
+  // negative where a source takes power from the array and its line carries it back to the radio) and what the line
+  // loses in the direction the power flows (none in dB when power goes in at both ends, or when none reaches the antenna)
+  const fl = r.system && r.system.feedline && r.system.feedline.lines.length === r.sources.length ? r.system.feedline.lines : null;
+  const flowNote = l => (l.flow === 'to the radio' ? 'This source takes power from the array: its line carries it back to the radio, and loses this much on the way.'
+    : l.flow === 'into the line from both ends' ? 'Power goes into this line at both ends, so it has no loss in dB; it dissipates ' + fmt(l.lost, 4) + ' W.'
+    : l.flow === 'to the antenna' && l.lossDb === null ? 'Its radio puts ' + fmt(l.Pr, 4) + ' W into this line and none of it reaches the antenna: the line dissipates it all, so its loss in dB has no bound.'
+    : l.flow === 'none' ? 'No real power flows in this line.'
+    : l.flow === 'not available' ? 'Not available: the unun or balun, or a tuner at the antenna, is modelled by the share it passes on, which is not known when the antenna takes no power.' : '');
+  const phase = !isEmbed() && r.sources.length > 1 ? analyzeSourcePhases(r, RSRC.get(r) || null, S.phaseRef || null) : null;
+  if (phase && phase.staleRef) S.phaseRef = null;
+  const optLabel = row => {
+    if (row.status === 'ok') return row.name + (row.dirText ? ' (' + row.dirText + ')' : '') + (row.key === phase.defaultKey ? ' · default' : '');
+    if (row.code === 'zero') return row.name + ' (zero current)';
+    if (row.code === 'near-null') return row.name + ' (negligible current)';
+    if (row.code === 'tl-port') return row.name + ' (' + row.tlIds.join(', ') + ' port)';
+    if (row.code === 'nonfinite') return row.name + ' (non-finite)';
+    if (row.code === 'same-gap') return row.name + ' (shared gap)';
+    if (row.code === 'same-junction') return row.name + ' (shared junction)';
+    return row.name + ' (unverified)';
+  };
+  let bar = '';
+  if (phase) {
+    const old = !!(S.last && S.dirty);
+    const fTag = Number.isFinite(r.f) ? ' (' + fmt(r.f, 3) + ' MHz)' : '';
+    let opts = '';
+    if (phase.refState === 'none') opts += '<option value="" selected>None available</option>';
+    else if (phase.refState === 'ambiguous-chosen') opts += '<option value="' + esc(phase.selectedKey) + '" selected disabled>' + esc(phase.refName + ' (' + phase.refTag + ')') + '</option>';
+    opts += phase.rows.map(row => '<option value="' + esc(row.selectable ? row.key : '') + '"' + (row.selectable && row.key === phase.selectedKey ? ' selected' : '') + (row.selectable ? '' : ' disabled') + '>' + esc(optLabel(row)) + '</option>').join('');
+    bar = '<div class="srcbar"><label class="fld" for="srcPhaseRef"><span>Current phase reference</span><select id="srcPhaseRef" aria-label="Current phase reference feed">' + opts + '</select></label>' +
+      '<span class="srcstale" id="srcPhaseStale"' + (old ? '' : ' hidden') + '>From the last calculation' + fTag + ' · Calculate to update</span>' +
+      '<p class="' + (phase.refState === 'ok' ? 'hint' : 'srcwarn') + '" id="srcPhaseNote">' + esc(phase.note) + '</p></div>';
+  }
+  const relTh = phase ? '<th title="' + esc(phase.refName ? 'Solved antenna-gap current phase relative to physical feed ' + phase.refName + ' (exp(+jωt), wrapped to (−180°, +180°])' : 'Relative antenna-gap current phase (no valid reference available)') + '">' + esc(phase.relHeader) + '</th>' : '';
+  const absTh = phase ? '<th title="Solved antenna-gap current phase relative to the solve’s common 0° reference (exp(+jωt), positive along wire begin → end, wrapped to (−180°, +180°])">∠I °</th>' : '';
+  box.innerHTML = bar + '<div class="tscroll"><table class="results"><thead><tr><th>Source</th><th>R Ω</th><th>jX Ω</th><th>SWR ' + (+r.z0).toFixed(0) + ' Ω</th>' + (xf ? '<th>Balun</th><th>At the antenna Ω</th>' : '') + '<th>|I| A</th>' + relTh + absTh + '<th>Power W</th>' + (fl ? '<th>Radio end Ω</th><th>SWR radio</th><th title="The power at the radio end of the line, in the units of Power W; negative where it flows back to the radio">Radio end W</th><th title="In the direction the power flows">Line loss dB</th>' : '') + '</tr></thead><tbody>' +
+    r.sources.map((s, i) => {
+      const pr = phase ? phase.rows[i] : null;
+      const srcCell = pr
+        ? '<td' + (pr.colliding ? ' title="' + esc(pr.why) + '"' : pr.dirText ? ' title="' + esc(pr.name + ' · positive current along wire begin → end (' + pr.dirText + ')') + '"' : '') + '>' + esc(pr.displaySpec) + '</td>'
+        : '<td>' + s.spec.replace(/</g, '') + '</td>';
+      const phaseCells = pr
+        ? '<td class="' + (pr.isRef ? 'phaseref' : pr.relText === '–' ? 'phasedash' : '') + '" title="' + esc(pr.relWhy) + '" aria-label="' + esc(pr.relWhy) + '">' + esc(pr.relText) + '</td>' +
+          '<td class="' + (pr.absText === '–' ? 'phasedash' : '') + '" title="' + esc(pr.absWhy) + '" aria-label="' + esc(pr.absWhy) + '">' + esc(pr.absText) + '</td>'
+        : '';
+      return '<tr>' + srcCell + '<td>' + fmt(s.R, 2) + '</td><td>' + fmt(s.X, 2) + '</td><td>' + sw(s) + '</td>' + (xf ? '<td>' + (s.ratio !== 1 ? +s.ratio.toFixed(3) + ':1' : '–') + '</td><td>' + z(s.Rant, s.Xant) + '</td>' : '') + '<td>' + fmt(Math.hypot(s.Ir, s.Ii), 4) + '</td>' + phaseCells + '<td>' + fmt(s.P, 4) + '</td>' +
+        (fl ? '<td>' + z(fl[i].R, fl[i].X) + '</td><td>' + (fl[i].swr < 100 ? fmt(fl[i].swr, 2) : '> 99') + '</td><td>' + fmt(fl[i].Pr, 4) + '</td><td' + (flowNote(fl[i]) ? ' title="' + flowNote(fl[i]) + '"' : '') + '>' + fmt(fl[i].lossDb, 2) + '</td>' : '') + '</tr>';
+    }).join('') + '</tbody></table></div>';
+  const sel = $('#srcPhaseRef');
+  if (sel) {
+    sel.onchange = e => {
+      const v = e.target.value;
+      S.phaseRef = v && phase && phase.rows.some(row => row.selectable && row.key === v) ? v : null;
+      renderSrcRes(true);
+    };
+    if (keepFocus) sel.focus();
+  }
+}
 function renderResults() {
   $('#resTbl tbody').innerHTML = S.history.map((r, i) => '<tr class="' + (i === 0 ? 'latest' : '') + '"><td>' + (S.history.length - i) + '</td><td class="nm"></td><td>' + fmt(r.f, 3) + '</td><td>' + fmt(r.R, 2) + '</td><td>' + fmt(r.X, 2) + '</td><td>' + (r.swr < 100 ? fmt(r.swr, 2) : '> 99') +
     '</td><td class="sys">' + sysCells(r) + '</td><td>' + (r.approx ? '≈ ' : '') + fmt(r.gain, 2) + '</td><td>' + fmt(r.fb, 2) + '</td><td>' + fmt(r.el, 1) + '</td><td>' + GNAME[r.ground] + '</td><td>' + (r.ground ? fmt(r.height, 1) : '–') + '</td><td>' + (r.sum && r.sum.uncertain ? '≈ ' : '') + polLabel(r.sum && r.sum.pol) + '</td><td>' + r.N + '</td></tr>').join('');
   $$('#resTbl td.nm').forEach((td, i) => td.textContent = S.history[i].name || '');
   $('#resTbl').classList.toggle('nosys', !S.history.some(r => r.system));   // [system lane] the columns of a radio side
-  const r = S.last;
-  if (r && (r.sources.length > 1 || r.sources.some(s => s.ratio !== 1))) {
-    const xf = r.sources.some(s => s.ratio !== 1), z = (R, X) => fmt(R, 1) + (X >= 0 ? ' + j' : ' − j') + fmt(Math.abs(X), 1);
-    const sw = s => { const g = Math.hypot(s.R - r.z0, s.X) / Math.hypot(s.R + r.z0, s.X), v = (1 + g) / (1 - g); return g < 1 && v < 100 ? fmt(v, 2) : '> 99'; };
-    // [system lane] with a feed line, each source's own line: what its radio end shows, the power there (signed, as Power W:
-    // negative where a source takes power from the array and its line carries it back to the radio) and what the line
-    // loses in the direction the power flows (none in dB when power goes in at both ends, or when none reaches the antenna)
-    const fl = r.system && r.system.feedline && r.system.feedline.lines.length === r.sources.length ? r.system.feedline.lines : null;
-    const flowNote = l => (l.flow === 'to the radio' ? 'This source takes power from the array: its line carries it back to the radio, and loses this much on the way.'
-      : l.flow === 'into the line from both ends' ? 'Power goes into this line at both ends, so it has no loss in dB; it dissipates ' + fmt(l.lost, 4) + ' W.'
-      : l.flow === 'to the antenna' && l.lossDb === null ? 'Its radio puts ' + fmt(l.Pr, 4) + ' W into this line and none of it reaches the antenna: the line dissipates it all, so its loss in dB has no bound.'
-      : l.flow === 'none' ? 'No real power flows in this line.'
-      : l.flow === 'not available' ? 'Not available: the unun or balun, or a tuner at the antenna, is modelled by the share it passes on, which is not known when the antenna takes no power.' : '');
-    $('#srcRes').innerHTML = '<div class="tscroll"><table class="results"><thead><tr><th>Source</th><th>R Ω</th><th>jX Ω</th><th>SWR ' + (+r.z0).toFixed(0) + ' Ω</th>' + (xf ? '<th>Balun</th><th>At the antenna Ω</th>' : '') + '<th>|I| A</th><th>Power W</th>' + (fl ? '<th>Radio end Ω</th><th>SWR radio</th><th title="The power at the radio end of the line, in the units of Power W; negative where it flows back to the radio">Radio end W</th><th title="In the direction the power flows">Line loss dB</th>' : '') + '</tr></thead><tbody>' +
-      r.sources.map((s, i) => '<tr><td>' + s.spec.replace(/</g, '') + '</td><td>' + fmt(s.R, 2) + '</td><td>' + fmt(s.X, 2) + '</td><td>' + sw(s) + '</td>' + (xf ? '<td>' + (s.ratio !== 1 ? +s.ratio.toFixed(3) + ':1' : '–') + '</td><td>' + z(s.Rant, s.Xant) + '</td>' : '') + '<td>' + fmt(Math.hypot(s.Ir, s.Ii), 4) + '</td><td>' + fmt(s.P, 4) + '</td>' +
-        (fl ? '<td>' + z(fl[i].R, fl[i].X) + '</td><td>' + (fl[i].swr < 100 ? fmt(fl[i].swr, 2) : '> 99') + '</td><td>' + fmt(fl[i].Pr, 4) + '</td><td' + (flowNote(fl[i]) ? ' title="' + flowNote(fl[i]) + '"' : '') + '>' + fmt(fl[i].lossDb, 2) + '</td>' : '') + '</tr>').join('') + '</tbody></table></div>';
-  } else $('#srcRes').innerHTML = '';
+  renderSrcRes(false);
 }
 $('#clearRes').onclick = () => { S.history = S.last ? [S.last] : []; renderResults(); };
 
