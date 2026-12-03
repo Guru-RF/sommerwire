@@ -34,6 +34,7 @@ matched or detuned element. The ports are the modelled base gaps with their 10 �
 line, phasing network or balun, and because the elements touch the ground the whole matrix is solved over a perfect
 mirror, so the numbers hold no soil loss. They are simulated, not measured; the solver, every result, saved models
 and links, the `?embed=1` presentation and the MCP server are unchanged.
+[Four-port PR #96](https://github.com/Guru-RF/sommerwire/pull/96) ·
 [What changed](help.html#change-four-port) · [Four-port drive study](help.html#m-fourport) ·
 [Study coverage](tests/four-port.test.js) · [Browser coverage](tests/four-port-browser.test.js)
 
