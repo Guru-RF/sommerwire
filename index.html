@@ -208,6 +208,17 @@ table.results tr.latest td { background: var(--sel); }
 .srcbar .srcstale { color: var(--warn); font-size: 12px; align-self: center; }
 table.results td.phaseref { color: var(--accent); font-weight: 600; }
 table.results td.phasedash { color: var(--muted); }
+/* [four-port study] fourport-ui.js: the drive fields in its table, the returned-work cells and its notes */
+#fourPortCard .fpfacts, #fourPortCard .fpnotes, #fourPortCard .fpdiag { padding-left: 18px; display: grid; gap: 3px; }
+#fourPortCard table.fptbl td.fpin { padding: 0; }
+#fourPortCard table.fptbl td.fpin input { min-width: 4.5em; width: 6.5em; }
+#fourPortCard table.fptbl caption { caption-side: top; text-align: left; font-size: 12px; color: var(--muted); padding: 6px 8px; }
+#fourPortCard table.results td.fpneg { color: var(--warn); font-weight: 600; }
+#fourPortCard .fptotal { justify-content: space-between; align-items: center; }
+#fourPortCard .fpsum { margin: 0; font-size: 13px; font-family: var(--f-mono); min-width: 0; overflow-wrap: anywhere; }
+#fourPortCard .fpsum.bad { color: var(--bad); }
+#fourPortCard details summary { cursor: pointer; font-size: 12.5px; color: var(--muted); }
+#fourPortCard .fpstatus { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; font-size: 13px; min-width: 0; overflow-wrap: anywhere; }
 
 /* canvases */
 .canvasbox { position: relative; width: 100%; background: var(--field); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; touch-action: none; }
@@ -726,6 +737,8 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
     </div>
     <!-- CONVERGENCE CHECK (opt-in, local): convergence-ui.js fills this card; it stays hidden in the presentation -->
     <div class="card" id="convCard" hidden></div>
+    <!-- FOUR-PORT STUDY (opt-in, local): fourport-ui.js fills this card for the bundled 40 m four-square; hidden in the presentation -->
+    <div class="card" id="fourPortCard" hidden></div>
   </section>
 
   <!-- PATTERN -->
@@ -864,6 +877,19 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
       <summary>ON6URE Joeri Van Dooren · RF.Guru development and upstream review</summary>
       <h2>Later work in the RF.Guru edition</h2>
       <ul>
+        <li>Added an optional four-port drive study of Koen’s bundled 40 m four-square, for that example alone, at
+          7.1 MHz and on the mesh of a normal calculation; every other model is refused before anything is solved. On
+          the Calculate tab, <b>Run the study</b> takes the impedance matrix Koen’s solver builds, factors it once in a
+          background worker and solves it for the raw terminal admittance of the four base gaps; any drive voltages
+          then give the four feed currents and the signed work at each feed without solving again. A port at 0 V is an
+          ideal short across its gap. The ports are the modelled base gaps with their 10 Ω loads, before any feed line
+          or phasing network, and the matrix is solved over a perfect mirror because the elements touch the ground, so
+          the numbers hold no soil loss. The results are simulated, not measured, and the solver and every result are
+          unchanged.
+          <a href="help.html#change-four-port" target="_blank" rel="noopener">What changed</a> ·
+          <a href="help.html#m-fourport" target="_blank" rel="noopener">Four-port drive study</a> ·
+          <a href="tests/four-port.test.js" target="_blank" rel="noopener">Study coverage</a> ·
+          <a href="tests/four-port-browser.test.js" target="_blank" rel="noopener">Browser coverage</a>.</li>
         <li>Added the current phase of each source to the per-source table of the Calculate tab, for a calculation with
           several sources, read from the complex currents Koen’s solver already gives: against a named feed, which you can
           change without solving again, and against the common 0° of the solve, at the modelled antenna gap, before an
@@ -1121,6 +1147,9 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
 <!-- CONVERGENCE CHECK (opt-in, local): the check and its card on the Calculate tab -->
 <script src="convergence.js"></script>
 <script src="convergence-ui.js"></script>
+<!-- FOUR-PORT STUDY (opt-in, local): the study (its worker loads engine.js with a tap and fourport.js) and its card -->
+<script src="fourport.js"></script>
+<script src="fourport-ui.js"></script>
 <script>
 (() => {
 'use strict';
@@ -2650,6 +2679,7 @@ function changed(immediate, modelEdited = true) {
   if (S.calcBusy && !isEmbed() && calcOutdated()) dropCalc();
   S.dirty = true;
   if (typeof SWConvergenceUI !== 'undefined') SWConvergenceUI.invalidate();   // CONVERGENCE CHECK: its result belongs to the model as it was
+  if (typeof SWFourPortUI !== 'undefined') SWFourPortUI.invalidate();   // FOUR-PORT STUDY: its numbers belong to the model and frequency as they were
   validateCells();
   setStatus('stale', 'Press Calculate to update the results.');
   drawView();
@@ -2664,6 +2694,7 @@ function changed(immediate, modelEdited = true) {
 // a pinch cancels it and the wires go back).
 function dragMoved(d) {
   if (typeof SWConvergenceUI !== 'undefined') SWConvergenceUI.invalidate();
+  if (typeof SWFourPortUI !== 'undefined') SWFourPortUI.invalidate();
   const run = S.calcRun, full = !!(S.calcBusy && run && !run.live);
   const tell = !d.told && !!S.last && !$('#autoCalc').checked;
   if (!S.bandRes && !bandRun && !full && !tell) return;
@@ -5675,6 +5706,13 @@ function loadEmbedBands(hash) {
  * presentation (?embed=1), writes nothing into the model or a share link, and is not part of the hosted MCP. */
 // (the worker's scripts: topology.js before convergence.js, so the levels are compared on the graph of the junction report, SWTopology.graph)
 if (typeof SWConvergenceUI !== 'undefined' && !isEmbed()) SWConvergenceUI.mount({ card: $('#convCard'), mesh: $('#solvedMesh'), input: () => ({ model: numericModel(), f: S.calcFreq, userWires: S.model.wires.length }), sources: ['engine.js', 'topology.js', 'convergence.js'] });
+
+/* ---------------- four-port study (opt-in, local; fourport.js and fourport-ui.js) ----------------
+ * The card on the Calculate tab, for the bundled 40 m four-square at 7.1 MHz only. Nothing is fetched, made or solved
+ * for it until its button is pressed; its worker is its own (engine.js with the study's tap, never the page's workers),
+ * a drive edit solves nothing, and it writes nothing into the model, its sources, the Results list or a share link.
+ * It is not mounted in the presentation (?embed=1) and is not part of the hosted MCP. */
+if (typeof SWFourPortUI !== 'undefined' && !isEmbed()) SWFourPortUI.mount({ card: $('#fourPortCard'), input: () => ({ model: numericModel(), f: S.calcFreq }), sources: ['engine.js', 'fourport.js'] });
 
 /* ---------------- boot ---------------- */
 // one theme only: forget the theme choice an earlier version of this edition may have stored

@@ -22,6 +22,21 @@ Koen created Sommerwire with Claude Opus 5.5 in November 2026 and maintains the
 and unsupported buried wires, and reported issues Koen addressed separately. [Upstream PR #2](https://github.com/KoenVdH/sommerwire/pull/2) ·
 [Upstream PR #6](https://github.com/KoenVdH/sommerwire/pull/6) · [Upstream reports and outcomes](CONTRIBUTION-HISTORY.md#joeris-upstream-reports-and-fixes)
 
+Koen's bundled 40 m four-square feeds its four verticals with source voltages chosen for equal currents, and his
+solver builds and factors one impedance matrix for each frequency it solves. Joeri added an opt-in **four-port drive
+study** for that example alone (its source voltages may change), at exactly 7.1 MHz and on the mesh of a normal
+calculation; any other model, frequency or setting is refused before anything is solved. **Run the study** on the
+Calculate tab factors that matrix once, in a background worker, and solves it for +1 V across each base gap in turn
+with 0 V across the other three: the raw 4 × 4 terminal admittance Y, with its conditioning, reciprocity and
+passivity, never symmetrized or clamped. Any four drive voltages then give the four feed currents and the signed
+work at each feed as I = YV, without solving again. A port at 0 V is an ideal short across its gap, not an open,
+matched or detuned element. The ports are the modelled base gaps with their 10 Ω loads in series, before any feed
+line, phasing network or balun, and because the elements touch the ground the whole matrix is solved over a perfect
+mirror, so the numbers hold no soil loss. They are simulated, not measured; the solver, every result, saved models
+and links, the `?embed=1` presentation and the MCP server are unchanged.
+[What changed](help.html#change-four-port) · [Four-port drive study](help.html#m-fourport) ·
+[Study coverage](tests/four-port.test.js) · [Browser coverage](tests/four-port-browser.test.js)
+
 Koen's solver already gives the complex current of every source, and the per-source table under **Results** showed its
 magnitude. Joeri added its **current phase** to that table for a calculation with several sources, read from the same
 solve: **∠I vs** a named feed and **∠I** against the common 0° of the solve, wrapped to (−180°, +180°], at the modelled
@@ -270,6 +285,11 @@ Sommerwire, this edition included, is free software under the [MIT License](LICE
   not searched. Level 3 is a fine comparison of the same solver, not ground truth. Controls and figures:
   [validation/convergence](validation/convergence); code: [convergence.js](convergence.js) and
   [convergence-ui.js](convergence-ui.js).
+- **Four-port drive study** (opt-in, after the convergence check, for the bundled 40 m four-square at 7.1 MHz only):
+  one factorization in a background worker gives the raw terminal admittance of its four base gaps, then drive
+  voltages you type give the four feed currents and the signed work at each feed as I = YV, without solving again; a
+  port at 0 V is an ideal short. Nothing is stored in the model or a link, and the card is absent from `?embed=1`
+  ([Help](help.html#m-fourport); code: [fourport.js](fourport.js) and [fourport-ui.js](fourport-ui.js)).
 - **What changed**: dated change notes in Help (linked under the name and from the footer). The edition carries no
   version number.
 
@@ -1107,6 +1127,7 @@ model, so its finest level is a fine comparison, not ground truth.
 ```
 index.html           the application, with engine.js, topology.js, structgen.js, hexgen.js, efhwgen.js, feednet.js and help.html beside it
 convergence.js       the opt-in mesh-convergence check, with convergence-ui.js for its card (loaded by index.html only, not by the MCP server)
+fourport.js          the opt-in four-port drive study of the bundled 40 m four-square, with fourport-ui.js for its card (loaded by index.html only, not by the MCP server)
 brand/               logo and icon (light, dark and auto-switching SVG)
 tools/               make_logo.py, which generates the logo files
 models/              example model files (.maa)
