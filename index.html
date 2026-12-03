@@ -123,6 +123,16 @@ td.x button:hover { color: var(--bad); }
 tr:last-child td { border-bottom: 0; }
 table.results td { padding: 5px 9px; font-family: var(--f-mono); font-size: 12.5px; white-space: nowrap; }
 table.results tr.latest td { background: var(--sel); }
+#srcRes > * { transition: opacity 0.15s; }
+#srcRes.stale > * { opacity: 0.5; transition-delay: 0.6s; }
+.srcbar { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 14px; margin-bottom: 8px; min-width: 0; }
+.srcbar .fld { min-width: 0; max-width: 100%; }
+.srcbar .fld select { width: auto; max-width: 100%; }
+.srcbar .hint { margin: 0; align-self: center; min-width: 0; overflow-wrap: anywhere; }
+.srcbar .srcwarn { color: var(--warn); font-size: 12.5px; margin: 0; align-self: center; min-width: 0; overflow-wrap: anywhere; }
+.srcbar .srcstale { color: var(--warn); font-size: 12px; align-self: center; }
+table.results td.phaseref { color: var(--accent); font-weight: 600; }
+table.results td.phasedash { color: var(--muted); }
 table.results.eff td:last-child { width: 30%; min-width: 80px; }
 table.results.eff td:first-child { white-space: normal; font-family: var(--f-body); min-width: 14em; }
 .effbar { display: block; height: 8px; border-radius: 4px; background: var(--c-loss); }
@@ -210,7 +220,7 @@ footer .author { color: var(--ink); font-size: 13px; }
 footer a { color: var(--accent); }
 @media (max-width: 560px) { .ro .v { font-size: 16px; } .brand span { letter-spacing: 0.18em; } }
 /* phones: narrower fields so two fit side by side */
-@media (max-width: 560px) { .fld input, .fld select { width: 7.4em; } .row { gap: 8px 12px; } .card { padding: 12px; } }
+@media (max-width: 560px) { .fld input, .fld select { width: 7.4em; } .row { gap: 8px 12px; } .card { padding: 12px; } .srcbar { flex-direction: column; align-items: stretch; } .srcbar .fld select { width: 100%; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 
@@ -866,7 +876,8 @@ function normalize(m) {
 }
 
 /* ---------------- state ---------------- */
-const S = { opt: { vars: [], running: false, best: null, start: null, history: [], stopFlag: false, jobId: 0, worker: null }, model: null, calcFreq: 14.15, last: null, history: [], held: null, sweep: null, dirty: true, busy: false, seq: 0 };
+const S = { opt: { vars: [], running: false, best: null, start: null, history: [], stopFlag: false, jobId: 0, worker: null }, model: null, calcFreq: 14.15, last: null, history: [], held: null, sweep: null, phaseRef: null, dirty: true, busy: false, seq: 0 };
+const RSRC = new WeakMap();
 
 function numObjects() {
   const lam = MM.lambdaOf(+S.model.freq || 14), ev = v => MM.evalExpr(v, lam);
@@ -1025,11 +1036,22 @@ function job(msg, onProgress, w) {
 }
 
 /* ---------------- status / readout ---------------- */
+function syncSrcStale() {
+  const sr = $('#srcRes');
+  if (!sr) return;
+  const old = !!(S.last && S.dirty && sr.firstChild);
+  const fTag = S.last && Number.isFinite(S.last.f) ? ' (' + fmt(S.last.f, 3) + ' MHz)' : '';
+  sr.classList.toggle('stale', old);
+  sr.title = old ? 'Per-source results of the last calculation' + fTag + ': the model has changed since then. Calculate to update.' : '';
+  const st = sr.querySelector && sr.querySelector('#srcPhaseStale');
+  if (st) st.hidden = !old;
+}
 function setStatus(kind, text) {
   const cls = { ok: 'ok', stale: 'stale', err: 'err', busy: 'busy', idle: 'stale' }[kind];
   const lab = { ok: 'Calculated', stale: 'Model changed', err: 'Error', busy: 'Calculating', idle: 'Empty' }[kind];
   $('#status').innerHTML = '<span class="pill ' + cls + '">' + lab + '</span><span></span>';
   $('#status span:last-child').textContent = text || '';
+  syncSrcStale();
 }
 function swrClass(s) { return s <= 1.5 ? 'good' : s <= 2.5 ? 'warn' : 'bad'; }
 function renderReadout() {
@@ -1130,7 +1152,7 @@ function setSweepDefaults() {
 function loadModel(m, keepFreq) {
   S.model = normalize(m);
   if (!keepFreq) S.calcFreq = +m.freq;
-  S.held = null; $('#dropHold').hidden = true;
+  S.held = null; S.phaseRef = null; $('#dropHold').hidden = true;
   renderModelFields(); renderTables(); setSweepDefaults(); drawSweep();
   edReset();
   S.opt.vars = []; S.opt.best = null; S.opt.start = null; S.opt.history = [];
@@ -1340,16 +1362,17 @@ async function calculate(opts) {
   // a new, empty design: nothing to solve yet, and the old numbers must not linger in the strip
   if (!S.model.wires.length) { S.last = null; renderReadout(); renderResults(); setStatus('idle', 'No wires yet: add them on the Geometry tab or draw them in the 3D editor, then add a source.'); return; }
   try { model = numericModel(); } catch (e) { setStatus('err', e.message); return; }
-  const key = JSON.stringify(model);
+  const key = JSON.stringify(model), f = S.calcFreq;
   S.calcBusy = true;
   if (!live) setStatus('busy', 'Solving…');
   try {
     const t0 = performance.now();
-    const r = await job({ kind: 'calc', model, f: S.calcFreq });
+    const r = await job({ kind: 'calc', model, f });
     r.name = S.model.name; r.ms = performance.now() - t0;
+    RSRC.set(r, model);
     S.last = r;
     let now = null; try { now = JSON.stringify(numericModel()); } catch (e) { now = null; }
-    S.dirty = now !== key;
+    S.dirty = now !== key || S.calcFreq !== f;
     if (!live) { S.history.unshift(r); if (S.history.length > 40) S.history.pop(); renderResults(); }
     renderReadout(); drawView(); drawPatterns(); drawSmith(); drawEdPolar();
     const mirrorNote = r.ground === 2 && r.earthed && r.earthed.length ? ' · impedance over the perfect mirror because ' + r.earthed.slice(0, 4).map(w => 'w' + (w + 1)).join(', ') + (r.earthed.length > 4 ? ' …' : '') + (r.earthed.length > 1 ? ' touch' : ' touches') + ' the ground' : '';
@@ -1365,18 +1388,406 @@ async function calculate(opts) {
 }
 $('#calcBtn').onclick = calculate;
 const GNAME = ['Free', 'Perfect', 'Real'];
+/* Multi-source solved antenna-gap current phase (from existing r.sources Ir/Ii, zero extra solves).
+ * Scale-aware near-null rule: withhold phase when |I| <= max(1 pA, 1e-10 * peak finite |I| across sources).
+ * Angles wrap to principal (-180°, +180°], with -0 / rounded -0.0 -> 0.0 and -180.0 -> 180.0. */
+const PHASE_ABS_FLOOR = 1e-12;
+const PHASE_REL_FLOOR = 1e-10;
+const WHERE_ORDER = { b: 0, c: 1, e: 2 };
+const SRC_PHASE_CACHE = new WeakMap();
+const escHtml = s => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+function wrapAngleDeg(deg) {
+  if (!Number.isFinite(deg)) return NaN;
+  let a = deg;
+  if (a <= -180 || a > 180) {
+    a = ((a + 180) % 360 + 360) % 360 - 180;
+    if (a <= -180) a = 180;
+  }
+  return a === 0 ? 0 : a;
+}
+function fmtAngleDeg(deg, d = 1) {
+  const a = wrapAngleDeg(deg);
+  if (!Number.isFinite(a)) return '–';
+  const p = Math.pow(10, d);
+  let r = Math.round(a * p) / p;
+  if (r <= -180) r = 180;
+  else if (r > 180) r -= 360;
+  if (r === 0) r = 0;
+  return r.toFixed(d);
+}
+function angleDegOf(re, im) {
+  if (!Number.isFinite(re) || !Number.isFinite(im)) return NaN;
+  return wrapAngleDeg(Math.atan2(im, re) * 180 / Math.PI);
+}
+function relAngleDeg(re, im, refRe, refIm) {
+  const m = Math.hypot(re, im), rm = Math.hypot(refRe, refIm);
+  if (!(m > 0) || !(rm > 0) || !Number.isFinite(m) || !Number.isFinite(rm)) return NaN;
+  const ur = re / m, ui = im / m, rr = refRe / rm, ri = refIm / rm;
+  return wrapAngleDeg(Math.atan2(ui * rr - ur * ri, ur * rr + ui * ri) * 180 / Math.PI);
+}
+function dirLabel(d) {
+  if (!d || d.length < 3 || !d.every(Number.isFinite)) return '';
+  const [x, y, z] = d;
+  if (Math.abs(x) >= 0.999 && Math.abs(y) < 0.05 && Math.abs(z) < 0.05) return x > 0 ? '+X' : '−X';
+  if (Math.abs(y) >= 0.999 && Math.abs(x) < 0.05 && Math.abs(z) < 0.05) return y > 0 ? '+Y' : '−Y';
+  if (Math.abs(z) >= 0.999 && Math.abs(x) < 0.05 && Math.abs(y) < 0.05) return z > 0 ? '+Z' : '−Z';
+  const s = v => (v < 0 ? '−' : '+') + Math.abs(v).toFixed(2);
+  return '(' + s(x) + ', ' + s(y) + ', ' + s(z) + ')';
+}
+// Verify the solved mesh against existing solve evidence (r.N, r.nseg, r.segs, coarsening warnings)
+// and map each accepted row in r.sources to its physical gap, basis signature, wire direction and TL ports.
+function traceSourcePlanes(r, model) {
+  if (!r || !Array.isArray(r.sources) || r.sources.length < 2) return null;
+  if (!Number.isFinite(r.f) || !(r.f > 0) || !Number.isFinite(r.N)) return null;
+  if (!model || !Array.isArray(model.wires) || !Array.isArray(model.sources)) return null;
+  const cached = SRC_PHASE_CACHE.get(r);
+  if (cached && cached.model === model) return cached.traced;
+  const hasPackSegs = Array.isArray(r.segs);
+  const hasRawMesh = !!(r.mesh && Array.isArray(r.mesh.segs));
+  if (!hasPackSegs && !hasRawMesh) { SRC_PHASE_CACHE.set(r, { model, traced: null }); return null; }
+  const segOv = new Map();
+  if (Array.isArray(r.warnings)) {
+    for (const w of r.warnings) {
+      if (typeof w !== 'string' || !w.startsWith('To stay within ')) continue;
+      for (const m of w.matchAll(/\bw(\d+):\s*(\d+)\s+segments\b/g)) segOv.set(+m[1] - 1, +m[2]);
+    }
+  }
+  const meshModel = segOv.size
+    ? Object.assign({}, model, { wires: model.wires.map((w, i) => (segOv.has(i) ? Object.assign({}, w, { seg: segOv.get(i) }) : w)) })
+    : model;
+  let mesh;
+  try { mesh = MM.buildMesh(meshModel, r.f); } catch (e) { mesh = null; }
+  const fail = () => { SRC_PHASE_CACHE.set(r, { model, traced: null }); return null; };
+  if (!mesh || !Array.isArray(mesh.segs) || !Array.isArray(mesh.bases)) return fail();
+  if (mesh.bases.length !== r.N) return fail();
+  if (Number.isFinite(r.nseg) && mesh.segs.length !== r.nseg) return fail();
+  if (hasPackSegs) {
+    if (r.segs.length !== mesh.segs.length) return fail();
+    for (let k = 0; k < mesh.segs.length; k++) {
+      const s = mesh.segs[k], g = r.segs[k];
+      if (!g || Math.abs(g[0] - s.p0[0]) > 1e-6 || Math.abs(g[1] - s.p0[1]) > 1e-6 || Math.abs(g[2] - s.p0[2]) > 1e-6 ||
+        Math.abs(g[3] - s.p1[0]) > 1e-6 || Math.abs(g[4] - s.p1[1]) > 1e-6 || Math.abs(g[5] - s.p1[2]) > 1e-6) return fail();
+    }
+  } else {
+    if (r.mesh.segs.length !== mesh.segs.length) return fail();
+    for (let k = 0; k < mesh.segs.length; k++) {
+      const s = mesh.segs[k], g = r.mesh.segs[k];
+      if (!g || Math.abs(g.p0[0] - s.p0[0]) > 1e-6 || Math.abs(g.p0[1] - s.p0[1]) > 1e-6 || Math.abs(g.p0[2] - s.p0[2]) > 1e-6 ||
+        Math.abs(g.p1[0] - s.p1[0]) > 1e-6 || Math.abs(g.p1[1] - s.p1[1]) > 1e-6 || Math.abs(g.p1[2] - s.p1[2]) > 1e-6) return fail();
+    }
+  }
+  const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const dist3 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  const locateGap = spec => {
+    const p = MM.parsePos(spec); if (!p) return null;
+    const list = mesh.wireSegs[p.wire]; if (!list || !list.length) return null;
+    let si, atEnd;
+    if (p.where === 'b') { si = list[0]; atEnd = false; }
+    else if (p.where === 'e') { si = list[list.length - 1]; atEnd = true; }
+    else {
+      let tot = 0; list.forEach(s => { tot += mesh.segs[s].len; });
+      let t = 0, best = 0, bd = Infinity;
+      for (let k = 0; k < list.length - 1; k++) { t += mesh.segs[list[k]].len; const d = Math.abs(t - tot / 2); if (d < bd) { bd = d; best = k; } }
+      if (list.length === 1) { si = list[0]; atEnd = false; } else { si = list[best]; atEnd = true; }
+    }
+    return { seg: si, half: 2 * si + (atEnd ? 1 : 0), dir: mesh.segs[si].dir, wire: p.wire, where: p.where, canon: 'w' + (p.wire + 1) + p.where };
+  };
+  const basisIds = (half, dir) => {
+    const ids = [];
+    for (let i = 0; i < mesh.bases.length; i++) {
+      const b = mesh.bases[i];
+      let s = 0;
+      if (b.a && b.a.half === half) s += dot3(b.a.d, dir) > 0 ? 1 : -1;
+      if (b.b && b.b.half === half) s += dot3(b.b.d, dir) > 0 ? 1 : -1;
+      if (s) ids.push(i);
+    }
+    return ids;
+  };
+  const gapOf = spec => {
+    const loc = locateGap(spec); if (!loc) return null;
+    const ids = basisIds(loc.half, loc.dir);
+    if (!ids.length) return null;
+    const sgm = mesh.segs[loc.seg];
+    return { loc, ids, pt: loc.half % 2 ? sgm.p1 : sgm.p0 };
+  };
+  const portHalves = new Set(), activeTlByHalf = new Map(), activeTlByBasis = new Map();
+  (model.tls || []).forEach((t, ti) => {
+    const ga = gapOf(t.p1), gb = gapOf(t.p2);
+    if (!ga || !gb || ga.loc.half === gb.loc.half) return;
+    portHalves.add(ga.loc.half);
+    portHalves.add(gb.loc.half);
+    const L = +t.len > 0 ? +t.len : dist3(ga.pt, gb.pt);
+    if (!(L > 0)) return;
+    const id = 'TL' + (ti + 1);
+    for (const g of [ga, gb]) {
+      if (!activeTlByHalf.has(g.loc.half)) activeTlByHalf.set(g.loc.half, []);
+      activeTlByHalf.get(g.loc.half).push(id);
+      const bk = g.ids.join(',');
+      if (!activeTlByBasis.has(bk)) activeTlByBasis.set(bk, []);
+      activeTlByBasis.get(bk).push(id);
+    }
+  });
+  const usedPortHalf = new Set(), accepted = [];
+  (model.sources || []).forEach((sc, mi) => {
+    const loc = locateGap(sc.pos); if (!loc) return;
+    const ids = basisIds(loc.half, loc.dir);
+    if (portHalves.has(loc.half)) {
+      if (usedPortHalf.has(loc.half)) return;
+      usedPortHalf.add(loc.half);
+    } else if (!ids.length) return;
+    const bk = ids.join(',');
+    const tlIds = [...new Set([...(activeTlByHalf.get(loc.half) || []), ...(bk ? (activeTlByBasis.get(bk) || []) : [])])];
+    accepted.push({
+      modelIndex: mi, spec: sc.pos, canon: loc.canon, wire: loc.wire, where: loc.where,
+      half: loc.half, basisKey: bk, dir: loc.dir.slice(), dirText: dirLabel(loc.dir), tlIds
+    });
+  });
+  let traced = { accepted };
+  if (accepted.length !== r.sources.length || accepted.some((a, i) => a.spec !== r.sources[i].spec)) traced = null;
+  SRC_PHASE_CACHE.set(r, { model, traced });
+  return traced;
+}
+function analyzeSourcePhases(r, model, chosenRef) {
+  if (!r || !Array.isArray(r.sources) || r.sources.length < 2) return null;
+  const traced = traceSourcePlanes(r, model);
+  const byHalf = new Map(), byBasis = new Map(), byCanon = new Map(), rawCanonCounts = new Map();
+  r.sources.forEach(s => {
+    const p = MM.parsePos(String(s.spec ?? ''));
+    const k = p ? 'w' + (p.wire + 1) + p.where : String(s.spec ?? '').trim();
+    rawCanonCounts.set(k, (rawCanonCounts.get(k) || 0) + 1);
+  });
+  if (traced) {
+    traced.accepted.forEach((t, i) => {
+      if (!byHalf.has(t.half)) byHalf.set(t.half, []);
+      byHalf.get(t.half).push(i);
+      if (!byBasis.has(t.basisKey)) byBasis.set(t.basisKey, []);
+      byBasis.get(t.basisKey).push(i);
+      if (t.canon) {
+        if (!byCanon.has(t.canon)) byCanon.set(t.canon, []);
+        byCanon.get(t.canon).push(i);
+      }
+    });
+  }
+  let peakI = 0;
+  const mags = r.sources.map(s => {
+    if (!Number.isFinite(s.Ir) || !Number.isFinite(s.Ii)) return NaN;
+    const m = Math.hypot(s.Ir, s.Ii);
+    if (!Number.isFinite(m)) return NaN;
+    if (m > peakI) peakI = m;
+    return m;
+  });
+  const floor = Math.max(PHASE_ABS_FLOOR, PHASE_REL_FLOOR * peakI);
+  const peerList = idxs => idxs.map(k => '#' + (k + 1) + ' (' + String(r.sources[k].spec).trim() + ')').join(', ');
+  const rows = r.sources.map((s, i) => {
+    const rawSpec = String(s.spec ?? '');
+    const trimSpec = rawSpec.trim();
+    const parsed = MM.parsePos(rawSpec);
+    const parsedCanon = parsed ? 'w' + (parsed.wire + 1) + parsed.where : null;
+    const t = traced ? traced.accepted[i] : null;
+    const halfPeers = t ? (byHalf.get(t.half) || []) : [];
+    const basisPeers = t ? (byBasis.get(t.basisKey) || []) : [];
+    const canonPeers = t && t.canon ? (byCanon.get(t.canon) || []) : [];
+    const duplicateLabel = halfPeers.length > 1 || basisPeers.length > 1 || canonPeers.length > 1 ||
+      (!t && (rawCanonCounts.get(parsedCanon || trimSpec) || 0) > 1);
+    const colliding = !t || halfPeers.length > 1 || basisPeers.length > 1 || !t.canon || canonPeers.length > 1;
+    const canon = t ? t.canon : parsedCanon;
+    const selectable = !colliding && !!canon;
+    const key = selectable ? canon : null;
+    const name = duplicateLabel || !canon ? (canon || trimSpec || 'source') + ' (#' + (i + 1) + ')' : canon;
+    const displaySpec = duplicateLabel ? (trimSpec || canon || 'source') + ' (#' + (i + 1) + ')' : rawSpec;
+    const row = {
+      index: i, spec: rawSpec, displaySpec, canon, key, name, colliding, selectable,
+      wire: t ? t.wire : -1, where: t ? t.where : '',
+      dirText: t ? t.dirText : '', tlIds: t ? t.tlIds.slice() : [],
+      mag: mags[i], status: 'ok', code: 'ok', why: '',
+      absDeg: NaN, absText: '–', absWhy: '',
+      relDeg: NaN, relText: '–', relWhy: '', isRef: false
+    };
+    if (!t) {
+      row.status = 'ambiguous'; row.code = 'unverified';
+      row.why = 'Physical feed identity could not be verified against the solved mesh; current phase is withheld instead of guessing.';
+    } else if (halfPeers.length > 1) {
+      row.status = 'ambiguous'; row.code = 'same-gap';
+      row.why = 'Ambiguous physical feed: sources ' + peerList(halfPeers) + ' share the same solved gap (' + (canon || trimSpec) + '); current phase is withheld instead of guessing.';
+    } else if (basisPeers.length > 1) {
+      row.status = 'ambiguous'; row.code = 'same-junction';
+      row.why = 'Ambiguous physical feed: sources ' + peerList(basisPeers) + ' sit on opposite sides of the same unbranched two-wire junction (one shared unknown); current phase is withheld instead of guessing.';
+    } else if (!t.canon || canonPeers.length > 1) {
+      row.status = 'ambiguous'; row.code = 'invalid-spec';
+      row.why = 'Unrecognized or ambiguous feed position (' + trimSpec + '); current phase is withheld instead of guessing.';
+    } else if (t.tlIds.length > 0) {
+      row.status = 'unsupported'; row.code = 'tl-port';
+      row.why = 'Unsupported reference plane: ' + canon + ' shares its gap with modelled transmission line ' + t.tlIds.join(', ') + ', so the solver’s Ir, Ii combines antenna-gap and line current rather than isolated radiator current.';
+    } else if (!Number.isFinite(mags[i])) {
+      row.status = 'nonfinite'; row.code = 'nonfinite';
+      row.why = 'Non-finite solved current at ' + canon + ': current phase is unavailable.';
+    } else if (mags[i] === 0) {
+      row.status = 'null'; row.code = 'zero';
+      row.why = 'Zero current at ' + canon + ' (0 A): current phase is undefined and not set to 0°.';
+    } else if (mags[i] <= floor) {
+      row.status = 'null'; row.code = 'near-null';
+      row.why = 'Negligible current at ' + canon + ' (' + mags[i].toExponential(2) + ' A, at or below the ' + floor.toExponential(1) + ' A scale-aware near-null threshold): current phase is withheld and not set to 0°.';
+    } else {
+      row.absDeg = angleDegOf(s.Ir, s.Ii);
+      row.absText = fmtAngleDeg(row.absDeg, 1);
+      row.absWhy = 'Absolute antenna-gap current phase at ' + canon + ' (' + row.dirText + ') relative to the solve’s 0° reference: ' + row.absText + '°.';
+    }
+    if (row.status !== 'ok') row.absWhy = row.why;
+    return row;
+  });
+  const okRows = rows.filter(x => x.status === 'ok').slice().sort((a, b) =>
+    (a.wire !== b.wire ? a.wire - b.wire : (WHERE_ORDER[a.where] ?? 9) - (WHERE_ORDER[b.where] ?? 9))
+  );
+  const defaultRow = okRows.length ? okRows[0] : null;
+  let refRow = null, refState = 'none', refName = null, refExplicit = false, refWhy = '', refTag = '', selectedKey = '', staleRef = false;
+  if (chosenRef) {
+    // Only canonical physical identities are retained as selected references (never row-index keys).
+    const exact = rows.find(x => x.selectable && x.key === chosenRef);
+    const canonMatches = rows.filter(x => x.canon === chosenRef);
+    if (exact) {
+      refRow = exact; refName = exact.name; refExplicit = true; selectedKey = exact.key;
+      if (exact.status === 'ok') refState = 'ok';
+      else { refState = 'invalid-chosen'; refWhy = 'Selected reference ' + exact.name + ' cannot provide a phase reference: ' + exact.why; }
+    } else if (canonMatches.length > 0) {
+      const m0 = canonMatches[0];
+      refState = 'ambiguous-chosen'; refName = chosenRef; refExplicit = true; selectedKey = chosenRef;
+      refTag = m0.code === 'same-junction' ? 'ambiguous: shared junction'
+        : m0.code === 'same-gap' ? 'ambiguous: shared gap'
+        : m0.code === 'unverified' ? 'unverified' : 'ambiguous';
+      refWhy = canonMatches.length > 1
+        ? 'Selected reference ' + chosenRef + ' is ambiguous because multiple sources share that gap (' + canonMatches.map(m => '#' + (m.index + 1)).join(', ') + '); choose another reference or remove the duplicate.'
+        : 'Selected reference ' + chosenRef + ' cannot provide a phase reference: ' + m0.why;
+    } else {
+      staleRef = true;
+    }
+  }
+  if (!refExplicit) {
+    if (defaultRow) {
+      refRow = defaultRow; refState = 'ok'; refName = defaultRow.name; selectedKey = defaultRow.key;
+    } else {
+      refState = 'none'; refName = null; selectedKey = '';
+      if (rows.every(x => x.status === 'null')) {
+        const allZero = rows.every(x => x.code === 'zero');
+        refWhy = allZero ? 'No phase reference: all solved source currents are zero (0 A).' : 'No phase reference: all solved source currents are zero or at or below the ' + floor.toExponential(1) + ' A near-null threshold.';
+      } else if (rows.every(x => x.code === 'tl-port')) {
+        refWhy = 'Antenna-gap current phase unavailable: every source shares its gap with a modelled transmission line, so the solver’s Ir, Ii combines radiator and line current.';
+      } else if (rows.every(x => x.status === 'ambiguous')) {
+        refWhy = rows[0].why;
+      } else {
+        refWhy = 'No valid antenna-gap phase reference is available for this solve.';
+      }
+    }
+  }
+  const refSrc = refRow ? r.sources[refRow.index] : null;
+  rows.forEach(row => {
+    if (refState !== 'ok' || !refRow) {
+      row.relDeg = NaN; row.relText = '–'; row.isRef = false;
+      row.relWhy = row === refRow || row.status !== 'ok' ? row.why : 'Relative phase unavailable: ' + refWhy;
+    } else if (row.status !== 'ok') {
+      row.relDeg = NaN; row.relText = '–'; row.isRef = false; row.relWhy = row.why;
+    } else if (row.index === refRow.index) {
+      row.relDeg = 0; row.relText = '0.0'; row.isRef = true;
+      row.relWhy = 'Phase reference feed (' + row.name + ', ' + row.dirText + '): 0.0° by definition (absolute ' + row.absText + '°).';
+    } else {
+      const s = r.sources[row.index];
+      row.relDeg = relAngleDeg(s.Ir, s.Ii, refSrc.Ir, refSrc.Ii);
+      row.relText = fmtAngleDeg(row.relDeg, 1);
+      row.isRef = false;
+      row.relWhy = 'Current phase at ' + row.name + ' (' + row.dirText + ') relative to ' + refRow.name + ' (' + refRow.dirText + '): ' + row.relText + '° (absolute ' + row.absText + '°).';
+    }
+  });
+  const noteParts = [];
+  if (refState !== 'ok' && refWhy) noteParts.push(refWhy);
+  if (okRows.length) {
+    const dirs = [...new Set(okRows.map(x => x.dirText).filter(Boolean))];
+    const dirNote = dirs.length === 1 ? 'all ' + dirs[0]
+      : 'directions differ (' + okRows.map(x => x.name + ' ' + x.dirText).join(', ') + ' — same physical current flips sign if reference direction is reversed; reversing a driven wire without adjusting its voltage polarity need not preserve the solution)';
+    let base = 'Antenna-gap current phase (exp(+jωt), positive polarity along wire begin → end: ' + dirNote + '), wrapped to (−180°, +180°].';
+    const hasFeedLine = !!r.feed;
+    const hasBalun = r.sources.some(s => s.ratio !== 1);
+    if (hasFeedLine && hasBalun) base += ' Evaluated at the modelled antenna gap, before any ideal balun ratio and before the feed line (which shifts phase along the cable).';
+    else if (hasFeedLine) base += ' Evaluated at the modelled antenna gap, before the feed line (which shifts phase along the cable).';
+    else if (hasBalun) base += ' Evaluated at the modelled antenna gap, before any ideal balun ratio.';
+    else base += ' Evaluated at the modelled antenna gap.';
+    noteParts.push(base);
+    const bad = rows.filter(x => x.status !== 'ok');
+    if (bad.length) {
+      const tag = x => x.code === 'tl-port' ? x.name + ' (shared with ' + x.tlIds.join(', ') + ')'
+        : x.code === 'same-gap' ? x.name + ' (shared gap)'
+        : x.code === 'same-junction' ? x.name + ' (shared junction)'
+        : x.code === 'zero' ? x.name + ' (zero current)'
+        : x.code === 'near-null' ? x.name + ' (negligible current)'
+        : x.code === 'nonfinite' ? x.name + ' (non-finite)' : x.name + ' (unverified)';
+      noteParts.push('Withheld (–): ' + bad.map(tag).join(', ') + '.');
+    }
+  }
+  return {
+    rows, floor, peakI, defaultKey: defaultRow ? defaultRow.key : null,
+    refState, refName, refExplicit, refWhy, refTag, selectedKey, staleRef,
+    relHeader: refName ? '∠I vs ' + refName + ' °' : '∠I rel °',
+    note: noteParts.join(' ')
+  };
+}
+function renderSrcRes(keepFocus) {
+  const box = $('#srcRes'), r = S.last;
+  if (!r || !(r.sources.length > 1 || r.sources.some(s => s.ratio !== 1))) { box.innerHTML = ''; syncSrcStale(); return; }
+  const xf = r.sources.some(s => s.ratio !== 1), z = (R, X) => fmt(R, 1) + (X >= 0 ? ' + j' : ' − j') + fmt(Math.abs(X), 1);
+  const sw = s => { const g = Math.hypot(s.R - r.z0, s.X) / Math.hypot(s.R + r.z0, s.X), v = (1 + g) / (1 - g); return g < 1 && v < 100 ? fmt(v, 2) : '> 99'; };
+  const phase = r.sources.length > 1 ? analyzeSourcePhases(r, RSRC.get(r) || null, S.phaseRef || null) : null;
+  if (phase && phase.staleRef) S.phaseRef = null;
+  const optLabel = row => {
+    if (row.status === 'ok') return row.name + (row.dirText ? ' (' + row.dirText + ')' : '') + (row.key === phase.defaultKey ? ' · default' : '');
+    if (row.code === 'zero') return row.name + ' (zero current)';
+    if (row.code === 'near-null') return row.name + ' (negligible current)';
+    if (row.code === 'tl-port') return row.name + ' (' + row.tlIds.join(', ') + ' port)';
+    if (row.code === 'nonfinite') return row.name + ' (non-finite)';
+    if (row.code === 'same-gap') return row.name + ' (shared gap)';
+    if (row.code === 'same-junction') return row.name + ' (shared junction)';
+    return row.name + ' (unverified)';
+  };
+  let bar = '';
+  if (phase) {
+    const old = !!(S.last && S.dirty);
+    const fTag = Number.isFinite(r.f) ? ' (' + fmt(r.f, 3) + ' MHz)' : '';
+    let opts = '';
+    if (phase.refState === 'none') opts += '<option value="" selected>None available</option>';
+    else if (phase.refState === 'ambiguous-chosen') opts += '<option value="' + escHtml(phase.selectedKey) + '" selected disabled>' + escHtml(phase.refName + ' (' + phase.refTag + ')') + '</option>';
+    opts += phase.rows.map(row => '<option value="' + escHtml(row.selectable ? row.key : '') + '"' + (row.selectable && row.key === phase.selectedKey ? ' selected' : '') + (row.selectable ? '' : ' disabled') + '>' + escHtml(optLabel(row)) + '</option>').join('');
+    bar = '<div class="srcbar"><label class="fld" for="srcPhaseRef"><span>Current phase reference</span><select id="srcPhaseRef" aria-label="Current phase reference feed">' + opts + '</select></label>' +
+      '<span class="srcstale" id="srcPhaseStale"' + (old ? '' : ' hidden') + '>From the last calculation' + fTag + ' · Calculate to update</span>' +
+      '<p class="' + (phase.refState === 'ok' ? 'hint' : 'srcwarn') + '" id="srcPhaseNote">' + escHtml(phase.note) + '</p></div>';
+  }
+  const relTh = phase ? '<th title="' + escHtml(phase.refName ? 'Solved antenna-gap current phase relative to physical feed ' + phase.refName + ' (exp(+jωt), wrapped to (−180°, +180°])' : 'Relative antenna-gap current phase (no valid reference available)') + '">' + escHtml(phase.relHeader) + '</th>' : '';
+  const absTh = phase ? '<th title="Solved antenna-gap current phase relative to the solve’s common 0° reference (exp(+jωt), positive along wire begin → end, wrapped to (−180°, +180°])">∠I °</th>' : '';
+  box.innerHTML = bar + '<div class="tscroll"><table class="results"><thead><tr><th>Source</th><th>R Ω</th><th>jX Ω</th><th>SWR ' + (+r.z0).toFixed(0) + ' Ω</th>' + (xf ? '<th>Balun</th><th>At the antenna Ω</th>' : '') + '<th>|I| A</th>' + relTh + absTh + '<th>Power W</th></tr></thead><tbody>' +
+    r.sources.map((s, i) => {
+      const pr = phase ? phase.rows[i] : null;
+      const srcCell = pr
+        ? '<td' + (pr.colliding ? ' title="' + escHtml(pr.why) + '"' : pr.dirText ? ' title="' + escHtml(pr.name + ' · positive current along wire begin → end (' + pr.dirText + ')') + '"' : '') + '>' + escHtml(pr.displaySpec) + '</td>'
+        : '<td>' + s.spec.replace(/</g, '') + '</td>';
+      const phaseCells = pr
+        ? '<td class="' + (pr.isRef ? 'phaseref' : pr.relText === '–' ? 'phasedash' : '') + '" title="' + escHtml(pr.relWhy) + '" aria-label="' + escHtml(pr.relWhy) + '">' + escHtml(pr.relText) + '</td>' +
+          '<td class="' + (pr.absText === '–' ? 'phasedash' : '') + '" title="' + escHtml(pr.absWhy) + '" aria-label="' + escHtml(pr.absWhy) + '">' + escHtml(pr.absText) + '</td>'
+        : '';
+      return '<tr>' + srcCell + '<td>' + fmt(s.R, 2) + '</td><td>' + fmt(s.X, 2) + '</td><td>' + sw(s) + '</td>' + (xf ? '<td>' + (s.ratio !== 1 ? +s.ratio.toFixed(3) + ':1' : '–') + '</td><td>' + z(s.Rant, s.Xant) + '</td>' : '') + '<td>' + fmt(Math.hypot(s.Ir, s.Ii), 4) + '</td>' + phaseCells + '<td>' + fmt(s.P, 4) + '</td></tr>';
+    }).join('') + '</tbody></table></div>';
+  syncSrcStale();
+  const sel = $('#srcPhaseRef');
+  if (sel) {
+    sel.onchange = e => {
+      const v = e.target.value;
+      S.phaseRef = v && phase && phase.rows.some(row => row.selectable && row.key === v) ? v : null;
+      renderSrcRes(true);
+    };
+    if (keepFocus) sel.focus();
+  }
+}
 function renderResults() {
   $('#resTbl tbody').innerHTML = S.history.map((r, i) => '<tr class="' + (i === 0 ? 'latest' : '') + '"><td>' + (S.history.length - i) + '</td><td class="nm"></td><td>' + fmt(r.f, 3) + '</td><td>' + fmt(r.R, 2) + '</td><td>' + fmt(r.X, 2) + '</td><td>' + (r.swr < 100 ? fmt(r.swr, 2) : '> 99') +
     '</td><td>' + (r.approx ? '≈ ' : '') + fmt(r.gain, 2) + '</td><td>' + (r.eff ? (r.eff.approx ? '≈ ' : '') + effPct(r.eff.rad) : '–') + '</td><td>' + (r.feed ? (r.feed.swr < 100 ? fmt(r.feed.swr, 2) : '> 99') : '–') + '</td><td>' + ((r.feed || r.xfmr || r.tuner) && r.eff ? (r.eff.approx ? '≈ ' : '') + effPct(r.eff.rad * chainOf(r).k) : '–') + '</td><td>' + fmt(r.fb, 2) + '</td><td>' + fmt(r.el, 1) + '</td><td>' + GNAME[r.ground] + '</td><td>' + (r.ground ? fmt(r.height, 1) : '–') + '</td><td>' + r.pol + '</td><td>' + r.N + '</td></tr>').join('');
   $$('#resTbl td.nm').forEach((td, i) => td.textContent = S.history[i].name || '');
-  const r = S.last;
-  if (r && (r.sources.length > 1 || r.sources.some(s => s.ratio !== 1))) {
-    const xf = r.sources.some(s => s.ratio !== 1), z = (R, X) => fmt(R, 1) + (X >= 0 ? ' + j' : ' − j') + fmt(Math.abs(X), 1);
-    const sw = s => { const g = Math.hypot(s.R - r.z0, s.X) / Math.hypot(s.R + r.z0, s.X), v = (1 + g) / (1 - g); return g < 1 && v < 100 ? fmt(v, 2) : '> 99'; };
-    $('#srcRes').innerHTML = '<div class="tscroll"><table class="results"><thead><tr><th>Source</th><th>R Ω</th><th>jX Ω</th><th>SWR ' + (+r.z0).toFixed(0) + ' Ω</th>' + (xf ? '<th>Balun</th><th>At the antenna Ω</th>' : '') + '<th>|I| A</th><th>Power W</th></tr></thead><tbody>' +
-      r.sources.map(s => '<tr><td>' + s.spec.replace(/</g, '') + '</td><td>' + fmt(s.R, 2) + '</td><td>' + fmt(s.X, 2) + '</td><td>' + sw(s) + '</td>' + (xf ? '<td>' + (s.ratio !== 1 ? +s.ratio.toFixed(3) + ':1' : '–') + '</td><td>' + z(s.Rant, s.Xant) + '</td>' : '') + '<td>' + fmt(Math.hypot(s.Ir, s.Ii), 4) + '</td><td>' + fmt(s.P, 4) + '</td></tr>').join('') + '</tbody></table></div>';
-  } else $('#srcRes').innerHTML = '';
-  renderEffBreakdown(r);
+  renderSrcRes(false);
+  renderEffBreakdown(S.last);
 }
 // flux and heating of the unun or balun and of every ferrite choke at the transmit power and mode
 /* Heat in the ferrite: one row per core (unun or balun, each ferrite choke) with a coloured status, and the tuner's
