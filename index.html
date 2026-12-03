@@ -204,6 +204,19 @@ kbd { font-family: var(--f-mono); font-size: 10.5px; padding: 0 4px; border: 1px
 .bandsum { display: grid; gap: 8px; }
 .bandsum h3 { margin: 0; font-family: var(--f-display); font-size: 14px; font-weight: 600; }
 table.results td.good { color: var(--good); } table.results td.warn { color: var(--warn); } table.results td.bad { color: var(--bad); }
+/* four-port drive study (fourport-ui.js): its drive fields, the returned-work cells and its notes */
+#fourPortCard .fpfacts, #fourPortCard .fpnotes, #fourPortCard .fpdiag { padding-left: 18px; display: grid; gap: 3px; }
+#fourPortCard table.fptbl td.fpin { padding: 0; }
+#fourPortCard table.fptbl td.fpin input { min-width: 4.5em; width: 6.5em; }
+#fourPortCard table.fptbl caption { caption-side: top; text-align: left; font-size: 12px; color: var(--muted); padding: 6px 8px; }
+#fourPortCard table.results td.fpneg { color: var(--warn); font-weight: 600; }
+#fourPortCard table.results td.fpref { color: var(--accent); font-weight: 600; }
+#fourPortCard table.results td.fpdash { color: var(--muted); }
+#fourPortCard .fptotal { justify-content: space-between; align-items: center; }
+#fourPortCard .fpsum { margin: 0; font-size: 13px; font-family: var(--f-mono); min-width: 0; overflow-wrap: anywhere; }
+#fourPortCard .fpsum.bad { color: var(--bad); }
+#fourPortCard details summary { cursor: pointer; font-size: 12.5px; color: var(--muted); }
+#fourPortCard .fpstatus { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; font-size: 13px; min-width: 0; overflow-wrap: anywhere; }
 footer { color: var(--muted); font-size: 12px; max-width: 80ch; display: grid; gap: 6px; }
 footer p { margin: 0; }
 footer .author { color: var(--ink); font-size: 13px; }
@@ -476,6 +489,8 @@ footer a { color: var(--accent); }
       <div id="effRes"></div>
       <div id="heatRes"></div>
     </div>
+    <!-- FOUR-PORT DRIVE STUDY (opt-in): fourport-ui.js fills this card for the bundled 40 m 4-square -->
+    <div class="card" id="fourPortCard" hidden></div>
   </section>
 
   <!-- PATTERN -->
@@ -623,6 +638,9 @@ footer a { color: var(--accent); }
 <script src="engine.js"></script>
 <script src="hexgen.js"></script>
 <script src="structgen.js"></script>
+<!-- FOUR-PORT DRIVE STUDY (opt-in): the study (its own worker loads engine.js with a tap, and fourport.js) and its card -->
+<script src="fourport.js"></script>
+<script src="fourport-ui.js"></script>
 <script>
 (() => {
 'use strict';
@@ -1155,6 +1173,7 @@ function changed(immediate, modelEdited = true) {
   renderChainNotes();
   if (modelEdited) invalidateSweep();
   S.dirty = true;
+  if (typeof SWFourPortUI !== 'undefined') SWFourPortUI.invalidate();   // FOUR-PORT STUDY: its numbers belong to the model and frequency as they were
   validateCells();
   setStatus('stale', 'Press Calculate to update the results.');
   drawView();
@@ -1700,6 +1719,7 @@ function dragMove(sx, sy) {
     ED.hover = { kind: 'grid', p: v3.add(d.groups[0][0], delta) };
   }
   S.dirty = true;
+  if (typeof SWFourPortUI !== 'undefined') SWFourPortUI.invalidate();   // FOUR-PORT STUDY: a dragged wire is a changed model
   drawView();
   if ($('#autoCalc').checked) calculate({ live: true });
 }
@@ -2997,6 +3017,12 @@ $('#copyBtn').onclick = () => {
   navigator.clipboard.writeText(t.value).then(() => $('#copyMsg').textContent = 'Copied.', () => { t.focus(); t.select(); $('#copyMsg').textContent = 'Press Ctrl+C or ⌘C to copy the selected text.'; });
 };
 $('#closeDlg').onclick = () => $('#saveDlg').close();
+
+/* ---------------- four-port drive study (opt-in; fourport.js and fourport-ui.js) ----------------
+ * The card at the end of the Calculate tab, for the bundled 40 m 4-square at 7.1 MHz only. Nothing is fetched, made or
+ * solved for it until its button is pressed; its worker is its own (engine.js with the study's tap, never the page's
+ * workers), a drive edit solves nothing, and it writes nothing into the model, its sources, the Results list or a file. */
+if (typeof SWFourPortUI !== 'undefined') SWFourPortUI.mount({ card: $('#fourPortCard'), input: () => ({ model: numericModel(), f: S.calcFreq }), sources: ['engine.js', 'fourport.js'] });
 
 /* ---------------- boot ---------------- */
 // bump with every published change, so people can see which version their browser is showing
