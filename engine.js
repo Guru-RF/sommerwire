@@ -311,16 +311,20 @@
   }
 
   /* ---------- segmentation ---------- */
-  function segmentLengths(L, mode, lambda, seg, radius, needCenter) {
+  function segmentLengths(L, mode, lambda, seg, radius, needCenter, remaining) {
     const dmax = lambda / seg.dm2;
     const dmin = Math.min(dmax, Math.max(lambda / (seg.sc * seg.dm1), 2 * radius));
+    function uniform(n, length, tapered = 0) {
+      if (n + tapered > remaining) throw new Error('Requested mesh exceeds the segment budget.');
+      return new Array(n).fill(length);
+    }
     let lens;
     if (mode > 0) {
       let n = Math.round(mode); if (needCenter && n % 2) n++;
-      lens = new Array(n).fill(L / n);
+      lens = uniform(n, L / n);
     } else if (mode === 0 || L <= 2 * dmin) {
       let n = Math.max(1, Math.ceil(L / dmax - 1e-9)); if (needCenter && n % 2) n++;
-      lens = new Array(n).fill(L / n);
+      lens = uniform(n, L / n);
     } else {
       const both = mode === -1 || mode < -3;
       const taper = [];
@@ -338,7 +342,7 @@
         break;
       }
       const T = taper.slice(0, k);
-      const mid = n > 0 ? new Array(n).fill(rem / n) : [];
+      const mid = uniform(n > 0 ? n : 0, n > 0 ? rem / n : 0, sides * k);
       if (mode === -1 || mode < -3) lens = T.concat(mid, T.slice().reverse());
       else if (mode === -2) lens = T.concat(mid);
       else lens = mid.concat(T.slice().reverse());
@@ -350,7 +354,7 @@
 
   /* ---------- mesh build ---------- */
   const GROUND_CONTACT_TOL = 1e-4; // metres
-  function buildMesh(model, f) {
+  function buildMesh(model, f, maxSegments = Infinity) {
     const lambda = lambdaOf(f);
     const g = model.ground || { type: 0, height: 0 };
     const hasGround = g.type > 0;
@@ -386,7 +390,7 @@
       wireSegs.push([]);
       if (!(L > 0) || !(a > 0)) { if (!(L > 0)) warnings.push('Wire ' + (wi + 1) + ' has zero length.'); return; }
       if (hasGround && (A[2] < -GROUND_CONTACT_TOL || B[2] < -GROUND_CONTACT_TOL)) warnings.push('Wire ' + (wi + 1) + ' goes below ground.');
-      const lens = segmentLengths(L, w.seg | 0, lambda, segCfg, a, centerWires.has(wi));
+      const lens = segmentLengths(L, w.seg | 0, lambda, segCfg, a, centerWires.has(wi), maxSegments - segs.length);
       const u = scl(sub(B, A), 1 / L);
       let t = 0, prev = nodeId(A);
       lens.forEach((dl, k) => {
@@ -770,6 +774,15 @@
     else notes.push('Boom correction is on, but no straight element square to the ' + (bm.axis || 'x').toUpperCase() + ' axis was found.');
     m._boomNotes = notes;
     return m;
+  }
+
+  // The mesh requested by the model, before fitMesh can coarsen passive wires.
+  function requestedMesh(model, f, maxSegments) {
+    checkGroundGeometry(model);
+    const corrected = applyBoom(model, f);
+    const mesh = buildMesh(corrected, f, maxSegments);
+    if (corrected._boomNotes) mesh.warnings.push(...corrected._boomNotes);
+    return mesh;
   }
 
   function solve(model, f) {
@@ -1952,5 +1965,5 @@
   }
 
   root.MM = { efficiency, tunerMatch, FERRITE, TOROIDS, CURIE, XFMR_PRESETS, ferriteMu, toroid, windingZ, xfmrAnalyze, xfmrRatio, coreRise, coreLimit, HTC, chokeZ, CABLES, cableLoss, cableFit, feedLine, feedOf, boomFraction, straightGroups, complexDepth, portPoint, evalExpr, buildMesh, solve, makePattern, analyze, parseMAA, toMAA, parsePos, MATERIALS, lambdaOf, dB, C0,
-    varValue, applyVars, evalGoals, makeOptimizer };
+    requestedMesh, locate, varValue, applyVars, evalGoals, makeOptimizer };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

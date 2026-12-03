@@ -103,6 +103,34 @@ balance over perfect ground shows NEC-2 losing about 20 % of the input power the
 which points to NEC-2 but does not prove either result. These are comparisons between programs, not measurements.
 The decks, outputs and scripts are in [validation/nec2c](validation/nec2c).
 
+### Mesh sensitivity at the antenna terminals
+
+From the repository root, run this 10 m centre-fed dipole in Node.js. The input uses the numeric
+wire model accepted by `MM.solve`, with coordinates and radius in metres and frequency in MHz.
+
+```sh
+node <<'JS'
+require('./engine.js');
+require('./mesh-sensitivity.js');
+const model = {
+  wires: [{ x1: 0, y1: -5, z1: 1, x2: 0, y2: 5, z2: 1, r: 0.001, seg: 8 }],
+  sources: [{ pos: 'w1c' }], ground: { type: 0 }, material: 1
+};
+console.log(JSON.stringify(SWMeshSensitivity.compare(model, 14.15), null, 2));
+JS
+```
+
+The comparison doubles DM1, DM2 and positive fixed wire counts once, preserving taper modes and SC.
+The example gives 64.80 − j41.30 Ω with eight segments and 65.94 − j43.74 Ω with sixteen.
+Each source's `dR` and `dX` are finer minus entered, in ohms, before the balun, feed line and tuner.
+The two values describe sensitivity to this mesh change. Establishing convergence requires more evidence.
+
+Both requested meshes must fit 4,096 segments, 512 unknowns and 64 MiB of estimated numerical storage
+per mesh before either solve starts. Junctions, ground contacts and source, load and line attachment
+sites must agree. Each level reports its wire counts, ground model and warnings. A withheld comparison
+returns `differences: null` and a reason. The synchronous call checks its 15-second deadline between
+operations. Run the regression cases with `node --test validation/mesh-sensitivity.test.js`.
+
 ## Limitations
 
 Thin wires only; a wire touching the ground switches the impedance to the perfect mirror, and the gain is then
