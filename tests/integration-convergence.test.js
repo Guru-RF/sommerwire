@@ -10,7 +10,10 @@
  * 3. A measured load is read from its table at the frequency of every solve, on every level and on wire pieces.
  *    A window that leaves the table is not searched, and no solve is spent on it.
  * 4. Power: level 1 is the normal calculation, the account of every level closes, and the account of a mesh of
- *    pieces is that of the same mesh as wires, with every load under its own number. */
+ *    pieces is that of the same mesh as wires, with every load under its own number.
+ * 5. A transmission-line end at a wire centre gets no even segment count, as a source or load there does: on an odd
+ *    count it sits half a segment off the centre, so it moves as the mesh is refined, and the page's check (with its
+ *    readouts) refuses to compare such levels. The bundled G5RV is the case in point; Help names the others. */
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -292,4 +295,48 @@ test('the power account of a mesh of pieces is that of the same mesh as wires, w
   // its position is a piece of the model wire it sits on; the map of the pieces leads back to it
   assert.equal(ex.ports[b.loads.items[1].pos], 'w1c'); assert.equal(ex.ports[b.loads.items[0].pos], 'w1e');
   assert.deepEqual(b.flags, a.flags);
+});
+
+/* ---------- 5. a transmission-line end at a wire centre ---------- */
+// where the solver attaches an end given as wNc: the node nearest the wire centre (engine.js locate)
+const lineEnd = (mesh, spec) => { const loc = MM.locate(mesh, spec), sg = mesh.segs[loc.seg]; return loc.half % 2 ? sg.p1 : sg.p0; };
+const bundled = prefix => { const ex = A.EXAMPLES.find(e => e.name.startsWith(prefix)); assert.ok(ex, prefix); return A.numeric(A.build(ex)); };
+
+test('bundled G5RV: its ladder line ends on another point of the flat top on each level, so the page\'s check is unavailable', () => {
+  const m = bundled('G5RV,'), f = m.freq, now = () => 0;
+  assert.deepEqual(m.tls.map(t => [t.p1, t.p2]), [['w1c', 'w2c']]);
+  assert.equal(m.wires[0].seg, -1, 'a tapered flat top');
+  // the solver makes the count even for a source or load at a wire centre, not for a line end
+  const meshes = [1, 2, 4].map(s => MM.buildMesh(SC.scaleModel(m, s), f));
+  assert.deepEqual(meshes.map(mesh => mesh.wireSegs[0].length), [66, 125, 243]);
+  [0, -0.131654, -0.065859].forEach((y, k) => near(lineEnd(meshes[k], 'w1c')[1], y, 1e-6, 'level ' + (k + 1) + ': y of the line end on w1'));
+  const page = SC.run(m, f, { now, meshDetails: true });
+  assert.ok(page.levels.every(l => l.ok && l.equivalent), 'the wires connect the same way on every level');
+  assert.equal(page.verdict, 'unavailable');
+  assert.deepEqual(page.reasons, ['Level 2 — The physical attachment for line 1 p1 (w1c) differs from level 1.']);
+  assert.deepEqual(page.steps, [], 'no change between levels fed at different points');
+  assert.equal(SC.run(m, f, { now }).verdict, 'converged', 'what the check said before the readouts, and still says without them');
+  // the remedies Help gives: a fixed even Seg count, or the flat top split where the line ends and the line on that end
+  const fixed = A.plain(m), split = A.plain(m);
+  fixed.wires[0].seg = 66;
+  split.wires.splice(1, 0, Object.assign({}, split.wires[0], { y1: 0 })); split.wires[0].y2 = 0;
+  split.sources.forEach(s => { s.pos = 'w3c'; });
+  split.tls[0].p1 = 'w1e'; split.tls[0].p2 = 'w3c';
+  for (const [what, model] of [['a fixed even count', fixed], ['a split flat top', split]]) {
+    const r = SC.run(model, f, { now, meshDetails: true });
+    assert.equal(r.steps.length, 2, what);
+    assert.equal(r.verdict, 'converged', what);
+  }
+});
+
+test('Help names the bundled examples whose line end moves with the mesh, and the solver moves a line end of each', () => {
+  const help = fs.readFileSync(path.join(A.ROOT, 'help.html'), 'utf8'), at = help.indexOf('<li id="m-conv-lines">'), item = help.slice(at, help.indexOf('</li>', at));
+  assert.ok(at > 0);
+  for (const [prefix, words] of [['G5RV,', 'G5RV'], ['ZS6BKW,', 'ZS6BKW'], ['Delta loop, 40 m,', '40 m delta loop'], ['Spiderbeam-style', 'Spiderbeam-style Yagi'],
+    ['Log-periodic dipole array (LPDA)', 'LPDA'], ['G3TXQ hexbeam,', 'G3TXQ hexbeam']]) {
+    assert.ok(item.includes(words), words);
+    const m = bundled(prefix), ends = m.tls.flatMap(t => [t.p1, t.p2]).filter(p => /^w\d+c$/.test(p));
+    const points = [1, 2, 4].map(s => { const mesh = MM.buildMesh(SC.scaleModel(m, s), m.freq); return ends.map(p => lineEnd(mesh, p)); });
+    assert.ok(points.slice(1).some(level => level.some((p, i) => p.some((v, j) => Math.abs(v - points[0][i][j]) > 1e-6))), words + ': a line end moves on a finer level');
+  }
 });

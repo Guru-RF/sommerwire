@@ -84,7 +84,7 @@
     let job = null, timer = null, key = null;
     const paint = () => { if (env.render) env.render(st); };
     // what a result belongs to: the numeric model and the frequency; the model's name is not part of the antenna
-    const keyOf = input => JSON.stringify([Object.assign({}, input.model, { name: undefined }), input.f]);
+    const keyOf = input => JSON.stringify([Object.assign({}, input.model, { name: undefined }), input.f, input.userWires]);
     const keyNow = () => { try { return keyOf(env.input()); } catch (e) { return null; } };
     const release = () => {
       if (timer !== null) { clearT(timer); timer = null; }
@@ -109,7 +109,7 @@
       try { input = env.input(); options = env.options ? env.options() : {}; }
       catch (e) { st.phase = 'error'; st.report = null; st.message = String((e && e.message) || e); paint(); return false; }
       const run = ++st.run;
-      Object.assign(st, { phase: 'running', report: null, progress: null, where: null, stale: false, cancelled: false, timedOut: false, message: '', options, f: input.f });
+      Object.assign(st, { phase: 'running', report: null, progress: null, where: null, stale: false, cancelled: false, timedOut: false, message: '', options, f: input.f, name: input.model.name, userWires: input.userWires });
       key = keyOf(input);
       paint();
       const limit = options && options.budget && options.budget.timeMs > 0 ? options.budget.timeMs : 120000;
@@ -143,10 +143,10 @@
   /* ---------- the card ---------- */
   const TEMPLATE =
     '<h2>Mesh convergence check</h2>' +
-    '<p class="hint">Optional. Solves this model three times in your browser — as it is, then with segments half and a quarter as long — and shows how the feed impedance ' +
-    'and the peak gain move. It runs only when you press the button, changes no result above and is not stored in a share link. Converged means: the same wire connections ' +
-    'on all three levels, and at the last refinement under 2 % change in |Z|, under 2° in its phase and under 0.15 dB in gain, with the change shrinking. ' +
-    'Level 3 is a fine comparison, not ground truth.</p>' +
+    '<p class="hint">Compare the modelled mesh and two refinements in this browser. Expand a solved segment total for the count on each wire. ' +
+    'The check compares antenna-terminal impedance and peak gain. Converged means the wire connections match and the last step meets the limits ' +
+    'of 2 % in impedance magnitude, 2° in phase and 0.15 dB in gain, with a shrinking change or one below the trend threshold. ' +
+    'These steps measure sensitivity on the tested meshes.</p>' +
     '<div class="row">' +
     // no widths of its own: the page sizes its fields, also where it puts them two to a row on a narrow screen
     '<label class="fld"><span>Refine</span><select id="convPolicy" title="Targeted refines the feed, the wires that carry current and wires that run close together; the other wires keep their mesh">' +
@@ -171,6 +171,28 @@
   /* A level that takes no net power from its sources has no gain: the solver's figure for it is a placeholder. */
   const hasGain = l => !!l && Number.isFinite(l.gain) && l.gain > -200 && !(Number.isFinite(l.pin) && l.pin <= 0);
 
+  const sourceName = src => src.spec ? 'Source ' + (src.index + 1) + ' · ' + src.spec : 'Source unidentified';
+
+  // Text is built on disclosure from this result alone. Opening it needs no job or model lookup.
+  function showMesh(box, title, counts, userWires = counts?.length, sources = []) {
+    if (!box || (!counts && box.hidden)) return;
+    box.hidden = !counts;
+    box.querySelector('summary').textContent = title;
+    const body = box.querySelector('p');
+    box.ontoggle = null;
+    body.textContent = '';
+    if (!counts) { box.open = false; return; }
+    const fill = () => {
+      if (box.open && !body.textContent) {
+        const scope = counts.length > userWires ? 'Generated wires follow the ' + userWires + ' user wires. ' : '';
+        const ports = sources.length > 1 ? 'Driven terminals · ' + sources.map(sourceName).join(', ') + '. ' : '';
+        body.textContent = ports + scope + Array.from(counts, (n, i) => 'w' + (i + 1) + ' · ' + (n || '0 (skipped)')).join('  /  ');
+      }
+    };
+    box.ontoggle = fill;
+    fill();
+  }
+
   function progressText(st) {
     const p = st.progress, rep = st.report, n = rep && rep.scales ? rep.scales.length : 3;
     if (!p || p.type === 'plan') return 'Planning the three meshes…';
@@ -184,7 +206,7 @@
   function renderInto(card, st) {
     const q = sel => card.querySelector(sel), doc = card.ownerDocument;
     const el = (tag, text, cls) => { const e = doc.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
-    const running = st.phase === 'running', rep = st.report;
+    const running = st.phase === 'running', rep = st.cancelled || st.timedOut || st.phase === 'error' ? null : st.report;
     q('#convRun').disabled = running;
     q('#convRun').textContent = st.phase === 'done' || st.phase === 'error' ? 'Check again' : 'Check convergence';
     q('#convCancel').hidden = !running;
@@ -199,9 +221,10 @@
     let pill = null, text = st.message || '';
     if (running) { pill = ['busy', 'Checking']; text = progressText(st) + (st.where === 'page' ? ' Running in the page itself: it does not respond while a level is solved.' : ''); }
     else if (st.phase === 'error') pill = ['err', 'Error'];
-    else if (st.phase === 'done' && st.stale) { pill = ['stale', 'Model changed']; text = 'These numbers belong to the model as it was. Run the check again for the model as it is now.'; }
+    else if (st.phase === 'done' && st.stale && rep) { pill = ['stale', 'Model changed']; text = 'These numbers belong to the model as it was. Run the check again for the model as it is now.'; }
     else if (st.phase === 'done' && (st.cancelled || st.timedOut)) pill = ['stale', st.cancelled ? 'Cancelled' : 'Stopped'];
-    else if (st.phase === 'done' && rep) { pill = VERDICT[rep.verdict] || ['stale', rep.verdict]; text = rep.reasons.join(' '); }
+    else if (st.phase === 'done' && rep) { pill = VERDICT[rep.verdict] || ['stale', rep.verdict]; text = (rep.verdict === 'converged' ? 'Small change on the tested meshes. ' :
+      rep.verdict === 'unconverged' ? 'Results changed with mesh. ' : '') + rep.reasons.join(' '); }
     if (pill) status.appendChild(el('span', pill[1], 'pill ' + pill[0]));
     if (text) status.appendChild(el('span', text));
 
@@ -211,20 +234,29 @@
     wrap.hidden = !planned.length;
     wrap.style.opacity = st.stale ? '0.55' : '';
     if (planned.length) {
+      tbl.appendChild(el('caption', (st.stale ? 'Previous check ' : 'Check ') + st.run + ' · ' + (st.name || 'Untitled antenna') + ' · ' + rep.f +
+        ' MHz. R and jX at the antenna terminals. Changes are from the preceding level.'));
       const rz = rep.resonance && rep.resonance.window ? rep.resonance : null, showRz = !!rz || !!(st.options && st.options.window);
       const head = ['Level', 'Segments', 'Unknowns', 'Memory MiB', 'R Ω', 'jX Ω', '|ΔZ| Ω', 'Δ|Z| %', 'Δ phase °', 'Gain dBi', 'Δ gain dB'].concat(showRz ? ['Resonance MHz', 'Δf %'] : [], ['Time s']);
       const hr = el('tr'); head.forEach(h => hr.appendChild(el('th', h)));
       const thead = el('thead'); thead.appendChild(hr); tbl.appendChild(thead);
       const body = el('tbody'), g = rep.gates || {}, wait = running ? '…' : '–';
-      // Values are marked against their gates only where the gates decided: a current result that is converged or
-      // not converged. Under a changed topology (different antennas), an unstable or unavailable result, or a
-      // result of an earlier model, the differences are shown but nothing reads as passed or failed.
       const judged = current && (rep.verdict === 'converged' || rep.verdict === 'unconverged');
       planned.forEach((pl, k) => {
-        const lv = rep.levels[k], step = lv && lv.ok ? (rep.steps || []).find(s => s.to === k) : null, tr = el('tr');
+        const lv = rep.levels[k], step = !running && lv && lv.ok ? (rep.steps || []).find(s => s.to === k) : null, tr = el('tr');
         const live = lv && lv.ok ? lv : null, other = live && live.equivalent === false;
         tr.appendChild(el('td', (k + 1) + (k === 0 ? ' · as modelled' : ' · ×' + (rep.scales ? rep.scales[k] : pl.scale)) + (other ? ' · connected differently' : ''), other ? 'bad' : ''));
-        tr.appendChild(el('td', live ? String(live.segments) : pl.segments !== undefined ? String(pl.segments) : wait));
+        const src = live && live.sources[0];
+        if (src) tr.firstChild.appendChild(el('div', sourceName(src)));
+        const mesh = el('td');
+        if (live && live.wireSegments && !running) {
+          const box = el('details', undefined, 'meshCounts');
+          box.append(el('summary'), el('p', '', 'hint'));
+          showMesh(box, live.segments + ' solved', live.wireSegments, st.userWires, live.sources);
+          box.querySelector('summary').setAttribute('aria-label', 'Level ' + (k + 1) + ', ' + live.segments + ' solved segments. Show counts by wire');
+          mesh.appendChild(box);
+        } else mesh.textContent = live ? String(live.segments) : pl.segments !== undefined ? pl.segments + ' planned' : wait;
+        tr.appendChild(mesh);
         tr.appendChild(el('td', live ? String(live.unknowns) : pl.unknowns !== undefined ? String(pl.unknowns) : wait));
         tr.appendChild(el('td', live ? mib(live.bytes) : pl.bytes !== undefined ? mib(pl.bytes) : wait));
         if (lv && !lv.ok) {
@@ -232,15 +264,22 @@
         } else {
           const gate = (v, lim) => (!judged || !step || !Number.isFinite(v) || k < planned.length - 1 ? '' : Math.abs(v) <= lim ? 'good' : 'bad');
           const gains = step && hasGain(live) && hasGain(rep.levels[step.from]);
-          tr.appendChild(el('td', live ? ohm(live.sources[0].R) : wait));
-          tr.appendChild(el('td', live ? ohm(live.sources[0].X) : wait));
-          tr.appendChild(el('td', step ? ohm(step.dZ) : k === 0 && live ? '' : wait));
-          tr.appendChild(el('td', step ? fx(step.magPct, 2) : k === 0 && live ? '' : wait, step ? gate(step.magPct, g.magPct) : ''));
-          tr.appendChild(el('td', step ? fx(step.phaseDeg, 2) : k === 0 && live ? '' : wait, step ? gate(step.phaseDeg, g.phaseDeg) : ''));
+          tr.appendChild(el('td', src && src.spec && live.physical ? ohm(src.R) : wait));
+          tr.appendChild(el('td', src && src.spec && live.physical ? ohm(src.X) : wait));
+          for (const [key, limit] of [['dZ', null], ['magPct', g.magPct], ['phaseDeg', g.phaseDeg]]) {
+            const change = step ? step[key] : null;
+            const td = el('td', step ? (key === 'dZ' ? ohm(change) : fx(change, 2)) : k === 0 && live ? '' : wait,
+              limit != null ? gate(change, limit) : '');
+            if (step && live.sources.length > 1) {
+              const i = step.sources.findIndex(s => s[key] === change);
+              if (i >= 0) td.appendChild(el('small', sourceName(live.sources[i])));
+            }
+            tr.appendChild(td);
+          }
           tr.appendChild(el('td', live ? (hasGain(live) ? fx(live.gain, 2) : '–') : wait));
           tr.appendChild(el('td', step ? (gains ? fx(step.gainDb, 3) : '–') : k === 0 && live ? '' : wait, gains ? gate(Math.max(Math.abs(step.gainDb), Math.abs(step.gainRefDb)), g.gainDb) : ''));
           if (showRz) {
-            const r = live && live.resonance, rs = rz && rz.steps ? rz.steps.find(s => s.to === k) : null;
+            const r = !running && rep.steps.length && live && live.resonance, rs = rz && rz.steps ? rz.steps.find(s => s.to === k) : null;
             tr.appendChild(el('td', r ? (r.status === 'ok' ? fx(r.f, 4) : r.status === 'none' ? 'none' : r.status) : wait));
             tr.appendChild(el('td', rs ? fx(rs.pct, 3) : k === 0 && r ? '' : wait, judged && rs && k === planned.length - 1 ? (Math.abs(rs.pct) <= g.resonancePct ? 'good' : 'bad') : ''));
           }
@@ -258,13 +297,19 @@
     if (rep && !running) {
       rep.levels.forEach(lv => { if (lv.ok && lv.equivalent === false && lv.diff && lv.diff.length) list.push('Level ' + (lv.index + 1) + ' is connected differently — ' + lv.diff.join('; ') + '.'); });
       (rep.notes || []).forEach(n => list.push(n));
-      if (rep.levels.some(lv => lv.ok && lv.sources.length > 1)) list.push('The table shows source 1; the changes are the largest over all sources.');
+      if (rep.levels.some(lv => lv.ok && lv.sources.length > 1)) list.push('R and jX are for the source named in each row. Impedance changes are the largest over all sources.');
+      if (rep.levels.some(lv => lv.ok) && !rep.steps.length) list.push('Electrical changes are withheld for this series.');
     }
     list.forEach(n => notes.appendChild(el('li', n)));
     notes.hidden = !list.length;
   }
 
-  let mounted = null;
+  let mounted = null, calculatedMesh = null;
+  function calculated(r) {
+    const counts = r?.stage === 'done' && r.wireSegments;
+    const title = counts ? 'Solved segments per user wire · ' + (r.name || 'Untitled antenna') + ' · ' + r.f + ' MHz · result ' + r.ref : '';
+    showMesh(calculatedMesh, title, counts);
+  }
   /* env: card (the empty element), input() -> { model, f }, sources (the scripts of the worker, in order; default
    * engine.js and convergence.js; a script listed after them must also be loaded by the page, for the fallback). */
   function mount(env) {
@@ -278,7 +323,7 @@
       const mhz = id => { const v = q(id).value.trim(); return v === '' ? NaN : Number(v); };
       const win = q('#convWin').checked ? { from: mhz('#convFrom'), to: mhz('#convTo') } : null;
       const nav = typeof navigator !== 'undefined' ? navigator : {};
-      return { policy: q('#convPolicy').value, window: win, budget: { memoryBytes: memoryBudget(nav.deviceMemory), timeMs: (+q('#convTime').value || 120) * 1000 } };
+      return { policy: q('#convPolicy').value, meshDetails: true, window: win, budget: { memoryBytes: memoryBudget(nav.deviceMemory), timeMs: (+q('#convTime').value || 120) * 1000 } };
     };
     const ctl = createController({ input: env.input, options, runner: env.runner || makeRunner(env.sources || ['engine.js', 'convergence.js']), render: st => renderInto(card, st) });
     q('#convRun').onclick = () => { ctl.start(); };
@@ -288,13 +333,14 @@
       from.disabled = to.disabled = !on;
       if (on && !from.value && !to.value) { try { const f = env.input().f; from.value = (f * 0.97).toFixed(3); to.value = (f * 1.03).toFixed(3); } catch (e) { /* the model does not evaluate: leave the window empty */ } }
     };
+    calculatedMesh = env.mesh;
     mounted = ctl;
     renderInto(card, ctl.state());
     return ctl;
   }
 
-  root.SWConvergenceUI = { memoryBudget, workerSource, inlineRunner, makeRunner, createController, mount,
+  root.SWConvergenceUI = { memoryBudget, workerSource, inlineRunner, makeRunner, createController, mount, calculated,
     /* called by the page whenever the model or the calculation frequency may have changed */
-    invalidate() { if (mounted) mounted.invalidate(); },
+    invalidate() { calculated(null); if (mounted) mounted.invalidate(); },
     state() { return mounted ? mounted.state() : null; } };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

@@ -189,12 +189,14 @@ test('a frequency typed while Calculate solves, Auto-calculate off: the old resu
     assert.match(pill, /stale/, 'not shown as calculated: ' + pill + ' ' + text);
     assert.equal(text, 'Press Calculate to update the results.');
     assert.doesNotMatch(await p.evaluate(`document.querySelector('#roF').textContent`), /^7\.05/);
+    assert.deepEqual(await p.evaluate(`[document.querySelector('#solvedMesh').hidden, document.querySelector('#solvedMesh').textContent]`), [true, '']);
     assert.deepEqual(await p.evaluate(rows), before, 'nothing added to the results list');
     // Calculate then solves the frequency in the field
     await p.evaluate(`(() => { document.querySelector('#calcBtn').click(); return true; })()`);
     await p.until(`/ok/.test(document.querySelector('#status .pill').className)`, 60000);
     assert.match(await p.evaluate(`document.querySelector('#roF').textContent`), /^7\.15/);
     assert.equal((await p.evaluate(rows))[0], '7.150');
+    assert.match(await p.evaluate(`document.querySelector('#solvedMesh summary').textContent`), /7\.15 MHz/);
   } finally { await p.close(); }
 });
 

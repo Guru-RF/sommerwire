@@ -212,7 +212,8 @@ test('index.html: the check is wired in three narrow, labelled places and nowher
   assert.match(html, /<script src="convergence\.js"><\/script>\s*<script src="convergence-ui\.js"><\/script>/);
   assert.match(html, /<div class="card" id="convCard" hidden><\/div>/, 'an empty, hidden card: the module fills it, and the presentation never shows it');
   const hook = html.split('\n').filter(l => l.includes('SWConvergenceUI'));
-  assert.equal(hook.length, 2, 'one notice in changed(), one mount');
+  assert.equal(hook.filter(l => l.includes('.invalidate()')).length, 2, 'edits and 3D drag moves');
+  assert.equal(hook.filter(l => l.includes('.calculated(')).length, 1, 'accepted Calculate status');
   assert.ok(hook.every(l => l.includes("typeof SWConvergenceUI !== 'undefined'")), 'both guarded, so page sections still run where the module is not loaded');
   assert.ok(hook.some(l => /isEmbed\(\)/.test(l) && /mount\(/.test(l)), 'not mounted in the presentation');
   // the sections the hosted MCP server loads from the page do not mention the check
@@ -229,4 +230,47 @@ test('index.html: the check is wired in three narrow, labelled places and nowher
   const first = f => fs.readFileSync(path.join(ROOT, f), 'utf8').split('\n')[0];
   assert.equal(first('convergence.js'), first('engine.js'), 'the licence line of the root scripts');
   assert.equal(first('convergence-ui.js'), first('engine.js'));
+});
+
+/* ---------- docs ---------- */
+test('docs: Koen first; the solved mesh readouts named as a diagnostic in README, Help and the footer, no PR cited before it exists', () => {
+  const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+  const readme = read('README.md'), help = read('help.html');
+  const resolves = href => (href.startsWith('help.html#') ? help.includes('id="' + href.slice('help.html#'.length) + '"') : fs.existsSync(path.join(ROOT, href)));
+  // README: after the byline, which names Koen first, and before the upstream-sync release (newest first)
+  const opening = readme.slice(0, readme.indexOf('## Features'));
+  const at = opening.indexOf('Koen\'s solver gives the segment counts'), para = opening.slice(at, opening.indexOf('This edition now follows Koen\'s upstream changes'));
+  assert.ok(opening.indexOf('ON9PK Koen Van den Heuvel') < opening.indexOf('**[ON6URE](https://on6ure.be) Joeri Van Dooren**'), 'Koen first');
+  assert.ok(opening.indexOf('ON9PK Koen Van den Heuvel') < at && at < opening.indexOf('Koen\'s upstream changes up to [eb1df17]'), 'newest first');
+  assert.match(para, /^Koen's solver[^]*Joeri added readouts of the mesh actually solved, as a diagnostic, not a fix\./);
+  assert.match(para, /\*\*Solved segments\s+per user wire\*\*/);
+  for (const [, href] of para.matchAll(/\]\(([^)]+)\)/g)) assert.ok(resolves(href), 'README link resolves: ' + href);
+  assert.match(para, /\[What changed\]\(help\.html#change-mesh-diagnostics\)/);
+  // the verdicts that change (tests/integration-convergence.test.js) and the series a time estimate stops after two levels
+  assert.match(para, /Six bundled examples, the G5RV among\s+them, are therefore \*\*Unavailable\*\* where the check said \*\*Converged\*\*/);
+  assert.match(para, /time estimate stops before level 3 keeps the change from level 1 to\s+level 2 when those two levels can be compared\./);
+  assert.doesNotMatch(para, /pull\/\d|\bPR #\d/, 'no PR is cited before it exists');
+  // Help: the first, dated entry of What changed; a diagnostic, not under Koen's upstream changes, and no PR cited
+  const changes = help.slice(help.indexOf('<h2 id="h-changes">'), help.indexOf('<h2 id="h-licence">'));
+  assert.match(changes, /^<h2 id="h-changes">What changed<\/h2>\n<p>[^\n]*<\/p>\n<h3 id="change-mesh-diagnostics">2026-12-03 · Solved mesh readouts<\/h3>/);
+  const entry = changes.slice(changes.indexOf('<h3 id="change-mesh-diagnostics">'), changes.indexOf('<h3 id="change-upstream-sync">'));
+  assert.match(entry, /<b>Solved segments per user wire<\/b>/);
+  assert.match(entry, /antenna terminals, before the ideal feed ratio/);
+  assert.match(entry, /diagnostics, not a fix/);
+  assert.match(entry, /Six bundled examples are now <b>Unavailable<\/b> where the check said <b>Converged<\/b>: the G5RV, ZS6BKW, 40 m delta loop, Spiderbeam-style Yagi, LPDA and G3TXQ hexbeam\./);
+  assert.match(entry, /time estimate stopped before level 3 keeps the change from level 1 to level 2 when those two levels can be compared[^<]*<b>Unavailable<\/b>: two levels are never called converged\./);
+  assert.match(entry, /href="#m-conv-lines"/);
+  assert.doesNotMatch(entry, /pull\/\d/, 'no PR is cited before it exists');
+  const upstream = changes.slice(changes.indexOf('<h3 id="change-upstream-sync">'), changes.indexOf('<h3 id="change-vertx-d">'));
+  assert.doesNotMatch(upstream, /Solved segments|mesh readout/i, 'the fork readouts are not listed under Koen’s upstream changes');
+  // the footer: Koen's disclosure first; the first item of Joeri's list names the readouts and links their evidence
+  const footer = html.slice(html.indexOf('ON9PK Koen Van den Heuvel · Original app'), html.indexOf('</footer>'));
+  assert.ok(footer.indexOf('ON9PK Koen') < footer.indexOf('ON6URE Joeri Van Dooren · RF.Guru development'), 'Koen first');
+  const item = footer.slice(footer.indexOf('ON6URE Joeri Van Dooren · RF.Guru development')).split('<li>')[1].split('</li>')[0];
+  assert.match(item, /^Added readouts of the mesh Koen’s solver actually solved, as a diagnostic, not a fix\./);
+  assert.match(item, /Six bundled examples are therefore Unavailable where the\s+check said Converged: their transmission line ends at the centre of a wire/);
+  const hrefs = [...item.matchAll(/href="([^"]+)"/g)].map(m => m[1]);
+  assert.deepEqual(hrefs, ['help.html#change-mesh-diagnostics', 'help.html#m-conv', 'tests/convergence-browser.test.js', 'tests/convergence-run.test.js']);
+  for (const href of hrefs) assert.ok(resolves(href), 'footer link resolves: ' + href);
+  assert.doesNotMatch(item, /pull\/\d|version \d/, 'no PR is cited before it exists, and no version');
 });

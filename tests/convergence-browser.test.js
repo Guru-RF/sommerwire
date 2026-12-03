@@ -76,6 +76,10 @@ test('a check runs in a worker on request and leaves the results list and the sh
     // level 1 is the normal calculation: the same R and jX as the newest row of the results list
     const shown = await p.evaluate(`[...${card}.querySelectorAll('#convTbl tbody tr')].map(tr => [...tr.children].map(td => td.textContent))`);
     assert.equal(shown.length, 3);
+    const caption = await p.evaluate(`${card}.querySelector('caption').textContent`);
+    assert.match(caption, /Check 1.*Half-wave dipole.*MHz.*antenna terminals/);
+    assert.ok(shown.every(row => row[0].includes('Source 1 · w1c')));
+    assert.equal(await p.evaluate(`${card}.querySelectorAll('details').length`), 3);
     assert.ok(Math.abs(+shown[0][4] - +first[0]) < 0.06 && Math.abs(+shown[0][5] - +first[1]) < 0.06, 'level 1 ' + shown[0].slice(4, 6) + ' against the results list ' + first);
     assert.equal(await p.evaluate(`${card}.dataset.verdict`), 'converged');
     assert.equal(await p.evaluate(`${card}.querySelector('#convStatus .pill').textContent`), 'Converged');
@@ -146,6 +150,7 @@ test('a changed topology is never shown as converged: no value is marked as insi
     assert.equal(await p.evaluate(`${card}.dataset.verdict`), 'topology-changed');
     assert.match(v.status, /different antennas/);
     // the last refinement alone is inside every gate (0.83 %, 0.12 degrees, 0.002 dB): it must not be shown as passed
+    assert.deepEqual(v.rows.slice(1).map(row => [row[6], row[7], row[8], row[10]]), Array(2).fill(['–', '–', '–', '–']));
     assert.equal(v.good, 0, 'no green value under a changed topology');
     assert.deepEqual(v.rows.map(r => /connected differently/.test(r[0])), [false, true, true]);
     assert.equal(v.bad, 2, 'the two levels that are connected differently are marked');
@@ -171,6 +176,7 @@ test('an unstable result and a check that cannot run are marked, without a gain 
     assert.ok(Number.isFinite(+v.rows[2][gain]) && +v.rows[2][gain] > 0);
     assert.match(v.notes, /w1 and w2 run 0\.05 m apart/);
     assert.match(v.notes, /largest over all sources/);
+    assert.deepEqual(v.rows.slice(1).map(row => [row[6], row[7], row[8], row[10]]), Array(2).fill(['–', '–', '–', '–']));
     // the last refinement of this pair is inside the gain gate, but nothing of an unstable result is shown as passed
     assert.deepEqual([v.good, v.bad], [0, 0], 'no value of an unstable result is marked against a gate');
   } finally { await p.close(); }
@@ -221,7 +227,7 @@ test('without a worker the check runs in the page itself, says so, and gives the
     await p.until(calculated);
     await p.evaluate(`document.querySelector('#convRun').click()`);
     await p.until(`${state}.phase === 'done'`, 60000);
-    const inWorker = await p.evaluate(`JSON.stringify(${state}.report.levels.map(l => [l.unknowns, l.sources[0].R, l.sources[0].X, l.gain]))`);
+    const inWorker = await p.evaluate(`JSON.stringify(${state}.report.levels.map(l => [l.unknowns, l.wireSegments, l.sources, l.gain]))`);
     assert.equal(await p.evaluate(`${state}.where`), 'worker');
     await p.close();
     // a page whose scripts cannot be fetched again (opened from a file, or offline) cannot build the worker
@@ -235,7 +241,7 @@ test('without a worker the check runs in the page itself, says so, and gives the
       await q.until(`${state}.phase === 'done'`, 60000);
       assert.equal(await q.evaluate(`${state}.where`), 'page');
       assert.equal(await q.evaluate(`${state}.report.verdict`), 'converged');
-      assert.equal(await q.evaluate(`JSON.stringify(${state}.report.levels.map(l => [l.unknowns, l.sources[0].R, l.sources[0].X, l.gain]))`), inWorker, 'the same numbers as in the worker');
+      assert.equal(await q.evaluate(`JSON.stringify(${state}.report.levels.map(l => [l.unknowns, l.wireSegments, l.sources, l.gain]))`), inWorker, 'the same numbers as in the worker');
       // cancelled between solves: nothing arrives afterwards
       await q.evaluate(`(document.querySelector('#convRun').click(), document.querySelector('#convCancel').click(), true)`);
       await new Promise(r => setTimeout(r, 1500));
@@ -252,6 +258,7 @@ test('the presentation has no convergence card, and a narrow screen does not scr
     assert.equal(await embed.evaluate(`${card}.hidden`), true);
     assert.equal(await embed.evaluate(`${card}.innerHTML`), '');
     assert.equal(await embed.evaluate(state), null);
+    assert.equal(await embed.evaluate(`document.querySelector('#solvedMesh').hidden`), true);
   } finally { await embed.close(); }
   const phone = await browser.page({ width: 390, height: 800, mobile: true, fresh: true });
   try {
@@ -261,6 +268,8 @@ test('the presentation has no convergence card, and a narrow screen does not scr
     await phone.evaluate(`document.querySelector('.tab[data-tab="calc"]').click()`);
     await phone.evaluate(`document.querySelector('#convRun').click()`);
     await phone.until(`${state}.phase === 'done'`, 60000);
+    await phone.evaluate(`(() => { for (const box of document.querySelectorAll('#convTbl details, #solvedMesh')) box.open = true; })()`);
+    await phone.until(`[...document.querySelectorAll('#convTbl details p, #solvedMesh p')].every(p => p.textContent.includes('w1 · '))`);
     const over = await phone.evaluate(`document.documentElement.scrollWidth - document.documentElement.clientWidth`);
     assert.ok(over <= 1, 'the page is ' + over + ' px wider than the screen');
     assert.ok(await phone.evaluate(`${card}.querySelector('#convTbl').getBoundingClientRect().width > ${card}.querySelector('#convWrap').clientWidth`), 'the table scrolls inside its own frame');
@@ -280,4 +289,45 @@ test('the presentation has no convergence card, and a narrow screen does not scr
       assert.ok(await p.evaluate(`document.documentElement.scrollWidth - document.documentElement.clientWidth`) <= 1, 'no sideways scroll at ' + width + ' px');
     } finally { await p.close(); }
   }
+});
+
+test('opening a Calculate snapshot reads the completed job only and an edit or error clears it', options, async () => {
+  const m = { name: 'Mesh snapshot', freq: 14.175, wires: [W(0, 0, 0, 0, 0, 0, 1), W(0, -5, 0, 0, 5, 0, 5)],
+    sources: [{ pos: 'w1c', phase: 0, mag: 1 }, { pos: 'w2c', phase: 0, mag: 1, ratio: 4 }], ground: { type: 0 } };
+  const page = await browser.page({ width: 1100, height: 800, fresh: true, url: await shared(m) });
+  try {
+    await page.until(calculated);
+    await page.evaluate(`document.querySelector('.tab[data-tab="calc"]').click()`);
+    // Count all subsequent worker messages, including any detail or comparison request.
+    await page.evaluate(`(() => { window.sent = []; const post = Worker.prototype.postMessage;
+      Worker.prototype.postMessage = function(msg, ...rest) { sent.push(msg.kind); return post.call(this, msg, ...rest); };
+      document.querySelector('#solvedMesh summary').focus(); })()`);
+    await page.key('Enter', 'Enter', 13);
+    await page.until(`document.querySelector('#solvedMesh').open && document.querySelector('#solvedMesh p').textContent.includes('w2 · 6')`);
+    const title = await page.evaluate(`document.querySelector('#solvedMesh summary').textContent`);
+    assert.match(title, /Mesh snapshot · 14.175 MHz · result \d+/);
+    assert.match(await page.evaluate(`document.querySelector('#solvedMesh p').textContent`), /w1 · 0 \(skipped\).*w2 · 6/);
+    assert.deepEqual(await page.evaluate(`sent`), []);
+    await page.evaluate(`document.querySelector('#convRun').click()`);
+    await page.until(`${state}.phase === 'done'`);
+    const v = await page.evaluate(shown);
+    assert.ok(v.rows.every(row => row[0].includes('Source 2 · w2c')));
+    const afterRatio = await page.evaluate(`Number(document.querySelector('#resTbl .latest').children[3].textContent)`);
+    assert.ok(Number.isFinite(+v.rows[0][4]) && Math.abs(+v.rows[0][4] - 4 * afterRatio) < 0.21, 'R at the named antenna terminal');
+    assert.equal(await page.evaluate(`${state}.report.steps.length`), 2);
+    await page.evaluate(`document.querySelectorAll('#convTbl details').forEach(box => { box.open = true; })`);
+    await page.until(`[...document.querySelectorAll('#convTbl details p')].every(p => p.textContent)`);
+    const counts = await page.evaluate(`[...document.querySelectorAll('#convTbl details p')].map(p => p.textContent)`);
+    assert.deepEqual(counts, [6, 10, 20].map(n => 'w1 · 0 (skipped)  /  w2 · ' + n));
+    assert.deepEqual(await page.evaluate(`sent`), ['convergence']);
+    await page.evaluate(`(() => { document.querySelector('#autoCalc').checked = false;
+      const f = document.querySelector('#cFreq'); f.value = '7.1'; f.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+    assert.equal(await page.evaluate(`document.querySelector('#solvedMesh').hidden`), true);
+    assert.equal(await page.evaluate(`document.querySelector('#solvedMesh').textContent`), '');
+    assert.match(await page.evaluate(`${card}.querySelector('caption').textContent`), /Previous check 1.*14.175 MHz/);
+    await page.evaluate(`(() => { const s = document.querySelector('#s1pos'); s.value = 'w9c'; s.dispatchEvent(new Event('input', { bubbles: true }));
+      document.querySelector('#calcBtn').click(); })()`);
+    await page.until(`document.querySelector('#status .pill').textContent === 'Error'`);
+    assert.equal(await page.evaluate(`document.querySelector('#solvedMesh').hidden`), true);
+  } finally { await page.close(); }
 });
