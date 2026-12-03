@@ -251,10 +251,10 @@ test('docs: Koen first; the solved mesh readouts named as a diagnostic in README
   assert.match(para, /Six bundled examples, the G5RV among\s+them, are therefore \*\*Unavailable\*\* where the check said \*\*Converged\*\*/);
   assert.match(para, /time estimate stops before level 3 keeps the change from level 1 to\s+level 2 when those two levels can be compared\./);
   assert.match(para, /\[Readouts PR #92\]\(https:\/\/github\.com\/Guru-RF\/sommerwire\/pull\/92\) ·\s+\[What changed\]\(help\.html#change-mesh-diagnostics\)/);
-  // Help: a dated entry of What changed, after the current-phase release (tests/feed-current-phase.test.js); a
-  // diagnostic, not under Koen's upstream changes, and no PR cited
+  // Help: a dated entry of What changed, after the four-port release (tests/four-port-docs.test.js) and the
+  // current-phase release (tests/feed-current-phase.test.js); a diagnostic, not under Koen's upstream changes, and no PR cited
   const changes = help.slice(help.indexOf('<h2 id="h-changes">'), help.indexOf('<h2 id="h-licence">'));
-  assert.match(changes, /^<h2 id="h-changes">What changed<\/h2>\n<p>[^\n]*<\/p>\n<h3 id="change-current-phase">[^\n]*<\/h3>\n<ul>\n(?:  <li>[^\n]*<\/li>\n)+<\/ul>\n<h3 id="change-mesh-diagnostics">2026-12-03 · Solved mesh readouts<\/h3>/);
+  assert.match(changes, /^<h2 id="h-changes">What changed<\/h2>\n<p>[^\n]*<\/p>\n<h3 id="change-four-port">[^\n]*<\/h3>\n<ul>\n(?:  <li>[^\n]*<\/li>\n)+<\/ul>\n<h3 id="change-current-phase">[^\n]*<\/h3>\n<ul>\n(?:  <li>[^\n]*<\/li>\n)+<\/ul>\n<h3 id="change-mesh-diagnostics">2026-12-03 · Solved mesh readouts<\/h3>/);
   const entry = changes.slice(changes.indexOf('<h3 id="change-mesh-diagnostics">'), changes.indexOf('<h3 id="change-upstream-sync">'));
   assert.match(entry, /<b>Solved segments per user wire<\/b>/);
   assert.match(entry, /antenna terminals, before the ideal feed ratio/);
@@ -265,13 +265,14 @@ test('docs: Koen first; the solved mesh readouts named as a diagnostic in README
   assert.doesNotMatch(entry, /pull\/\d/, 'no PR is cited before it exists');
   const upstream = changes.slice(changes.indexOf('<h3 id="change-upstream-sync">'), changes.indexOf('<h3 id="change-vertx-d">'));
   assert.doesNotMatch(upstream, /Solved segments|mesh readout/i, 'the fork readouts are not listed under Koen’s upstream changes');
-  // the footer: Koen's disclosure first; in Joeri's list the item after the current-phase release names the readouts
-  // and links their evidence
+  // the footer: Koen's disclosure first; in Joeri's list the item after the four-port and current-phase releases names
+  // the readouts and links their evidence
   const footer = html.slice(html.indexOf('ON9PK Koen Van den Heuvel · Original app'), html.indexOf('</footer>'));
   assert.ok(footer.indexOf('ON9PK Koen') < footer.indexOf('ON6URE Joeri Van Dooren · RF.Guru development'), 'Koen first');
   const items = footer.slice(footer.indexOf('ON6URE Joeri Van Dooren · RF.Guru development')).split('<li>').slice(1).map(x => x.split('</li>')[0]);
-  assert.match(items[0], /^Added the current phase of each source/, 'the current-phase release first');
-  const item = items[1];
+  assert.match(items[0], /^Added an optional four-port drive study/, 'the four-port release first');
+  assert.match(items[1], /^Added the current phase of each source/, 'then the current-phase release');
+  const item = items[2];
   assert.match(item, /^Added readouts of the mesh Koen’s solver actually solved, as a diagnostic, not a fix\./);
   assert.match(item, /Six bundled examples are therefore Unavailable where the\s+check said Converged: their transmission line ends at the centre of a wire/);
   const hrefs = [...item.matchAll(/href="([^"]+)"/g)].map(m => m[1]);
