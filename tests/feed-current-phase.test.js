@@ -656,11 +656,12 @@ test('single-source parity, unverified model guard, targeted Help phrasing, and 
 
 /* ---------- docs ---------- */
 // The release names the readout first: in the README opening after the byline, as the first item of Joeri's footer list
-// and as the newest entry of What changed. Its fork PR is added once it exists, with the ledger row (as #93 did for #92).
-test('docs: Koen first; the current-phase release named first in the README opening, Joeri’s footer list and What changed', () => {
+// and as the newest entry of What changed. Its fork PR and the ledger row of its merge follow the merge (as #93 did for #92).
+test('docs: Koen first; the current-phase release named first in the README opening, Joeri’s footer list and What changed, with the verified fork PR', () => {
   const api = loadPhaseCtx();
   const readme = read('README.md');
-  const resolves = href => (href.startsWith('help.html#') ? help.includes('id="' + href.slice('help.html#'.length) + '"') : fs.existsSync(path.join(ROOT, href)));
+  const PR = 'https://github.com/Guru-RF/sommerwire/pull/94';
+  const resolves = href => href === PR || (href.startsWith('help.html#') ? help.includes('id="' + href.slice('help.html#'.length) + '"') : fs.existsSync(path.join(ROOT, href)));
   // the figures the docs give, from an actual solve of the bundled four-square, checked with independent arithmetic
   const { ex, num } = fourSquare(api);
   const res = MM.solve(num, ex.freq), a = api.analyzeSourcePhases(res, num, null);
@@ -683,9 +684,9 @@ test('docs: Koen first; the current-phase release named first in the README open
   assert.match(para, /modelled\s+antenna gap/); assert.doesNotMatch(para, /\bmeasured\b/i);
   assert.match(para.replace(/\s+/g, ' '), figures);
   const links = [...para.matchAll(/\]\(([^)]+)\)/g)].map(m => m[1]);
-  assert.deepEqual(links, ['help.html#change-current-phase', 'help.html#h-calc', 'tests/feed-current-phase.test.js', 'tests/feed-current-phase-browser.test.js']);
+  assert.deepEqual(links, [PR, 'help.html#change-current-phase', 'help.html#h-calc', 'tests/feed-current-phase.test.js', 'tests/feed-current-phase-browser.test.js']);
   for (const href of links) assert.ok(resolves(href), 'README link resolves: ' + href);
-  assert.doesNotMatch(para, /pull\/\d|\bPR #\d/, 'no PR is cited before it exists');
+  assert.match(para, /\[Phase PR #94\]\(https:\/\/github\.com\/Guru-RF\/sommerwire\/pull\/94\) ·\s+\[What changed\]\(help\.html#change-current-phase\)/);
   // README Features: the Sources item says it too
   const sources = readme.slice(readme.indexOf('- **Sources** with'), readme.indexOf('- **Insulated wire**'));
   assert.match(sources, /With several sources, Calculate gives the\s+solved current phase of each[^]*\(\[Help\]\(help\.html#h-calc\)\)/);
@@ -700,7 +701,7 @@ test('docs: Koen first; the current-phase release named first in the README open
   assert.match(entry, figures);
   assert.match(entry, /2500 unknowns/);
   assert.doesNotMatch(entry, /\bmeasured\b/i);
-  assert.doesNotMatch(entry, /pull\/\d|\bPR #\d/, 'no PR is cited before it exists');
+  assert.doesNotMatch(entry, /pull\/\d|\bPR #\d/, 'What changed cites no PR');
   const upstream = changes.slice(changes.indexOf('<h3 id="change-upstream-sync">'), changes.indexOf('<h3 id="change-vertx-d">'));
   assert.doesNotMatch(upstream, /current phase/i, 'the fork readout is not listed under Koen’s upstream changes');
 
@@ -712,7 +713,14 @@ test('docs: Koen first; the current-phase release named first in the README open
   assert.match(item, /complex currents Koen’s solver already gives/);
   assert.match(item.replace(/\s+/g, ' '), /a source that shares its gap with a modelled transmission line, or sources the page cannot match to the solved mesh\./);
   const hrefs = [...item.matchAll(/href="([^"]+)"/g)].map(m => m[1]);
-  assert.deepEqual(hrefs, ['help.html#change-current-phase', 'help.html#h-calc', 'tests/feed-current-phase.test.js', 'tests/feed-current-phase-browser.test.js']);
+  assert.deepEqual(hrefs, [PR, 'help.html#change-current-phase', 'help.html#h-calc', 'tests/feed-current-phase.test.js', 'tests/feed-current-phase-browser.test.js']);
   for (const href of hrefs) assert.ok(resolves(href), 'footer link resolves: ' + href);
-  assert.doesNotMatch(item, /pull\/\d|version \d/, 'no PR is cited before it exists, and no version');
+  assert.match(item, /href="https:\/\/github\.com\/Guru-RF\/sommerwire\/pull\/94" target="_blank" rel="noopener">Phase PR #94<\/a> ·\s+<a href="help\.html#change-current-phase"/);
+  assert.doesNotMatch(item, /version \d/, 'no version');
+
+  // the ledger: the merge of #94 (GitHub: 2026-12-03T17:32:26Z, 5b81b17), in UTC minutes like every row, right after #92's
+  const ledger = read('CONTRIBUTION-HISTORY.md').split('\n');
+  const row = ledger.findIndex(l => l.startsWith('| 3 Dec 2026 17:32 | [#94 Show the current phase of each source in Calculate](' + PR + ') · ' +
+    '[Merge 5b81b17](https://github.com/Guru-RF/sommerwire/commit/5b81b17c2acfb57e699e66efd4a939538ec838fb) | Koen’s solver already gave the complex current of every source; Joeri added its '));
+  assert.ok(row > 0 && ledger[row - 1].startsWith('| 3 Dec 2026 14:07 | [#92 '), 'the ledger row of #94 follows #92');
 });

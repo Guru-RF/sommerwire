@@ -34,6 +34,7 @@ junction, a source that shares its gap with a modelled transmission line (the so
 line's), or sources the page cannot match to the solved mesh. On the bundled 40 m four-square the four feeds carry
 equal currents at −90°, 0°, −90° and 180° against w1b. With one source nothing is added; the solver, every result,
 saved models and links, the `?embed=1` presentation and the MCP server are unchanged.
+[Phase PR #94](https://github.com/Guru-RF/sommerwire/pull/94) ·
 [What changed](help.html#change-current-phase) · [Calculate tab](help.html#h-calc) ·
 [Phase coverage](tests/feed-current-phase.test.js) · [Browser coverage](tests/feed-current-phase-browser.test.js)
 
