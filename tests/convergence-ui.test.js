@@ -233,10 +233,11 @@ test('index.html: the check is wired in three narrow, labelled places and nowher
 });
 
 /* ---------- docs ---------- */
-test('docs: Koen first; the solved mesh readouts named as a diagnostic in README, Help and the footer, no PR cited before it exists', () => {
+test('docs: Koen first; the solved mesh readouts named as a diagnostic in README, Help and the footer, with the verified fork PR', () => {
   const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
   const readme = read('README.md'), help = read('help.html');
-  const resolves = href => (href.startsWith('help.html#') ? help.includes('id="' + href.slice('help.html#'.length) + '"') : fs.existsSync(path.join(ROOT, href)));
+  const PR = 'https://github.com/Guru-RF/sommerwire/pull/92';
+  const resolves = href => href === PR || (href.startsWith('help.html#') ? help.includes('id="' + href.slice('help.html#'.length) + '"') : fs.existsSync(path.join(ROOT, href)));
   // README: after the byline, which names Koen first, and before the upstream-sync release (newest first)
   const opening = readme.slice(0, readme.indexOf('## Features'));
   const at = opening.indexOf('Koen\'s solver gives the segment counts'), para = opening.slice(at, opening.indexOf('This edition now follows Koen\'s upstream changes'));
@@ -249,7 +250,7 @@ test('docs: Koen first; the solved mesh readouts named as a diagnostic in README
   // the verdicts that change (tests/integration-convergence.test.js) and the series a time estimate stops after two levels
   assert.match(para, /Six bundled examples, the G5RV among\s+them, are therefore \*\*Unavailable\*\* where the check said \*\*Converged\*\*/);
   assert.match(para, /time estimate stops before level 3 keeps the change from level 1 to\s+level 2 when those two levels can be compared\./);
-  assert.doesNotMatch(para, /pull\/\d|\bPR #\d/, 'no PR is cited before it exists');
+  assert.match(para, /\[Readouts PR #92\]\(https:\/\/github\.com\/Guru-RF\/sommerwire\/pull\/92\) ·\s+\[What changed\]\(help\.html#change-mesh-diagnostics\)/);
   // Help: the first, dated entry of What changed; a diagnostic, not under Koen's upstream changes, and no PR cited
   const changes = help.slice(help.indexOf('<h2 id="h-changes">'), help.indexOf('<h2 id="h-licence">'));
   assert.match(changes, /^<h2 id="h-changes">What changed<\/h2>\n<p>[^\n]*<\/p>\n<h3 id="change-mesh-diagnostics">2026-12-03 · Solved mesh readouts<\/h3>/);
@@ -270,7 +271,8 @@ test('docs: Koen first; the solved mesh readouts named as a diagnostic in README
   assert.match(item, /^Added readouts of the mesh Koen’s solver actually solved, as a diagnostic, not a fix\./);
   assert.match(item, /Six bundled examples are therefore Unavailable where the\s+check said Converged: their transmission line ends at the centre of a wire/);
   const hrefs = [...item.matchAll(/href="([^"]+)"/g)].map(m => m[1]);
-  assert.deepEqual(hrefs, ['help.html#change-mesh-diagnostics', 'help.html#m-conv', 'tests/convergence-browser.test.js', 'tests/convergence-run.test.js']);
+  assert.deepEqual(hrefs, [PR, 'help.html#change-mesh-diagnostics', 'help.html#m-conv', 'tests/convergence-browser.test.js', 'tests/convergence-run.test.js']);
   for (const href of hrefs) assert.ok(resolves(href), 'footer link resolves: ' + href);
-  assert.doesNotMatch(item, /pull\/\d|version \d/, 'no PR is cited before it exists, and no version');
+  assert.match(item, /href="https:\/\/github\.com\/Guru-RF\/sommerwire\/pull\/92" target="_blank" rel="noopener">Readouts PR #92<\/a>/);
+  assert.doesNotMatch(item, /version \d/, 'no version');
 });

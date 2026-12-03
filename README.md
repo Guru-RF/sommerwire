@@ -34,6 +34,7 @@ a wire, and on an odd segment count the solver attaches that end up to half a se
 moves as the mesh is refined. A check that its time estimate stops before level 3 keeps the change from level 1 to
 level 2 when those two levels can be compared. With comparable levels its verdicts and limits are as before. The
 solver, every result, saved models and links, the `?embed=1` presentation and the MCP server are unchanged.
+[Readouts PR #92](https://github.com/Guru-RF/sommerwire/pull/92) ·
 [What changed](help.html#change-mesh-diagnostics) · [Mesh convergence check](help.html#m-conv) ·
 [Line ends at a wire centre](help.html#m-conv-lines) · [Readout coverage](tests/convergence-browser.test.js) ·
 [Comparison coverage](tests/convergence-run.test.js)
