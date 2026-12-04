@@ -873,7 +873,41 @@
     return m;
   }
 
-  function solve(model, f) {
+  /* The impedances between the source gaps (after an idea of Joeri Van Dooren, PR #28): one more solve per source
+     with 1 V across its gap and the others shorted gives the admittance matrix Y (I = Y V, any load at a gap
+     included); its inverse Z gives the voltages a wanted set of currents needs, V = Z I. Not with transmission lines:
+     their ports make the sources part of a network. */
+  function sourceMatrix(fac, N, srcs, P) {
+    const specs = srcs.map(s => s.spec), n = srcs.length;
+    if (P) return { specs, note: 'Not with transmission lines in the model: they connect the sources into one network.' };
+    const yr = new Float64Array(n * n), yi = new Float64Array(n * n);
+    srcs.forEach((sj, j) => {
+      const [xr, xi] = luSolve(fac, sj.sg, new Float64Array(N));
+      srcs.forEach((si, i) => { let a = 0, b = 0; for (let q = 0; q < N; q++) if (si.sg[q]) { a += si.sg[q] * xr[q]; b += si.sg[q] * xi[q]; } yr[i * n + j] = a; yi[i * n + j] = b; });
+    });
+    try {
+      const F = luFactor(n, Float64Array.from(yr), Float64Array.from(yi)), zr = new Float64Array(n * n), zi = new Float64Array(n * n);
+      for (let j = 0; j < n; j++) {
+        const e = new Float64Array(n); e[j] = 1;
+        const [cr, ci] = luSolve(F, e, new Float64Array(n));
+        for (let i = 0; i < n; i++) { zr[i * n + j] = cr[i]; zi[i * n + j] = ci[i]; }
+      }
+      if (![...zr, ...zi].every(Number.isFinite) || Math.max(...zr.map(Math.abs), ...zi.map(Math.abs)) > 1e12) throw new Error();
+      return { specs, yr, yi, zr, zi };
+    } catch (e) { return { specs, yr, yi, note: 'Two sources share a feed gap, so the impedances between them are not defined.' }; }
+  }
+  /* The voltages for wanted currents I (one [re, im] per source, in the order of zmat.specs), and with them each
+     source's drive impedance and power (peak phasors, so P = Re(V I*)/2; negative: the source takes power back). */
+  function voltagesFor(zmat, I) {
+    const n = zmat.specs.length, top = Math.max(...I.map(c => Math.hypot(c[0], c[1])));
+    return I.map((_, i) => {
+      let vr = 0, vi = 0;
+      for (let j = 0; j < n; j++) { const a = zmat.zr[i * n + j], b = zmat.zi[i * n + j]; vr += a * I[j][0] - b * I[j][1]; vi += a * I[j][1] + b * I[j][0]; }
+      const [ir, ii] = I[i], d = ir * ir + ii * ii, on = Math.sqrt(d) > 1e-9 * top;
+      return { Vr: vr, Vi: vi, R: on ? (vr * ir + vi * ii) / d : null, X: on ? (vi * ir - vr * ii) / d : null, P: 0.5 * (vr * ir + vi * ii) };
+    });
+  }
+  function solve(model, f, opts) {
     checkGroundGeometry(model);
     model = applyBoom(model, f);
     const mesh = fitMesh(model, f);
@@ -1122,6 +1156,7 @@
 
     const [x0r, x0i] = luSolve(fac, br, bi);
     let Ir = x0r, Ii = x0i;
+    const zmat = opts && opts.zmatrix && srcs.length > 1 ? sourceMatrix(fac, N, srcs, ports.length) : null;
     const P = ports.length;
     const Ytr = new Float64Array(P * P), Yti = new Float64Array(P * P);
     const g0r = new Float64Array(P), g0i = new Float64Array(P), Vr = new Float64Array(P), Vi = new Float64Array(P);
@@ -1219,7 +1254,7 @@
     // currents solved over a perfect mirror while the pattern uses real-ground (Fresnel) reflection, as MMANA does:
     // the two do not conserve energy, and close to the ground the gain comes out too high
     const mirrorMix = hasGround && gnd.type === 2 && (allPec || (!wantSomm && !wantComplex) || gnd.nf === 'somm-pec-test');
-    return { f, lambda: mesh.lambda, k, mesh, sources: sourceResults, Pin, loss, halfRe: hr, halfIm: hiA, segCur, N, warnings: mesh.warnings, mirrorMix, earthed: [...earthed].sort((a, b) => a - b) };
+    return { f, lambda: mesh.lambda, k, mesh, sources: sourceResults, Pin, loss, halfRe: hr, halfIm: hiA, segCur, N, warnings: mesh.warnings, mirrorMix, earthed: [...earthed].sort((a, b) => a - b), zmat };
   }
 
   /* ---------- far field ---------- */
@@ -1844,7 +1879,7 @@
   // opts.early(a): called with the impedance, feed line, unun and tuner as soon as they are known, before the far
   // field is sampled, so a slow pattern does not hold back the SWR (after an idea of Joeri Van Dooren, PR #15)
   function analyze(model, f, opts) {
-    const res = solve(model, f);
+    const res = solve(model, f, opts && opts.zmatrix ? { zmatrix: true } : undefined);
     const s0 = res.sources[0];
     // a transformer with losses at the first source replaces its ideal ratio: the feed sees its input impedance
     let xfmr = null; const X = model.xfmr && model.xfmr.topo ? model.xfmr : null;
@@ -2272,6 +2307,6 @@
     const sg = mesh.segs[loc.seg]; return loc.half % 2 ? sg.p1 : sg.p0;
   }
 
-  root.MM = { measuredZ, zfCheck, parseZTable, efficiency, tunerMatch, FERRITE, TOROIDS, CURIE, XFMR_PRESETS, ferriteMu, toroid, windingZ, xfmrAnalyze, xfmrRatio, coreRise, coreLimit, HTC, chokeZ, CABLES, cableLoss, cableFit, feedLine, feedOf, boomFraction, straightGroups, complexDepth, portPoint, evalExpr, buildMesh, solve, makePattern, analyze, finerModel, segCheck, parseMAA, toMAA, parsePos, MATERIALS, lambdaOf, dB, C0,
+  root.MM = { measuredZ, zfCheck, parseZTable, efficiency, tunerMatch, FERRITE, TOROIDS, CURIE, XFMR_PRESETS, ferriteMu, toroid, windingZ, xfmrAnalyze, xfmrRatio, coreRise, coreLimit, HTC, chokeZ, CABLES, cableLoss, cableFit, feedLine, feedOf, boomFraction, straightGroups, complexDepth, portPoint, evalExpr, buildMesh, solve, makePattern, analyze, finerModel, segCheck, voltagesFor, parseMAA, toMAA, parsePos, MATERIALS, lambdaOf, dB, C0,
     varValue, applyVars, evalGoals, makeOptimizer, feedImpedance, findResonance };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

@@ -989,7 +989,7 @@ function meshHeights(r) {
 // early(z): the impedance part, sent before the far field is sampled
 function pack(model, f, early) {
   const g = model.ground.type;
-  const a = MM.analyze(model, f, { eff: true, hv: true, early: early && (e => early({ early: true, f, R: e.R, X: e.X, swr: e.swr, z0: e.z0,
+  const a = MM.analyze(model, f, { eff: true, hv: true, zmatrix: true, early: early && (e => early({ early: true, f, R: e.R, X: e.X, swr: e.swr, z0: e.z0,
     feed: e.feed, xfmr: e.xfmr, tuner: e.tuner, N: e.res.N, nseg: e.res.mesh.segs.length, ground: g, heights: meshHeights(e.res),
     wireSegments: e.res.mesh.wireSegs.map(list => list.length) })) });
   const r = a.res;
@@ -1011,7 +1011,7 @@ function pack(model, f, early) {
   const grid = { els: gEls, azs: gAzs, tot: gT, h: gH, v: gV };
   return { grid, f, R: a.R, X: a.X, swr: a.swr, z0: a.z0, approx: a.approx, rdf: a.rdf, capDb: a.capDb, gain: a.gain, gainH: a.gainH, gainV: a.gainV, fb: a.fb, el: a.el, az: a.az, pol: a.pol,
     N: r.N, nseg: r.mesh.segs.length, sources: r.sources, Pin: r.Pin, eff: a.eff, feed: a.feed, xfmr: a.xfmr, tuner: a.tuner, heights: meshHeights(r),
-    wireSegments: r.mesh.wireSegs.map(list => list.length), segs, cutAz: az, cutEl: el, warnings: r.warnings, earthed: r.earthed, ground: g, height: model.ground.height };
+    wireSegments: r.mesh.wireSegs.map(list => list.length), zmat: r.zmat, segs, cutAz: az, cutEl: el, warnings: r.warnings, earthed: r.earthed, ground: g, height: model.ground.height };
 }`;
 let worker = null, workerUrl = null;
 const pending = new Map();
@@ -1245,7 +1245,7 @@ function setSweepDefaults() {
 function loadModel(m, keepFreq) {
   S.model = normalize(m);
   if (!keepFreq) S.calcFreq = +m.freq;
-  S.phaseRef = null;
+  S.phaseRef = null; S.wantI = null;
   S.held = null; $('#dropHold').hidden = true;
   renderModelFields(); renderTables(); setSweepDefaults(); drawSweep();
   edReset();
@@ -1516,6 +1516,52 @@ $('#segCheck').onclick = async () => {
   finally { btn.disabled = false; }
 };
 const GNAME = ['Free', 'Perfect', 'Real'];
+/* Impedances between the sources and the voltages wanted currents need (after an idea of Joeri Van Dooren, PR #28).
+   The wanted currents start as the solved ones, relative to the reference source, and stay as typed until another
+   model is opened. The voltages are scaled so that the reference source keeps the voltage it has now. */
+const cz = (R, X) => fmt(R, 2) + (X >= 0 ? ' + j' : ' − j') + fmt(Math.abs(X), 2);
+function zmatHtml(r, ref, esc) {
+  const z = r.zmat, n = z.specs.length;
+  let h = '<details class="tube" id="zmatBox"' + (S.zmatOpen ? ' open' : '') + '><summary>Impedances between the sources, and voltages for chosen currents</summary>';
+  if (!z.zr) return h + '<p class="hint">' + esc(z.note) + '</p></details>';
+  const mag = s => Math.hypot(s.Ir, s.Ii), ang = s => Math.atan2(s.Ii, s.Ir) * 180 / Math.PI;
+  if (!S.wantI || z.specs.some(sp => !S.wantI[sp])) {
+    S.wantI = {};
+    r.sources.forEach(s => { const m = ref && mag(ref) > 0 ? mag(s) / mag(ref) : mag(s), d = ref ? ((ang(s) - ang(ref)) % 360 + 540) % 360 - 180 : ang(s);
+      S.wantI[s.spec] = [+m.toFixed(3), +(Math.abs(d) < 0.05 ? 0 : d).toFixed(1)]; });
+  }
+  h += '<div class="tscroll"><table class="results"><thead><tr><th>Z Ω</th>' + z.specs.map(sp => '<th>' + esc(sp) + '</th>').join('') + '</tr></thead><tbody>' +
+    z.specs.map((sp, i) => '<tr><td>' + esc(sp) + '</td>' + z.specs.map((_, j) => '<td>' + cz(z.zr[i * n + j], z.zi[i * n + j]) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>' +
+    '<p class="hint">Self impedance on the diagonal, mutual impedance between two sources off it, at the feed gaps (any load at a gap included, before a balun): the voltage across one gap per ampere into another, with all other gaps shorted.</p>' +
+    '<div class="tscroll"><table class="results" id="vforTbl"><thead><tr><th>Source</th><th>Wanted |I| rel</th><th>Wanted phase °</th><th>Volts</th><th>Phase °</th><th>Drive R Ω</th><th>Drive jX Ω</th><th title="Share of the power delivered; negative: the source takes power back">Power %</th></tr></thead><tbody>' +
+    z.specs.map((sp, i) => '<tr><td>' + esc(sp) + '</td>' + [0, 1].map(k => '<td><input data-vf="' + i + '" data-k="' + k + '" inputmode="decimal" style="width:6.5em" value="' + (Number.isFinite(S.wantI[sp][k]) ? S.wantI[sp][k] : '') + '" aria-label="Wanted current ' + (k ? 'phase' : 'magnitude') + ' at ' + esc(sp) + '"></td>').join('') +
+      [0, 1, 2, 3, 4].map(k => '<td id="vf' + i + '_' + k + '"></td>').join('') + '</tr>').join('') + '</tbody></table></div>' +
+    '<div class="row" style="align-items:center"><button type="button" class="ghost" id="useVolts" title="Put these voltages in the Sources table and calculate">Use these voltages</button><span class="hint" id="vforNote"></span></div>';
+  return h + '</details>';
+}
+// the voltages for the wanted currents, scaled so the reference source keeps the voltage it has now
+function voltagesFor() {
+  const r = S.last, z = r && r.zmat; if (!z || !z.zr) return null;
+  const I = z.specs.map(sp => { const [m, d] = S.wantI[sp], a = d * Math.PI / 180; return [m * Math.cos(a), m * Math.sin(a)]; });
+  if (!I.every(c => Number.isFinite(c[0]) && Number.isFinite(c[1])) || !I.some(c => c[0] || c[1])) return null;
+  const out = MM.voltagesFor(z, I), vm = v => Math.hypot(v.Vr, v.Vi), top = Math.max(...out.map(vm));
+  const ri = z.specs.indexOf(S.phaseRef), src = (S.model.sources || []).find(s => s.pos === S.phaseRef);
+  let target = [1, 0];
+  if (src) { const m = src.mag === undefined || src.mag === '' ? 1 : +src.mag, a = (+src.phase || 0) * Math.PI / 180; if (m > 0) target = [m * Math.cos(a), m * Math.sin(a)]; }
+  const base = ri >= 0 && vm(out[ri]) > 1e-9 * top ? out[ri] : out.reduce((a, b) => vm(b) > vm(a) ? b : a);
+  if (!(vm(base) > 0)) return null;
+  const d = base.Vr ** 2 + base.Vi ** 2, kr = (target[0] * base.Vr + target[1] * base.Vi) / d, ki = (target[1] * base.Vr - target[0] * base.Vi) / d, k2 = kr * kr + ki * ki;
+  const tot = out.reduce((a, v) => a + v.P, 0);
+  return out.map((v, i) => ({ spec: z.specs[i], V: Math.sqrt(k2) * vm(v), ph: Math.atan2(kr * v.Vi + ki * v.Vr, kr * v.Vr - ki * v.Vi) * 180 / Math.PI, R: v.R, X: v.X, share: tot > 0 ? 100 * v.P / tot : null }));
+}
+function fillVoltagesFor() {
+  const rows = voltagesFor();
+  ($('#vforTbl') ? $$('#vforTbl tbody tr') : []).forEach((tr, i) => {
+    const v = rows && rows[i], cells = v ? [fmt(v.V, 4), fmt(Math.abs(v.ph) < 0.005 ? 0 : v.ph, 2), v.R == null ? '–' : fmt(v.R, 2), v.X == null ? '–' : fmt(v.X, 2), v.share == null ? '–' : fmt(v.share, 1)] : ['–', '–', '–', '–', '–'];
+    cells.forEach((t, k) => { $('#vf' + i + '_' + k).textContent = t; });
+  });
+  if ($('#useVolts')) $('#useVolts').disabled = !rows;
+}
 function renderResults() {
   $('#resTbl tbody').innerHTML = S.history.map((r, i) => '<tr class="' + (i === 0 ? 'latest' : '') + '"><td>' + (S.history.length - i) + '</td><td class="nm"></td><td>' + fmt(r.f, 3) + '</td><td>' + fmt(r.R, 2) + '</td><td>' + fmt(r.X, 2) + '</td><td>' + (r.swr < 100 ? fmt(r.swr, 2) : '> 99') +
     '</td><td>' + (r.approx ? '≈ ' : '') + fmt(r.gain, 2) + '</td><td>' + (r.eff ? (r.eff.approx ? '≈ ' : '') + effPct(r.eff.rad) : '–') + '</td><td>' + (r.feed ? (r.feed.swr < 100 ? fmt(r.feed.swr, 2) : '> 99') : '–') + '</td><td>' + ((r.feed || r.xfmr || r.tuner) && r.eff ? (r.eff.approx ? '≈ ' : '') + effPct(r.eff.rad * chainOf(r).k) : '–') + '</td><td>' + fmt(r.fb, 2) + '</td><td>' + fmt(r.el, 1) + '</td><td>' + GNAME[r.ground] + '</td><td>' + (r.ground ? fmt(r.height, 1) : '–') + '</td><td>' + polLabel(r) + '</td><td>' + (r.rdf != null ? fmt(r.rdf, 2) : '–') + '</td><td>' + r.N + '</td></tr>').join('');
@@ -1540,7 +1586,9 @@ function renderResults() {
       '<div class="tscroll"><table class="results"><thead><tr><th>Source</th><th>R Ω</th><th>jX Ω</th><th>SWR ' + (+r.z0).toFixed(0) + ' Ω</th>' + (xf ? '<th>Balun</th><th>At the antenna Ω</th>' : '') + '<th>|I| A</th>' +
       (many ? '<th title="Current magnitude over that of the reference source">|I| rel</th><th title="Phase of the current, from the start of the wire toward its end, minus that of the reference source">Phase °</th>' : '') + '<th>Power W</th></tr></thead><tbody>' +
       r.sources.map(s => '<tr' + (s === ref ? ' class="latest"' : '') + '><td>' + esc(s.spec) + '</td><td>' + fmt(s.R, 2) + '</td><td>' + fmt(s.X, 2) + '</td><td>' + sw(s) + '</td>' + (xf ? '<td>' + (s.ratio !== 1 ? +s.ratio.toFixed(3) + ':1' : '–') + '</td><td>' + z(s.Rant, s.Xant) + '</td>' : '') + '<td>' + fmt(mag(s), 4) + '</td>' +
-        (many ? '<td>' + rel(s) + '</td><td>' + phs(s) + '</td>' : '') + '<td>' + fmt(s.P, 4) + '</td></tr>').join('') + '</tbody></table></div>';
+        (many ? '<td>' + rel(s) + '</td><td>' + phs(s) + '</td>' : '') + '<td>' + fmt(s.P, 4) + '</td></tr>').join('') + '</tbody></table></div>' +
+      (many && r.zmat ? zmatHtml(r, ref, esc) : '');
+    if (many && r.zmat && r.zmat.zr) fillVoltagesFor();
   } else $('#srcRes').innerHTML = '';
   renderEffBreakdown(r);
 }
@@ -1656,6 +1704,20 @@ function renderEffBreakdown(r) {
   $('#heatRes').innerHTML = heatSection(r, e, pw, duty, ch, amb);
 }
 document.addEventListener('change', e => { if (e.target.id === 'phRef') { S.phaseRef = e.target.value; renderResults(); } });
+document.addEventListener('input', e => {
+  const i = e.target.dataset && e.target.dataset.vf; if (i === undefined || !S.last || !S.last.zmat) return;
+  const sp = S.last.zmat.specs[+i], v = parseFloat(String(e.target.value).replace(',', '.'));
+  S.wantI[sp][+e.target.dataset.k] = Number.isFinite(v) ? v : NaN;
+  fillVoltagesFor();
+});
+document.addEventListener('toggle', e => { if (e.target.id === 'zmatBox') S.zmatOpen = e.target.open; }, true);
+document.addEventListener('click', e => {
+  if (e.target.id !== 'useVolts') return;
+  if (S.dirty) { $('#vforNote').textContent = 'The model changed since the last calculation: calculate first.'; return; }
+  const rows = voltagesFor(); if (!rows) return;
+  rows.forEach(v => { const s = S.model.sources.find(x => x.pos === v.spec); if (s) { s.mag = +v.V.toFixed(4); s.phase = +(Math.abs(v.ph) < 0.005 ? 0 : v.ph).toFixed(2); } });
+  renderTables(); changed(); calculate();
+});
 $('#clearRes').onclick = () => { S.history = S.last ? [S.last] : []; renderResults(); };
 
 /* ---------------- canvas helpers ---------------- */
@@ -3178,7 +3240,7 @@ $('#closeDlg').onclick = () => $('#saveDlg').close();
 
 /* ---------------- boot ---------------- */
 // bump with every published change, so people can see which version their browser is showing
-const SW_VERSION = '1.12.9', SW_DATE = '2026-12-04';
+const SW_VERSION = '1.13.0', SW_DATE = '2026-12-04';
 $('#swVer').textContent = 'v' + SW_VERSION + ' · ' + SW_DATE; $('#swVerFoot').textContent = 'version ' + SW_VERSION + ' (' + SW_DATE + ')';
 startWorker().finally(() => {
   loadModel(clone(EXAMPLES[0]));
