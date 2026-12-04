@@ -15,7 +15,7 @@ Its distinguishing feature is the real-ground model: the impedance over lossy so
 integrals, as NEC-2 does, so radials a few centimetres above the ground, low dipoles and feed lines near the soil
 agree with NEC-2, ground loss included. That is where the name comes from.
 
-Sommerwire was made by **ON9PK Koen Van den Heuvel** with the help of Claude Opus 5.5 in November 2026. Free software under the MIT License (see [LICENSE](LICENSE)).
+Sommerwire was made by **ON9PK Koen Van den Heuvel** with the help of Claude Opus 5.5 in November 2026, with reviews, contributions and ideas from **ON6URE Joeri Van Dooren** (RF.Guru). Free software under the MIT License (see [LICENSE](LICENSE)).
 
 ## Features
 
