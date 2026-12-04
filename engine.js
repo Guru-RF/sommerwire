@@ -1681,38 +1681,49 @@
      ground-reflection lobes repeat every lambda/(2h) in elevation, and a horizontal size D gives lobes about lambda/D
      apart in azimuth; four samples per lobe keep the midpoint rule accurate. The number of directions is capped so
      that directions x wire halves stays below about 1e7 (a few seconds); beyond that the result is flagged coarse. */
-  function radiatedRatio(res, pat) {
+  // full: the whole sphere (free space), otherwise the upper half. h is the share of the radiated power whose electric
+  // field lies horizontal in space, from the same samples (after an idea of Joeri Van Dooren, PR #13). The theta
+  // component is vertical in space only at the horizon; toward the zenith it turns horizontal, so a low dipole's
+  // upward radiation counts as horizontal, as it is.
+  function radiatedRatio(res, pat, full) {
     const lam = res.mesh.lambda; let zmax = 0, rmax = 0;
     res.mesh.halves.forEach(h => { zmax = Math.max(zmax, Math.abs(h.mid[2])); rmax = Math.max(rmax, Math.hypot(h.mid[0], h.mid[1])); });
     const r2d = 180 / Math.PI;
     let de = Math.min(2, lam / (8 * Math.max(zmax, 1e-9)) * r2d), da = Math.min(5, lam / (8 * Math.max(rmax, 1e-9)) * r2d);
-    const ne0 = Math.ceil(90 / de), na0 = Math.ceil(360 / da), cap = Math.max(3240, Math.min(60000, 1e7 / Math.max(1, res.mesh.halves.length)));
-    let ne = ne0, na = na0; if (ne * na > cap) { const q = Math.sqrt(ne * na / cap); ne = Math.max(45, Math.ceil(ne / q)); na = Math.max(72, Math.ceil(cap / ne)); }
-    de = 90 / ne; da = 360 / na;
-    const r = Math.PI / 180; let sum = 0;
+    const span = full ? 180 : 90, e0 = full ? -90 : 0;
+    const ne0 = Math.ceil(span / de), na0 = Math.ceil(360 / da), cap = Math.max(3240, Math.min(60000, 1e7 / Math.max(1, res.mesh.halves.length))) * (full ? 2 : 1);
+    let ne = ne0, na = na0; if (ne * na > cap) { const q = Math.sqrt(ne * na / cap); ne = Math.max(full ? 90 : 45, Math.ceil(ne / q)); na = Math.max(72, Math.ceil(cap / ne)); }
+    de = span / ne; da = 360 / na;
+    const r = Math.PI / 180; let sum = 0, sh = 0, sv = 0;
     for (let i = 0; i < ne; i++) {
-      const e = (i + 0.5) * de; let ring = 0;
-      for (let j = 0; j < na; j++) ring += pat.gain(e, (j + 0.5) * da).tot;
-      sum += ring * Math.cos(e * r) * de * r * da * r;
+      const e = e0 + (i + 0.5) * de; let rh = 0, rv = 0;
+      // the theta field leans with the elevation: only cos(el) of it is vertical in space, the rest is horizontal
+      const c2 = Math.cos(e * r) ** 2;
+      for (let j = 0; j < na; j++) { const g = pat.gain(e, (j + 0.5) * da); rh += g.h + g.v * (1 - c2); rv += g.v * c2; }
+      const w = Math.cos(e * r) * de * r * da * r;
+      sum += (rh + rv) * w; sh += rh * w; sv += rv * w;
     }
-    return { ratio: sum / (4 * Math.PI), coarse: ne < ne0 || na < na0 };
+    return { ratio: sum / (4 * Math.PI), coarse: ne < ne0 || na < na0, h: sh + sv > 0 ? sh / (sh + sv) : null };
   }
-  function efficiency(res, pat, model) {
+  function efficiency(res, pat, model, wantHV) {
     const Pin = res.Pin, L = res.loss || { wire: 0, ins: 0, loads: [], lines: [] };
     const pl = L.loads.reduce((a, x) => a + x.P, 0), pt = L.lines.reduce((a, x) => a + x, 0);
     const lossed = L.wire + L.ins + pl + pt, rest = Pin - lossed;
     const gt = (model.ground || {}).type | 0;
-    let rad = rest, ground = 0, intRatio = null, coarse = false;
+    let rad = rest, ground = 0, intRatio = null, coarse = false, hShare = null;
+    // the sky integral, when it is needed for the ground loss, or for the H/V split of a single calculation
+    const sky = Pin > 0 && ((gt === 2 && !(res.mirrorMix && pat.ratio !== null)) || wantHV) ? radiatedRatio(res, pat, gt === 0) : null;
+    if (sky) hShare = sky.h;
     if (gt === 2 && Pin > 0) {
       // with mirror currents the answer is approximate anyway: reuse the power check the pattern already made
-      const q = res.mirrorMix && pat.ratio !== null ? { ratio: pat.ratio * pat.scale, coarse: false } : radiatedRatio(res, pat);
+      const q = res.mirrorMix && pat.ratio !== null ? { ratio: pat.ratio * pat.scale, coarse: false } : sky;
       intRatio = q.ratio; coarse = q.coarse;
       rad = Math.min(intRatio * Pin, rest);
       ground = Math.max(0, rest - rad);
     }
     const fr = x => (Pin > 0 ? x / Pin : 0);
     return { Pin, eff: fr(rad), rad: fr(rad), wire: fr(L.wire), ins: fr(L.ins), loads: L.loads.map(x => ({ pos: x.pos, f: fr(x.P), I: x.I, Z: x.Z, choke: x.choke })),
-      load: fr(pl), line: fr(pt), ground: fr(ground), approx: !!res.mirrorMix || coarse, coarse, realGround: gt === 2 };
+      load: fr(pl), line: fr(pt), ground: fr(ground), approx: !!res.mirrorMix || coarse, coarse, realGround: gt === 2, hShare };
   }
 
   function analyze(model, f, opts) {
@@ -1742,7 +1753,7 @@
     if (res.mirrorMix) res.warnings.push(capDb > 0
       ? 'Gain is approximate and was limited: the currents are solved over a perfect mirror while the pattern uses real-ground reflection. The pattern held ' + pat.ratio.toFixed(2) + ' times the input power, which is impossible, so all gains were lowered by ' + capDb.toFixed(1) + ' dB to make radiated power equal input power. The real gain is lower still, because the soil absorbs power. Impedance and SWR are those over the perfect mirror.'
       : 'Gain is approximate: the currents are solved over a perfect mirror while the pattern uses real-ground reflection, as MMANA-GAL does. Close to the ground this overstates gain.');
-    const eff = opts && opts.eff ? efficiency(res, pat, model) : null;
+    const eff = opts && opts.eff ? efficiency(res, pat, model, !!opts.hv) : null;
     // feed line from the radio: it starts after the balun of the first source; with several sources it is left out
     const tn = model.tuner && model.tuner.type ? model.tuner : null;
     let tuner = null, Zf = [s0.R, s0.X];

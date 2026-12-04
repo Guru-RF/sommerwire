@@ -494,6 +494,7 @@ footer a { color: var(--accent); }
         <div class="fld"><span id="elTitle">Elevation</span><div class="canvasbox polar"><canvas id="elPlot"></canvas></div></div>
       </div>
       <div class="legend" id="patLegend"></div>
+      <p class="hint" id="patPol"></p>
       <p class="hint">Scale: dB relative to the maximum, rings at −3, −6, −10, −20 and −30 dB. Azimuth 0° is the +X axis, counter-clockwise, matching the top view.</p>
     </div>
     <div class="card">
@@ -958,7 +959,7 @@ function tunPt(t) { return t && { eta: t.eta, at: t.at, type: t.type, ok: t.ok, 
 function feedPt(d) { return d && { R: d.R, X: d.X, swr: d.swr, eta: d.eta }; }
 function effPt(e) { return e && { rad: e.rad, ground: e.ground, cond: e.wire + e.ins, load: e.load, line: e.line, approx: e.approx }; }
 function pack(model, f) {
-  const a = MM.analyze(model, f, { eff: true });
+  const a = MM.analyze(model, f, { eff: true, hv: true });
   const r = a.res, g = model.ground.type;
   const segs = r.mesh.segs.map((s, i) => [s.p0[0], s.p0[1], s.p0[2], s.p1[0], s.p1[1], s.p1[2], r.segCur[i].mag]);
   const az = [], el = [];
@@ -1036,6 +1037,19 @@ function setStatus(kind, text) {
   $('#status').innerHTML = '<span class="pill ' + cls + '">' + lab + '</span><span></span>';
   $('#status span:last-child').textContent = text || '';
 }
+/* Polarization of the whole pattern: the share of the radiated power whose electric field is horizontal in space
+   (from the sky integral). 80 % or more reads Horizontal or Vertical, 60 to 80 % Mostly H or Mostly V, below Mixed. */
+function polLabel(r) {
+  const h = r.eff && r.eff.hShare;
+  if (h == null) return r.pol;
+  const v = 1 - h, big = Math.max(h, v), side = h >= v ? 'H' : 'V';
+  return big >= 0.8 ? (side === 'H' ? 'Horizontal' : 'Vertical') : big >= 0.6 ? 'Mostly ' + side : 'Mixed H+V';
+}
+function polTitle(r) {
+  const h = r.eff && r.eff.hShare;
+  if (h == null) return 'The larger field component toward maximum gain.';
+  return 'Of the radiated power, ' + fmt(100 * h, 0) + ' % has its electric field horizontal and ' + fmt(100 * (1 - h), 0) + ' % vertical (over the whole sky; toward the zenith even a "vertical" field component lies horizontal). Toward maximum gain the larger component is ' + (r.pol === 'Horizontal' ? 'horizontal' : 'vertical') + '.';
+}
 function swrClass(s) { return s <= 1.5 ? 'good' : s <= 2.5 ? 'warn' : 'bad'; }
 function renderReadout() {
   const r = S.last;
@@ -1063,7 +1077,9 @@ function renderReadout() {
   } else set('#roEff', '–');
   set('#roFB', r.ground === 0 && Math.abs(r.fb) < 0.05 ? fmt(r.fb, 1) + ' <small>dB</small>' : fmt(r.fb, 1) + ' <small>dB</small>');
   set('#roEl', fmt(r.el, 1) + '<small>°</small>');
-  set('#roPol', r.pol);
+  set('#roPol', polLabel(r));
+  $('#roPol').title = polTitle(r);
+  $('#patPol').textContent = r.eff && r.eff.hShare != null ? polTitle(r) : '';
 }
 
 /* ---------------- tables ---------------- */
@@ -1401,7 +1417,7 @@ $('#calcBtn').onclick = calculate;
 const GNAME = ['Free', 'Perfect', 'Real'];
 function renderResults() {
   $('#resTbl tbody').innerHTML = S.history.map((r, i) => '<tr class="' + (i === 0 ? 'latest' : '') + '"><td>' + (S.history.length - i) + '</td><td class="nm"></td><td>' + fmt(r.f, 3) + '</td><td>' + fmt(r.R, 2) + '</td><td>' + fmt(r.X, 2) + '</td><td>' + (r.swr < 100 ? fmt(r.swr, 2) : '> 99') +
-    '</td><td>' + (r.approx ? '≈ ' : '') + fmt(r.gain, 2) + '</td><td>' + (r.eff ? (r.eff.approx ? '≈ ' : '') + effPct(r.eff.rad) : '–') + '</td><td>' + (r.feed ? (r.feed.swr < 100 ? fmt(r.feed.swr, 2) : '> 99') : '–') + '</td><td>' + ((r.feed || r.xfmr || r.tuner) && r.eff ? (r.eff.approx ? '≈ ' : '') + effPct(r.eff.rad * chainOf(r).k) : '–') + '</td><td>' + fmt(r.fb, 2) + '</td><td>' + fmt(r.el, 1) + '</td><td>' + GNAME[r.ground] + '</td><td>' + (r.ground ? fmt(r.height, 1) : '–') + '</td><td>' + r.pol + '</td><td>' + r.N + '</td></tr>').join('');
+    '</td><td>' + (r.approx ? '≈ ' : '') + fmt(r.gain, 2) + '</td><td>' + (r.eff ? (r.eff.approx ? '≈ ' : '') + effPct(r.eff.rad) : '–') + '</td><td>' + (r.feed ? (r.feed.swr < 100 ? fmt(r.feed.swr, 2) : '> 99') : '–') + '</td><td>' + ((r.feed || r.xfmr || r.tuner) && r.eff ? (r.eff.approx ? '≈ ' : '') + effPct(r.eff.rad * chainOf(r).k) : '–') + '</td><td>' + fmt(r.fb, 2) + '</td><td>' + fmt(r.el, 1) + '</td><td>' + GNAME[r.ground] + '</td><td>' + (r.ground ? fmt(r.height, 1) : '–') + '</td><td>' + polLabel(r) + '</td><td>' + r.N + '</td></tr>').join('');
   $$('#resTbl td.nm').forEach((td, i) => td.textContent = S.history[i].name || '');
   const r = S.last;
   if (r && (r.sources.length > 1 || r.sources.some(s => s.ratio !== 1))) {
@@ -3034,7 +3050,7 @@ $('#closeDlg').onclick = () => $('#saveDlg').close();
 
 /* ---------------- boot ---------------- */
 // bump with every published change, so people can see which version their browser is showing
-const SW_VERSION = '1.12.0', SW_DATE = '2026-12-04';
+const SW_VERSION = '1.12.1', SW_DATE = '2026-12-04';
 $('#swVer').textContent = 'v' + SW_VERSION + ' · ' + SW_DATE; $('#swVerFoot').textContent = 'version ' + SW_VERSION + ' (' + SW_DATE + ')';
 startWorker().finally(() => {
   loadModel(clone(EXAMPLES[0]));

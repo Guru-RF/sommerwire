@@ -55,3 +55,14 @@ test('lossy transmission line: the line loss is accounted for', () => {
   assert.ok(eff.line > 0.1 && eff.line < 0.4, 'line loss ' + eff.line);
   assert.ok(Math.abs(sum(eff) - 1) < 1e-6);
 });
+
+test('whole-pattern polarization: share of radiated power with a horizontal field', () => {
+  const horiz = MM.analyze(dipole(), 14.05, { eff: true, hv: true }).eff.hShare;
+  assert.ok(horiz > 0.85 && horiz < 1, 'a horizontal dipole in free space is mostly horizontal: ' + horiz);
+  const vert = { wires: [{ x1: 0, y1: 0, z1: 0, x2: 0, y2: 0, z2: 5.2, r: 0.001, seg: 21 }], sources: [{ pos: 'w1b', mag: 1, phase: 0 }],
+    loads: [], material: 0, ground: { type: 1 } };
+  const v = MM.analyze(vert, 14.05, { eff: true, hv: true }).eff.hShare;
+  assert.ok(v < 0.3, 'a vertical over perfect ground is mostly vertical: ' + v);
+  // only asked for: a sweep point does not pay for the sky integral in free space
+  assert.equal(MM.analyze(dipole(), 14.05, { eff: true }).eff.hShare, null);
+});
