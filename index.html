@@ -381,6 +381,8 @@ footer a { color: var(--accent); }
             <label class="fld"><span>SC</span><input id="sSc" inputmode="decimal"></label>
           </div>
           <p class="hint">Segmentation of every wire in the model, buildings included: tapered segments run from λ/(SC·DM1) at wire ends to λ/DM2 in the middle (see the Help).</p>
+          <div class="row" style="align-items:center"><button type="button" class="ghost" id="segCheck" title="Calculate once more with every segment about half as long, and compare">Check segmentation</button></div>
+          <p class="hint" id="segCheckOut" hidden></p>
           <details class="tube" id="solvedMesh" hidden>
             <summary>Segments per wire in the last calculation</summary>
             <p class="hint" id="wireSegments"></p>
@@ -963,6 +965,8 @@ self.onmessage = (e) => {
       self.postMessage({ id, ok: true, data: pts });
     } else if (kind === 'res') {
       self.postMessage({ id, ok: true, data: MM.findResonance(model, f) });
+    } else if (kind === 'segcheck') {
+      self.postMessage({ id, ok: true, data: MM.segCheck(model, f) });
     }
   } catch (err) { self.postMessage({ id, ok: false, error: err.message || String(err) }); }
 };
@@ -1053,6 +1057,7 @@ function job(msg, onProgress, w) {
         for (const fi of msg.freqs) { const a = MM.analyze(msg.model, fi, { eff: true }); pts.push({ f: fi, R: a.R, X: a.X, swr: a.swr, gain: a.gain, fb: a.fb, el: a.el, approx: a.approx, eff: fallback.effPt(a.eff), feed: fallback.feedPt(a.feed), xf: a.xfmr && { eta: a.xfmr.eta }, tun: fallback.tunPt(a.tuner) }); }
         return resolve(pts);
       }
+      if (msg.kind === 'segcheck') return resolve(MM.segCheck(msg.model, msg.f));
       if (msg.kind === 'res') {
         return resolve(MM.findResonance(msg.model, msg.f));
       }
@@ -1262,6 +1267,7 @@ function renderChainNotes() {
   if (!many && f > 120 && (m.xfmr || hasChoke)) note('#xNote', true, 'The Fair-Rite ferrite data stop at 120 MHz; at ' + fmt(f, 1) + ' MHz the unun, balun or choke uses the 120 MHz values, so its loss and impedance are rough guesses.');
 }
 function changed(immediate, modelEdited = true) {
+  if (!$('#segCheckOut').hidden && !$('#segCheck').disabled) $('#segCheckOut').hidden = true;
   renderChainNotes();
   if (modelEdited) invalidateSweep();
   S.dirty = true;
@@ -1477,6 +1483,37 @@ async function calculate(opts) {
   }
 }
 $('#calcBtn').onclick = calculate;
+
+/* segmentation check: the same model with every segment about half as long (after an idea of Joeri Van Dooren, PR #26) */
+const JUNCTION_WARN = /^(Not joined|Joined only|Wire ends close|Wires crossing)/;
+function segCheckText(c) {
+  const a = c.base, b = c.fine, z = (R, X) => fmt(R, 1) + (X >= 0 ? ' + j' : ' − j') + fmt(Math.abs(X), 1);
+  const sg = x => (x >= 0 ? '+' : '−') + fmt(Math.abs(x), Math.abs(x) < 10 ? 2 : 1);
+  const dR = b.R - a.R, dX = b.X - a.X, rel = Math.hypot(dR, dX) / Math.max(Math.hypot(a.R, a.X), 10), dG = b.gain - a.gain;
+  const dE = a.eff != null && b.eff != null ? 100 * (b.eff - a.eff) : null;
+  let t = 'At ' + fmt(c.f, 3) + ' MHz, ' + a.nseg + ' → ' + b.nseg + ' segments (DM1 ' + +c.dm1.toFixed(1) + ', DM2 ' + +c.dm2.toFixed(1) + ', fixed counts doubled). Antenna terminals: ' +
+    z(a.R, a.X) + ' → ' + z(b.R, b.X) + ' Ω (R ' + sg(dR) + ', X ' + sg(dX) + ' Ω, ' + fmt(100 * rel, rel < 0.1 ? 1 : 0) + ' %). Gain ' + sg(dG) + ' dB' +
+    (dE !== null ? ', efficiency ' + sg(dE) + ' %' : '') + '. ';
+  t += rel < 0.02 && Math.abs(dG) < 0.1 && (dE === null || Math.abs(dE) < 1) ? 'Small changes: this segmentation is fine enough for these figures.'
+    : 'Noticeable changes: use the finer segmentation (DM1 ' + +c.dm1.toFixed(1) + ', DM2 ' + +c.dm2.toFixed(1) + '), and check again from there.';
+  const fitA = a.warnings.some(w => /^To stay within/.test(w)), fitB = b.warnings.some(w => /^To stay within/.test(w));
+  if (fitB && !fitA) t += ' The finer model needed long passive wires cut coarser to stay within the unknowns limit, so it is not finer everywhere.';
+  const jA = a.warnings.filter(w => JUNCTION_WARN.test(w)), jB = b.warnings.filter(w => JUNCTION_WARN.test(w));
+  const only = (x, y) => x.filter(w => !y.includes(w));
+  if (only(jA, jB).length || only(jB, jA).length) t += ' Junctions differ between the two: ' + only(jA, jB).map(w => 'now: ' + w.split('.')[0]).concat(only(jB, jA).map(w => 'finer: ' + w.split('.')[0])).join('; ') + '. Compare with care.';
+  return t;
+}
+$('#segCheck').onclick = async () => {
+  let model; try { model = numericModel(); } catch (e) { setStatus('err', e.message); return; }
+  const out = $('#segCheckOut'), btn = $('#segCheck'), key = JSON.stringify(model) + '@' + S.calcFreq;
+  out.hidden = false; out.textContent = 'Calculating with every segment about half as long…'; btn.disabled = true;
+  try {
+    const c = await job({ kind: 'segcheck', model, f: S.calcFreq });
+    let now = null; try { now = JSON.stringify(numericModel()) + '@' + S.calcFreq; } catch (e) { now = null; }
+    out.textContent = now === key ? segCheckText(c) : 'The model or the frequency changed during the check. Check again.';
+  } catch (e) { out.textContent = 'Check segmentation: ' + e.message; }
+  finally { btn.disabled = false; }
+};
 const GNAME = ['Free', 'Perfect', 'Real'];
 function renderResults() {
   $('#resTbl tbody').innerHTML = S.history.map((r, i) => '<tr class="' + (i === 0 ? 'latest' : '') + '"><td>' + (S.history.length - i) + '</td><td class="nm"></td><td>' + fmt(r.f, 3) + '</td><td>' + fmt(r.R, 2) + '</td><td>' + fmt(r.X, 2) + '</td><td>' + (r.swr < 100 ? fmt(r.swr, 2) : '> 99') +
@@ -3124,7 +3161,7 @@ $('#closeDlg').onclick = () => $('#saveDlg').close();
 
 /* ---------------- boot ---------------- */
 // bump with every published change, so people can see which version their browser is showing
-const SW_VERSION = '1.12.7', SW_DATE = '2026-12-04';
+const SW_VERSION = '1.12.8', SW_DATE = '2026-12-04';
 $('#swVer').textContent = 'v' + SW_VERSION + ' · ' + SW_DATE; $('#swVerFoot').textContent = 'version ' + SW_VERSION + ' (' + SW_DATE + ')';
 startWorker().finally(() => {
   loadModel(clone(EXAMPLES[0]));

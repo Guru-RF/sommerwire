@@ -1930,6 +1930,21 @@
     };
   }
 
+  /* ---------- segmentation check ----------
+     The same model with every segment about k times shorter: DM1 and DM2 times k, fixed Seg counts times k, taper
+     modes and SC kept. Comparing the two shows whether the segmentation is fine enough (after an idea of Joeri Van
+     Dooren, PR #26). Impedance at the antenna terminals, before balun, feed line and tuner. */
+  function finerModel(model, k = 2) {
+    const seg = Object.assign({ dm1: 400, dm2: 40, sc: 2, ec: 1 }, model.seg || {});
+    return Object.assign({}, model, { seg: Object.assign({}, seg, { dm1: seg.dm1 * k, dm2: seg.dm2 * k }),
+      wires: model.wires.map(w => (+w.seg > 0 ? Object.assign({}, w, { seg: Math.round(+w.seg * k) }) : w)) });
+  }
+  function segCheck(model, f) {
+    const pick = a => { const s = a.res.sources[0]; return { R: s.Rant, X: s.Xant, gain: a.gain, eff: a.eff ? a.eff.rad : null, nseg: a.res.mesh.segs.length, N: a.res.N, warnings: a.res.warnings }; };
+    const seg = Object.assign({ dm1: 400, dm2: 40 }, model.seg || {});
+    return { f, dm1: 2 * seg.dm1, dm2: 2 * seg.dm2, base: pick(analyze(model, f, { eff: true })), fine: pick(analyze(finerModel(model), f, { eff: true })) };
+  }
+
   /* ---------- MAA files ---------- */
   function parseMAA(text) {
     const lines = text.replace(/\r/g, '').split('\n');
@@ -2257,6 +2272,6 @@
     const sg = mesh.segs[loc.seg]; return loc.half % 2 ? sg.p1 : sg.p0;
   }
 
-  root.MM = { measuredZ, zfCheck, parseZTable, efficiency, tunerMatch, FERRITE, TOROIDS, CURIE, XFMR_PRESETS, ferriteMu, toroid, windingZ, xfmrAnalyze, xfmrRatio, coreRise, coreLimit, HTC, chokeZ, CABLES, cableLoss, cableFit, feedLine, feedOf, boomFraction, straightGroups, complexDepth, portPoint, evalExpr, buildMesh, solve, makePattern, analyze, parseMAA, toMAA, parsePos, MATERIALS, lambdaOf, dB, C0,
+  root.MM = { measuredZ, zfCheck, parseZTable, efficiency, tunerMatch, FERRITE, TOROIDS, CURIE, XFMR_PRESETS, ferriteMu, toroid, windingZ, xfmrAnalyze, xfmrRatio, coreRise, coreLimit, HTC, chokeZ, CABLES, cableLoss, cableFit, feedLine, feedOf, boomFraction, straightGroups, complexDepth, portPoint, evalExpr, buildMesh, solve, makePattern, analyze, finerModel, segCheck, parseMAA, toMAA, parsePos, MATERIALS, lambdaOf, dB, C0,
     varValue, applyVars, evalGoals, makeOptimizer, feedImpedance, findResonance };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
