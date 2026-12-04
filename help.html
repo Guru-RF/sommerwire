@@ -142,24 +142,51 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f
 </ul>
 
 <h3 id="h-calc">Calculate tab</h3>
-<p>The conditions are drawn as the system itself: a vertical line from the <b>antenna</b> (frequency, wire, boom and segmentation) through the <b>unun or balun</b> at the feed point, the <b>ground</b> below the antenna, the <b>feed line</b> to the shack and the <b>tuner</b>, down to the <b>radio</b> (SWR reference, transmit power and mode), each part with its symbol and its own settings. Segmentation (DM1, DM2, SC) sits with the antenna because it sets how every wire of the model is cut into segments, buildings included; <b>Recalculate on every edit</b>, a setting of the app itself, is next to the Conditions title.</p>
+<p>The conditions are drawn as the system itself: a vertical line from the <b>antenna</b> at the top through the <b>unun or balun</b> at the feed point, the <b>ground</b> below the antenna, the <b>feed line</b> to the shack and the <b>tuner</b>, down to the <b>radio</b>, each part with its symbol and its own settings. Below them the <b>Results</b> card collects what was calculated. This section follows the tab from top to bottom.</p>
+<p><b>Conditions</b></p>
+<ul>
+  <li><b>Recalculate on every edit</b>, next to the Conditions title, is a setting of the app itself: it keeps results current while you type.</li>
+</ul>
+<p><b>Antenna</b> · frequency, wire, boom and segmentation</p>
 <ul>
   <li><b>Frequency</b>: the calculation frequency (the design frequency on the Geometry tab only sets λ for the <code>R</code> constant and segmentation defaults).</li>
+  <li><b>Wire material</b>: lossless, copper, aluminium, iron (as MMANA, non-magnetic), galvanised steel (magnetic), stainless steel or brass, for the skin-effect loss of every wire.</li>
+  <li><b>Insulation</b>: the thickness of the wire's plastic jacket (0 for bare wire), its relative permittivity εr and loss tangent, and which wires have it (empty for all, or a list such as <code>1-3, 5</code>). Insulated wire resonates a few percent lower than bare wire of the same length; see <a href="#m-ins">Insulated wire</a>.</li>
+  <li><b>Boom correction</b>: for elements mounted through a metal boom, bonded or insulated, with the boom diameter and its axis; the boom is then left out of the model and the element lengths are taken as built. See <a href="#m-tube">Tube elements</a>.</li>
+  <li><b>DM1, DM2, SC</b>: segmentation density, as in MMANA-GAL. It sits with the antenna because it sets how every wire of the model is cut into segments, buildings included. <b>Check segmentation</b> calculates once more with every segment about half as long and compares, and <b>Segments per wire in the last calculation</b> shows how each wire was actually cut. See <a href="#m-seg">Segmentation</a>.</li>
+</ul>
+<p><b>Unun or balun</b> · at the feed point</p>
+<ul>
+  <li><b>Design</b>: <i>Ideal</i> uses the Balun ratio of the first source, lossless; or choose one of twelve designs (EFHW 49:1 and 64:1, 9:1, 4:1 Ruthroff and Guanella on FT82 to FT240 cores of 31, 43, 52 or 61 material), or <i>Your own…</i> with its core, material, turns, leakage inductance, winding capacitance and input capacitor under <b>Transformer details</b>. The designs are grouped by impedance ratio; pick one with the ratio the antenna is built for (a 4:1 for the EFOC29, a 49:1 for an EFHW). It replaces the Balun ratio of the first source, and if the two differ by more than a quarter Sommerwire warns, because the coax would then see a very different impedance; and its core, copper and line losses enter the efficiency. See <a href="#m-xfmr">Ununs, baluns and ferrite chokes</a>.</li>
+  <li><b>Ambient at the cores</b>: the air temperature around the cores (50 °C by default, for a closed box), for their heating.</li>
+</ul>
+<p><b>Ground</b> · below the antenna</p>
+<ul>
   <li><b>Ground</b>: free space, perfect ground, or real ground with relative permittivity εr and conductivity (mS/m). Typical values: average ground εr 13, 5 mS/m; poor/dry or city ground εr 5, 1 mS/m; very good/wet ground εr 20–30, 10–30 mS/m; sea water εr 81, 5000 mS/m.</li>
   <li><b>Add height</b> lifts the whole model, buildings included, above the ground.</li>
   <li><b>Impedance over real ground</b>: <b>Sommerfeld</b> (default; for wires above flat, uniform soil, at any height), <b>Complex image</b> (faster; close to Sommerfeld only above about 0.2 λ), or <b>Perfect mirror</b> (what MININEC and MMANA-GAL do). See <a href="#m-ground">Ground models</a>.</li>
-  <li><b>Wire material</b>: lossless, copper, aluminium, iron (as MMANA, non-magnetic), galvanised steel (magnetic), stainless steel or brass, for the skin-effect loss of every wire.</li>
-  <li><b>Boom correction</b>: for elements mounted through a metal boom, bonded or insulated, with the boom diameter and its axis; the boom is then left out of the model and the element lengths are taken as built. See <a href="#m-tube">Tube elements</a>.</li>
-  <li><b>Insulation</b>: the thickness of the wire's plastic jacket (0 for bare wire), its relative permittivity εr and loss tangent, and which wires have it (empty for all, or a list such as <code>1-3, 5</code>). Insulated wire resonates a few percent lower than bare wire of the same length; see <a href="#m-ins">Insulated wire</a>.</li>
-  <li><b>Feed line</b>: a coax cable from the library (or <i>Other cable…</i> with its own Z0, velocity factor and matched loss at 10 and 100 MHz from the datasheet) and its length. Editing a library cable's figures turns it into your own. The line runs from the radio to the first source, after its balun; a model with several sources (a phased array such as the 4-square) gives every source its own line of this cable and length, and the loss shown is for all of them together. A tuner and a real unun or balun work on a single source only, and the Calculate tab says so when they are left out. With a feed line, the readout strip shows the impedance and SWR at the radio and the efficiency of the whole system; the feed point values stay on the Calculate tab. <b>Transmit power</b> only turns the shares into watts. See <a href="#m-feed">Feed line</a>.</li>
-  <li><b>Unun or balun at the antenna</b>: <i>Ideal</i> uses the Balun ratio of the first source, lossless; or choose one of twelve designs (EFHW 49:1 and 64:1, 9:1, 4:1 Ruthroff and Guanella on FT82 to FT240 cores of 31, 43, 52 or 61 material), or <i>Your own…</i> with its core, material, turns, leakage inductance, winding capacitance and input capacitor. The designs are grouped by impedance ratio; pick one with the ratio the antenna is built for (a 4:1 for the EFOC29, a 49:1 for an EFHW). It replaces the Balun ratio of the first source, and if the two differ by more than a quarter Sommerwire warns, because the coax would then see a very different impedance; and its core, copper and line losses enter the efficiency. <b>Mode</b> (key down, FT8, CW, SSB) sets the average power that heats the cores, and <b>Ambient at the cores</b> the air temperature around them (50 °C by default, for a closed box). See <a href="#m-xfmr">Ununs, baluns and ferrite chokes</a>.</li>
-  <li><b>Tuner</b>: <i>Not modelled</i> (the default: shares are of the power the antenna system accepts), <i>None</i> (a 50 Ω radio straight into the line, so the reflected power is lost), an <i>ideal</i> lossless tuner, or an <i>L</i> or <i>T network</i> with the Q of its coil and capacitors and its largest coil and capacitor, <b>at the radio</b> or <b>at the antenna</b> (at the end of the feed line, before the unun or balun). With a tuner at the radio the readout strip shows the impedance and SWR the tuner has to match. See <a href="#m-tuner">Tuner</a>.</li>
-  <li><b>SWR reference</b>: the impedance of the feed line SWR is measured against (50 Ω, or 75 Ω for 75 Ω coax). For a balun or unun, set its ratio on the source (Balun n:1, for example 4 or 49) and keep the reference at the coax impedance; the EFOC29, OCF, sky-loop, LPDA and Beverage examples work that way; the EFHW-8010 uses a real 49:1 with losses instead.</li>
-  <li><b>DM1, DM2, SC</b>: segmentation density, as in MMANA-GAL (see <a href="#m-seg">Segmentation</a>).</li>
-  <li><b>Recalculate on every edit</b> keeps results current while you type.</li>
-  <li><b>Results</b> keeps one row per calculation so you can compare changes; <b>Clear list</b> empties it. Under it, <b>Where the power goes</b> splits the power at the feed point into radiated power and the losses in the wires, insulation, each load, the transmission lines and the ground.</li>
 </ul>
-
+<p><b>Feed line</b> · to the shack</p>
+<ul>
+  <li><b>Cable</b> and <b>Length</b>: a coax cable from the library (or <i>Other cable…</i> with its own Z0, velocity factor and matched loss at 10 and 100 MHz from the datasheet) and its length. Editing a library cable's figures turns it into your own. The line runs from the radio to the first source, after its balun; a model with several sources (a phased array such as the 4-square) gives every source its own line of this cable and length, and the loss shown is for all of them together. A tuner and a real unun or balun work on a single source only, and the Calculate tab says so when they are left out. With a feed line, the readout strip shows the impedance and SWR at the radio and the efficiency of the whole system; the feed point values stay on the Calculate tab. See <a href="#m-feed">Feed line</a>.</li>
+</ul>
+<p><b>Tuner</b> · at the radio or the antenna</p>
+<ul>
+  <li><b>Type</b>: <i>Not modelled</i> (the default: shares are of the power the antenna system accepts), <i>None</i> (a 50 Ω radio straight into the line, so the reflected power is lost), an <i>ideal</i> lossless tuner, or an <i>L</i> or <i>T network</i> with the Q of its coil and capacitors and its largest coil and capacitor, <b>at the radio</b> or <b>at the antenna</b> (at the end of the feed line, before the unun or balun). With a tuner at the radio the readout strip shows the impedance and SWR the tuner has to match. See <a href="#m-tuner">Tuner</a>.</li>
+</ul>
+<p><b>Radio</b> · reference, power and mode</p>
+<ul>
+  <li><b>SWR reference</b>: the impedance of the feed line SWR is measured against (50 Ω, or 75 Ω for 75 Ω coax). For a balun or unun, set its ratio on the source (Balun n:1, for example 4 or 49) and keep the reference at the coax impedance; the EFOC29, OCF, sky-loop, LPDA and Beverage examples work that way; the EFHW-8010 uses a real 49:1 with losses instead.</li>
+  <li><b>Transmit power</b> only turns the shares into watts.</li>
+  <li><b>Mode</b> (key down, FT8, CW, SSB) sets the average power that heats the cores of an unun, balun or ferrite choke.</li>
+</ul>
+<p><b>Results</b></p>
+<ul>
+  <li>The list keeps one row per calculation so you can compare changes; <b>Clear list</b> empties it.</li>
+  <li>With several sources, or a balun, a table gives every source its own impedance and SWR, and with several sources also the impedances between them and the voltages for chosen currents; see <i>Sources</i> under <a href="#h-geometry">Geometry tab</a>.</li>
+  <li><b>Where the power goes</b> splits the power at the feed point into radiated power and the losses in the wires, insulation, each load, the transmission lines and the ground.</li>
+  <li>With a real unun or balun, or a ferrite choke, the heating of each core at the transmit power and mode, and with a tuner the ratings of its parts; see <a href="#m-xfmr">Ununs, baluns and ferrite chokes</a>.</li>
+</ul>
 <h3 id="h-pattern">Far field tab</h3>
 <ul>
   <li>Azimuth and elevation plots in dB relative to the maximum (rings at −3, −6, −10, −20, −30 dB). The azimuth cut is at the elevation of maximum gain; the elevation cut is toward the azimuth of maximum gain.</li>
