@@ -283,13 +283,15 @@ test('docs: Koen first; the upstream changes named in README, Help and the foote
   for (const sha of ['eb1df17']) assert.match(first, new RegExp('commit/' + sha));
   assert.match(first, /IDs 61 to 65/); assert.match(first, /<code>\?embed=1<\/code> presentation is unchanged/);
   const footer = section('ON6URE Joeri Van Dooren · RF.Guru development', '</details>');
-  // in Joeri's list the item follows the four-port release (tests/four-port-docs.test.js), the current-phase release
-  // (tests/feed-current-phase.test.js) and the solved mesh readouts (tests/convergence-ui.test.js)
+  // in Joeri's list the item follows the steering readout release (tests/four-port-steer-docs.test.js), the four-port
+  // release (tests/four-port-docs.test.js), the current-phase release (tests/feed-current-phase.test.js) and the solved
+  // mesh readouts (tests/convergence-ui.test.js)
   const items = footer.split('<li>').slice(1).map(x => x.slice(0, x.indexOf('</li>')));
-  assert.match(items[0], /^Added an optional four-port drive study/, 'the four-port release first');
-  assert.match(items[1], /^Added the current phase of each source/, 'then the current-phase release');
-  assert.match(items[2], /readouts of the mesh Koen’s solver actually solved/, 'then the mesh readouts');
-  const item = items[3];
+  assert.match(items[0], /^Added a steering readout to the four-port drive study/, 'the steering readout release first');
+  assert.match(items[1], /^Added an optional four-port drive study/, 'then the four-port release');
+  assert.match(items[2], /^Added the current phase of each source/, 'then the current-phase release');
+  assert.match(items[3], /readouts of the mesh Koen’s solver actually solved/, 'then the mesh readouts');
+  const item = items[4];
   assert.match(item, /Koen’s upstream changes up to eb1df17/);
   assert.match(item, /href="help\.html#change-upstream-sync"/);
   assert.match(item, /compare\/0b99051ae5e9d55210973ea21f419c0da7783556\.\.\.eb1df17a1692713c21fd96f8b940c72fb79e7916/);

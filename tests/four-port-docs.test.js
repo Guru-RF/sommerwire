@@ -1,9 +1,10 @@
 // The release documents of the four-port drive study (fourport.js, fourport-ui.js; its own Help section is held by
-// tests/four-port.test.js): the README opening names it right after the byline, which names Koen first; the footer keeps
-// Koen's disclosure first, both collapsed, and its notices, and the first item of Joeri's list names the study; What
-// changed opens with its dated entry. Each says what the study is and is not: Koen's bundled 40 m four-square only, at
-// 7.1 MHz on the mesh of a normal calculation, opt-in, simulated, 0 V an ideal short, the base gaps as the plane, the
-// perfect mirror under the matrix.
+// tests/four-port.test.js): the README opening names it after the byline, which names Koen first, right after the
+// newer steering readout release (tests/four-port-steer-docs.test.js); the footer keeps Koen's disclosure first, both
+// collapsed, and its notices, and the item of Joeri's list after the steering readout names the study; in What changed
+// its dated entry follows the steering readout's. Each says what the study is and is not: Koen's bundled 40 m
+// four-square only, at 7.1 MHz on the mesh of a normal calculation, opt-in, simulated, 0 V an ideal short, the base gaps
+// as the plane, the perfect mirror under the matrix.
 //
 // The fork PR of this release does not exist while this is written, and no PR is cited before it does. The follow-up
 // after the merge (as #95 was for #94) sets FEATURE_PR to that PR's number, puts
@@ -29,15 +30,16 @@ const resolves = href => href === PR || (href.startsWith('help.html#') ? help.in
 const flat = s => s.replace(/\s+/g, ' ');
 const esc = s => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 
-test('README: Koen first, then the four-port study as the first release after the byline, with its limits and evidence', () => {
+test('README: Koen first, then the four-port study right after the steering readout release, with its limits and evidence', () => {
   const opening = readme.slice(0, readme.indexOf('## Features'));
   const koen = opening.indexOf('**ON9PK Koen Van den Heuvel**'), joeri = opening.indexOf('**[ON6URE](https://on6ure.be) Joeri Van Dooren**');
   assert.ok(koen > 0 && koen < joeri, 'Koen first in the byline');
   assert.match(opening, /Koen created Sommerwire with Claude Opus 5\.5 in November 2026 and maintains the\s+\[upstream project\]/);
-  const byline = opening.indexOf('[Upstream reports and outcomes]');
+  const byline = opening.indexOf('[Upstream reports and outcomes]'), steer = opening.indexOf('Koen\'s solver turns the currents of every solve into the radiation pattern');
   const at = opening.indexOf('Koen\'s bundled 40 m four-square'), next = opening.indexOf('Koen\'s solver already gives the complex current of every source');
-  assert.ok(byline > 0 && byline < at && at < next, 'right after the byline, before the current-phase release (tests/feed-current-phase.test.js)');
-  assert.match(opening.slice(byline, at), /^\[Upstream reports and outcomes\]\([^)\s]+\)\n\n$/, 'nothing between the byline and the release');
+  assert.ok(byline > 0 && byline < steer && steer < at && at < next, 'after the byline and the steering readout release (tests/four-port-steer-docs.test.js), before the current-phase release (tests/feed-current-phase.test.js)');
+  assert.match(opening.slice(byline, steer), /^\[Upstream reports and outcomes\]\([^)\s]+\)\n\n$/, 'the steering readout release right after the byline');
+  assert.match(opening.slice(steer, at), /^[^\n]+(?:\n[^\n]+)*\n\n$/, 'only the steering readout paragraph between the byline and this release');
   const para = opening.slice(at, next), text = flat(para);
   assert.match(text, /^Koen's bundled 40 m four-square feeds its four verticals[^]*his solver builds and factors one impedance matrix/, 'Koen’s example and solver first');
   assert.match(text, /Joeri added an opt-in \*\*four-port drive study\*\* for that example alone/);
@@ -60,7 +62,7 @@ test('README: Koen first, then the four-port study as the first release after th
   assert.match(readme.slice(readme.indexOf('## Repository layout'), readme.indexOf('## Acknowledgements')), /\nfourport\.js +the opt-in four-port drive study[^\n]*\(loaded by index\.html only, not by the MCP server\)\n/);
 });
 
-test('footer: Koen’s disclosure first, both collapsed, notices kept; the first item of Joeri’s list names the four-port study', () => {
+test('footer: Koen’s disclosure first, both collapsed, notices kept; the item of Joeri’s list after the steering readout names the four-port study', () => {
   const footer = html.slice(html.indexOf('<footer>'), html.indexOf('</footer>'));
   // the opening credit and the licence notices, as they were
   assert.match(footer, /This RF\.Guru edition of Sommerwire was made by <b><a href="https:\/\/www\.qrz\.com\/db\/ON9PK"[^>]*>ON9PK Koen Van den Heuvel<\/a><\/b> and\s+<b><a href="https:\/\/on6ure\.be\/"[^>]*>ON6URE Joeri Van Dooren<\/a><\/b>/);
@@ -69,12 +71,13 @@ test('footer: Koen’s disclosure first, both collapsed, notices kept; the first
   // the two disclosures, Koen's first, both closed until opened
   assert.deepEqual([...footer.matchAll(/<details([^>]*)>\s*<summary>([^<]*)<\/summary>/g)].map(m => m[1] + m[2]),
     ['ON9PK Koen Van den Heuvel · Original app and upstream maintenance', 'ON6URE Joeri Van Dooren · RF.Guru development and upstream review']);
-  // Joeri's: the study is the first item when it is opened
+  // Joeri's: the study is the second item when it is opened, after the steering readout (tests/four-port-steer-docs.test.js)
   const joeri = footer.slice(footer.indexOf('ON6URE Joeri Van Dooren · RF.Guru development'));
-  assert.match(joeri, /^ON6URE Joeri Van Dooren · RF\.Guru development and upstream review<\/summary>\s*<h2>Later work in the RF\.Guru edition<\/h2>\s*<ul>\s*<li>Added an optional four-port drive study/);
+  assert.match(joeri, /^ON6URE Joeri Van Dooren · RF\.Guru development and upstream review<\/summary>\s*<h2>Later work in the RF\.Guru edition<\/h2>\s*<ul>\s*<li>Added a steering readout to the four-port drive study/);
   const items = joeri.split('<li>').slice(1).map(x => x.split('</li>')[0]);
-  assert.match(items[1], /^Added the current phase of each source/, 'then the current-phase release (tests/feed-current-phase.test.js)');
-  const item = items[0], text = flat(item);
+  assert.match(items[1], /^Added an optional four-port drive study/, 'the four-port release second');
+  assert.match(items[2], /^Added the current phase of each source/, 'then the current-phase release (tests/feed-current-phase.test.js)');
+  const item = items[1], text = flat(item);
   for (const re of [/^Added an optional four-port drive study of Koen’s bundled 40 m four-square, for that example alone, at 7\.1 MHz and on the mesh of a normal calculation; every other model is refused before anything is solved\./,
     /<b>Run the study<\/b> takes the impedance matrix Koen’s solver builds, factors it once in a background worker/, /without solving again/,
     /A port at 0 V is an ideal short across its gap\./, /modelled base gaps with their 10 Ω loads, before any feed line or phasing network/,
@@ -89,10 +92,10 @@ test('footer: Koen’s disclosure first, both collapsed, notices kept; the first
   assert.doesNotMatch(item, /version \d/, 'no version');
 });
 
-test('Help: Koen first; What changed opens with the dated four-port entry, which cites no PR and states the limits', () => {
+test('Help: Koen first; in What changed the dated four-port entry follows the steering readout’s, cites no PR and states the limits', () => {
   assert.match(help, /<p>This RF\.Guru edition of Sommerwire was made by <b>ON9PK Koen Van den Heuvel<\/b> and <b><a href="https:\/\/on6ure\.be"[^>]*>ON6URE<\/a> Joeri Van Dooren<\/b>/);
   const changes = help.slice(help.indexOf('<h2 id="h-changes">'), help.indexOf('<h2 id="h-licence">'));
-  assert.match(changes, /^<h2 id="h-changes">What changed<\/h2>\n<p>[^\n]*<\/p>\n<h3 id="change-four-port">2026-12-03 · Four-port drive study of the 40 m four-square<\/h3>\n<ul>\n(?:  <li>[^\n]*<\/li>\n){5}<\/ul>\n<h3 id="change-current-phase">/);
+  assert.match(changes, /^<h2 id="h-changes">What changed<\/h2>\n<p>[^\n]*<\/p>\n<h3 id="change-four-port-steer">[^\n]*<\/h3>\n<ul>\n(?:  <li>[^\n]*<\/li>\n)+<\/ul>\n<h3 id="change-four-port">2026-12-03 · Four-port drive study of the 40 m four-square<\/h3>\n<ul>\n(?:  <li>[^\n]*<\/li>\n){5}<\/ul>\n<h3 id="change-current-phase">/);
   const entry = changes.slice(changes.indexOf('<h3 id="change-four-port">'), changes.indexOf('<h3 id="change-current-phase">'));
   for (const re of [/optional <b>Four-port drive study<\/b> after the mesh convergence check, for one model only: the bundled <b>4-square vertical array, 40 m<\/b> at a calculation frequency of exactly 7\.1 MHz/,
     /Press <b>Run the study<\/b>/, /factors it once and solves it for four drives, \+1 V across one base gap and 0 V across the other three/, /raw terminal admittance Y/,
