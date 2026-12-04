@@ -722,6 +722,80 @@
     return mesh;
   }
 
+  /* Junctions the geometry suggests but the mesh may not have (after Joeri Van Dooren, PR #24). Points join only where
+     they round to the same 0.01 mm, and a point inside a wire is a node only at some segment counts, so:
+     - a wire end lying on another wire is joined only if that wire has a node there;
+     - with automatic segmentation (Seg 0 or less) such a node moves with the frequency, so a join can open in a sweep;
+     - wire ends, or wires crossing, closer than their two radii (at least 1 mm) but not at the same point are not joined.
+     Checked on the mesh that is solved, so a join that coarsening removed is caught too. Wires generated from the same
+     kind of object (a house) are not checked against each other. Geometry cannot tell an intended gap or an insulated
+     crossing from a slip: the warnings name places to look. */
+  function junctionWarnings(mesh, model) {
+    const { segs, nodes, wireSegs } = mesh, wires = model.wires || [], nW = wireSegs.length, out = [];
+    if (nW > 3000) return out;
+    const gen = i => wires[i] && wires[i].obj != null;
+    const W = [];
+    for (let i = 0; i < nW; i++) {
+      const l = wireSegs[i]; if (!l.length) continue;
+      const a = segs[l[0]].p0, b = segs[l[l.length - 1]].p1, r = segs[l[0]].a, L = len(sub(b, a));
+      W.push({ i, a, b, r, L, n0: segs[l[0]].n0, n1: segs[l[l.length - 1]].n1, auto: !((wires[i] || {}).seg > 0),
+        lo: [0, 1, 2].map(k => Math.min(a[k], b[k]) - Math.max(r, 0.0005)), hi: [0, 1, 2].map(k => Math.max(a[k], b[k]) + Math.max(r, 0.0005)) });
+    }
+    // a centre node that a source or load keeps at every segmentation
+    const sure = new Set();
+    (model.sources || []).concat(model.loads || []).forEach(x => { const q = parsePos(x.pos); if (q && q.where === 'c') sure.add(q.wire); });
+    const on = (ni, w) => nodes[ni].inc.some(e => segs[e.seg].wire === w);
+    // two nodes joined through a short wire (a feed gap) are not a miss
+    const linked = (n0, n1, reach) => nodes[n0].inc.some(e => { const sg = segs[e.seg], m = sg.n0 === n0 ? sg.n1 : sg.n0; return sg.len <= reach && (m === n1 || nodes[m].inc.some(f => { const s2 = segs[f.seg]; return s2.len <= reach && (s2.n0 === n1 || s2.n1 === n1); })); });
+    const mm = d => (d * 1000 < 0.1 ? (d * 1000).toFixed(3) : (d * 1000).toFixed(2));
+    const xyz = q => [q[0], q[1], q[2] - (mesh.H || 0)].map(v => +(+v).toFixed(4)).join(', ');
+    const open = [], moving = [], near = [], cross = [], seenEnds = new Set();
+    const box = (A, B) => A.lo[0] <= B.hi[0] && B.lo[0] <= A.hi[0] && A.lo[1] <= B.hi[1] && B.lo[1] <= A.hi[1] && A.lo[2] <= B.hi[2] && B.lo[2] <= A.hi[2];
+    for (let x = 0; x < W.length; x++) for (let y = x + 1; y < W.length; y++) {
+      const A = W[x], B = W[y];
+      if ((gen(A.i) && gen(B.i)) || !box(A, B)) continue;
+      const thr = Math.max(A.r + B.r, 0.001);
+      // wire ends close to each other
+      for (const na of [A.n0, A.n1]) for (const nb of [B.n0, B.n1]) {
+        if (na === nb) continue;
+        const d = len(sub(nodes[na].p, nodes[nb].p)), k = Math.min(na, nb) + ',' + Math.max(na, nb);
+        if (d > thr || seenEnds.has(k) || linked(na, nb, thr)) continue;
+        seenEnds.add(k); near.push('w' + (A.i + 1) + (na === A.n0 ? 'b' : 'e') + ' and w' + (B.i + 1) + (nb === B.n0 ? 'b' : 'e') + ' (' + mm(d) + ' mm)');
+      }
+      // a wire end lying on the other wire, away from its ends
+      for (const [E, H] of [[A, B], [B, A]]) for (const ne of [E.n0, E.n1]) {
+        const q = nodes[ne].p, d = sub(H.b, H.a), t = dot(sub(q, H.a), d) / (H.L * H.L);
+        if (t * H.L <= thr || (1 - t) * H.L <= thr) continue;
+        const dist = len(sub(q, add(H.a, scl(d, t))));
+        if (dist > thr) continue;
+        const lab = 'w' + (E.i + 1) + (ne === E.n0 ? 'b' : 'e') + ' on w' + (H.i + 1);
+        if (!on(ne, H.i)) open.push(lab + ' (at ' + xyz(q) + ')');
+        else if (H.auto && !(sure.has(H.i) && Math.abs(t - 0.5) < 1e-6)) moving.push(lab);
+      }
+      // wires crossing away from their ends
+      const c = (() => {
+        const d1 = sub(A.b, A.a), d2 = sub(B.b, B.a), r0 = sub(A.a, B.a), a = dot(d1, d1), e = dot(d2, d2), b = dot(d1, d2), cc = dot(d1, r0), ff = dot(d2, r0), den = a * e - b * b;
+        if (den <= 1e-12 * a * e) return null;   // parallel: the close-wire check covers them
+        const sP = (b * ff - cc * e) / den, tQ = (a * ff - b * cc) / den;
+        if (sP * A.L <= thr || (1 - sP) * A.L <= thr || tQ * B.L <= thr || (1 - tQ) * B.L <= thr) return null;
+        const P = add(A.a, scl(d1, sP)), Q = add(B.a, scl(d2, tQ));
+        return { P, d: len(sub(P, Q)) };
+      })();
+      if (c && c.d <= thr) {
+        const shared = nodes.some((nd, ni) => len(sub(nd.p, c.P)) <= thr && on(ni, A.i) && on(ni, B.i));
+        const lab = 'w' + (A.i + 1) + ' × w' + (B.i + 1);
+        if (!shared) cross.push(lab + ' (at ' + xyz(c.P) + ')');
+        else if (A.auto || B.auto) moving.push(lab);
+      }
+    }
+    const few = a => a.slice(0, 6).join(', ') + (a.length > 6 ? ' and ' + (a.length - 6) + ' more' : '');
+    if (open.length) out.push('Not joined: ' + few(open) + '. A wire end that lies on another wire is joined only where that wire has a segment end, and here it has none, so the end is open, as if the wires did not touch. Split the other wire at that point (two wires meeting there); if they should not touch, move the end off the wire.');
+    if (moving.length) out.push('Joined only by chance of the segmentation: ' + few(moving) + '. The join falls on a segment end inside a wire with automatic segmentation (Seg 0 or less), which moves with the frequency, so at other frequencies, as in a sweep, the wires can come apart. Split the wire at that point, or give it a fixed segment count that keeps a segment end there.');
+    if (near.length) out.push('Wire ends close together but not joined: ' + few(near) + '. Points are joined only where their coordinates agree to 0.01 mm. If they should connect, give them the same coordinates; an intended gap needs no change.');
+    if (cross.length) out.push('Wires crossing without a junction: ' + few(cross) + '. They have no common segment end there, so they are not connected. If they should be, split both at the crossing; an insulated crossing should be modelled with the wires a little apart.');
+    return out;
+  }
+
   function checkGroundGeometry(model) {
     if (!model.ground || !(model.ground.type > 0)) return;
     const height = +model.ground.height || 0;
@@ -804,6 +878,7 @@
     model = applyBoom(model, f);
     const mesh = fitMesh(model, f);
     if (model._boomNotes) mesh.warnings.push(...model._boomNotes);
+    mesh.warnings.push(...junctionWarnings(mesh, model));
     const { segs, nodes, halves, bases, hasGround } = mesh;
     const N = bases.length;
     if (!segs.length) throw new Error('No wires defined.');
