@@ -960,11 +960,17 @@
 
     // lumped loads
     const loadsUsed = [];
-    (model.loads || []).forEach(ld => {
+    (model.loads || []).forEach((ld, li) => {
       const loc = locate(mesh, ld.pos); if (!loc) return;
       let zr, zi;
       if (ld.type === 1) { zr = +ld.R || 0; zi = +ld.X || 0; }
       else if (ld.type === 3) [zr, zi] = chokeZ(ld, f * 1e6);
+      else if (ld.type === 4) {
+        const label = 'Load ' + (li + 1) + ' (' + ld.pos + ')';
+        zfCheck(ld, label);
+        const m = measuredZ(ld, f); [zr, zi] = m.z;
+        if (m.out) mesh.warnings.push(label + ': ' + +f.toFixed(4) + ' MHz is outside its measured table (' + +ld.zf[0][0].toFixed(4) + (ld.zf.length > 1 ? '–' + +ld.zf[ld.zf.length - 1][0].toFixed(4) : '') + ' MHz). The nearest measured value is used; measured data is not extrapolated.');
+      }
       else {
         // coil: omega*L/Q in series with jwL, optionally across its own self-capacitance Cp;
         // capacitor: -j/(wC) with loss 1/(wC Qc) in series. Type 0 puts them in series, type 2 in parallel (trap).
@@ -1405,6 +1411,62 @@
   const coreRise = (P, surface) => (P > 0 ? P / (HTC * surface * 1e-4) : 0);
   // the average power a core can dissipate before it reaches its Curie temperature, at an ambient temperature
   const coreLimit = (surface, curie, amb) => Math.max(0, HTC * surface * 1e-4 * (curie - amb));
+  /* Measured Z(f) load: a table of [f MHz, R ohm, X ohm] rows, for example a choke or a matching unit measured with a
+     VNA. R and X are each linear in frequency between two rows; outside the table the nearest end row is held, and the
+     solve says so. The rows must be finite numbers with rising frequencies; a slightly negative measured R is held at 0
+     (a load cannot deliver power). The file format follows the 'Sommerwire ZF' lines of Joeri Van Dooren's edition. */
+  function zfCheck(ld, label) {
+    const t = ld.zf;
+    if (!Array.isArray(t) || !t.length) throw new Error(label + ' is a measured Z(f) load without a table: add one with the Table button in the Loads table.');
+    t.forEach((r, k) => {
+      if (!Array.isArray(r) || r.length !== 3 || !r.every(Number.isFinite)) throw new Error(label + ': row ' + (k + 1) + ' of its measured table must be three numbers, MHz, R and X.');
+      if (!(r[0] > 0)) throw new Error(label + ': row ' + (k + 1) + ' of its measured table has a frequency of ' + r[0] + ' MHz.');
+      if (k && !(r[0] > t[k - 1][0])) throw new Error(label + ': the frequencies of its measured table must rise (row ' + (k + 1) + ').');
+    });
+  }
+  // [R, X] at f MHz, and whether f lies outside the measured range
+  function measuredZ(ld, f) {
+    const t = ld.zf, n = t.length;
+    if (f <= t[0][0] || n === 1) return { z: [Math.max(0, t[0][1]), t[0][2]], out: f < t[0][0] * (1 - 1e-9) || (n === 1 && Math.abs(f - t[0][0]) > 1e-9 * f) };
+    if (f >= t[n - 1][0]) return { z: [Math.max(0, t[n - 1][1]), t[n - 1][2]], out: f > t[n - 1][0] * (1 + 1e-9) };
+    let k = 1; while (t[k][0] < f) k++;
+    const [f0, r0, x0] = t[k - 1], [f1, r1, x1] = t[k], u = (f - f0) / (f1 - f0);
+    return { z: [Math.max(0, r0 + u * (r1 - r0)), x0 + u * (x1 - x0)], out: false };
+  }
+  /* A Touchstone one-port (.s1p, or a .z1p of impedances) or plain rows of 'MHz R X' to a table of [f MHz, R, X].
+     Touchstone's option line ('# MHz S RI R 50') sets the frequency unit, S or Z, the number format (RI, MA, DB) and
+     the reference impedance; S11 becomes Z = Z0 (1 + S) / (1 - S). Plain rows: MHz, R, X separated by spaces, tabs,
+     commas or semicolons. */
+  function parseZTable(text) {
+    const lines = String(text).replace(/\r/g, '').split('\n');
+    let ts = null; const rows = [];
+    for (const raw of lines) {
+      const l = raw.replace(/!.*$/, '').trim(); if (!l) continue;
+      if (l[0] === '#') {
+        const w = l.slice(1).trim().toUpperCase().split(/\s+/);
+        ts = { unit: 1e9, par: 'S', fmt: 'MA', z0: 50 };
+        w.forEach((x, i) => {
+          if (['HZ', 'KHZ', 'MHZ', 'GHZ'].includes(x)) ts.unit = { HZ: 1, KHZ: 1e3, MHZ: 1e6, GHZ: 1e9 }[x];
+          else if (['S', 'Z', 'Y'].includes(x)) ts.par = x;
+          else if (['RI', 'MA', 'DB'].includes(x)) ts.fmt = x;
+          else if (x === 'R' && w[i + 1]) ts.z0 = +w[i + 1];
+        });
+        continue;
+      }
+      const v = l.split(/[\s,;]+/).map(Number);
+      if (v.length < 3 || !v.slice(0, 3).every(Number.isFinite)) throw new Error('This line is not three numbers: "' + raw.trim().slice(0, 60) + '".');
+      if (!ts) { rows.push([v[0], v[1], v[2]]); continue; }
+      let [a, b] = [v[1], v[2]];
+      if (ts.fmt === 'MA') { const ph = b * Math.PI / 180; [a, b] = [a * Math.cos(ph), a * Math.sin(ph)]; }
+      else if (ts.fmt === 'DB') { const m = Math.pow(10, a / 20), ph = b * Math.PI / 180; [a, b] = [m * Math.cos(ph), m * Math.sin(ph)]; }
+      // Touchstone 1.x: S against R; Z and Y normalised to R
+      const Z = ts.par === 'S' ? cmul([ts.z0, 0], cdiv([1 + a, b], [1 - a, -b])) : ts.par === 'Z' ? [a * ts.z0, b * ts.z0] : cinv([a / ts.z0, b / ts.z0]);
+      rows.push([v[0] * ts.unit / 1e6, Z[0], Z[1]]);
+    }
+    if (!rows.length) throw new Error('No measured rows found.');
+    rows.sort((x, y) => x[0] - y[0]);
+    return rows.filter((r, k) => !k || r[0] > rows[k - 1][0]);
+  }
   // ferrite choke on a wire: the winding impedance across its own capacitance
   function chokeZ(ld, fHz) {
     const core = toroid(ld.core, ld.mix, ld.stack), Zw = windingZ(core, Math.max(1, +ld.N || 1), fHz);
@@ -1796,8 +1858,10 @@
             model.objects.push({ type: 'house', x: +v[0] || 0, y: +v[1] || 0, len: +v[2] || 10, wid: +v[3] || 8, eave: +v[4] || 0, ridge: +v[5] || 0, rot: +v[6] || 0, roof: v[7] === 'metal' ? 'metal' : 'none', grid: +v[8] || 1, gutters: v[9] === 'metal' ? 'metal' : 'none', pipes: +v[10] || 0, rEarth: v[11] !== undefined ? +v[11] || 0 : 50 });
             return;
           }
-          const ex = /^\s*Sommerwire (SRC|LOAD|INS|MAT|BOOM|FEED|CHOKE|XFMR|DUTY|TUNER):\s*(.*)$/i.exec(line);
-          if (ex) { extra.push([ex[1].toUpperCase(), ex[2].split(/[,\t]+/).map(x => x.trim())]); return; }
+          const zp = /^\s*Sommerwire ZFPLANE:\s*([^,]*)(?:,(.*))?$/i.exec(line);
+          if (zp) { extra.push(['ZFPLANE', [zp[1].trim(), (zp[2] || '').trim()], line]); return; }
+          const ex = /^\s*Sommerwire (SRC|LOAD|INS|MAT|BOOM|FEED|CHOKE|XFMR|DUTY|TUNER|ZF):\s*(.*)$/i.exec(line);
+          if (ex) { extra.push([ex[1].toUpperCase(), ex[2].split(/[,\t]+/).map(x => x.trim()), line]); return; }
           const mm = /^\s*(?:Sommerwire|WireModel) TL:\s*(.*)$/i.exec(line);
           if (!mm) { keep.push(line); return; }
           const v = mm[1].split(/[,\t]+/).map(x => x.trim());
@@ -1805,7 +1869,7 @@
         });
         model.comment = keep.join('\n').trim();
         // Sommerwire extensions that MMANA's own sections have no room for
-        extra.forEach(([kind, v]) => {
+        extra.forEach(([kind, v, raw]) => {
           if (kind === 'SRC') { const s = model.sources[(+v[0] || 0) - 1]; if (s) s.ratio = +v[1] > 0 ? +v[1] : 1; }
           else if (kind === 'LOAD') { const d = model.loads[(+v[0] || 0) - 1]; if (d) { d.Qc = +v[1] || 0; d.Cp = +v[2] || 0; } }
           else if (kind === 'INS') model.ins = { t: +v[0] || 0, er: +v[1] || 1, tand: +v[2] || 0, wires: v.slice(3).join(',') };
@@ -1813,6 +1877,13 @@
           else if (kind === 'FEED') {
             const c = CABLES.find(x => x.id === v[0]);
             model.feed = Object.assign(model.feed || {}, { cable: v[0] || 'custom', len: +v[1] || 0, z0: +v[2] || (c ? c.z0 : 50), vf: +v[3] || (c ? c.vf : 0.66), k1: +v[4] || 0, k2: +v[5] || 0, custom: !c || v[6] === 'custom', pw: maaWatts(v[7]) ?? 100 });
+          }
+          else if (kind === 'ZF' || kind === 'ZFPLANE') {
+            // a measured table belongs to an R + jX row of this file; a line that names anything else is kept as text
+            const d = model.loads[(parseInt(v[0], 10) || 0) - 1];
+            if (!d || (d.type !== 1 && d.type !== 4)) { model.comment = (model.comment ? model.comment + '\n' : '') + raw; return; }
+            if (kind === 'ZF') { const r = v.slice(1, 4).map(Number); if (r.length === 3 && r.every(Number.isFinite)) { d.type = 4; (d.zf = d.zf || []).push(r); } }
+            else if (v[1]) d.plane = v[1];
           }
           else if (kind === 'CHOKE') {
             const d = model.loads[(+v[0] || 0) - 1];
@@ -1849,6 +1920,7 @@
     L.push('*** Load ***', model.loads.length + ',\t1');
     model.loads.forEach(d => {
       if (+d.type === 3) { const z = chokeZ(d, (+model.freq || 14) * 1e6); L.push(d.pos + ',\t1,\t' + +z[0].toFixed(3) + ',\t' + +z[1].toFixed(3)); return; }
+      if (+d.type === 4 && Array.isArray(d.zf) && d.zf.length) { const z = measuredZ(d, +model.freq || 14).z; L.push(d.pos + ',\t1,\t' + +z[0].toFixed(3) + ',\t' + +z[1].toFixed(3)); return; }
       L.push(d.type === 1 ? d.pos + ',\t1,\t' + d.R + ',\t' + d.X : d.pos + ',\t' + (d.type === 2 ? 2 : 0) + ',\t' + d.L + ',\t' + d.C + ',\t' + (d.Q || 0));
     });
     L.push('*** Segmentation ***', [model.seg.dm1, model.seg.dm2, model.seg.sc, model.seg.ec].join(',\t'));
@@ -1861,6 +1933,12 @@
     model.sources.forEach((s, i) => { if (+s.ratio > 0 && +s.ratio !== 1) ext.push('Sommerwire SRC: ' + (i + 1) + ', ' + +s.ratio); });
     model.loads.forEach((d, i) => { if (d.type !== 1 && (+d.Qc > 0 || +d.Cp > 0)) ext.push('Sommerwire LOAD: ' + (i + 1) + ', ' + (+d.Qc || 0) + ', ' + (+d.Cp || 0)); });
     const bm = model.boom; if (bm && +bm.d > 0 && (bm.mount === 'bonded' || bm.mount === 'insulated')) ext.push('Sommerwire BOOM: ' + [+bm.d, bm.mount, bm.axis || 'x'].join(', '));
+    model.loads.forEach((d, i) => {
+      if (+d.type !== 4 || !Array.isArray(d.zf)) return;
+      d.zf.forEach(r => ext.push('Sommerwire ZF: ' + (i + 1) + ', ' + r.map(v => +(+v).toPrecision(10)).join(', ')));
+      const plane = String(d.plane || '').replace(/\s*[\r\n]+\s*/g, ' ').trim();
+      if (plane) ext.push('Sommerwire ZFPLANE: ' + (i + 1) + ', ' + plane);
+    });
     model.loads.forEach((d, i) => { if (+d.type === 3) ext.push('Sommerwire CHOKE: ' + [i + 1, d.core || 'FT240', d.mix || '31', +d.stack || 1, +d.N || 12, +d.Cs >= 0 ? +d.Cs : 3].join(', ')); });
     const xm = model.xfmr; if (xm && xm.topo) ext.push('Sommerwire XFMR: ' + [xm.topo, xm.core, xm.mix, +xm.stack || 1, +xm.Np || 0, +xm.Ns || 0, +xm.N || 0, +xm.lleak || 0, +xm.cs || 0, String(xm.ccomp).trim().toLowerCase() === 'auto' ? 'auto' : +xm.ccomp || 0, +xm.wire || 1, +xm.z0 || 50, +xm.vf || 0.7, +xm.lineLoss || 0, +xm.len || 0].join(', ') + ', ' + String(xm.id || '').replace(/,/g, ';'));
     const tu = model.tuner; if (tu && tu.type) ext.push('Sommerwire TUNER: ' + [tu.type, tu.at === 'antenna' ? 'antenna' : 'radio', +tu.qL || 0, +tu.qC || 0, +tu.cmax || 0, +tu.lmax || 0].join(', '));
@@ -2048,6 +2126,6 @@
     const sg = mesh.segs[loc.seg]; return loc.half % 2 ? sg.p1 : sg.p0;
   }
 
-  root.MM = { efficiency, tunerMatch, FERRITE, TOROIDS, CURIE, XFMR_PRESETS, ferriteMu, toroid, windingZ, xfmrAnalyze, xfmrRatio, coreRise, coreLimit, HTC, chokeZ, CABLES, cableLoss, cableFit, feedLine, feedOf, boomFraction, straightGroups, complexDepth, portPoint, evalExpr, buildMesh, solve, makePattern, analyze, parseMAA, toMAA, parsePos, MATERIALS, lambdaOf, dB, C0,
+  root.MM = { measuredZ, zfCheck, parseZTable, efficiency, tunerMatch, FERRITE, TOROIDS, CURIE, XFMR_PRESETS, ferriteMu, toroid, windingZ, xfmrAnalyze, xfmrRatio, coreRise, coreLimit, HTC, chokeZ, CABLES, cableLoss, cableFit, feedLine, feedOf, boomFraction, straightGroups, complexDepth, portPoint, evalExpr, buildMesh, solve, makePattern, analyze, parseMAA, toMAA, parsePos, MATERIALS, lambdaOf, dB, C0,
     varValue, applyVars, evalGoals, makeOptimizer, feedImpedance, findResonance };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

@@ -287,8 +287,8 @@ footer a { color: var(--accent); }
       </div>
       <div class="card">
         <div class="row" style="justify-content:space-between;align-items:center"><h2>Loads</h2><button type="button" id="addLoad">Add load</button></div>
-        <p class="hint">Series L/C, a parallel L/C trap, a fixed R + jX, or a ferrite choke (put it on the wire that stands for the outside of a coax shield: its impedance follows from the core, the material and the turns, and its loss shows up in the power breakdown). Leave L or C at 0 to leave it out. Q is the coil's, Q C the capacitor's (empty = lossless); Cp is the coil's own self-capacitance, across the coil.</p>
-        <div class="tscroll"><table id="loadTbl"><thead><tr><th>#</th><th>Position</th><th>Type</th><th>Ferrite choke: core, material, stacked, turns, Cs pF</th><th>L µH</th><th>C pF</th><th>Q</th><th>Q C</th><th>Cp pF</th><th>R Ω</th><th>X Ω</th><th></th></tr></thead><tbody></tbody></table></div>
+        <p class="hint">Series L/C, a parallel L/C trap, a fixed R + jX, a measured impedance table (from a VNA: paste rows or import a Touchstone .s1p file), or a ferrite choke (put it on the wire that stands for the outside of a coax shield: its impedance follows from the core, the material and the turns, and its loss shows up in the power breakdown). Leave L or C at 0 to leave it out. Q is the coil's, Q C the capacitor's (empty = lossless); Cp is the coil's own self-capacitance, across the coil.</p>
+        <div class="tscroll"><table id="loadTbl"><thead><tr><th>#</th><th>Position</th><th>Type</th><th>Ferrite choke (core, material, stacked, turns, Cs pF) or measured table</th><th>L µH</th><th>C pF</th><th>Q</th><th>Q C</th><th>Cp pF</th><th>R Ω</th><th>X Ω</th><th></th></tr></thead><tbody></tbody></table></div>
       </div>
     </div>
     <div class="card">
@@ -611,6 +611,20 @@ footer a { color: var(--accent); }
   </form>
 </dialog>
 
+<dialog id="zfDlg">
+  <form method="dialog" style="display:grid;gap:10px" id="zfForm">
+    <h2 style="margin:0;font-family:var(--f-display);font-size:16px">Measured impedance table <small id="zfWhich" style="font-weight:400;color:var(--muted)"></small></h2>
+    <p class="hint" style="margin:0;color:var(--muted)">One row per frequency: MHz, R (Ω), X (Ω), separated by spaces, tabs or commas. Or import a Touchstone one-port file (.s1p) from a nanoVNA or other VNA: S11 is converted to impedance with the file's reference impedance. Between rows R and X are interpolated; outside the table the nearest row is held and Sommerwire warns.</p>
+    <textarea id="zfTxt" spellcheck="false" placeholder="7.000  412.5  -48.2&#10;7.100  420.1  -44.0&#10;7.200  431.7  -39.9" style="height:220px"></textarea>
+    <div class="row">
+      <label class="fld"><span>Import a file (.s1p, .z1p, .csv, .txt)</span><input type="file" id="zfFile" accept=".s1p,.S1P,.z1p,.csv,.txt" style="width:auto"></label>
+      <label class="fld" style="flex:1 1 16em"><span>Where it was measured (optional)</span><input id="zfPlane" class="wide" spellcheck="false" autocomplete="off" placeholder="for example: at the choke's terminals, 30 cm leads"></label>
+    </div>
+    <p class="hint" id="zfMsg" style="margin:0"></p>
+    <div class="row" style="justify-content:flex-end"><button type="button" class="primary" id="zfOk">Use this table</button><button type="submit" value="cancel" formnovalidate>Cancel</button></div>
+  </form>
+</dialog>
+
 <dialog id="saveDlg">
   <div style="display:grid;gap:10px">
     <h2 style="margin:0;font-family:var(--f-display);font-size:16px">Save .maa</h2>
@@ -897,7 +911,8 @@ function numericModel() {
   if (bad >= 0) throw new Error('Wire ' + (bad + 1) + ' has a value that is not a number or valid expression.');
   return { name: m.name, freq: +m.freq, wires, sources: m.sources.map(s => ({ pos: s.pos, phase: +s.phase || 0, mag: s.mag === '' ? 1 : +s.mag, ratio: +s.ratio > 0 ? +s.ratio : 1 })),
     loads: m.loads.map(l => ({ pos: l.pos, type: +l.type | 0, L: +l.L || 0, C: +l.C || 0, Q: +l.Q || 0, Qc: +l.Qc || 0, Cp: +l.Cp || 0, R: +l.R || 0, X: +l.X || 0,
-      core: l.core || 'FT240', mix: l.mix || '31', stack: +l.stack || 1, N: +l.N || 12, Cs: +l.Cs >= 0 ? +l.Cs : 3 })).concat(objLoads),
+      core: l.core || 'FT240', mix: l.mix || '31', stack: +l.stack || 1, N: +l.N || 12, Cs: +l.Cs >= 0 ? +l.Cs : 3,
+      zf: +l.type === 4 && Array.isArray(l.zf) ? l.zf.map(r => r.map(Number)) : undefined, plane: l.plane })).concat(objLoads),
     xfmr: m.xfmr && m.xfmr.topo ? xfmrNumeric(m.xfmr) : null,
     tuner: m.tuner && m.tuner.type ? { type: m.tuner.type, at: m.tuner.at === 'antenna' ? 'antenna' : 'radio', qL: +m.tuner.qL || 0, qC: +m.tuner.qC || 0, cmax: +m.tuner.cmax || 0, lmax: +m.tuner.lmax || 0 } : null,
     tls: (m.tls || []).map(t => { const L = MM.evalExpr(t.len, lam); return { p1: t.p1, p2: t.p2, z0: +t.z0 || 50, vf: +t.vf || 1, len: Number.isFinite(L) && L > 0 ? L : '', rev: !!t.rev, loss: +t.loss > 0 ? +t.loss : 0, lossF: +t.lossF > 0 ? +t.lossF : 0 }; }),
@@ -1056,11 +1071,40 @@ const WCOLS = ['x1', 'y1', 'z1', 'x2', 'y2', 'z2', 'r', 'seg'];
 function cellInput(val, attrs) { return '<input ' + attrs + ' value="' + String(val ?? '').replace(/"/g, '&quot;') + '" spellcheck="false" autocomplete="off">'; }
 // the choke columns of a load row: only a ferrite choke uses them
 function chokeCells(l, i) {
+  if (l.type == 4) {
+    const t = Array.isArray(l.zf) ? l.zf : [];
+    return '<button type="button" class="ghost zfbtn" data-zf="' + i + '">' + (t.length ? 'Table: ' + t.length + ' row' + (t.length > 1 ? 's' : '') + ', ' + fmt(t[0][0], 3) + (t.length > 1 ? '–' + fmt(t[t.length - 1][0], 3) : '') + ' MHz' : 'Add a measured table…') + '</button>';
+  }
   const off = l.type == 3 ? '' : ' disabled', a = c => 'id="l' + i + c + '" data-t="l" data-i="' + i + '" data-c="' + c + '"' + off;
   return '<select ' + a('core') + '>' + Object.keys(MM.TOROIDS).map(c => '<option' + ((l.core || 'FT240') === c ? ' selected' : '') + '>' + c + '</option>').join('') + '</select>' +
     '<select ' + a('mix') + '>' + Object.keys(MM.FERRITE).map(m => '<option' + ((l.mix || '31') === m ? ' selected' : '') + '>' + m + '</option>').join('') + '</select>' +
     cellInput(l.stack ?? 1, a('stack') + ' title="Cores stacked"') + cellInput(l.N ?? 12, a('N') + ' title="Turns"') + cellInput(l.Cs ?? 3, a('Cs') + ' title="Winding capacitance, pF"');
 }
+/* measured Z(f) table of a load: paste rows or import a Touchstone file */
+let zfLoad = -1;
+const zfText = t => t.map(r => r.map(v => +(+v).toPrecision(8)).join('\t')).join('\n');
+function openZf(i) {
+  zfLoad = i; const l = S.model.loads[i];
+  $('#zfWhich').textContent = 'load ' + (i + 1) + ' at ' + l.pos;
+  $('#zfTxt').value = Array.isArray(l.zf) ? zfText(l.zf) : ''; $('#zfPlane').value = l.plane || ''; $('#zfMsg').textContent = ''; $('#zfFile').value = '';
+  $('#zfDlg').showModal();
+}
+document.addEventListener('click', e => { const b = e.target.closest('.zfbtn'); if (b) openZf(+b.dataset.zf); });
+$('#zfFile').onchange = async e => {
+  const file = e.target.files[0]; if (!file) return;
+  try { const t = MM.parseZTable(await file.text()); $('#zfTxt').value = zfText(t); $('#zfMsg').textContent = file.name + ': ' + t.length + ' rows, ' + fmt(t[0][0], 3) + '–' + fmt(t[t.length - 1][0], 3) + ' MHz.'; }
+  catch (err) { $('#zfMsg').textContent = file.name + ': ' + err.message; }
+};
+$('#zfOk').onclick = () => {
+  let t;
+  try { t = MM.parseZTable($('#zfTxt').value); MM.zfCheck({ zf: t }, 'The table'); }
+  catch (err) { $('#zfMsg').textContent = err.message; return; }
+  const neg = t.filter(r => r[1] < 0).length;
+  pushUndo();
+  const l = S.model.loads[zfLoad]; l.type = 4; l.zf = t; l.plane = $('#zfPlane').value.trim();
+  $('#zfDlg').close(); renderTables(); changed();
+  if (neg) setStatus('stale', neg + ' row' + (neg > 1 ? 's have' : ' has') + ' a negative R; a load cannot deliver power, so R is held at 0 there.');
+};
 function renderTables() {
   const m = S.model;
   $('#wireTbl tbody').innerHTML = m.wires.map((w, i) => '<tr><td class="n">' + (i + 1) + '</td>' +
@@ -1071,9 +1115,9 @@ function renderTables() {
     '<td class="x"><button type="button" data-del="s" data-i="' + i + '" aria-label="Delete source">×</button></td></tr>').join('');
   $('#loadTbl tbody').innerHTML = m.loads.map((l, i) => '<tr><td class="n">' + (i + 1) + '</td>' +
     '<td>' + cellInput(l.pos, 'id="l' + i + 'pos" data-t="l" data-i="' + i + '" data-c="pos"') + '</td>' +
-    '<td><select id="l' + i + 'type" data-t="l" data-i="' + i + '" data-c="type"><option value="0"' + (l.type == 0 ? ' selected' : '') + '>Series L / C</option><option value="2"' + (l.type == 2 ? ' selected' : '') + '>Parallel L / C (trap)</option><option value="1"' + (l.type == 1 ? ' selected' : '') + '>R + jX</option><option value="3"' + (l.type == 3 ? ' selected' : '') + '>Ferrite choke</option></select></td>' +
+    '<td><select id="l' + i + 'type" data-t="l" data-i="' + i + '" data-c="type"><option value="0"' + (l.type == 0 ? ' selected' : '') + '>Series L / C</option><option value="2"' + (l.type == 2 ? ' selected' : '') + '>Parallel L / C (trap)</option><option value="1"' + (l.type == 1 ? ' selected' : '') + '>R + jX</option><option value="3"' + (l.type == 3 ? ' selected' : '') + '>Ferrite choke</option><option value="4"' + (l.type == 4 ? ' selected' : '') + '>Measured Z(f)</option></select></td>' +
     '<td class="choke">' + chokeCells(l, i) + '</td>' +
-    ['L', 'C', 'Q', 'Qc', 'Cp', 'R', 'X'].map(c => '<td>' + cellInput(l[c], 'id="l' + i + c + '" data-t="l" data-i="' + i + '" data-c="' + c + '"' + (l.type == 3 || (l.type == 1) === ['L', 'C', 'Q', 'Qc', 'Cp'].includes(c) ? ' disabled' : '')) + '</td>').join('') +
+    ['L', 'C', 'Q', 'Qc', 'Cp', 'R', 'X'].map(c => '<td>' + cellInput(l[c], 'id="l' + i + c + '" data-t="l" data-i="' + i + '" data-c="' + c + '"' + (l.type == 3 || l.type == 4 || (l.type == 1) === ['L', 'C', 'Q', 'Qc', 'Cp'].includes(c) ? ' disabled' : '')) + '</td>').join('') +
     '<td class="x"><button type="button" data-del="l" data-i="' + i + '" aria-label="Delete load">×</button></td></tr>').join('');
   $('#objTbl tbody').innerHTML = (m.objects || []).map((o, i) => '<tr><td class="n">' + (i + 1) + '</td>' +
     ['x', 'y', 'len', 'wid', 'eave', 'ridge', 'rot'].map(c => '<td>' + cellInput(o[c], 'id="o' + i + c + '" data-t="o" data-i="' + i + '" data-c="' + c + '"') + '</td>').join('') +
@@ -1156,7 +1200,7 @@ document.addEventListener('input', e => {
   const i = +t.dataset.i, c = t.dataset.c;
   const arr = { w: S.model.wires, s: S.model.sources, l: S.model.loads, t: S.model.tls, o: S.model.objects }[t.dataset.t];
   arr[i][c] = t.type === 'checkbox' ? t.checked : t.value;
-  if (t.dataset.t === 'l' && c === 'type') { arr[i].type = +t.value; renderTables(); }
+  if (t.dataset.t === 'l' && c === 'type') { arr[i].type = +t.value; renderTables(); if (arr[i].type === 4 && !(Array.isArray(arr[i].zf) && arr[i].zf.length)) openZf(i); }
   if (t.dataset.t === 's' && c === 'ratio' && i === 0) renderXfmrFields();
   changed();
 });
@@ -2990,7 +3034,7 @@ $('#closeDlg').onclick = () => $('#saveDlg').close();
 
 /* ---------------- boot ---------------- */
 // bump with every published change, so people can see which version their browser is showing
-const SW_VERSION = '1.11.7', SW_DATE = '2026-12-04';
+const SW_VERSION = '1.12.0', SW_DATE = '2026-12-04';
 $('#swVer').textContent = 'v' + SW_VERSION + ' · ' + SW_DATE; $('#swVerFoot').textContent = 'version ' + SW_VERSION + ' (' + SW_DATE + ')';
 startWorker().finally(() => {
   loadModel(clone(EXAMPLES[0]));
