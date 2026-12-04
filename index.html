@@ -121,6 +121,7 @@ td input, td select { width: 100%; min-width: 5.6em; border: 0; background: tran
 td input:focus { background: var(--sel); outline: none; }
 td input.bad { color: var(--bad); text-decoration: underline wavy; }
 td input:disabled { color: var(--muted); opacity: 0.45; }
+td input.fromx:disabled { color: var(--accent); opacity: 1; }
 td input[type="checkbox"] { width: auto; min-width: 0; margin: 0 10px; }
 td.x { width: 2em; }
 td.x button { border: 0; background: none; color: var(--muted); padding: 4px 8px; }
@@ -293,8 +294,9 @@ footer a { color: var(--accent); }
     <div class="grid2">
       <div class="card">
         <div class="row" style="justify-content:space-between;align-items:center"><h2>Sources</h2><button type="button" id="addSrc">Add source</button></div>
-        <p class="hint">Position <span class="mono">w1c</span> = wire 1 centre, <span class="mono">w1b</span> = begin, <span class="mono">w1e</span> = end. Voltage sources. Balun n:1 puts an ideal transformer at the feed point (4 for a 4:1 unun, 49 for an EFHW's 49:1): the impedance and SWR are then those the feed line sees.</p>
+        <p class="hint">Position <span class="mono">w1c</span> = wire 1 centre, <span class="mono">w1b</span> = begin, <span class="mono">w1e</span> = end. Voltage sources. Balun n:1 puts an ideal transformer at the feed point (4 for a 4:1 unun, 49 for an EFHW's 49:1): the impedance and SWR are then those the feed line sees. For a real one with core and copper loss, choose a design under <i>Unun or balun</i> on the Calculate tab; it then sets this ratio.</p>
         <div class="tscroll"><table id="srcTbl"><thead><tr><th>#</th><th>Position</th><th>Phase °</th><th>Volts</th><th>Balun n:1</th><th></th></tr></thead><tbody></tbody></table></div>
+        <p class="hint" id="srcXfmr" hidden></p>
       </div>
       <div class="card">
         <div class="row" style="justify-content:space-between;align-items:center"><h2>Loads</h2><button type="button" id="addLoad">Add load</button></div>
@@ -423,7 +425,6 @@ footer a { color: var(--accent); }
         </div>
         <p class="hint" id="xInfo"></p>
       </details>
-          <p class="box warn" id="xWarn" hidden></p>
           <p class="box warn" id="xNote" hidden></p>
         </div>
       </section>
@@ -1216,14 +1217,25 @@ $('#zfOk').onclick = () => {
   $('#zfDlg').close(); renderTables(); changed();
   if (neg) setStatus('stale', neg + ' row' + (neg > 1 ? 's have' : ' has') + ' a negative R; a load cannot deliver power, so R is held at 0 there.');
 };
+// a real unun or balun works on the only source and sets its Balun ratio: the Sources table shows the ratio in use,
+// read-only, and choosing Ideal again keeps that ratio, lossless
+const xfmrOn = m => !!(m.xfmr && m.xfmr.topo && m.sources.length === 1);
+function syncXfmrRatio() {
+  const m = S.model; if (!xfmrOn(m)) return;
+  const r = MM.xfmrRatio(m.xfmr);
+  if (Number.isFinite(r) && r > 0) m.sources[0].ratio = +r.toFixed(r < 10 ? 3 : 2);
+}
 function renderTables() {
-  const m = S.model;
+  syncXfmrRatio();
+  const m = S.model, xOn = xfmrOn(m);
   $('#wireTbl tbody').innerHTML = m.wires.map((w, i) => '<tr><td class="n">' + (i + 1) + '</td>' +
     WCOLS.map(c => '<td>' + cellInput(w[c], 'id="w' + i + c + '" data-t="w" data-i="' + i + '" data-c="' + c + '" aria-label="Wire ' + (i + 1) + ' ' + c + '"') + '</td>').join('') +
     '<td class="x"><button type="button" data-del="w" data-i="' + i + '" aria-label="Delete wire ' + (i + 1) + '">×</button></td></tr>').join('');
   $('#srcTbl tbody').innerHTML = m.sources.map((s, i) => '<tr><td class="n">' + (i + 1) + '</td>' +
-    ['pos', 'phase', 'mag', 'ratio'].map(c => '<td>' + cellInput(s[c], 'id="s' + i + c + '" data-t="s" data-i="' + i + '" data-c="' + c + '"' + (c === 'ratio' ? ' placeholder="1"' : '')) + '</td>').join('') +
+    ['pos', 'phase', 'mag', 'ratio'].map(c => '<td>' + cellInput(s[c], 'id="s' + i + c + '" data-t="s" data-i="' + i + '" data-c="' + c + '"' + (c !== 'ratio' ? '' : xOn && i === 0 ? ' class="fromx" disabled title="Set by the unun or balun design on the Calculate tab"' : ' placeholder="1"')) + '</td>').join('') +
     '<td class="x"><button type="button" data-del="s" data-i="' + i + '" aria-label="Delete source">×</button></td></tr>').join('');
+  $('#srcXfmr').hidden = !xOn;
+  $('#srcXfmr').textContent = xOn ? 'The Balun ratio of source 1 comes from the unun or balun on the Calculate tab: ' + m.xfmr.id + ', with its core and copper loss. Choose Ideal there to set the ratio here.' : '';
   $('#loadTbl tbody').innerHTML = m.loads.map((l, i) => '<tr><td class="n">' + (i + 1) + '</td>' +
     '<td>' + cellInput(l.pos, 'id="l' + i + 'pos" data-t="l" data-i="' + i + '" data-c="pos"') + '</td>' +
     '<td><select id="l' + i + 'type" data-t="l" data-i="' + i + '" data-c="type"><option value="0"' + (l.type == 0 ? ' selected' : '') + '>Series L / C</option><option value="2"' + (l.type == 2 ? ' selected' : '') + '>Parallel L / C (trap)</option><option value="1"' + (l.type == 1 ? ' selected' : '') + '>R + jX</option><option value="3"' + (l.type == 3 ? ' selected' : '') + '>Ferrite choke</option><option value="4"' + (l.type == 4 ? ' selected' : '') + '>Measured Z(f)</option></select></td>' +
@@ -1315,7 +1327,6 @@ document.addEventListener('input', e => {
   const arr = { w: S.model.wires, s: S.model.sources, l: S.model.loads, t: S.model.tls, o: S.model.objects }[t.dataset.t];
   arr[i][c] = t.type === 'checkbox' ? t.checked : t.value;
   if (t.dataset.t === 'l' && c === 'type') { arr[i].type = +t.value; renderTables(); if (arr[i].type === 4 && !(Array.isArray(arr[i].zf) && arr[i].zf.length)) openZf(i); }
-  if (t.dataset.t === 's' && c === 'ratio' && i === 0) renderXfmrFields();
   changed();
 });
 document.addEventListener('click', e => {
@@ -1432,24 +1443,21 @@ function renderXfmrFields() {
   $$('#xDet .xa').forEach(el => { el.hidden = x.topo !== 'auto'; });
   $$('#xDet .xl').forEach(el => { el.hidden = x.topo === 'auto'; });
   const r = x.topo === 'auto' ? Math.pow((+x.Ns || 1) / (+x.Np || 1), 2) : 4;
-  const src = S.model.sources[0], sr = src && +src.ratio > 0 ? +src.ratio : 1, off = sr !== 1 && Math.abs(Math.log(r / sr)) > Math.log(1.25);
-  $('#xWarn').hidden = !off;
-  $('#xWarn').textContent = off ? 'This is a ' + xRatioLabel(r) + ' design, but the source is set up for a ' + xRatioLabel(sr) + ' balun (Balun ratio on the Sources table). The antenna does not change, but the coax sees its impedance divided by ' + xRatioLabel(r).replace(':1', '') + ' instead of ' + xRatioLabel(sr).replace(':1', '') + ', so the SWR will be far off. Choose a ' + xRatioLabel(sr) + ' design, or change the Balun ratio if the antenna is meant for this one.' : '';
-  $('#xInfo').textContent = 'Impedance ratio ' + fmt(r, r < 10 ? 2 : 1) + ':1. It replaces the Balun ratio of the first source. Model based on the work of Owen Duffy (VK1OD), with Fair-Rite permeability data. Leakage and winding capacitance depend on how it is wound: measure yours (VNA, secondary shorted and open) for the best result.';
+  $('#xInfo').textContent = 'Impedance ratio ' + fmt(r, r < 10 ? 2 : 1) + ':1. It sets the Balun ratio of the source (shown on the Geometry tab); Ideal keeps that ratio without the losses. Pick the ratio the antenna is built for. Model based on the work of Owen Duffy (VK1OD), with Fair-Rite permeability data. Leakage and winding capacitance depend on how it is wound: measure yours (VNA, secondary shorted and open) for the best result.';
 }
 $('#xPre').onchange = e => {
   const v = e.target.value;
   if (v === '') S.model.xfmr = null;
   else if (v === 'custom') S.model.xfmr = Object.assign({}, S.model.xfmr || MM.XFMR_PRESETS[0], { id: ownName(S.model.xfmr || MM.XFMR_PRESETS[0]) });
   else S.model.xfmr = Object.assign({}, MM.XFMR_PRESETS[+v]);
-  renderXfmrFields(); changed();
+  renderXfmrFields(); renderTables(); changed();
 };
 Object.entries(XF).forEach(([id, k]) => {
   $('#' + id).onchange = e => {
     const x = S.model.xfmr; if (!x) return;
     x[k] = ['topo', 'core', 'mix', 'ccomp'].includes(k) ? e.target.value : +e.target.value;
     x.id = ownName(x);
-    renderXfmrFields(); changed();
+    renderXfmrFields(); renderTables(); changed();
   };
 });
 $('#tbAdd').onclick = () => {
@@ -3354,7 +3362,7 @@ addEventListener('hashchange', () => {
 
 /* ---------------- boot ---------------- */
 // bump with every published change, so people can see which version their browser is showing
-const SW_VERSION = '1.14.0', SW_DATE = '2026-12-04';
+const SW_VERSION = '1.14.1', SW_DATE = '2026-12-04';
 $('#swVer').textContent = 'v' + SW_VERSION + ' · ' + SW_DATE;
 startWorker().finally(async () => {
   // a share link opens its antenna in the 3D editor, calculated; otherwise the first visit shows the 3-element Yagi,
