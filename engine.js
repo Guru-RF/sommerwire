@@ -428,6 +428,33 @@
       }
     });
 
+    // Parallel wires much closer together than a segment is long, whose segment ends do not line up: the
+    // transmission-line mode between them then loses its power balance (Guru-RF, validation/close-wire-passivity.md):
+    // its tiny resistance can come out wrong, even negative. NEC's guidelines say the same: give such wires equal,
+    // aligned segments.
+    const close = [];
+    const ends = list => list.map(k => segs[k].p1).slice(0, -1);
+    for (let i = 0; i < wireSegs.length && close.length < 8; i++) {
+      const si = wireSegs[i]; if (!si.length) continue;
+      const a0 = segs[si[0]].p0, u = segs[si[0]].dir, La = dot(sub(segs[si[si.length - 1]].p1, a0), u);
+      for (let j = i + 1; j < wireSegs.length && close.length < 8; j++) {
+        const sj = wireSegs[j]; if (!sj.length || Math.abs(dot(u, segs[sj[0]].dir)) < 0.995) continue;
+        const b0 = segs[sj[0]].p0, b1 = segs[sj[sj.length - 1]].p1;
+        const perp = q => { const d = sub(q, a0); return len(sub(d, scl(u, dot(d, u)))); };
+        const gap = Math.max(perp(b0), perp(b1));
+        const tb = [dot(sub(b0, a0), u), dot(sub(b1, a0), u)].sort((x, y) => x - y);
+        const lo = Math.max(0, tb[0]), hi = Math.min(La, tb[1]);
+        if (hi - lo <= 0) continue;
+        const seg = (si.reduce((t, k) => t + segs[k].len, 0) + sj.reduce((t, k) => t + segs[k].len, 0)) / (si.length + sj.length);
+        if (!(gap > 0) || gap >= 0.5 * seg || gap >= lambda / 50) continue;
+        const along = list => ends(list).map(q => dot(sub(q, a0), u)).filter(t => t > lo + 1e-9 && t < hi - 1e-9);
+        const ba = along(si), bb = along(sj), tol = 0.1 * seg;
+        if (ba.some(x => !bb.some(y => Math.abs(x - y) < tol)) || bb.some(y => !ba.some(x => Math.abs(x - y) < tol))) close.push([i + 1, j + 1, gap]);
+      }
+    }
+    if (close.length) warnings.push('Parallel wires ' + close.map(([i, j, g]) => 'w' + i + ' and w' + j + ' (' + +(g * 100).toFixed(g < 0.1 ? 1 : 0) + ' cm apart)').join(', ') +
+      ' are closer together than half a segment, and their segment ends do not line up. The current that runs between them as on a transmission line then loses its power balance: its small resistance, and with it the power and loss of that mode, can come out wrong, even negative. The feed impedance is hardly affected. Where you can, segment these wires so their segment ends line up where they run side by side: the same segment length on both, starting from the same point (Seg on the Geometry tab).');
+
     return { lambda, f, segs, nodes, halves, bases, wireSegs, hasGround, H, warnings };
   }
 
