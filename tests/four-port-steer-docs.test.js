@@ -28,7 +28,7 @@ const ROOT = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const readme = read('README.md'), help = read('help.html'), html = read('index.html'), ledger = read('CONTRIBUTION-HISTORY.md');
 
-const FEATURE_PR = null;   // the number of this release's fork PR once it exists, never a guess
+const FEATURE_PR = 98;   // the number of this release's fork PR once it exists, never a guess
 const PR = FEATURE_PR === null ? null : 'https://github.com/Guru-RF/sommerwire/pull/' + FEATURE_PR;
 const EVIDENCE = ['help.html#change-four-port-steer', 'help.html#m-fourport-steer', 'tests/four-port-steer.test.js', 'tests/four-port-steer-browser.test.js'];
 const LINKS = PR ? [PR].concat(EVIDENCE) : EVIDENCE;

@@ -36,6 +36,7 @@ given only as a bound, a null is named by the direction of a dip at its bottom r
 gives its reason instead of figures whenever it cannot give them, for example when the strongest direction is ambiguous.
 They are simulated, not measured; the solver, Calculate, every result, saved models and links, the `?embed=1`
 presentation and the MCP server are unchanged.
+[Steering PR #98](https://github.com/Guru-RF/sommerwire/pull/98) ·
 [What changed](help.html#change-four-port-steer) · [Steering readout](help.html#m-fourport-steer) ·
 [Readout coverage](tests/four-port-steer.test.js) · [Browser coverage](tests/four-port-steer-browser.test.js)
 
