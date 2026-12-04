@@ -1245,6 +1245,7 @@ function setSweepDefaults() {
 function loadModel(m, keepFreq) {
   S.model = normalize(m);
   if (!keepFreq) S.calcFreq = +m.freq;
+  S.phaseRef = null;
   S.held = null; $('#dropHold').hidden = true;
   renderModelFields(); renderTables(); setSweepDefaults(); drawSweep();
   edReset();
@@ -1523,8 +1524,23 @@ function renderResults() {
   if (r && (r.sources.length > 1 || r.sources.some(s => s.ratio !== 1))) {
     const xf = r.sources.some(s => s.ratio !== 1), z = (R, X) => fmt(R, 1) + (X >= 0 ? ' + j' : ' − j') + fmt(Math.abs(X), 1);
     const sw = s => { const g = Math.hypot(s.R - r.z0, s.X) / Math.hypot(s.R + r.z0, s.X), v = (1 + g) / (1 - g); return g < 1 && v < 100 ? fmt(v, 2) : '> 99'; };
-    $('#srcRes').innerHTML = '<div class="tscroll"><table class="results"><thead><tr><th>Source</th><th>R Ω</th><th>jX Ω</th><th>SWR ' + (+r.z0).toFixed(0) + ' Ω</th>' + (xf ? '<th>Balun</th><th>At the antenna Ω</th>' : '') + '<th>|I| A</th><th>Power W</th></tr></thead><tbody>' +
-      r.sources.map(s => '<tr><td>' + s.spec.replace(/</g, '') + '</td><td>' + fmt(s.R, 2) + '</td><td>' + fmt(s.X, 2) + '</td><td>' + sw(s) + '</td>' + (xf ? '<td>' + (s.ratio !== 1 ? +s.ratio.toFixed(3) + ':1' : '–') + '</td><td>' + z(s.Rant, s.Xant) + '</td>' : '') + '<td>' + fmt(Math.hypot(s.Ir, s.Ii), 4) + '</td><td>' + fmt(s.P, 4) + '</td></tr>').join('') + '</tbody></table></div>';
+    // several sources: the current at each source gap relative to a reference source (after an idea of Joeri Van Dooren, PR #27)
+    const many = r.sources.length > 1, esc = t => String(t).replace(/[<>&"]/g, '');
+    const mag = s => Math.hypot(s.Ir, s.Ii), ang = s => Math.atan2(s.Ii, s.Ir) * 180 / Math.PI, top = Math.max(...r.sources.map(mag));
+    let ref = null;
+    if (many) {
+      const specs = r.sources.map(s => s.spec);
+      if (!specs.includes(S.phaseRef)) { const z0 = (S.model.sources || []).find(x => specs.includes(x.pos) && !(+x.phase)); S.phaseRef = z0 ? z0.pos : specs[0]; }
+      ref = r.sources.find(s => s.spec === S.phaseRef);
+    }
+    const nul = s => !(mag(s) > 1e-6 * top), refOk = ref && !nul(ref);
+    const rel = s => (nul(s) || !refOk ? '–' : fmt(mag(s) / mag(ref), 3)), phs = s => { if (nul(s) || !refOk) return '–'; const d = ((ang(s) - ang(ref)) % 360 + 540) % 360 - 180; return fmt(Math.abs(d) < 0.05 ? 0 : d, 1); };
+    $('#srcRes').innerHTML = (many ? '<div class="row" style="align-items:center;gap:8px"><label class="fld" style="flex-direction:row;align-items:center;gap:8px"><span>Current phase relative to</span><select id="phRef">' +
+      r.sources.map(s => '<option' + (s === ref ? ' selected' : '') + '>' + esc(s.spec) + '</option>').join('') + '</select></label></div>' : '') +
+      '<div class="tscroll"><table class="results"><thead><tr><th>Source</th><th>R Ω</th><th>jX Ω</th><th>SWR ' + (+r.z0).toFixed(0) + ' Ω</th>' + (xf ? '<th>Balun</th><th>At the antenna Ω</th>' : '') + '<th>|I| A</th>' +
+      (many ? '<th title="Current magnitude over that of the reference source">|I| rel</th><th title="Phase of the current, from the start of the wire toward its end, minus that of the reference source">Phase °</th>' : '') + '<th>Power W</th></tr></thead><tbody>' +
+      r.sources.map(s => '<tr' + (s === ref ? ' class="latest"' : '') + '><td>' + esc(s.spec) + '</td><td>' + fmt(s.R, 2) + '</td><td>' + fmt(s.X, 2) + '</td><td>' + sw(s) + '</td>' + (xf ? '<td>' + (s.ratio !== 1 ? +s.ratio.toFixed(3) + ':1' : '–') + '</td><td>' + z(s.Rant, s.Xant) + '</td>' : '') + '<td>' + fmt(mag(s), 4) + '</td>' +
+        (many ? '<td>' + rel(s) + '</td><td>' + phs(s) + '</td>' : '') + '<td>' + fmt(s.P, 4) + '</td></tr>').join('') + '</tbody></table></div>';
   } else $('#srcRes').innerHTML = '';
   renderEffBreakdown(r);
 }
@@ -1639,6 +1655,7 @@ function renderEffBreakdown(r) {
     (notIn.length ? 'Not included: ' + notIn.join(', ') + '; choose them on the Calculate tab.' : '') + '</p>';
   $('#heatRes').innerHTML = heatSection(r, e, pw, duty, ch, amb);
 }
+document.addEventListener('change', e => { if (e.target.id === 'phRef') { S.phaseRef = e.target.value; renderResults(); } });
 $('#clearRes').onclick = () => { S.history = S.last ? [S.last] : []; renderResults(); };
 
 /* ---------------- canvas helpers ---------------- */
@@ -3161,7 +3178,7 @@ $('#closeDlg').onclick = () => $('#saveDlg').close();
 
 /* ---------------- boot ---------------- */
 // bump with every published change, so people can see which version their browser is showing
-const SW_VERSION = '1.12.8', SW_DATE = '2026-12-04';
+const SW_VERSION = '1.12.9', SW_DATE = '2026-12-04';
 $('#swVer').textContent = 'v' + SW_VERSION + ' · ' + SW_DATE; $('#swVerFoot').textContent = 'version ' + SW_VERSION + ' (' + SW_DATE + ')';
 startWorker().finally(() => {
   loadModel(clone(EXAMPLES[0]));
