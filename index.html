@@ -258,6 +258,7 @@ footer a { color: var(--accent); }
     <button class="tab" role="tab" data-tab="sweep" aria-selected="false">Frequency sweep</button>
     <button class="tab" role="tab" data-tab="opt" aria-selected="false">Optimize</button>
     <button class="tab" role="tab" data-tab="help" aria-selected="false">Help</button>
+    <button class="tab" role="tab" data-tab="feedback" aria-selected="false">Feedback</button>
   </nav>
 
   <!-- GEOMETRY -->
@@ -595,6 +596,21 @@ footer a { color: var(--accent); }
   <!-- HELP -->
   <section class="panel" data-panel="help" hidden>
     <div class="card" id="helpBox"><p class="hint">Loading help…</p></div>
+  </section>
+
+  <!-- FEEDBACK -->
+  <section class="panel" data-panel="feedback" hidden>
+    <div class="card" id="feedbackBox">
+      <h2>Feedback</h2>
+      <p>Sommerwire is open source: free software under the <a href="https://github.com/KoenVdH/sommerwire/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>. All of it, the solver, this page, the help and the validation tests, is on GitHub at <a href="https://github.com/KoenVdH/sommerwire" target="_blank" rel="noopener">github.com/KoenVdH/sommerwire</a>, where anyone can read how a number is calculated, run it on their own computer or change it.</p>
+      <p>Bug reports, questions and changes go through GitHub's own interface; a free GitHub account is all you need.</p>
+      <ul>
+        <li><b>A bug or a result that looks wrong?</b> <a href="https://github.com/KoenVdH/sommerwire/issues/new" target="_blank" rel="noopener">Open an issue</a>. Say what you did, what you expected and what you got, and attach the model (<i>Save .maa</i>) and the version shown next to the name at the top.</li>
+        <li><b>An idea for something new?</b> Just <a href="https://github.com/KoenVdH/sommerwire/issues/new" target="_blank" rel="noopener">write an issue</a> as well. A few sentences on what you would like and why are enough; no code needed.</li>
+        <li><b>A change you made yourself?</b> Fork the repository and open a <a href="https://github.com/KoenVdH/sommerwire/pulls" target="_blank" rel="noopener">pull request</a>. For a larger change, an issue first to talk it over saves work.</li>
+      </ul>
+      <p class="hint">Earlier reports and ideas are on the <a href="https://github.com/KoenVdH/sommerwire/issues?q=is%3Aissue" target="_blank" rel="noopener">Issues</a> page; have a look there first, your point may already be under discussion.</p>
+    </div>
   </section>
 
   <footer>
@@ -3240,7 +3256,7 @@ $('#closeDlg').onclick = () => $('#saveDlg').close();
 
 /* ---------------- boot ---------------- */
 // bump with every published change, so people can see which version their browser is showing
-const SW_VERSION = '1.13.4', SW_DATE = '2026-12-04';
+const SW_VERSION = '1.13.5', SW_DATE = '2026-12-04';
 $('#swVer').textContent = 'v' + SW_VERSION + ' · ' + SW_DATE;
 startWorker().finally(() => {
   loadModel(clone(EXAMPLES[0]));
