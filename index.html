@@ -208,7 +208,7 @@ table.results tr.latest td { background: var(--sel); }
 .srcbar .srcstale { color: var(--warn); font-size: 12px; align-self: center; }
 table.results td.phaseref { color: var(--accent); font-weight: 600; }
 table.results td.phasedash { color: var(--muted); }
-/* [four-port study] fourport-ui.js: the drive fields in its table, the returned-work cells and its notes */
+/* [four-port study] fourport-ui.js: the drive fields in its table, the returned-work cells, its notes and the steering readout */
 #fourPortCard .fpfacts, #fourPortCard .fpnotes, #fourPortCard .fpdiag { padding-left: 18px; display: grid; gap: 3px; }
 #fourPortCard table.fptbl td.fpin { padding: 0; }
 #fourPortCard table.fptbl td.fpin input { min-width: 4.5em; width: 6.5em; }
@@ -219,6 +219,10 @@ table.results td.phasedash { color: var(--muted); }
 #fourPortCard .fpsum.bad { color: var(--bad); }
 #fourPortCard details summary { cursor: pointer; font-size: 12.5px; color: var(--muted); }
 #fourPortCard .fpstatus { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; font-size: 13px; min-width: 0; overflow-wrap: anywhere; }
+#fourPortCard .fpsteer { display: grid; gap: 6px; min-width: 0; }
+#fourPortCard .fpsteer .hint { margin: 0; }
+#fourPortCard .fpsteer input { width: 6.5em; }
+#fourPortCard .fpsteer input.bad { color: var(--bad); text-decoration: underline wavy; }
 
 /* canvases */
 .canvasbox { position: relative; width: 100%; background: var(--field); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; touch-action: none; }
@@ -393,6 +397,10 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
   html:not(.embed) .panel, html:not(.embed) .card, html:not(.embed) .grid2 { grid-template-columns: minmax(0, 1fr); }
   html:not(.embed) .card { padding: 12px; }
   html:not(.embed) .tscroll { overscroll-behavior-x: contain; }
+  /* the four-port study's drive and elevation at this width: shown, not typed (fourport-ui.js disables them), so
+     they read as values, not as dimmed fields */
+  html:not(.embed) #fourPortCard input:disabled { opacity: 1; color: var(--ink); -webkit-text-fill-color: var(--ink); background: transparent; border-color: transparent; }
+  html:not(.embed) #fourPortCard input.bad:disabled { color: var(--bad); -webkit-text-fill-color: var(--bad); }
   /* touch targets */
   html:not(.embed) button, html:not(.embed) select, html:not(.embed) .ghlink, html:not(.embed) .headnav .coffee-link, html:not(.embed) .headnav .mcp-link, html:not(.embed) .headnav .plate-link { min-height: 44px; }
   html:not(.embed) select, html:not(.embed) textarea, html:not(.embed) input:not([type="checkbox"]):not([type="file"]) { font-size: 16px; min-height: 44px; }
@@ -877,6 +885,19 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
       <summary>ON6URE Joeri Van Dooren · RF.Guru development and upstream review</summary>
       <h2>Later work in the RF.Guru edition</h2>
       <ul>
+        <li>Added a steering readout to the four-port drive study of Koen’s bundled 40 m four-square, at 7.1 MHz as the
+          study: for the drive in the study’s table, one line gives, at an elevation you type, the azimuth of the
+          strongest direction in that one azimuth cut, the front-to-back ratio against the opposite azimuth at the same
+          elevation and the deepest null, as ratios within the cut, without solving again. The drive’s currents are the
+          sum of the study’s four unit solutions, and the pattern code of Koen’s solver draws them as Calculate does,
+          over the same perfect mirror with real-ground reflection in the pattern, the same approximation. It gives no
+          dBi and no 3D peak, its azimuth is in the model frame, not a compass bearing, and a null is named by the
+          direction of a dip at its bottom, not by a centre. The results are simulated, not measured, and the solver
+          and every result are unchanged.
+          <a href="help.html#change-four-port-steer" target="_blank" rel="noopener">What changed</a> ·
+          <a href="help.html#m-fourport-steer" target="_blank" rel="noopener">Steering readout</a> ·
+          <a href="tests/four-port-steer.test.js" target="_blank" rel="noopener">Readout coverage</a> ·
+          <a href="tests/four-port-steer-browser.test.js" target="_blank" rel="noopener">Browser coverage</a>.</li>
         <li>Added an optional four-port drive study of Koen’s bundled 40 m four-square, for that example alone, at
           7.1 MHz and on the mesh of a normal calculation; every other model is refused before anything is solved. On
           the Calculate tab, <b>Run the study</b> takes the impedance matrix Koen’s solver builds, factors it once in a

@@ -19,7 +19,13 @@
  *   - bounded: four ports, at most four wires and 120 unknowns, checked before the matrix is built.
  * study() runs in the worker (fourport-ui.js makes it); core() is its part after the admission, which tests and the
  * offline evidence also call on controls the page does not admit; replay(), the admission and the number rules are
- * shared with the page. Tested in Node (tests/four-port.test.js) and Chromium (tests/four-port-browser.test.js). */
+ * shared with the page. Tested in Node (tests/four-port.test.js) and Chromium (tests/four-port-browser.test.js).
+ *
+ * The steering readout (steer() below, shown by fourport-ui.js) reuses the same four solves: the answer also carries,
+ * for each port, the half-segment currents of its unit column and once the geometry of those halves (typed arrays,
+ * 16,320 bytes for the snapshot; no matrix and no field values). On the page a drive is then I = Σ V_q I_q on the
+ * halves and one call of the unmodified MM.makePattern gives one azimuth cut of its pattern: relative figures only.
+ * Tested in tests/four-port-steer.test.js, tests/four-port-steer-ui.test.js and tests/four-port-steer-browser.test.js. */
 (function (root) {
   'use strict';
 
@@ -115,6 +121,7 @@
   /* ---------- small complex and matrix helpers (Y is [[ [re, im] × n ] × n]) ---------- */
   const cabs = z => Math.hypot(z[0], z[1]);
   const finiteZ = z => Array.isArray(z) && z.length === 2 && Number.isFinite(z[0]) && Number.isFinite(z[1]);
+  const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];   // as engine.js dot()
   function norm1(n, re, im) {   // column-sum norm of a row-major n×n complex matrix
     let best = 0;
     for (let j = 0; j < n; j++) { let s = 0; for (let i = 0; i < n; i++) s += Math.hypot(re[i * n + j], im[i * n + j]); if (s > best) best = s; }
@@ -235,6 +242,113 @@
     if (!(m > 0) || !(rm > 0)) return NaN;
     const ur = z[0] / m, ui = z[1] / m, rr = ref[0] / rm, ri = ref[1] / rm;
     return wrapDeg(Math.atan2(ui * rr - ur * ri, ur * rr + ui * ri) * 180 / Math.PI);
+  }
+
+  /* ---------- the steering readout: one azimuth cut of one drive, relative figures only ----------
+   * From a study answer (its Y, its steer data and the ground it was asked for) and the four drive phasors of the
+   * page's fields, at one elevation above the horizon. The currents of the drive are I = Σ V_q I_q on the halves of the
+   * study's mesh: no solve. One call of the unmodified MM.makePattern gives their pattern with the studied ground, as
+   * Calculate draws it: currents over the perfect mirror the matrix was solved on, real-ground (Fresnel) reflection
+   * of εr and σ in the pattern. Its gain is 4πK|F|²·scale/Pin with one scale and one Pin for every direction, so both
+   * cancel from the ratios below: the power cap of Calculate (scale, from the mirrorMix integral) is not run and no
+   * absolute gain is ever given. The cut: 1° samples; each local maximum and minimum refined by golden section on
+   * ±1° to a 0.01° bracket; every comparison in linear power relative to the strongest direction of the cut.
+   * Azimuth in the model frame: 0° along +X, counter-clockwise seen from above. Pure and deterministic. */
+  // el: the default elevation, where Calculate finds the strongest direction of the bundled drive (analyzeSolved)
+  const STEER = { el: 24.5, min: 1, max: 80, half: 1, tol: 0.01, floor: 1e-4, tieDb: 0.5, flatDb: 1, sep: 30, noField: 1e-10, workRel: 1e-9 };
+  const wrap360 = a => ((a % 360) + 360) % 360;
+  const adist = (a, b) => { const d = Math.abs(wrap360(a) - wrap360(b)); return Math.min(d, 360 - d); };
+  function golden(fn, a, b, tol, wantMax) {
+    const r = (Math.sqrt(5) - 1) / 2;
+    let c = b - r * (b - a), d = a + r * (b - a), fc = fn(c), fd = fn(d);
+    while (b - a > tol) {
+      if (wantMax ? fc > fd : fc < fd) { b = d; d = c; fd = fc; c = b - r * (b - a); fc = fn(c); }
+      else { a = c; c = d; fc = fd; d = a + r * (b - a); fd = fn(d); }
+    }
+    const x = (a + b) / 2;
+    return { x, f: fn(x) };
+  }
+  // the steering data of an answer as the page received it: typed arrays of the exact lengths, finite, of this study
+  const isF64 = (a, n) => Object.prototype.toString.call(a) === '[object Float64Array]' && a.length === n && a.every(Number.isFinite);
+  function steerReadable(s) {
+    const d = s && s.steer;
+    if (!isObj(d) || !Array.isArray(s.ports) || !Array.isArray(s.Y) || s.Y.length !== s.ports.length || !s.ground || !isObj(s.ground.requested)) return false;
+    const n = d.n, np = s.ports.length;
+    return Number.isInteger(n) && n > 0 && n === 2 * s.segments && n <= 2 * (CAPS.unknowns + CAPS.wires) &&
+      Number.isFinite(d.lambda) && d.lambda > 0 && d.lambda === s.lambda && d.k === 2 * Math.PI / d.lambda &&
+      isF64(d.geom, 7 * n) && Array.isArray(d.re) && Array.isArray(d.im) && d.re.length === np && d.im.length === np &&
+      d.re.every(a => isF64(a, n)) && d.im.every(a => isF64(a, n));
+  }
+  /* The readout of drive V (phasors in the physical order of the ports) at elevation el (degrees), refused outside
+   * STEER.min–STEER.max before anything is computed. trace(el, az, gain), if given, sees every direction evaluated. */
+  function steer(s, V, el, trace) {
+    if (!(typeof el === 'number' && Number.isFinite(el) && el >= STEER.min && el <= STEER.max)) return { state: 'bad-elevation', el, evals: 0 };
+    return steerAt(s, V, el, trace);
+  }
+  function steerAt(s, V, el, trace) {
+    const d = s.steer, out = { state: '', el, evals: 0 };
+    if (!Array.isArray(V) || V.length !== s.Y.length || !V.every(finiteZ)) { out.state = 'bad-drive'; return out; }
+    // the drive: its largest voltage sets the scale, which no ratio depends on
+    let vmax = 0;
+    V.forEach(z => { vmax = Math.max(vmax, cabs(z)); });
+    if (!(vmax > FLOORS.absV)) { out.state = 'no-drive'; return out; }
+    const Vn = V.map(z => [z[0] / vmax, z[1] / vmax]);
+    const rp = replay(s.Y, Vn);
+    out.Pin = rp.total; out.apparent = rp.apparent;
+    // a total work that is not positive, or lost in the rounding of the port works, normalizes nothing
+    if (!(rp.total > STEER.workRel * rp.apparent)) { out.state = 'not-passive'; return out; }
+    // the currents of this drive on the halves (ports at 0 V add nothing)
+    const n = d.n, re = new Float64Array(n), im = new Float64Array(n);
+    Vn.forEach(([vr, vi], q) => {
+      if (vr === 0 && vi === 0) return;
+      const ar = d.re[q], ai = d.im[q];
+      for (let h = 0; h < n; h++) { re[h] += vr * ar[h] - vi * ai[h]; im[h] += vr * ai[h] + vi * ar[h]; }
+    });
+    const halves = [];
+    for (let h = 0, g = d.geom; h < n; h++) { const o = 7 * h; halves.push({ mid: [g[o], g[o + 1], g[o + 2]], len: g[o + 3], seg: { dir: [g[o + 4], g[o + 5], g[o + 6]] } }); }
+    const pat = root.MM.makePattern({ mesh: { halves, lambda: d.lambda }, k: d.k, halfRe: re, halfIm: im, Pin: rp.total, mirrorMix: false }, { ground: s.ground.requested });
+    const P = a => { const az = wrap360(a), G = pat.gain(el, az).tot; out.evals++; if (trace) trace(el, az, G); return G; };
+    // the cut, 1° apart
+    const p = new Float64Array(360);
+    for (let i = 0; i < 360; i++) p[i] = P(i);
+    if (!p.every(x => Number.isFinite(x) && x >= 0)) { out.state = 'nonfinite'; return out; }
+    let top = 0;
+    p.forEach(x => { if (x > top) top = x; });
+    if (!(top > STEER.noField)) { out.state = 'no-field'; return out; }
+    // its local extremes (periodic), each refined
+    const ext = wantMax => {
+      const o = [];
+      for (let i = 0; i < 360; i++) { const a = p[(i + 359) % 360], b = p[i], c = p[(i + 1) % 360]; if (wantMax ? b >= a && b > c : b <= a && b < c) o.push(i); }
+      return o;
+    };
+    const refine = wantMax => i => { const r = golden(P, i - STEER.half, i + STEER.half, STEER.tol, wantMax); return { az: wrap360(r.x), p: r.f }; };
+    const maxima = ext(true).map(refine(true)), minima = ext(false).map(refine(false));
+    if (!maxima.concat(minima).every(m => Number.isFinite(m.p) && m.p >= 0)) { out.state = 'nonfinite'; return out; }
+    if (!maxima.length || !minima.length) { out.state = 'no-heading'; out.why = 'flat'; return out; }
+    let head = maxima[0], deep = minima[0];
+    maxima.forEach(m => { if (m.p > head.p) head = m; });
+    minima.forEach(m => { if (m.p < deep.p) deep = m; });
+    const peak = head.p, q = m => m.p / peak;
+    out.maxima = maxima.map(m => [m.az, q(m)]); out.minima = minima.map(m => [m.az, q(m)]);
+    // no single heading: a cut that varies by less than 1 dB, or another maximum 30° or more away within 0.5 dB
+    const flat = q(deep) > Math.pow(10, -STEER.flatDb / 10);
+    const rival = maxima.some(m => m !== head && adist(m.az, head.az) >= STEER.sep && q(m) >= Math.pow(10, -STEER.tieDb / 10));
+    if (flat || rival) { out.state = 'no-heading'; out.why = flat ? 'flat' : 'rival'; return out; }
+    // front-to-back against the opposite azimuth at the same elevation; below the floor only a bound
+    const back = P(head.az + 180);
+    if (!(Number.isFinite(back) && back >= 0)) { out.state = 'nonfinite'; return out; }
+    out.heading = head.az; out.backAz = wrap360(head.az + 180);
+    out.fbBound = back <= STEER.floor * peak;
+    out.fbDb = out.fbBound ? null : 10 * Math.log10(peak / back);
+    // the deepest null and the minima tied with it: 30° or more away and within 0.5 dB, or both below the floor
+    const qd = q(deep), tie = Math.pow(10, STEER.tieDb / 10);
+    const set = minima.filter(m => m === deep || (adist(m.az, deep.az) >= STEER.sep && q(m) <= tie * qd) || (q(m) <= STEER.floor && qd <= STEER.floor));
+    out.nullBound = qd <= STEER.floor;
+    out.nullDepthDb = out.nullBound ? null : 10 * Math.log10(peak / deep.p);
+    out.nullCount = set.length;
+    out.nullAz = set.length <= 2 ? set.map(m => m.az).sort((x, y) => x - y) : 'several';
+    out.state = 'figures';
+    return out;
   }
 
   /* ---------- the worker's computation ---------- */
@@ -364,6 +478,21 @@
     if (!(cond1Y < LIMITS.cond)) throw refuse('The terminal admittance is ill-conditioned (κ₁ = ' + cond1Y.toExponential(2) + ').');
     if (!residual.every(r => r <= LIMITS.residual)) throw refuse('A solve left a residual of ' + Math.max(...residual).toExponential(2) + ', above ' + LIMITS.residual.toExponential(0) + '.');
     if (!pas.checked || !pas.eig.every(Number.isFinite)) throw refuse('The passivity check did not converge.');
+    // the steering readout's data, from the same four solves: per port the half-segment currents of its unit column,
+    // mapped to the halves exactly as engine.js solve() maps the basis currents ("half currents along segment
+    // direction"), and once what makePattern reads of each half (mid x y z, len, segment direction x y z)
+    const halfN = mesh.halves.length, segs = mesh.segs, geom = new Float64Array(7 * halfN);
+    mesh.halves.forEach((h, i) => { geom.set([h.mid[0], h.mid[1], h.mid[2], h.len, h.seg.dir[0], h.seg.dir[1], h.seg.dir[2]], 7 * i); });
+    const unitRe = [], unitIm = [];
+    cols.forEach(c => {
+      const re = new Float64Array(halfN), im = new Float64Array(halfN);
+      bases.forEach((b, i) => [b.a, b.b].forEach(pp => {
+        if (!pp) return;
+        const sg = dot3(pp.d, segs[pp.seg].dir) > 0 ? 1 : -1;
+        re[pp.half] += sg * c.xr[i]; im[pp.half] += sg * c.xi[i];
+      }));
+      unitRe.push(re); unitIm.push(im);
+    });
     // the ground the matrix was solved over, as engine.js solve() decides it
     const g = ctx.gnd || {};
     const mirrorMix = !!(ctx.hasGround && g.type === 2 && (ctx.allPec || (!ctx.wantSomm && !ctx.wantComplex) || g.nf === 'somm-pec-test'));
@@ -373,6 +502,7 @@
       lambda: mesh.lambda, N, segments: mesh.segs.length, wireSegments: mesh.wireSegs.map(a => a.length),
       ports: gaps.map(gp => ({ spec: gp.spec, wire: gp.wire, where: gp.where, half: gp.half, pt: gp.pt, dir: gp.dir, basis: gp.entries })),
       Y, loads,
+      steer: { n: halfN, k: ctx.k, lambda: mesh.lambda, geom, re: unitRe, im: unitIm },
       ground: { requested: Object.assign({}, g), matrix: matrixGround, earthed: [...ctx.earthed].sort((a, b) => a - b), mirrorMix, warning: groundWarn[0] || null },
       diag: { cond1A, cond1Y, residual, reciprocity: rec, passivity: pas },
       timing: { fillToFactorMs: tFill - tStart, factorMs: tFactor - tFill, columnsMs: tCols - tFactor, diagnosticsMs: tDiag - tCols }
@@ -391,5 +521,6 @@
   }
 
   root.SWFourPort = { CAPS, LIMITS, FLOORS, SNAPSHOTS, admit, physicalOrder, parsePort, instrument, TAP, study, core, serve,
-    phasor, driveOf, replay, passivity, reciprocity, symEigen, wrapDeg, fmtDeg, angleOf, relAngle, canon, same };
+    phasor, driveOf, replay, passivity, reciprocity, symEigen, wrapDeg, fmtDeg, angleOf, relAngle, canon, same,
+    STEER, steer, steerAt, steerReadable, wrap360, adist };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

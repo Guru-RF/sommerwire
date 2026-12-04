@@ -22,6 +22,23 @@ Koen created Sommerwire with Claude Opus 5.5 in November 2026 and maintains the
 and unsupported buried wires, and reported issues Koen addressed separately. [Upstream PR #2](https://github.com/KoenVdH/sommerwire/pull/2) ·
 [Upstream PR #6](https://github.com/KoenVdH/sommerwire/pull/6) · [Upstream reports and outcomes](CONTRIBUTION-HISTORY.md#joeris-upstream-reports-and-fixes)
 
+Koen's solver turns the currents of every solve into the radiation pattern that Calculate shows. Joeri added a
+**steering readout** to the four-port drive study below, for the same bundled four-square at 7.1 MHz: for the drive
+in the study's table, one line gives, at an elevation you type from 1° to 80° (24.5° to start, where Calculate finds
+the bundled drive's strongest direction), the azimuth of the strongest direction in that one azimuth cut, the
+front-to-back ratio against the opposite azimuth at the same elevation, and the deepest null and its azimuth, without
+solving again. The currents of the drive are the sum of the study's four unit solutions, and Koen's unchanged
+pattern code draws them as Calculate does, with the same ground: currents over the perfect mirror and real-ground
+reflection in the pattern, the same approximation as Calculate's marked gain. The figures are ratios within that cut,
+not a gain: no dBi, the strongest direction of the cut is not necessarily the strongest in 3D, and azimuth is in the
+model frame (0° along +X, counter-clockwise seen from above), not a compass bearing. A ratio deeper than 40 dB is
+given only as a bound, a null is named by the direction of a dip at its bottom rather than by a centre, and the line
+gives its reason instead of figures whenever it cannot give them, for example when the strongest direction is ambiguous.
+They are simulated, not measured; the solver, Calculate, every result, saved models and links, the `?embed=1`
+presentation and the MCP server are unchanged.
+[What changed](help.html#change-four-port-steer) · [Steering readout](help.html#m-fourport-steer) ·
+[Readout coverage](tests/four-port-steer.test.js) · [Browser coverage](tests/four-port-steer-browser.test.js)
+
 Koen's bundled 40 m four-square feeds its four verticals with source voltages chosen for equal currents, and his
 solver builds and factors one impedance matrix for each frequency it solves. Joeri added an opt-in **four-port drive
 study** for that example alone (its source voltages may change), at exactly 7.1 MHz and on the mesh of a normal
@@ -289,7 +306,10 @@ Sommerwire, this edition included, is free software under the [MIT License](LICE
 - **Four-port drive study** (opt-in, after the convergence check, for the bundled 40 m four-square at 7.1 MHz only):
   one factorization in a background worker gives the raw terminal admittance of its four base gaps, then drive
   voltages you type give the four feed currents and the signed work at each feed as I = YV, without solving again; a
-  port at 0 V is an ideal short. Nothing is stored in the model or a link, and the card is absent from `?embed=1`
+  port at 0 V is an ideal short. Its steering readout gives, for that drive and an elevation you type, the strongest
+  azimuth of one azimuth cut, the front-to-back and the deepest null, as ratios from the same four solves, with no dBi.
+  In a window 640 CSS px wide or less, such as a phone held upright, the drive and the elevation are shown, not typed.
+  Nothing is stored in the model or a link, and the card is absent from `?embed=1`
   ([Help](help.html#m-fourport); code: [fourport.js](fourport.js) and [fourport-ui.js](fourport-ui.js)).
 - **What changed**: dated change notes in Help (linked under the name and from the footer). The edition carries no
   version number.
