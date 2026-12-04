@@ -935,15 +935,7 @@ self.onmessage = (e) => {
       }
       self.postMessage({ id, ok: true, data: pts });
     } else if (kind === 'res') {
-      let f0 = f * 0.98, f1 = f * 1.02;
-      let x0 = MM.solve(model, f0).sources[0].X, x1 = MM.solve(model, f1).sources[0].X;
-      for (let it = 0; it < 30 && Math.abs(x1) > 0.01; it++) {
-        if (x1 === x0) break;
-        let f2 = f1 - x1 * (f1 - f0) / (x1 - x0);
-        f2 = Math.min(Math.max(f2, f * 0.5), f * 1.5);
-        f0 = f1; x0 = x1; f1 = f2; x1 = MM.solve(model, f1).sources[0].X;
-      }
-      self.postMessage({ id, ok: true, data: { f: f1, X: x1 } });
+      self.postMessage({ id, ok: true, data: MM.findResonance(model, f) });
     }
   } catch (err) { self.postMessage({ id, ok: false, error: err.message || String(err) }); }
 };
@@ -1016,9 +1008,7 @@ function job(msg, onProgress, w) {
         return resolve(pts);
       }
       if (msg.kind === 'res') {
-        let f0 = msg.f * 0.98, f1 = msg.f * 1.02, x0 = MM.solve(msg.model, f0).sources[0].X, x1 = MM.solve(msg.model, f1).sources[0].X;
-        for (let it = 0; it < 30 && Math.abs(x1) > 0.01 && x1 !== x0; it++) { let f2 = f1 - x1 * (f1 - f0) / (x1 - x0); f2 = Math.min(Math.max(f2, msg.f * 0.5), msg.f * 1.5); f0 = f1; x0 = x1; f1 = f2; x1 = MM.solve(msg.model, f1).sources[0].X; }
-        return resolve({ f: f1, X: x1 });
+        return resolve(MM.findResonance(msg.model, msg.f));
       }
     } catch (e) { reject(e); }
   }, 10));
@@ -2676,7 +2666,7 @@ $('#resBtn').onclick = async () => {
   $('#swStatus').textContent = 'Searching for jX = 0…';
   try {
     const r = await job({ kind: 'res', model, f: S.calcFreq });
-    if (Math.abs(r.X) > 1) { $('#swStatus').textContent = 'No resonance found near ' + fmt(S.calcFreq, 3) + ' MHz.'; return; }
+    if (Math.abs(r.X) > 1) { $('#swStatus').textContent = 'No resonance found near ' + fmt(S.calcFreq, 3) + ' MHz' + (S.model.xfmr ? ' at the 50 Ω side of the unun or balun (its own reactance can keep jX from reaching zero); run a sweep to find the lowest SWR.' : '.'); return; }
     $('#swStatus').textContent = 'Resonant at ' + fmt(r.f, 4) + ' MHz. Set as calculation frequency.';
     S.calcFreq = +r.f.toFixed(4); $('#cFreq').value = S.calcFreq; changed(true, false);
     if (!$('#autoCalc').checked) calculate();
@@ -3000,7 +2990,7 @@ $('#closeDlg').onclick = () => $('#saveDlg').close();
 
 /* ---------------- boot ---------------- */
 // bump with every published change, so people can see which version their browser is showing
-const SW_VERSION = '1.11.5', SW_DATE = '2026-12-01';
+const SW_VERSION = '1.11.6', SW_DATE = '2026-12-04';
 $('#swVer').textContent = 'v' + SW_VERSION + ' · ' + SW_DATE; $('#swVerFoot').textContent = 'version ' + SW_VERSION + ' (' + SW_DATE + ')';
 startWorker().finally(() => {
   loadModel(clone(EXAMPLES[0]));

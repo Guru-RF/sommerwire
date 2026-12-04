@@ -186,3 +186,21 @@ test('a failed antenna tuner or a matched radio tuner leaves coax watts at the s
     assert.deepEqual(a.feed, direct.feed);
   }
 });
+
+test('optimizer and Find resonance score the impedance Calculate shows, real transformer included', () => {
+  const m = { freq: 7.1, wires: [{ x1: 0, y1: 0, z1: 10, x2: 20.4, y2: 0, z2: 10, r: 0.001, seg: 41 }, { x1: 0, y1: 0, z1: 10, x2: 0, y2: 0, z2: 9, r: 0.003, seg: 3 }],
+    sources: [{ pos: 'w2b', mag: 1, phase: 0, ratio: 49 }], loads: [], material: 0, z0: 50, ground: { type: 0 }, xfmr: MM.XFMR_PRESETS[0] };
+  const a = MM.analyze(m, 7.1, {}), fz = MM.feedImpedance(m, 7.1);
+  assert.ok(Math.abs(fz.R - a.R) < 1e-9 && Math.abs(fz.X - a.X) < 1e-9 && Math.abs(fz.swr - a.swr) < 1e-9);
+  const goals = { swr: { w: 1, target: 1 }, jx: { w: 0 }, gain: { w: 0 }, fb: { w: 0, cap: 30 }, el: { w: 0, target: 10 } };
+  const withGain = Object.assign({}, goals, { gain: { w: 1e-9 } });
+  const r1 = MM.evalGoals(m, [7.1], goals).per[0], r2 = MM.evalGoals(m, [7.1], withGain).per[0];
+  assert.ok(Math.abs(r1.swr - r2.swr) < 1e-9, 'switching on a gain goal does not change the SWR scored');
+  // Find resonance follows the same impedance: here the unun keeps jX below zero, so it reports what it reached
+  const res = MM.findResonance(m, 7.1);
+  assert.ok(Math.abs(MM.feedImpedance(m, res.f).X - res.X) < 1e-9);
+  // and on a plain dipole it lands on jX = 0
+  const dip = { freq: 14.1, wires: [{ x1: 0, y1: -5.1, z1: 0, x2: 0, y2: 5.1, z2: 0, r: 0.001, seg: 21 }], sources: [{ pos: 'w1c', mag: 1, phase: 0 }], loads: [], material: 0, z0: 50, ground: { type: 0 } };
+  const rd = MM.findResonance(dip, 14.1);
+  assert.ok(Math.abs(rd.X) < 0.05 && Math.abs(MM.solve(dip, rd.f).sources[0].X) < 0.05);
+});
