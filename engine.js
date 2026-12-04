@@ -1722,6 +1722,9 @@
     let ne = ne0, na = na0; if (ne * na * 2 / Math.PI > cap) { const q = Math.sqrt(ne * na * 2 / Math.PI / cap); ne = Math.max(full ? 90 : 45, Math.ceil(ne / q)); na = Math.max(36, Math.ceil(cap * Math.PI / 2 / ne)); }
     de = span / ne;
     const r = Math.PI / 180; let sum = 0, sh = 0, sv = 0;
+    // over ground, the mean gain at low (5-30 deg) and high (60-90 deg) elevation: power summed in linear gain over the
+    // window and divided by its solid angle (after an idea of Joeri Van Dooren, PR #20)
+    const win = full ? null : { low: [5, 30, 0, 0], high: [60, 90, 0, 0] };
     for (let i = 0; i < ne; i++) {
       const e = e0 + (i + 0.5) * de, ce = Math.cos(e * r), m = Math.max(16, Math.ceil(na * ce)), dm = 360 / m;
       const azs = new Float64Array(m); for (let j = 0; j < m; j++) azs[j] = (j + 0.5) * dm;
@@ -1730,8 +1733,15 @@
       pat.ring(e, azs, (j, g) => { rh += g.h + g.v * (1 - c2); rv += g.v * c2; });
       const w = ce * de * r * dm * r;
       sum += (rh + rv) * w; sh += rh * w; sv += rv * w;
+      // a ring that straddles a window edge counts for the part of it inside the window
+      if (win) for (const x of [win.low, win.high]) {
+        const ov = Math.max(0, Math.min(e + de / 2, x[1]) - Math.max(e - de / 2, x[0])) / de;
+        if (ov > 0) { x[2] += ov * (rh + rv) * w; x[3] += ov * 2 * Math.PI * ce * de * r; }
+      }
     }
-    return { ratio: sum / (4 * Math.PI), coarse: ne < ne0 || na < na0, h: sh + sv > 0 ? sh / (sh + sv) : null };
+    const mean = x => x && x[3] > 0 ? x[2] / x[3] : null;
+    return { ratio: sum / (4 * Math.PI), coarse: ne < ne0 || na < na0, h: sh + sv > 0 ? sh / (sh + sv) : null,
+      low: mean(win && win.low), high: mean(win && win.high) };
   }
   function efficiency(res, pat, model, wantHV) {
     const Pin = res.Pin, L = res.loss || { wire: 0, ins: 0, loads: [], lines: [] };
@@ -1751,7 +1761,9 @@
     }
     const fr = x => (Pin > 0 ? x / Pin : 0);
     return { Pin, eff: fr(rad), rad: fr(rad), wire: fr(L.wire), ins: fr(L.ins), loads: L.loads.map(x => ({ pos: x.pos, f: fr(x.P), I: x.I, Z: x.Z, choke: x.choke })),
-      load: fr(pl), line: fr(pt), ground: fr(ground), approx: !!res.mirrorMix || coarse, coarse, realGround: gt === 2, hShare };
+      load: fr(pl), line: fr(pt), ground: fr(ground), approx: !!res.mirrorMix || coarse, coarse, realGround: gt === 2, hShare,
+      // the average gain over all directions (4 pi, nothing below the ground), and the mean gains of two elevation windows
+      avg: sky ? sky.ratio : null, low: sky ? sky.low : null, high: sky ? sky.high : null };
   }
 
   // opts.early(a): called with the impedance, feed line, unun and tuner as soon as they are known, before the far
@@ -1835,6 +1847,8 @@
     const eff = opts && opts.eff ? efficiency(res, pat, model, !!opts.hv) : null;
     return {
       res, pat, f, R: s0.R, X: s0.X, swr, z0, approx: !!res.mirrorMix, capDb, eff, feed, xfmr, tuner,
+      // receiving directivity factor (W8JI): maximum gain over the average gain over all directions, as EZNEC's average
+      rdf: eff && eff.avg > 0 ? dB(mx.g) - dB(eff.avg) : null,
       gain: dB(mx.g), el: mx.el, az: mx.az, fb: (fbRaw => (Math.abs(fbRaw) < 1e-9 ? 0 : fbRaw))(dB(front.tot) - dB(back.tot)),
       pol: front.h >= front.v ? 'Horizontal' : 'Vertical',
       gainH: dB(front.h), gainV: dB(front.v)

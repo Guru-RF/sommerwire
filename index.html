@@ -481,7 +481,7 @@ footer a { color: var(--accent); }
     <div class="card">
       <div class="row" style="justify-content:space-between;align-items:center"><h2>Results</h2><button type="button" id="clearRes" class="ghost">Clear list</button></div>
       <p class="hint">Each calculation adds a row so you can compare changes. The newest row is highlighted.</p>
-      <div class="tscroll"><table class="results" id="resTbl"><thead><tr><th>#</th><th>Antenna</th><th>MHz</th><th>R Ω</th><th>jX Ω</th><th>SWR</th><th>Gain dBi</th><th>Eff %</th><th>SWR radio</th><th>System %</th><th>F/B dB</th><th>Elev °</th><th>Ground</th><th>H m</th><th>Pol</th><th>Unknowns</th></tr></thead><tbody></tbody></table></div>
+      <div class="tscroll"><table class="results" id="resTbl"><thead><tr><th>#</th><th>Antenna</th><th>MHz</th><th>R Ω</th><th>jX Ω</th><th>SWR</th><th>Gain dBi</th><th>Eff %</th><th>SWR radio</th><th>System %</th><th>F/B dB</th><th>Elev °</th><th>Ground</th><th>H m</th><th>Pol</th><th>RDF dB</th><th>Unknowns</th></tr></thead><tbody></tbody></table></div>
       <div id="srcRes"></div>
       <div id="effRes"></div>
       <div id="heatRes"></div>
@@ -505,6 +505,7 @@ footer a { color: var(--accent); }
       </div>
       <div class="legend" id="patLegend"></div>
       <p class="hint" id="patPol"></p>
+      <p class="hint" id="patFig"></p>
       <p class="hint">Scale: dB relative to the maximum, rings at −3, −6, −10, −20 and −30 dB. Azimuth 0° is the +X axis, counter-clockwise, matching the top view.</p>
     </div>
     <div class="card">
@@ -1004,7 +1005,7 @@ function pack(model, f, early) {
   for (let d = 0; d < 360; d += 5) gAzs.push(d);
   for (const e of gEls) a.pat.ring(e, gAzs, (j, G) => { gT.push(toDb(G.tot)); gH.push(toDb(G.h)); gV.push(toDb(G.v)); });
   const grid = { els: gEls, azs: gAzs, tot: gT, h: gH, v: gV };
-  return { grid, f, R: a.R, X: a.X, swr: a.swr, z0: a.z0, approx: a.approx, capDb: a.capDb, gain: a.gain, gainH: a.gainH, gainV: a.gainV, fb: a.fb, el: a.el, az: a.az, pol: a.pol,
+  return { grid, f, R: a.R, X: a.X, swr: a.swr, z0: a.z0, approx: a.approx, rdf: a.rdf, capDb: a.capDb, gain: a.gain, gainH: a.gainH, gainV: a.gainV, fb: a.fb, el: a.el, az: a.az, pol: a.pol,
     N: r.N, nseg: r.mesh.segs.length, sources: r.sources, Pin: r.Pin, eff: a.eff, feed: a.feed, xfmr: a.xfmr, tuner: a.tuner, heights: meshHeights(r),
     wireSegments: r.mesh.wireSegs.map(list => list.length), segs, cutAz: az, cutEl: el, warnings: r.warnings, earthed: r.earthed, ground: g, height: model.ground.height };
 }`;
@@ -1074,6 +1075,13 @@ function polLabel(r) {
   const v = 1 - h, big = Math.max(h, v), side = h >= v ? 'H' : 'V';
   return big >= 0.8 ? (side === 'H' ? 'Horizontal' : 'Vertical') : big >= 0.6 ? 'Mostly ' + side : 'Mixed H+V';
 }
+// RDF and the mean gain at low and high elevation, from the sky integral (after an idea of Joeri Van Dooren, PR #20)
+function patternFigures(r) {
+  const e = r.eff; if (!e || r.rdf == null) return '';
+  const ap = e.approx ? '≈ ' : '', g = x => x > 0 ? ap + fmt(MM.dB(x), 2) + ' dBi' : '–';
+  return 'RDF ' + ap + fmt(r.rdf, 2) + ' dB: maximum gain over the average gain over all directions (' + g(e.avg) + ').' +
+    (e.low != null ? ' Mean gain at 5–30° elevation ' + g(e.low) + ', at 60–90° ' + g(e.high) + '.' : '');
+}
 function polTitle(r) {
   const h = r.eff && r.eff.hShare;
   if (h == null) return 'The larger field component toward maximum gain.';
@@ -1131,6 +1139,7 @@ function renderReadout(early) {
   set('#roPol', polLabel(r));
   $('#roPol').title = polTitle(r);
   $('#patPol').textContent = r.eff && r.eff.hShare != null ? polTitle(r) : '';
+  $('#patFig').textContent = patternFigures(r);
 }
 
 /* ---------------- tables ---------------- */
@@ -1471,7 +1480,7 @@ $('#calcBtn').onclick = calculate;
 const GNAME = ['Free', 'Perfect', 'Real'];
 function renderResults() {
   $('#resTbl tbody').innerHTML = S.history.map((r, i) => '<tr class="' + (i === 0 ? 'latest' : '') + '"><td>' + (S.history.length - i) + '</td><td class="nm"></td><td>' + fmt(r.f, 3) + '</td><td>' + fmt(r.R, 2) + '</td><td>' + fmt(r.X, 2) + '</td><td>' + (r.swr < 100 ? fmt(r.swr, 2) : '> 99') +
-    '</td><td>' + (r.approx ? '≈ ' : '') + fmt(r.gain, 2) + '</td><td>' + (r.eff ? (r.eff.approx ? '≈ ' : '') + effPct(r.eff.rad) : '–') + '</td><td>' + (r.feed ? (r.feed.swr < 100 ? fmt(r.feed.swr, 2) : '> 99') : '–') + '</td><td>' + ((r.feed || r.xfmr || r.tuner) && r.eff ? (r.eff.approx ? '≈ ' : '') + effPct(r.eff.rad * chainOf(r).k) : '–') + '</td><td>' + fmt(r.fb, 2) + '</td><td>' + fmt(r.el, 1) + '</td><td>' + GNAME[r.ground] + '</td><td>' + (r.ground ? fmt(r.height, 1) : '–') + '</td><td>' + polLabel(r) + '</td><td>' + r.N + '</td></tr>').join('');
+    '</td><td>' + (r.approx ? '≈ ' : '') + fmt(r.gain, 2) + '</td><td>' + (r.eff ? (r.eff.approx ? '≈ ' : '') + effPct(r.eff.rad) : '–') + '</td><td>' + (r.feed ? (r.feed.swr < 100 ? fmt(r.feed.swr, 2) : '> 99') : '–') + '</td><td>' + ((r.feed || r.xfmr || r.tuner) && r.eff ? (r.eff.approx ? '≈ ' : '') + effPct(r.eff.rad * chainOf(r).k) : '–') + '</td><td>' + fmt(r.fb, 2) + '</td><td>' + fmt(r.el, 1) + '</td><td>' + GNAME[r.ground] + '</td><td>' + (r.ground ? fmt(r.height, 1) : '–') + '</td><td>' + polLabel(r) + '</td><td>' + (r.rdf != null ? fmt(r.rdf, 2) : '–') + '</td><td>' + r.N + '</td></tr>').join('');
   $$('#resTbl td.nm').forEach((td, i) => td.textContent = S.history[i].name || '');
   const r = S.last;
   if (r && (r.sources.length > 1 || r.sources.some(s => s.ratio !== 1))) {
@@ -3115,7 +3124,7 @@ $('#closeDlg').onclick = () => $('#saveDlg').close();
 
 /* ---------------- boot ---------------- */
 // bump with every published change, so people can see which version their browser is showing
-const SW_VERSION = '1.12.5', SW_DATE = '2026-12-04';
+const SW_VERSION = '1.12.6', SW_DATE = '2026-12-04';
 $('#swVer').textContent = 'v' + SW_VERSION + ' · ' + SW_DATE; $('#swVerFoot').textContent = 'version ' + SW_VERSION + ' (' + SW_DATE + ')';
 startWorker().finally(() => {
   loadModel(clone(EXAMPLES[0]));
