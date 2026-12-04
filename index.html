@@ -206,6 +206,8 @@ kbd { font-family: var(--f-mono); font-size: 10.5px; padding: 0 4px; border: 1px
 .charthead .legend i { width: 20px; border-top-width: 3px; }
 .bandsum { display: grid; gap: 8px; }
 .bandsum h3 { margin: 0; font-family: var(--f-display); font-size: 14px; font-weight: 600; }
+.bandsum .hint { margin: 0; }
+.bandsum .bandgo { padding: 2px 8px; font-family: var(--f-mono); font-size: 12.5px; }
 table.results td.good { color: var(--good); } table.results td.warn { color: var(--warn); } table.results td.bad { color: var(--bad); }
 footer { color: var(--muted); font-size: 12px; max-width: 80ch; display: grid; gap: 6px; }
 footer p { margin: 0; }
@@ -2607,6 +2609,13 @@ const VU_BANDS = {
   2: [[50.0, 54.0, '6m'], [144.0, 148.0, '2m'], [222.0, 225.0, '1.25m'], [420.0, 450.0, '70cm'], [902.0, 928.0, '33cm'], [1240.0, 1300.0, '23cm']],
   3: [[50.0, 54.0, '6m'], [144.0, 148.0, '2m'], [430.0, 440.0, '70cm'], [1240.0, 1300.0, '23cm']]
 };
+// a band of the Per band table: calculate at its best SWR (after an idea of Joeri Van Dooren, PR #21)
+$('#swBands').addEventListener('click', e => {
+  const b = e.target.closest('.bandgo'); if (!b) return;
+  S.calcFreq = +(+b.dataset.f).toFixed(4); $('#cFreq').value = S.calcFreq; changed(true, false);
+  if (!$('#autoCalc').checked) calculate();
+  drawSweep();
+});
 const hfBands = () => HAM_BANDS[$('#swRegion').value] || HAM_BANDS[1];
 const vuBands = () => VU_BANDS[$('#swRegion').value] || VU_BANDS[1];
 const bandsFor = () => hfBands().concat(vuBands());
@@ -2642,11 +2651,11 @@ function renderBandTable() {
     const pts = d.filter(p => p.f >= lo - 1e-9 && p.f <= hi + 1e-9);
     if (pts.length < 2) return '';
     const best = pts.reduce((a, b) => (b.swr < a.swr ? b : a));
-    return '<tr><td>' + lab + '</td><td>' + fmt(lo, 3) + '–' + fmt(hi, 3) + '</td><td class="' + swrClass(best.swr) + '">' + sw(best.swr) + ' at ' + fmt(best.f, 3) + '</td>' +
+    return '<tr><td><button type="button" class="ghost bandgo" data-f="' + best.f + '" title="Calculate at ' + fmt(best.f, 3) + ' MHz, the best SWR in this band">' + lab + '</button></td><td>' + fmt(lo, 3) + '–' + fmt(hi, 3) + '</td><td class="' + swrClass(best.swr) + '">' + sw(best.swr) + ' at ' + fmt(best.f, 3) + '</td>' +
       '<td>' + sw(pts[0].swr) + ' / ' + sw(pts[pts.length - 1].swr) + '</td>' + (d.some(p => p.feed) ? '<td>' + (pts.every(p => p.feed) ? sw(Math.min(...pts.map(p => p.feed.swr))) : '–') + '</td>' : '') + '<td>' + fmt(best.R, 1) + (best.X >= 0 ? ' + j' : ' − j') + fmt(Math.abs(best.X), 1) + '</td>' +
       '<td>' + (pts.some(p => p.approx) ? '≈ ' : '') + fmt(Math.max(...pts.map(p => p.gain)), 2) + '</td><td>' + effRange(pts) + '</td><td>' + fmt(Math.max(...pts.map(p => p.fb)), 1) + '</td><td>' + pts.length + '</td></tr>';
   }).join('');
-  box.innerHTML = rows ? '<h3>Per band</h3><div class="tscroll"><table class="results"><thead><tr><th>Band</th><th>MHz</th><th>Best SWR</th><th>SWR at band edges</th>' + (d.some(p => p.feed) ? '<th>Best SWR at radio</th>' : '') + '<th>Z at best SWR (Ω)</th><th>Max gain dBi</th><th>Efficiency %</th><th>Max F/B dB</th><th>Points</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '';
+  box.innerHTML = rows ? '<h3>Per band</h3><p class="hint">Choose a band to calculate at its best SWR: gain, pattern and efficiency at that frequency.</p><div class="tscroll"><table class="results"><thead><tr><th>Band</th><th>MHz</th><th>Best SWR</th><th>SWR at band edges</th>' + (d.some(p => p.feed) ? '<th>Best SWR at radio</th>' : '') + '<th>Z at best SWR (Ω)</th><th>Max gain dBi</th><th>Efficiency %</th><th>Max F/B dB</th><th>Points</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '';
 }
 // Range dropdown: custom, whole HF, then each amateur band of the chosen region ("band:10m")
 function fillRangeOptions() {
@@ -2776,14 +2785,18 @@ $('#swRun').onclick = async () => {
 $('#resBtn').onclick = async () => {
   let model; try { model = numericModel(); } catch (e) { $('#swStatus').textContent = e.message; return; }
   $('#swStatus').textContent = 'Searching for jX = 0…';
+  // the answer belongs to these inputs: if the frequency or the model changed meanwhile, it must not overwrite them
+  const f0 = S.calcFreq, key = JSON.stringify(model);
+  const stale = () => { let now = null; try { now = JSON.stringify(numericModel()); } catch (e) { now = null; } return S.calcFreq !== f0 || now !== key; };
   try {
-    const r = await job({ kind: 'res', model, f: S.calcFreq });
+    const r = await job({ kind: 'res', model, f: f0 });
+    if (stale()) { $('#swStatus').textContent = 'The frequency or the model changed during the search. Search again to find resonance.'; return; }
     if (Math.abs(r.X) > 1) { $('#swStatus').textContent = 'No resonance found near ' + fmt(S.calcFreq, 3) + ' MHz' + (S.model.xfmr ? ' at the 50 Ω side of the unun or balun (its own reactance can keep jX from reaching zero); run a sweep to find the lowest SWR.' : '.'); return; }
     $('#swStatus').textContent = 'Resonant at ' + fmt(r.f, 4) + ' MHz. Set as calculation frequency.';
     S.calcFreq = +r.f.toFixed(4); $('#cFreq').value = S.calcFreq; changed(true, false);
     if (!$('#autoCalc').checked) calculate();
     drawSweep();
-  } catch (e) { $('#swStatus').textContent = e.message; }
+  } catch (e) { $('#swStatus').textContent = stale() ? 'The frequency or the model changed during the search. Search again to find resonance.' : e.message; }
 };
 
 /* ---------------- help (help.html, also readable on its own) ---------------- */
@@ -3102,7 +3115,7 @@ $('#closeDlg').onclick = () => $('#saveDlg').close();
 
 /* ---------------- boot ---------------- */
 // bump with every published change, so people can see which version their browser is showing
-const SW_VERSION = '1.12.4', SW_DATE = '2026-12-04';
+const SW_VERSION = '1.12.5', SW_DATE = '2026-12-04';
 $('#swVer').textContent = 'v' + SW_VERSION + ' · ' + SW_DATE; $('#swVerFoot').textContent = 'version ' + SW_VERSION + ' (' + SW_DATE + ')';
 startWorker().finally(() => {
   loadModel(clone(EXAMPLES[0]));
