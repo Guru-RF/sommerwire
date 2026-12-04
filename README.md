@@ -52,6 +52,8 @@ Sommerwire was made by **ON9PK Koen Van den Heuvel** with the help of Claude Opu
   two-element quad, spiderbeam-style tri-band wire Yagi, 14–30 MHz LPDA, 160 m inverted-L, 40 m 4-square, 20 m magnetic loop, 40/20 m trap vertical, 160 m Beverage, a G3TXQ 5-band hexbeam tuned per band,
   an EFOC29 end-fed flat top, an EFHW-8010 end-fed half-wave for 80–10 m, the DX Commander vertical with 16 radials, and on VHF/UHF a 6 m 3-element Yagi, a 2 m ground plane and 5/8-wave vertical, and 6-element 2 m and 9-element 70 cm Yagis
   on a mast.
+- **Share links**: one button makes a link that opens your antenna, with its Calculate settings, for anyone. The
+  model travels inside the link (after the `#`), so nothing is uploaded or stored.
 - A complete **Help** tab: how to use everything, the physics behind each model, sources, validation, limitations
   and open questions.
 

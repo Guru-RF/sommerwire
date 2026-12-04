@@ -1981,6 +1981,8 @@
   }
 
   /* ---------- MAA files ---------- */
+  // the impedance methods over real ground (the Calculate tab's NF_MODES)
+  const GROUND_METHODS = ['sommerfeld', 'complex', 'perfect'];
   function parseMAA(text) {
     const lines = text.replace(/\r/g, '').split('\n');
     let i = 0;
@@ -2041,7 +2043,7 @@
           }
           const zp = /^\s*Sommerwire ZFPLANE:\s*([^,]*)(?:,(.*))?$/i.exec(line);
           if (zp) { extra.push(['ZFPLANE', [zp[1].trim(), (zp[2] || '').trim()], line]); return; }
-          const ex = /^\s*Sommerwire (SRC|LOAD|INS|MAT|BOOM|FEED|CHOKE|XFMR|DUTY|TUNER|ZF):\s*(.*)$/i.exec(line);
+          const ex = /^\s*Sommerwire (SRC|LOAD|INS|MAT|BOOM|FEED|CHOKE|XFMR|DUTY|TUNER|ZF|GND):\s*(.*)$/i.exec(line);
           if (ex) { extra.push([ex[1].toUpperCase(), ex[2].split(/[,\t]+/).map(x => x.trim()), line]); return; }
           const mm = /^\s*(?:Sommerwire|WireModel) TL:\s*(.*)$/i.exec(line);
           if (!mm) { keep.push(line); return; }
@@ -2082,6 +2084,12 @@
             if (v[1] !== undefined && v[1] !== '' && Number.isFinite(+v[1])) fd.amb = +v[1];
             const pw = maaWatts(v[2]);
             if (!fd.cable && pw !== undefined) fd.pw = pw;
+          }
+          else if (kind === 'GND') {
+            const sig = parseFloat(v[1]);
+            model.ground.eps = +v[0] > 0 ? +v[0] : 13;
+            model.ground.sigma = Number.isFinite(sig) && sig >= 0 ? sig / 1000 : 0.005;
+            model.ground.nf = GROUND_METHODS.includes(String(v[2] || '').toLowerCase()) ? String(v[2]).toLowerCase() : 'sommerfeld';
           }
           else if (kind === 'MAT') { const m = parseInt(v[0], 10); if (m >= 0 && m < MATERIALS.length) model.material = m; }
         });
@@ -2131,6 +2139,12 @@
       if (!fl && pw !== 100) settings.push(pw);
       if (duty !== 1 || amb !== 50 || settings.length === 3) ext.push('Sommerwire DUTY: ' + settings.join(', '));
       if (fl) ext.push('Sommerwire FEED: ' + [fl.id, fl.len, fl.z0, fl.vf, fl.k1, fl.k2, fd.custom ? 'custom' : 'lib', pw].join(', '));
+    }
+    // MMANA keeps no real-ground figures in its file: Sommerwire's own line, εr, σ in mS/m and the method over real ground
+    const gr = model.ground || {};
+    if (+gr.type === 2) {
+      const eps = +gr.eps > 0 ? +gr.eps : 13, sig = Number.isFinite(+gr.sigma) && gr.sigma !== '' && +gr.sigma >= 0 ? +gr.sigma : 0.005;
+      ext.push('Sommerwire GND: ' + [+eps.toPrecision(10), +(sig * 1000).toPrecision(10), GROUND_METHODS.includes(gr.nf) ? gr.nf : 'sommerfeld'].join(', '));
     }
     const ins = model.ins; if (ins && +ins.t > 0) ext.push('Sommerwire INS: ' + [+ins.t, +ins.er || 1, +ins.tand || 0].join(', ') + (ins.wires && String(ins.wires).trim() ? ', ' + String(ins.wires).trim() : ''));
     const ho = (model.objects || []).filter(o => o.type === 'house').map(o => 'Sommerwire HOUSE: ' + [o.x, o.y, o.len, o.wid, o.eave, o.ridge, o.rot, o.roof, o.grid, o.gutters || 'none', +o.pipes || 0, +o.rEarth || 0].map(v => (typeof v === 'number' ? +(+v).toFixed(4) : v)).join(', '));

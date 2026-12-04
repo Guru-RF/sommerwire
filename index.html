@@ -78,6 +78,8 @@ label.file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .ro .v .wait { color: var(--muted); }
 .v.good { color: var(--good); } .v.warn { color: var(--warn); } .v.bad { color: var(--bad); }
 .status { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); min-height: 20px; flex-wrap: wrap; }
+.shared-note { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
+.shared-note.err { color: var(--bad); }
 .pill { display: inline-block; padding: 1px 9px; border-radius: 99px; font-size: 11.5px; font-weight: 600; letter-spacing: 0.03em; border: 1px solid currentColor; }
 .pill.ok { color: var(--good); } .pill.stale { color: var(--warn); } .pill.err { color: var(--bad); } .pill.busy { color: var(--accent); }
 
@@ -233,6 +235,7 @@ footer a { color: var(--accent); }
       </select>
       <label class="file"><input type="file" id="fileIn" accept=".maa,.MAA,.txt"><button type="button" id="openBtn">Open .maa</button></label>
       <button type="button" id="saveBtn">Save .maa</button>
+      <button type="button" id="shareBtn" title="A link that opens this antenna, with its Calculate settings, for anyone">Share link</button>
       <button type="button" class="primary" id="calcBtn">Calculate</button>
     </div>
   </header>
@@ -249,6 +252,7 @@ footer a { color: var(--accent); }
     <p class="heights"><span title="Height above the ground of the first source, Add height included">Feed height <b id="roFH">–</b> <small id="roFHAt"></small></span><span title="Highest wire end above the ground, Add height included">Top height <b id="roTH">–</b> <small id="roTHAt"></small></span></p>
   </section>
   <div class="status" id="status"></div>
+  <p class="hint shared-note" id="sharedNote" hidden></p>
 
   <nav class="tabs" role="tablist">
     <button class="tab" role="tab" data-tab="geometry" aria-selected="true">Geometry</button>
@@ -661,6 +665,16 @@ footer a { color: var(--accent); }
     <p class="hint" style="margin:0;color:var(--muted)">Download the file, or copy this text into a file ending in <span class="mono">.maa</span>.</p>
     <textarea id="saveTxt" readonly></textarea>
     <div class="row" style="justify-content:flex-end"><span id="copyMsg" style="color:var(--muted);font-size:12.5px"></span><button type="button" id="dlBtn" class="primary">Download</button><button type="button" id="copyBtn">Copy</button><button type="button" id="closeDlg">Close</button></div>
+  </div>
+</dialog>
+
+<dialog id="shareDlg">
+  <div style="display:grid;gap:10px">
+    <h2 style="margin:0;font-family:var(--f-display);font-size:16px">Share link</h2>
+    <p class="hint" style="margin:0;color:var(--muted)">Anyone who opens this link sees this antenna in Sommerwire, with its Calculate settings: ground, unun or balun, feed line, tuner, power and mode. The model travels inside the link itself; nothing is uploaded or stored anywhere, so the link keeps working, and changes you make later are not in it (make a new link for those).</p>
+    <textarea id="shareUrl" readonly spellcheck="false" style="height:96px;word-break:break-all"></textarea>
+    <p class="hint" id="shareLong" style="margin:0;color:var(--muted)" hidden>This is a long link. Some forums and messengers cut long links short; if the link does not open for someone, send the .maa file instead (<b>Save .maa</b>).</p>
+    <div class="row" style="justify-content:flex-end"><span id="shareMsg" style="color:var(--muted);font-size:12.5px"></span><button type="button" id="shareCopy" class="primary">Copy link</button><button type="button" id="shareNative" hidden>Share…</button><button type="button" id="shareClose">Close</button></div>
   </div>
 </dialog>
 
@@ -1258,7 +1272,8 @@ function setSweepDefaults() {
   const f = S.calcFreq; $('#swFrom').value = +(f * 0.97).toFixed(3); $('#swTo').value = +(f * 1.03).toFixed(3);
 }
 
-function loadModel(m, keepFreq) {
+function loadModel(m, keepFreq, fromLink) {
+  if (!fromLink) leaveSharedModel();
   S.model = normalize(m);
   if (!keepFreq) S.calcFreq = +m.freq;
   S.phaseRef = null; S.wantI = null;
@@ -3254,15 +3269,102 @@ $('#copyBtn').onclick = () => {
 };
 $('#closeDlg').onclick = () => $('#saveDlg').close();
 
+/* ---------------- share link: the .maa text, compressed, after the # of the address ---------------- */
+// Browsers never send the part of an address after # to the server, so the model goes from the link into this
+// page and nowhere else. The text is exactly what Save .maa writes, so a link and a file always give the same model.
+const SHARE_KEY = '#m=', SHARE_MAX = 4e6;
+const canShareLinks = typeof CompressionStream === 'function' && typeof DecompressionStream === 'function';
+function b64url(bytes) {
+  let t = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) t += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(t).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function unb64url(code) {
+  const t = atob(code.replace(/-/g, '+').replace(/_/g, '/'));
+  const b = new Uint8Array(t.length);
+  for (let i = 0; i < t.length; i++) b[i] = t.charCodeAt(i);
+  return b;
+}
+async function packText(text) {
+  const st = new Blob([text]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+  return b64url(new Uint8Array(await new Response(st).arrayBuffer()));
+}
+async function unpackText(code) {
+  const rd = new Blob([unb64url(code)]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
+  const parts = []; let n = 0;
+  for (;;) {
+    const { done, value } = await rd.read();
+    if (done) break;
+    n += value.length;
+    // no antenna model comes near this; a link that unpacks to more is not one of ours
+    if (n > SHARE_MAX) { rd.cancel(); throw new Error('it unpacks to far more than an antenna model'); }
+    parts.push(value);
+  }
+  return new TextDecoder('utf-8', { fatal: true }).decode(await new Blob(parts).arrayBuffer());
+}
+// links always point to the published site, also when made in a copy of the page elsewhere (the Claude artifact,
+// a file opened from disk); a local test server keeps its own address
+function shareBase() {
+  const h = location.hostname, own = /^https?:$/.test(location.protocol) && (h === 'localhost' || h === '127.0.0.1' || h === 'sommerwire.com' || h === 'www.sommerwire.com');
+  return own ? location.origin + location.pathname : 'https://www.sommerwire.com/';
+}
+function leaveSharedModel() {
+  $('#sharedNote').hidden = true;
+  if (location.hash.startsWith(SHARE_KEY)) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* not allowed in this frame */ } }
+}
+// the model in the address, or null when there is none; throws with a readable reason when the link is damaged
+async function sharedModel() {
+  const h = location.hash;
+  if (!h.startsWith(SHARE_KEY)) return null;
+  if (!canShareLinks) throw new Error('This browser cannot open share links; a recent Chrome, Edge, Firefox or Safari can.');
+  try { return modelFromMAA(await unpackText(h.slice(SHARE_KEY.length).trim())); }
+  catch (e) { throw new Error('This share link is damaged or incomplete; perhaps it was cut short when it was copied. Ask for the link again, or for the .maa file.'); }
+}
+// the line under the status: which shared model is shown, or why a link could not be opened (it stays, as the
+// status line is rewritten by the next calculation)
+function sharedNote(text, err) { const note = $('#sharedNote'); note.textContent = text; note.classList.toggle('err', !!err); note.hidden = false; }
+function openShared(m) {
+  S.history = []; loadModel(m, false, true);
+  sharedNote('Opened from a share link: ' + (String(S.model.name || '').trim() || 'an antenna') + '. Changes you make stay in your browser; Save .maa or Share link keeps them.');
+}
+$('#shareBtn').onclick = async () => {
+  if (!canShareLinks) { setStatus('err', 'This browser cannot make share links; a recent Chrome, Edge, Firefox or Safari can.'); return; }
+  let url;
+  try { url = shareBase() + SHARE_KEY + await packText(maaFile().text); }
+  catch (e) { setStatus('err', 'Could not make the link: ' + e.message); return; }
+  $('#shareUrl').value = url;
+  $('#shareMsg').textContent = url.length.toLocaleString('en') + ' characters';
+  $('#shareLong').hidden = url.length <= 2000;
+  $('#shareNative').hidden = typeof navigator.share !== 'function';
+  $('#shareDlg').showModal(); $('#shareUrl').select();
+};
+$('#shareCopy').onclick = () => {
+  const t = $('#shareUrl');
+  navigator.clipboard.writeText(t.value).then(() => $('#shareMsg').textContent = 'Copied.', () => { t.focus(); t.select(); $('#shareMsg').textContent = 'Press Ctrl+C or ⌘C to copy the selected link.'; });
+};
+$('#shareNative').onclick = () => {
+  navigator.share({ title: 'Sommerwire: ' + (String(S.model.name || '').trim() || 'antenna'), url: $('#shareUrl').value }).catch(e => { if (!e || e.name !== 'AbortError') $('#shareMsg').textContent = 'Sharing is not available here; use Copy link.'; });
+};
+$('#shareClose').onclick = () => $('#shareDlg').close();
+// a share link pasted into the address bar of an open page changes only the part after #: open it too
+addEventListener('hashchange', () => {
+  if (!location.hash.startsWith(SHARE_KEY)) return;
+  sharedModel().then(m => { if (m) { openShared(m); showTab('view'); $('#calcBtn').click(); } }, e => sharedNote(e.message, true));
+});
+
 /* ---------------- boot ---------------- */
 // bump with every published change, so people can see which version their browser is showing
-const SW_VERSION = '1.13.7', SW_DATE = '2026-12-04';
+const SW_VERSION = '1.14.0', SW_DATE = '2026-12-04';
 $('#swVer').textContent = 'v' + SW_VERSION + ' · ' + SW_DATE;
-startWorker().finally(() => {
-  loadModel(clone(EXAMPLES[0]));
-  // first visit: the 3-element Yagi, calculated, turning slowly in the 3D editor; later visits reopen the last tab
+startWorker().finally(async () => {
+  // a share link opens its antenna in the 3D editor, calculated; otherwise the first visit shows the 3-element Yagi,
+  // calculated, turning slowly in the 3D editor, and later visits reopen the last tab
+  let shared = null, linkErr = null;
+  try { shared = await sharedModel(); } catch (e) { linkErr = e; }
+  if (shared) openShared(shared); else loadModel(clone(EXAMPLES[0]));
   let tab = null; try { tab = localStorage.getItem('wm-tab'); } catch (e) {}
-  showTab(tab && $('[data-panel="' + tab + '"]') ? tab : 'view');
+  showTab(shared ? 'view' : tab && $('[data-panel="' + tab + '"]') ? tab : 'view');
+  if (linkErr) sharedNote(linkErr.message, true);
   $('#calcBtn').click();
 });
 })();
