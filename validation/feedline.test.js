@@ -146,3 +146,43 @@ test('forward efficiency alone cannot give signed line powers behind an antenna-
     assert.equal(a.feed.eta, MM.feedLine(MM.feedOf(m), m.freq, [atLine.R, atLine.X]).eta);
   }
 });
+
+const tunerDipole = () => {
+  const m = coupled(0);
+  m.wires.pop();
+  m.sources = [{ pos: 'w1c', mag: 1, phase: 0, ratio: 4 }];
+  m.tuner = { type: 'L', at: 'antenna', qL: 30, qC: 200, cmax: 2000, lmax: 25 };
+  return m;
+};
+for (const realTransformer of [false, true]) {
+  test('coax supplies the matched antenna tuner' + (realTransformer ? ' and real transformer' : ''), () => {
+    const m = tunerDipole();
+    if (realTransformer) m.xfmr = MM.XFMR_PRESETS.find(x => x.topo === 'guanella');
+    for (const mag of [1, 2]) {
+      m.sources[0].mag = mag;
+      const a = MM.analyze(m, m.freq), line = a.feed.lines[0];
+      assert.ok(a.tuner.ok && a.tuner.parts.length === 2);
+      // Series losses of both parts, using their RMS currents at 1 W entering the tuner.
+      const w = 2 * Math.PI * m.freq * 1e6;
+      const heat = a.tuner.parts.reduce((sum, p) => sum + p.I1 ** 2 *
+        (p.k === 'L' ? w * p.v / m.tuner.qL : 1 / (w * p.v * m.tuner.qC)), 0);
+      const afterTuner = a.res.Pin / (a.xfmr ? a.xfmr.eta : 1);
+      const cable = MM.feedLine(MM.feedOf(m), m.freq, [a.tuner.R, a.tuner.X]);
+      near(line.Pa, afterTuner / (1 - heat));
+      near(line.Pr, line.Pa / cable.eta);
+      assert.equal(line.eta, cable.eta);
+      assert.equal(a.feed.eta, cable.eta);
+    }
+  });
+}
+
+test('a failed antenna tuner or a matched radio tuner leaves coax watts at the same planes', () => {
+  const m = tunerDipole();
+  m.xfmr = MM.XFMR_PRESETS.find(x => x.topo === 'guanella');
+  const direct = MM.analyze({ ...m, tuner: null }, m.freq);
+  for (const [settings, ok] of [[{ cmax: 0.001, lmax: 0.001 }, false], [{ at: 'radio' }, true]]) {
+    const a = MM.analyze({ ...m, tuner: { ...m.tuner, ...settings } }, m.freq);
+    assert.equal(a.tuner.ok, ok);
+    assert.deepEqual(a.feed, direct.feed);
+  }
+});
