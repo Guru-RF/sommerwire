@@ -69,7 +69,9 @@ label.file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .readout { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; display: grid; grid-template-columns: repeat(auto-fit, minmax(124px, 1fr)); overflow: hidden; }
 .ro.wide { grid-column: span 2; }
 .ro { padding: 10px 14px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-bottom: -1px; min-width: 0; }
-.ro:last-child { border-right: 0; }
+.ro:last-of-type { border-right: 0; }
+.heights { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 2px 20px; margin: 0; padding: 5px 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+.heights b { color: var(--ink); font-family: var(--f-mono); font-weight: 500; }
 .ro .k { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
 .ro .v { font-family: var(--f-mono); font-size: 18px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ro .v small { font-size: 12px; color: var(--muted); }
@@ -241,6 +243,7 @@ footer a { color: var(--accent); }
     <div class="ro"><div class="k">F/B</div><div class="v" id="roFB">–</div></div>
     <div class="ro"><div class="k">Elevation</div><div class="v" id="roEl">–</div></div>
     <div class="ro"><div class="k">Polarization</div><div class="v" id="roPol">–</div></div>
+    <p class="heights"><span title="Height above the ground of the first source, Add height included">Feed height <b id="roFH">–</b> <small id="roFHAt"></small></span><span title="Highest wire end above the ground, Add height included">Top height <b id="roTH">–</b> <small id="roTHAt"></small></span></p>
   </section>
   <div class="status" id="status"></div>
 
@@ -958,6 +961,19 @@ self.onmessage = (e) => {
 function tunPt(t) { return t && { eta: t.eta, at: t.at, type: t.type, ok: t.ok, swrIn: t.swrIn }; }
 function feedPt(d) { return d && { R: d.R, X: d.X, swr: d.swr, eta: d.eta }; }
 function effPt(e) { return e && { rad: e.rad, ground: e.ground, cond: e.wire + e.ins, load: e.load, line: e.line, approx: e.approx }; }
+// feed height (first source) and top height (highest wire end) above the ground, from the solved mesh
+function meshHeights(r) {
+  const mesh = r.mesh;
+  if (!mesh.hasGround || !r.sources.length) return null;
+  const p = MM.portPoint(mesh, r.sources[0].spec);
+  let top = null, topWire = null;
+  mesh.wireSegs.forEach(list => {
+    if (!list.length) return;
+    const a = mesh.segs[list[0]], b = mesh.segs[list[list.length - 1]], z = Math.max(a.p0[2], b.p1[2]);
+    if (top === null || z > top) { top = z; topWire = a.wire; }
+  });
+  return { feed: p ? p[2] : null, feedAt: r.sources[0].spec, top, topAt: topWire === null ? '' : 'w' + (topWire + 1) };
+}
 function pack(model, f) {
   const a = MM.analyze(model, f, { eff: true, hv: true });
   const r = a.res, g = model.ground.type;
@@ -977,7 +993,7 @@ function pack(model, f) {
   for (const e of gEls) for (const d of gAzs) { const G = a.pat.gain(e, d); gT.push(toDb(G.tot)); gH.push(toDb(G.h)); gV.push(toDb(G.v)); }
   const grid = { els: gEls, azs: gAzs, tot: gT, h: gH, v: gV };
   return { grid, f, R: a.R, X: a.X, swr: a.swr, z0: a.z0, approx: a.approx, capDb: a.capDb, gain: a.gain, gainH: a.gainH, gainV: a.gainV, fb: a.fb, el: a.el, az: a.az, pol: a.pol,
-    N: r.N, nseg: r.mesh.segs.length, sources: r.sources, Pin: r.Pin, eff: a.eff, feed: a.feed, xfmr: a.xfmr, tuner: a.tuner, segs, cutAz: az, cutEl: el, warnings: r.warnings, earthed: r.earthed, ground: g, height: model.ground.height };
+    N: r.N, nseg: r.mesh.segs.length, sources: r.sources, Pin: r.Pin, eff: a.eff, feed: a.feed, xfmr: a.xfmr, tuner: a.tuner, heights: meshHeights(r), segs, cutAz: az, cutEl: el, warnings: r.warnings, earthed: r.earthed, ground: g, height: model.ground.height };
 }`;
 let worker = null, workerUrl = null;
 const pending = new Map();
@@ -1050,10 +1066,18 @@ function polTitle(r) {
   if (h == null) return 'The larger field component toward maximum gain.';
   return 'Of the radiated power, ' + fmt(100 * h, 0) + ' % has its electric field horizontal and ' + fmt(100 * (1 - h), 0) + ' % vertical (over the whole sky; toward the zenith even a "vertical" field component lies horizontal). Toward maximum gain the larger component is ' + (r.pol === 'Horizontal' ? 'horizontal' : 'vertical') + '.';
 }
+// the heights line under the strip (after an idea of Joeri Van Dooren, PR #14)
+function renderHeights(r) {
+  const h = r && r.heights, none = !r ? '–' : r.ground ? '–' : 'n/a (free space)';
+  const show = (id, z, at) => { const ok = Number.isFinite(z); $(id).textContent = ok ? fmt(z, z < 10 ? 2 : 1) + ' m' : none; $(id + 'At').textContent = ok && at ? '(' + at + ')' : ''; };
+  show('#roFH', h && h.feed, h && h.feedAt);
+  show('#roTH', h && h.top, h && h.topAt);
+}
 function swrClass(s) { return s <= 1.5 ? 'good' : s <= 2.5 ? 'warn' : 'bad'; }
 function renderReadout() {
   const r = S.last;
   const set = (id, html, cls) => { const el = $(id); el.innerHTML = html; el.className = 'v' + (cls ? ' ' + cls : ''); };
+  renderHeights(r);
   if (!r) { ['#roF', '#roZ', '#roSWR', '#roG', '#roEff', '#roFB', '#roEl', '#roPol'].forEach(i => set(i, '–')); return; }
   set('#roF', fmt(r.f, 3) + ' <small>MHz</small>');
   // with a feed line, the strip shows what the radio sees
@@ -3050,7 +3074,7 @@ $('#closeDlg').onclick = () => $('#saveDlg').close();
 
 /* ---------------- boot ---------------- */
 // bump with every published change, so people can see which version their browser is showing
-const SW_VERSION = '1.12.1', SW_DATE = '2026-12-04';
+const SW_VERSION = '1.12.2', SW_DATE = '2026-12-04';
 $('#swVer').textContent = 'v' + SW_VERSION + ' · ' + SW_DATE; $('#swVerFoot').textContent = 'version ' + SW_VERSION + ' (' + SW_DATE + ')';
 startWorker().finally(() => {
   loadModel(clone(EXAMPLES[0]));
