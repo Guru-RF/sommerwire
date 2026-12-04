@@ -1174,54 +1174,77 @@
     const Pin = res.Pin;
     const K = ETA * k * k / (32 * Math.PI * Math.PI);
 
-    // returns gains in linear (relative to isotropic): {tot, v, h}
-    function gain(elDeg, azDeg) {
-      const e = elDeg * Math.PI / 180, a = azDeg * Math.PI / 180;
-      if (g.type > 0 && e < 0) return { tot: 0, v: 0, h: 0 };
-      const ce = Math.cos(e), se = Math.sin(e), ca = Math.cos(a), sa = Math.sin(a);
-      const ux = ce * ca, uy = ce * sa, uz = se;
-      const th = [se * ca, se * sa, -ce], ph = [-sa, ca, 0];
+    // Directions are evaluated a ring of equal elevation at a time: around a ring the height term of every phase,
+    // k z sin(el), and the ground reflection coefficients stay the same, so they are worked out once per ring.
+    const CZ = new Float64Array(n), SZ = new Float64Array(n);
+    let ringE = NaN, ce = 1, se = 0, rvr = 0, rvi = 0, rhr = 0, rhi = 0;
+    function setRing(elDeg) {
+      if (elDeg === ringE) return;
+      ringE = elDeg;
+      const e = elDeg * Math.PI / 180; ce = Math.cos(e); se = Math.sin(e);
+      for (let i = 0; i < n; i++) { const b = k * se * Z[i]; CZ[i] = Math.cos(b); SZ[i] = Math.sin(b); }
+      if (g.type === 2) {
+        const [qr, qi] = sqrtC(epsC[0] - ce * ce, epsC[1]);
+        [rvr, rvi] = divC(epsC[0] * se - qr, epsC[1] * se - qi, epsC[0] * se + qr, epsC[1] * se + qi);
+        [rhr, rhi] = divC(se - qr, -qi, se + qr, qi);
+      }
+    }
+    // gains at azimuth azDeg on the current ring, linear (relative to isotropic), written into out: {tot, v, h}
+    function onRing(azDeg, out) {
+      const a = azDeg * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a), kx = k * ce * ca, ky = k * ce * sa;
+      const t0 = se * ca, t1 = se * sa, t2 = -ce, p0 = -sa, p1 = ca;
       let dtr = 0, dti = 0, dpr = 0, dpi = 0, itr = 0, iti = 0, ipr = 0, ipi = 0;
+      const img = g.type > 0;
       for (let i = 0; i < n; i++) {
-        const phase = k * (ux * X[i] + uy * Y[i] + uz * Z[i]);
-        const c = Math.cos(phase), s = Math.sin(phase);
+        const q = kx * X[i] + ky * Y[i], c0 = Math.cos(q), s0 = Math.sin(q), cz = CZ[i], sz = SZ[i];
+        // direct wave: phase q + kz sin(el)
+        const c = c0 * cz - s0 * sz, s = s0 * cz + c0 * sz;
         const jxr = Jr[0][i], jyr = Jr[1][i], jzr = Jr[2][i], jxi = Ji[0][i], jyi = Ji[1][i], jzi = Ji[2][i];
-        const atr = jxr * th[0] + jyr * th[1] + jzr * th[2], ati = jxi * th[0] + jyi * th[1] + jzi * th[2];
-        const apr = jxr * ph[0] + jyr * ph[1], api = jxi * ph[0] + jyi * ph[1];
+        const hr = jxr * t0 + jyr * t1, hi = jxi * t0 + jyi * t1, vr = jzr * t2, vi = jzi * t2;
+        const atr = hr + vr, ati = hi + vi;
+        const apr = jxr * p0 + jyr * p1, api = jxi * p0 + jyi * p1;
         dtr += atr * c - ati * s; dti += atr * s + ati * c;
         dpr += apr * c - api * s; dpi += apr * s + api * c;
-        if (g.type > 0) {
-          const p2 = k * (ux * X[i] + uy * Y[i] - uz * Z[i]);
-          const c2 = Math.cos(p2), s2 = Math.sin(p2);
-          // image current (-Jx,-Jy,Jz)
-          const btr = -jxr * th[0] - jyr * th[1] + jzr * th[2], bti = -jxi * th[0] - jyi * th[1] + jzi * th[2];
-          const bpr = -jxr * ph[0] - jyr * ph[1], bpi = -jxi * ph[0] - jyi * ph[1];
+        if (img) {
+          // image current (-Jx,-Jy,Jz), phase q - kz sin(el)
+          const c2 = c0 * cz + s0 * sz, s2 = s0 * cz - c0 * sz;
+          const btr = vr - hr, bti = vi - hi;
           itr += btr * c2 - bti * s2; iti += btr * s2 + bti * c2;
-          ipr += bpr * c2 - bpi * s2; ipi += bpr * s2 + bpi * c2;
+          ipr -= apr * c2 - api * s2; ipi -= apr * s2 + api * c2;
         }
       }
       if (g.type === 1) { dtr += itr; dti += iti; dpr += ipr; dpi += ipi; }
       else if (g.type === 2) {
-        const cos2 = ce * ce;
-        const [qr, qi] = sqrtC(epsC[0] - cos2, epsC[1]);
-        const [rvr, rvi] = divC(epsC[0] * se - qr, epsC[1] * se - qi, epsC[0] * se + qr, epsC[1] * se + qi);
-        const [rhr, rhi] = divC(se - qr, -qi, se + qr, qi);
         dtr += rvr * itr - rvi * iti; dti += rvr * iti + rvi * itr;
         // horizontal: -Rh * image
         dpr += -(rhr * ipr - rhi * ipi); dpi += -(rhr * ipi + rhi * ipr);
       }
-      const v = 4 * Math.PI * K * (dtr * dtr + dti * dti) / Pin * scale;
-      const h = 4 * Math.PI * K * (dpr * dpr + dpi * dpi) / Pin * scale;
-      return { tot: v + h, v, h };
+      const f = 4 * Math.PI * K / Pin * scale;
+      out.v = f * (dtr * dtr + dti * dti); out.h = f * (dpr * dpr + dpi * dpi); out.tot = out.v + out.h;
+      return out;
+    }
+    // returns gains in linear (relative to isotropic): {tot, v, h}
+    function gain(elDeg, azDeg) {
+      if (g.type > 0 && elDeg < 0) return { tot: 0, v: 0, h: 0 };
+      setRing(elDeg);
+      return onRing(azDeg, { tot: 0, v: 0, h: 0 });
+    }
+    // a whole ring: fn(j, gain) for every azimuth in azs (degrees); the gain object is reused between calls
+    function ring(elDeg, azs, fn) {
+      const out = { tot: 0, v: 0, h: 0 };
+      if (g.type > 0 && elDeg < 0) { for (let j = 0; j < azs.length; j++) fn(j, out); return; }
+      setRing(elDeg);
+      for (let j = 0; j < azs.length; j++) fn(j, onRing(azs[j], out));
     }
 
     // Radiated power over input power: the mean gain over the sphere (hemisphere above ground), midpoint rule
     function powerRatio() {
       const de = 2, da = 5, e0 = g.type > 0 ? 0 : -90, r = Math.PI / 180;
       let sum = 0;
+      const azs = []; for (let a = da / 2; a < 360; a += da) azs.push(a);
       for (let e = e0 + de / 2; e < 90; e += de) {
-        let ring = 0; for (let a = da / 2; a < 360; a += da) ring += gain(e, a).tot;
-        sum += ring * Math.cos(e * r) * de * r * da * r;
+        let rs = 0; ring(e, azs, (j, G) => { rs += G.tot; });
+        sum += rs * Math.cos(e * r) * de * r * da * r;
       }
       return sum / (4 * Math.PI);
     }
@@ -1236,9 +1259,8 @@
       const els = [];
       for (let el = e0; el <= 90; el += 5) els.push(el);
       els.sort((x, y) => Math.abs(x) - Math.abs(y));   // ties resolve toward the horizon
-      for (const el of els) for (let az = 0; az < 360; az += 5) {
-        const G = gain(el, az).tot; if (G > best.g * (1 + 1e-9)) best = { g: G, el, az };
-      }
+      const azs = []; for (let az = 0; az < 360; az += 5) azs.push(az);
+      for (const el of els) ring(el, azs, (j, G) => { if (G.tot > best.g * (1 + 1e-9)) best = { g: G.tot, el, az: azs[j] }; });
       for (let step of [1.5, 0.5, 0.25]) {
         const c = best;
         for (let el = c.el - 3 * step; el <= c.el + 3 * step; el += step) {
@@ -1250,7 +1272,7 @@
       }
       return best;
     }
-    return { gain, findMax, powerRatio, ratio, scale };
+    return { gain, ring, findMax, powerRatio, ratio, scale };
   }
 
   const dB = x => (x > 1e-30 ? 10 * Math.log10(x) : -300);
@@ -1678,9 +1700,12 @@
      Real ground: radiated = the space-wave pattern integrated over the hemisphere; the rest is ground loss,
      which then includes the power carried off in the ground wave. */
   /* Mean gain over the upper hemisphere (= radiated / input power). The step follows the antenna: with height h the
-     ground-reflection lobes repeat every lambda/(2h) in elevation, and a horizontal size D gives lobes about lambda/D
-     apart in azimuth; four samples per lobe keep the midpoint rule accurate. The number of directions is capped so
-     that directions x wire halves stays below about 1e7 (a few seconds); beyond that the result is flagged coarse. */
+     ground-reflection lobes repeat every lambda/(2h) in elevation, and four samples per lobe keep the midpoint rule
+     accurate. Around a ring of equal elevation the pattern is periodic, and the midpoint rule is then exact once it has
+     more samples than the pattern has azimuth harmonics: a horizontal size D gives lobes about lambda/(D cos el) apart,
+     and two samples per lobe are enough (four give the same result to 1e-12 on every example). The number of
+     directions is capped so that directions x wire halves stays below about 1e7 (a few seconds); beyond that the
+     result is flagged coarse. */
   // full: the whole sphere (free space), otherwise the upper half. h is the share of the radiated power whose electric
   // field lies horizontal in space, from the same samples (after an idea of Joeri Van Dooren, PR #13). The theta
   // component is vertical in space only at the horizon; toward the zenith it turns horizontal, so a low dipole's
@@ -1689,18 +1714,21 @@
     const lam = res.mesh.lambda; let zmax = 0, rmax = 0;
     res.mesh.halves.forEach(h => { zmax = Math.max(zmax, Math.abs(h.mid[2])); rmax = Math.max(rmax, Math.hypot(h.mid[0], h.mid[1])); });
     const r2d = 180 / Math.PI;
-    let de = Math.min(2, lam / (8 * Math.max(zmax, 1e-9)) * r2d), da = Math.min(5, lam / (8 * Math.max(rmax, 1e-9)) * r2d);
+    let de = Math.min(2, lam / (8 * Math.max(zmax, 1e-9)) * r2d), da = Math.min(10, lam / (4 * Math.max(rmax, 1e-9)) * r2d);
     const span = full ? 180 : 90, e0 = full ? -90 : 0;
+    // azimuth lobes widen as 1/cos(el) toward the zenith, so a ring needs only cos(el) of the azimuths of the horizon
+    // ring (at least 16): about 2/pi of a full grid
     const ne0 = Math.ceil(span / de), na0 = Math.ceil(360 / da), cap = Math.max(3240, Math.min(60000, 1e7 / Math.max(1, res.mesh.halves.length))) * (full ? 2 : 1);
-    let ne = ne0, na = na0; if (ne * na > cap) { const q = Math.sqrt(ne * na / cap); ne = Math.max(full ? 90 : 45, Math.ceil(ne / q)); na = Math.max(72, Math.ceil(cap / ne)); }
-    de = span / ne; da = 360 / na;
+    let ne = ne0, na = na0; if (ne * na * 2 / Math.PI > cap) { const q = Math.sqrt(ne * na * 2 / Math.PI / cap); ne = Math.max(full ? 90 : 45, Math.ceil(ne / q)); na = Math.max(36, Math.ceil(cap * Math.PI / 2 / ne)); }
+    de = span / ne;
     const r = Math.PI / 180; let sum = 0, sh = 0, sv = 0;
     for (let i = 0; i < ne; i++) {
-      const e = e0 + (i + 0.5) * de; let rh = 0, rv = 0;
+      const e = e0 + (i + 0.5) * de, ce = Math.cos(e * r), m = Math.max(16, Math.ceil(na * ce)), dm = 360 / m;
+      const azs = new Float64Array(m); for (let j = 0; j < m; j++) azs[j] = (j + 0.5) * dm;
       // the theta field leans with the elevation: only cos(el) of it is vertical in space, the rest is horizontal
-      const c2 = Math.cos(e * r) ** 2;
-      for (let j = 0; j < na; j++) { const g = pat.gain(e, (j + 0.5) * da); rh += g.h + g.v * (1 - c2); rv += g.v * c2; }
-      const w = Math.cos(e * r) * de * r * da * r;
+      const c2 = ce * ce; let rh = 0, rv = 0;
+      pat.ring(e, azs, (j, g) => { rh += g.h + g.v * (1 - c2); rv += g.v * c2; });
+      const w = ce * de * r * dm * r;
       sum += (rh + rv) * w; sh += rh * w; sv += rv * w;
     }
     return { ratio: sum / (4 * Math.PI), coarse: ne < ne0 || na < na0, h: sh + sv > 0 ? sh / (sh + sv) : null };
@@ -1726,11 +1754,10 @@
       load: fr(pl), line: fr(pt), ground: fr(ground), approx: !!res.mirrorMix || coarse, coarse, realGround: gt === 2, hShare };
   }
 
+  // opts.early(a): called with the impedance, feed line, unun and tuner as soon as they are known, before the far
+  // field is sampled, so a slow pattern does not hold back the SWR (after an idea of Joeri Van Dooren, PR #15)
   function analyze(model, f, opts) {
     const res = solve(model, f);
-    const pat = makePattern(res, model);
-    const mx = pat.findMax();
-    const front = pat.gain(mx.el, mx.az), back = pat.gain(mx.el, (mx.az + 180) % 360);
     const s0 = res.sources[0];
     // a transformer with losses at the first source replaces its ideal ratio: the feed sees its input impedance
     let xfmr = null; const X = model.xfmr && model.xfmr.topo ? model.xfmr : null;
@@ -1749,11 +1776,6 @@
     const gr = divC(s0.R - z0, s0.X, s0.R + z0, s0.X);
     const gm = Math.hypot(gr[0], gr[1]);
     const swr = gm >= 1 ? Infinity : (1 + gm) / (1 - gm);
-    const capDb = pat.scale < 1 ? -dB(pat.scale) : 0;
-    if (res.mirrorMix) res.warnings.push(capDb > 0
-      ? 'Gain is approximate and was limited: the currents are solved over a perfect mirror while the pattern uses real-ground reflection. The pattern held ' + pat.ratio.toFixed(2) + ' times the input power, which is impossible, so all gains were lowered by ' + capDb.toFixed(1) + ' dB to make radiated power equal input power. The real gain is lower still, because the soil absorbs power. Impedance and SWR are those over the perfect mirror.'
-      : 'Gain is approximate: the currents are solved over a perfect mirror while the pattern uses real-ground reflection, as MMANA-GAL does. Close to the ground this overstates gain.');
-    const eff = opts && opts.eff ? efficiency(res, pat, model, !!opts.hv) : null;
     // feed line from the radio: it starts after the balun of the first source; with several sources it is left out
     const tn = model.tuner && model.tuner.type ? model.tuner : null;
     let tuner = null, Zf = [s0.R, s0.X];
@@ -1802,6 +1824,15 @@
       tuner = Object.assign({ type: tun.type, at: 'radio', inR: Zr[0], inX: Zr[1], swrIn: swrOf(Zr[0], Zr[1], z0) }, m);
     }
     if (tuner && !tuner.ok) res.warnings.push('The ' + (tuner.type === 'T' ? 'T-network' : 'L-network') + ' tuner cannot match ' + fmtZ(tuner.inR, tuner.inX) + ' with its largest coil and capacitor; it is treated as a radio without a tuner, so the reflected power counts as a loss. Raise the largest coil or capacitor, or choose the other network.');
+    if (opts && opts.early) opts.early({ res, f, R: s0.R, X: s0.X, swr, z0, feed, xfmr, tuner });
+    const pat = makePattern(res, model);
+    const mx = pat.findMax();
+    const front = pat.gain(mx.el, mx.az), back = pat.gain(mx.el, (mx.az + 180) % 360);
+    const capDb = pat.scale < 1 ? -dB(pat.scale) : 0;
+    if (res.mirrorMix) res.warnings.push(capDb > 0
+      ? 'Gain is approximate and was limited: the currents are solved over a perfect mirror while the pattern uses real-ground reflection. The pattern held ' + pat.ratio.toFixed(2) + ' times the input power, which is impossible, so all gains were lowered by ' + capDb.toFixed(1) + ' dB to make radiated power equal input power. The real gain is lower still, because the soil absorbs power. Impedance and SWR are those over the perfect mirror.'
+      : 'Gain is approximate: the currents are solved over a perfect mirror while the pattern uses real-ground reflection, as MMANA-GAL does. Close to the ground this overstates gain.');
+    const eff = opts && opts.eff ? efficiency(res, pat, model, !!opts.hv) : null;
     return {
       res, pat, f, R: s0.R, X: s0.X, swr, z0, approx: !!res.mirrorMix, capDb, eff, feed, xfmr, tuner,
       gain: dB(mx.g), el: mx.el, az: mx.az, fb: (fbRaw => (Math.abs(fbRaw) < 1e-9 ? 0 : fbRaw))(dB(front.tot) - dB(back.tot)),

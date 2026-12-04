@@ -75,6 +75,7 @@ label.file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .ro .k { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
 .ro .v { font-family: var(--f-mono); font-size: 18px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ro .v small { font-size: 12px; color: var(--muted); }
+.ro .v .wait { color: var(--muted); }
 .v.good { color: var(--good); } .v.warn { color: var(--warn); } .v.bad { color: var(--bad); }
 .status { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); min-height: 20px; flex-wrap: wrap; }
 .pill { display: inline-block; padding: 1px 9px; border-radius: 99px; font-size: 11.5px; font-weight: 600; letter-spacing: 0.03em; border: 1px solid currentColor; }
@@ -947,7 +948,7 @@ self.onmessage = (e) => {
     return;
   }
   try {
-    if (kind === 'calc') self.postMessage({ id, ok: true, data: pack(model, f) });
+    if (kind === 'calc') self.postMessage({ id, ok: true, data: pack(model, f, z => self.postMessage({ id, progress: z })) });
     else if (kind === 'sweep') {
       const fl = e.data.freqs || Array.from({ length: n }, (_, i) => (n === 1 ? from : from + (to - from) * i / (n - 1)));
       const pts = [];
@@ -978,13 +979,18 @@ function meshHeights(r) {
   });
   return { feed: p ? p[2] : null, feedAt: r.sources[0].spec, top, topAt: topWire === null ? '' : 'w' + (topWire + 1) };
 }
-function pack(model, f) {
-  const a = MM.analyze(model, f, { eff: true, hv: true });
-  const r = a.res, g = model.ground.type;
+// early(z): the impedance part, sent before the far field is sampled
+function pack(model, f, early) {
+  const g = model.ground.type;
+  const a = MM.analyze(model, f, { eff: true, hv: true, early: early && (e => early({ early: true, f, R: e.R, X: e.X, swr: e.swr, z0: e.z0,
+    feed: e.feed, xfmr: e.xfmr, tuner: e.tuner, N: e.res.N, nseg: e.res.mesh.segs.length, ground: g, heights: meshHeights(e.res),
+    wireSegments: e.res.mesh.wireSegs.map(list => list.length) })) });
+  const r = a.res;
   const segs = r.mesh.segs.map((s, i) => [s.p0[0], s.p0[1], s.p0[2], s.p1[0], s.p1[1], s.p1[2], r.segCur[i].mag]);
   const az = [], el = [];
   const toDb = x => MM.dB(x);
-  for (let d = 0; d <= 360; d += 1) { const G = a.pat.gain(a.el, d); az.push([d, toDb(G.tot), toDb(G.h), toDb(G.v)]); }
+  const azs = []; for (let d = 0; d <= 360; d += 1) azs.push(d);
+  a.pat.ring(a.el, azs, (j, G) => az.push([azs[j], toDb(G.tot), toDb(G.h), toDb(G.v)]));
   const tmax = g > 0 ? 180 : 360;
   for (let t = 0; t <= tmax; t += 1) {
     let e, z;
@@ -994,7 +1000,7 @@ function pack(model, f) {
   const gEls = [], gAzs = [], gT = [], gH = [], gV = [];
   for (let e = g > 0 ? 0 : -90; e <= 90; e += 5) gEls.push(e);
   for (let d = 0; d < 360; d += 5) gAzs.push(d);
-  for (const e of gEls) for (const d of gAzs) { const G = a.pat.gain(e, d); gT.push(toDb(G.tot)); gH.push(toDb(G.h)); gV.push(toDb(G.v)); }
+  for (const e of gEls) a.pat.ring(e, gAzs, (j, G) => { gT.push(toDb(G.tot)); gH.push(toDb(G.h)); gV.push(toDb(G.v)); });
   const grid = { els: gEls, azs: gAzs, tot: gT, h: gH, v: gV };
   return { grid, f, R: a.R, X: a.X, swr: a.swr, z0: a.z0, approx: a.approx, capDb: a.capDb, gain: a.gain, gainH: a.gainH, gainV: a.gainV, fb: a.fb, el: a.el, az: a.az, pol: a.pol,
     N: r.N, nseg: r.mesh.segs.length, sources: r.sources, Pin: r.Pin, eff: a.eff, feed: a.feed, xfmr: a.xfmr, tuner: a.tuner, heights: meshHeights(r),
@@ -1087,8 +1093,9 @@ function renderWireSegments(r) {
     counts.map((n, i) => 'w' + (i + 1) + ': ' + n + (n ? '' : ' (skipped)')).join(' · ') + ' · ' + r.nseg + ' in all' : '';
 }
 function swrClass(s) { return s <= 1.5 ? 'good' : s <= 2.5 ? 'warn' : 'bad'; }
-function renderReadout() {
-  const r = S.last;
+// early: the impedance part of a calculation still sampling its far field; the far-field fields wait for the rest
+function renderReadout(early) {
+  const r = early || S.last;
   const set = (id, html, cls) => { const el = $(id); el.innerHTML = html; el.className = 'v' + (cls ? ' ' + cls : ''); };
   renderHeights(r);
   renderWireSegments(r);
@@ -1103,6 +1110,10 @@ function renderReadout() {
   $('#roZ').title = fdl ? 'Through ' + fdl.len + ' m of ' + fdl.cable + '. At the feed point: ' + fmt(r.R, 1) + (r.X >= 0 ? ' + j' : ' − j') + fmt(Math.abs(r.X), 1) + ' Ω, SWR ' + (r.swr < 100 ? fmt(r.swr, 2) : '> 99') + '.' : '';
   $('#roSwrK').textContent = (tr ? 'SWR into the tuner ' : fdl ? 'SWR at radio ' : 'SWR ') + (+r.z0).toFixed(0) + ' Ω';
   set('#roSWR', Number.isFinite(sw) && sw < 100 ? fmt(sw, 2) : '> 99', swrClass(sw));
+  if (early) {
+    ['#roG', '#roEff', '#roFB', '#roEl', '#roPol'].forEach(i => { set(i, '<span class="wait">…</span>'); $(i).title = 'Sampling the far field…'; });
+    return;
+  }
   set('#roG', (r.approx ? '≈ ' : '') + fmt(r.gain, 2) + ' <small>dBi</small>');
   $('#roG').title = r.approx ? 'Approximate: currents over a perfect mirror, pattern over real ground' + (r.capDb > 0 ? '; limited by ' + r.capDb.toFixed(1) + ' dB so radiated power does not exceed input power' : '') + '. See the warning on the Calculate tab.' : '';
   if (r.eff) {
@@ -1433,7 +1444,10 @@ async function calculate(opts) {
   if (!live) setStatus('busy', 'Solving…');
   try {
     const t0 = performance.now();
-    const r = await job({ kind: 'calc', model, f: S.calcFreq });
+    // the impedance part arrives first; show it only if the far field takes long enough to notice
+    let earlyTimer = null;
+    const early = live ? undefined : z => { earlyTimer = setTimeout(() => { renderReadout(z); setStatus('busy', 'Solved: ' + z.nseg + ' segments. Sampling the far field…'); }, 150); };
+    const r = await job({ kind: 'calc', model, f: S.calcFreq }, early).finally(() => clearTimeout(earlyTimer));
     r.name = S.model.name; r.ms = performance.now() - t0;
     S.last = r;
     let now = null; try { now = JSON.stringify(numericModel()); } catch (e) { now = null; }
@@ -3088,7 +3102,7 @@ $('#closeDlg').onclick = () => $('#saveDlg').close();
 
 /* ---------------- boot ---------------- */
 // bump with every published change, so people can see which version their browser is showing
-const SW_VERSION = '1.12.3', SW_DATE = '2026-12-04';
+const SW_VERSION = '1.12.4', SW_DATE = '2026-12-04';
 $('#swVer').textContent = 'v' + SW_VERSION + ' · ' + SW_DATE; $('#swVerFoot').textContent = 'version ' + SW_VERSION + ' (' + SW_DATE + ')';
 startWorker().finally(() => {
   loadModel(clone(EXAMPLES[0]));
