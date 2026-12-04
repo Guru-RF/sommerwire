@@ -1,4 +1,4 @@
-/* Sommerwire — Copyright (c) 2026 ON9PK Koen Van den Heuvel. MIT License (see LICENSE). */
+/* Sommerwire — Copyright (c) 2026 ON9PK Koen Van den Heuvel and contributors. MIT License (see LICENSE). */
 /* Hexbeam geometry from a G3TXQ-style dimension table.
  * Every wire of a band lies on that band's hexagon (corners at 30°, 90°, ... 330°, radius R).
  * Front is +X. Driver ("W"): centre post -> 30° corner (length R) -> along the edge toward 90° (length d).

@@ -129,6 +129,6 @@ MMANA-GAL, whose `.maa` format it shares. The hexbeam example follows Steve Hunt
 
 ## Licence
 
-[MIT License](LICENSE), Copyright (c) 2026 ON9PK Koen Van den Heuvel: anyone may use, copy, modify, merge, publish,
+[MIT License](LICENSE), Copyright (c) 2026 ON9PK Koen Van den Heuvel and contributors: anyone may use, copy, modify, merge, publish,
 distribute, sublicense or sell Sommerwire, for any purpose, as long as the copyright notice and the licence text are
 kept with it. It comes without any warranty. Versions up to 1.10.0 were released under the Unlicense.

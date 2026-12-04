@@ -1,4 +1,4 @@
-/* Sommerwire — Copyright (c) 2026 ON9PK Koen Van den Heuvel. MIT License (see LICENSE). */
+/* Sommerwire — Copyright (c) 2026 ON9PK Koen Van den Heuvel and contributors. MIT License (see LICENSE). */
 /* Sommerwire engine — thin-wire method-of-moments solver in the MININEC style.
  * Pulse current expansion centred on nodes, constant charge per segment,
  * reduced thin-wire kernel, point matching at nodes, image theory for ground.

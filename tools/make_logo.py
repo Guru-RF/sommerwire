@@ -1,4 +1,4 @@
-# Sommerwire, Copyright (c) 2026 ON9PK Koen Van den Heuvel. MIT License (see LICENSE).
+# Sommerwire, Copyright (c) 2026 ON9PK Koen Van den Heuvel and contributors. MIT License (see LICENSE).
 # Usage: python3 tools/make_logo.py brand
 # Generates the Sommerwire logo SVGs: a vertical antenna on the ground with its radiated wavefronts,
 # and their faint mirror image below the ground (image theory / Sommerfeld ground).

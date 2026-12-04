@@ -1,4 +1,4 @@
-/* Sommerwire — Copyright (c) 2026 ON9PK Koen Van den Heuvel. MIT License (see LICENSE). */
+/* Sommerwire — Copyright (c) 2026 ON9PK Koen Van den Heuvel and contributors. MIT License (see LICENSE). */
 /* Structures next to the antenna, expanded into wires for the solver.
  * house: { type:'house', x, y (centre of the footprint, m), len (along the ridge), wid, eave (wall height),
  *          ridge (ridge height; equal to eave for a flat roof), rot (degrees, ridge direction from +X),
