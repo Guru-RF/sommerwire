@@ -59,7 +59,90 @@ test('every source of an array gets its own feed line; the shares add up', () =>
   const a = MM.analyze(m, 7.1, {});
   assert.equal(a.feed.n, 2);
   const ref = a.res.sources.map(s => MM.feedLine(Object.assign({ len: 30 }, MM.CABLES.find(c => c.id === 'RG-213')), 7.1, [s.R, s.X]));
-  const Pa = a.res.sources.reduce((x, s) => x + s.P, 0), Pr = a.res.sources.reduce((x, s, i) => x + (s.P >= 0 ? s.P / ref[i].eta : s.P * ref[i].eta), 0);
+  assert.ok(a.res.sources.every(s => s.P > 0), 'both sources deliver power');
+  const Pa = a.res.sources.reduce((x, s) => x + s.P, 0), Pr = a.res.sources.reduce((x, s, i) => x + s.P / ref[i].eta, 0);
   assert.ok(Math.abs(a.feed.eta - Pa / Pr) < 1e-9 && Math.abs(a.feed.R - ref[0].R) < 1e-9);
   assert.ok(!a.res.warnings.some(w => /feed line is left out/.test(w)));
+});
+
+const coupled = (mag, phase = 90) => ({
+  freq: 14.1, ground: { type: 0 }, material: 0,
+  wires: [0, 1.5].map(x => ({ x1: x, y1: -5, z1: 10, x2: x, y2: 5, z2: 10, r: 0.001, seg: 21 })),
+  sources: [{ pos: 'w1c', mag: 1, phase: 0 }, { pos: 'w2c', mag, phase }],
+  feed: { cable: 'RG-58', len: 10 }
+});
+const near = (actual, expected) => assert.ok(Number.isFinite(actual) && Math.abs(actual - expected) <= 1e-8 * Math.abs(expected),
+  actual + ' vs ' + expected);
+
+// Independent RG-58 ABCD reference, using the two solved currents and the applied voltages.
+for (const [mag, len, radioW] of [[0, 10, 0.0001094553030433], [0, 0.1, 0.0000019339568813],
+  [0.5, 10, -0.00122565176077], [0.001, 10, 0.000105372635109]]) {
+  test('coupled dipoles, second source at ' + mag + ' V and 90 degrees, ' + len + ' m of RG-58 each', () => {
+    const m = coupled(mag);
+    m.feed.len = len;
+    const a = MM.analyze(m, m.freq), line = a.feed.lines[1];
+    assert.ok(Math.hypot(a.res.sources[1].Ir, a.res.sources[1].Ii) > 0.005);
+    assert.equal(line.Pa, a.res.sources[1].P);
+    near(line.Pr, radioW);
+    assert.ok(line.Pr > line.Pa, 'the passive line dissipates power');
+    near(a.feed.eta, len === 10 ? 0.657145195847 : 0.996716833525);
+    if (radioW < 0) {
+      near(line.eta, radioW / line.Pa);
+      near(line.lossDb, dB(radioW / line.Pa));
+    } else {
+      assert.equal(line.eta, mag === 0 ? 0 : null);  // all dissipated, or power entering both ends
+      assert.equal(line.lossDb, null);
+    }
+  });
+}
+
+test('power near zero on either side of ideal baluns agrees with a distortionless line', () => {
+  for (const phase of [-90, 90]) {
+    const m = coupled(1e-300, phase);
+    m.sources[0].ratio = 0.25;
+    m.sources[1].ratio = 4;
+    // Equal conductor and dielectric attenuation at this frequency give a real characteristic impedance.
+    const z0 = 75, len = 17;
+    m.feed = { cable: 'custom', custom: true, len, z0, vf: 0.8, k1: Math.sqrt(m.freq), k2: 1 };
+    const al = (m.feed.k1 * Math.sqrt(m.freq) + m.feed.k2 * m.freq) * len / 100 * Math.LN10 / 20;
+    const a = MM.analyze(m, m.freq);
+    let total = 0;
+    a.res.sources.forEach((s, i) => {
+      const current2 = (s.Ir ** 2 + s.Ii ** 2) * s.ratio, voltage2 = m.sources[i].mag ** 2 / s.ratio;
+      const Pr = s.P * Math.cosh(2 * al) + (z0 * current2 + voltage2 / z0) * Math.sinh(2 * al) / 4;
+      total += Pr;
+      near(a.feed.lines[i].Pr, Pr);
+    });
+    near(a.feed.eta, a.res.Pin / total);
+    const line = a.feed.lines[1];
+    if (phase < 0) near(line.lossDb, dB(line.Pa / line.Pr));
+    else assert.equal(line.eta, null);
+  }
+});
+
+test('a lossless line preserves signed power, including a shorted or unexcited feed', () => {
+  for (const [first, second] of [[1, 0.5], [1, 0], [0, 0]]) {
+    const m = coupled(second);
+    m.sources[0].mag = first;
+    m.feed = { cable: 'lossless', custom: true, len: 10, z0: 50, vf: 0.66, k1: 0, k2: 0 };
+    const a = MM.analyze(m, m.freq);
+    for (const line of a.feed.lines) {
+      assert.equal(line.Pr, line.Pa);
+      assert.equal(line.eta, line.Pa === 0 ? null : 1);
+    }
+    assert.equal(a.feed.eta, 1);
+  }
+});
+
+test('forward efficiency alone cannot give signed line powers behind an antenna-side network', () => {
+  for (const mag of [0, 1]) for (const network of [{ xfmr: MM.XFMR_PRESETS.at(-1) }, { tuner: { type: 'ideal', at: 'antenna' } }]) {
+    const m = Object.assign(coupled(0), network);
+    m.wires.pop();
+    m.sources = [{ pos: 'w1c', mag, phase: 0, ratio: 4 }];
+    m.loads = [{ pos: 'w1c', type: 1, R: -150, X: 0 }];
+    const a = MM.analyze(m, m.freq), line = a.feed.lines[0], atLine = a.xfmr || a.tuner;
+    assert.ok(mag ? a.res.Pin < 0 : a.res.Pin === 0);
+    assert.deepEqual([line.Pa, line.Pr, line.eta, line.lossDb], [null, null, null, null]);
+    assert.equal(a.feed.eta, MM.feedLine(MM.feedOf(m), m.freq, [atLine.R, atLine.X]).eta);
+  }
 });
