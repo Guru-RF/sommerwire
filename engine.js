@@ -1759,7 +1759,7 @@
           else if (kind === 'BOOM') model.boom = { d: +v[0] || 0, mount: ['bonded', 'insulated'].includes(v[1]) ? v[1] : 'none', axis: ['x', 'y', 'z'].includes(v[2]) ? v[2] : 'x' };
           else if (kind === 'FEED') {
             const c = CABLES.find(x => x.id === v[0]);
-            model.feed = Object.assign(model.feed || {}, { cable: v[0] || 'custom', len: +v[1] || 0, z0: +v[2] || (c ? c.z0 : 50), vf: +v[3] || (c ? c.vf : 0.66), k1: +v[4] || 0, k2: +v[5] || 0, custom: !c || v[6] === 'custom', pw: +v[7] || 100 });
+            model.feed = Object.assign(model.feed || {}, { cable: v[0] || 'custom', len: +v[1] || 0, z0: +v[2] || (c ? c.z0 : 50), vf: +v[3] || (c ? c.vf : 0.66), k1: +v[4] || 0, k2: +v[5] || 0, custom: !c || v[6] === 'custom', pw: maaWatts(v[7]) ?? 100 });
           }
           else if (kind === 'CHOKE') {
             const d = model.loads[(+v[0] || 0) - 1];
@@ -1771,7 +1771,13 @@
               Np: n(4), Ns: n(5), N: n(6), lleak: n(7), cs: n(8), ccomp: v[9] === 'auto' ? 'auto' : n(9), wire: n(10) || 1, z0: n(11) || 50, vf: n(12) || 0.7, lineLoss: n(13), len: n(14), id: v.slice(15).join(', ').replace(/;/g, ',') || 'Transformer' };
           }
           else if (kind === 'TUNER') model.tuner = { type: ['none', 'ideal', 'L', 'T'].includes(v[0]) ? v[0] : '', at: v[1] === 'antenna' ? 'antenna' : 'radio', qL: +v[2] || 0, qC: +v[3] || 0, cmax: +v[4] || 0, lmax: +v[5] || 0 };
-          else if (kind === 'DUTY') { model.feed = Object.assign(model.feed || {}, { duty: +v[0] > 0 ? Math.min(1, +v[0]) : 1 }, v[1] !== undefined && v[1] !== '' && Number.isFinite(+v[1]) ? { amb: +v[1] } : {}); }
+          else if (kind === 'DUTY') {
+            const fd = model.feed ||= {};
+            fd.duty = +v[0] > 0 ? Math.min(1, +v[0]) : 1;
+            if (v[1] !== undefined && v[1] !== '' && Number.isFinite(+v[1])) fd.amb = +v[1];
+            const pw = maaWatts(v[2]);
+            if (!fd.cable && pw !== undefined) fd.pw = pw;
+          }
           else if (kind === 'MAT') { const m = parseInt(v[0], 10); if (m >= 0 && m < MATERIALS.length) model.material = m; }
         });
       }
@@ -1805,12 +1811,23 @@
     model.loads.forEach((d, i) => { if (+d.type === 3) ext.push('Sommerwire CHOKE: ' + [i + 1, d.core || 'FT240', d.mix || '31', +d.stack || 1, +d.N || 12, +d.Cs >= 0 ? +d.Cs : 3].join(', ')); });
     const xm = model.xfmr; if (xm && xm.topo) ext.push('Sommerwire XFMR: ' + [xm.topo, xm.core, xm.mix, +xm.stack || 1, +xm.Np || 0, +xm.Ns || 0, +xm.N || 0, +xm.lleak || 0, +xm.cs || 0, String(xm.ccomp).trim().toLowerCase() === 'auto' ? 'auto' : +xm.ccomp || 0, +xm.wire || 1, +xm.z0 || 50, +xm.vf || 0.7, +xm.lineLoss || 0, +xm.len || 0].join(', ') + ', ' + String(xm.id || '').replace(/,/g, ';'));
     const tu = model.tuner; if (tu && tu.type) ext.push('Sommerwire TUNER: ' + [tu.type, tu.at === 'antenna' ? 'antenna' : 'radio', +tu.qL || 0, +tu.qC || 0, +tu.cmax || 0, +tu.lmax || 0].join(', '));
-    if (model.feed && ((+model.feed.duty > 0 && +model.feed.duty !== 1) || (Number.isFinite(+model.feed.amb) && model.feed.amb !== '' && +model.feed.amb !== 50))) ext.push('Sommerwire DUTY: ' + (+model.feed.duty > 0 ? +model.feed.duty : 1) + ', ' + (Number.isFinite(+model.feed.amb) && model.feed.amb !== '' ? +model.feed.amb : 50));
-    const fl = feedOf(model); if (fl) ext.push('Sommerwire FEED: ' + [fl.id, fl.len, fl.z0, fl.vf, fl.k1, fl.k2, model.feed.custom ? 'custom' : 'lib', +model.feed.pw || 100].join(', '));
+    if (model.feed) {
+      const fd = model.feed, fl = feedOf(model), pw = maaWatts(fd.pw) ?? 100;
+      const duty = +fd.duty > 0 ? +fd.duty : 1, amb = fd.amb !== '' && Number.isFinite(+fd.amb) ? +fd.amb : 50;
+      // Older readers use the first two DUTY fields. FEED already carries watts for an active cable.
+      const settings = [duty, amb];
+      if (!fl && pw !== 100) settings.push(pw);
+      if (duty !== 1 || amb !== 50 || settings.length === 3) ext.push('Sommerwire DUTY: ' + settings.join(', '));
+      if (fl) ext.push('Sommerwire FEED: ' + [fl.id, fl.len, fl.z0, fl.vf, fl.k1, fl.k2, fd.custom ? 'custom' : 'lib', pw].join(', '));
+    }
     const ins = model.ins; if (ins && +ins.t > 0) ext.push('Sommerwire INS: ' + [+ins.t, +ins.er || 1, +ins.tand || 0].join(', ') + (ins.wires && String(ins.wires).trim() ? ', ' + String(ins.wires).trim() : ''));
     const ho = (model.objects || []).filter(o => o.type === 'house').map(o => 'Sommerwire HOUSE: ' + [o.x, o.y, o.len, o.wid, o.eave, o.ridge, o.rot, o.roof, o.grid, o.gutters || 'none', +o.pipes || 0, +o.rEarth || 0].map(v => (typeof v === 'number' ? +(+v).toFixed(4) : v)).join(', '));
     L.push('### Comment ###', [model.comment || ''].concat(tl, ho, ext).filter(x => x !== '').join('\r\n'));
     return L.join('\r\n') + '\r\n';
+  }
+
+  function maaWatts(value) {
+    return value != null && String(value).trim() !== '' && Number.isFinite(+value) ? +value : undefined;
   }
 
   /* ---------- optimizer variables ----------
