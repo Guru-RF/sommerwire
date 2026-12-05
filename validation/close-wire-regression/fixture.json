@@ -1,0 +1,120 @@
+{
+  "format": "sommerwire-close-wire-regression/1",
+  "id": "close-wire-20-80-50mm-14175khz",
+  "title": "A recorded stock defect: two parallel 10 m wires 50 mm apart, meshed 20 and 80, are not passive at 14.175 MHz",
+  "status": "Known defect of the stock solver, documented here and not repaired. A green replay means the defect is still present exactly as recorded; it never means the result is right.",
+  "note": "Self-authored, idealised geometry (validation/power/fixtures.js closeWires). Every figure is a simulation of this geometry, not a measurement.",
+  "pins": {
+    "base": "5e98a1811da80b7d3444e7e26098f8d30906dc14",
+    "sha256": {
+      "engine.js": "0cdfae715828496bfc4bb35313fd0ccb2e2b6ff3e3f8f25f8bacb2784d65e75a",
+      "fourport.js": "2d90952d519353ffd525b3a220a1b4579a242c18f83ab0cf1f64071af9200969"
+    }
+  },
+  "units": {
+    "length": "m",
+    "frequency": "MHz",
+    "voltage": "V peak",
+    "current": "A peak",
+    "admittance": "S",
+    "power": "W, time average of peak phasors (a 1 V RMS drive doubles every power)",
+    "time": "ms"
+  },
+  "conventions": {
+    "phasor": "peak; complex values as [re, im]",
+    "time": "exp(+j omega t); the signed work below is the same under either sign convention",
+    "referencePlane": "the series gap at the centre node of each wire (source position 'w<n>c', x = 0, 5 m from the wire's -x end); no feed line, transformer, tuner or radio side",
+    "orientation": "every wire runs from x = -5 to x = +5; a positive gap voltage drives current along +x; a port current is the current through the gap, positive along +x",
+    "drive": "the engine takes mag and phase in degrees and forms V = mag (cos ph + j sin ph) (engine.js solve); a frozen [re, im] is passed as mag = hypot(re, im), phase = atan2(im, re) in degrees; the frozen and the engine-applied phasor are both recorded",
+    "signedWork": "P_k = 1/2 Re(V_k conj(I_k)) per port, in W, with the engine-applied V_k and the raw I_k. Positive: the source at port k supplies power to the antenna. Negative: the antenna returns power into that source, which a passive network allows at one port. The total is the sum over the ports and equals the solver's Pin; for lossless wires in free space a passive solution needs total = radiated >= 0. Never clipped.",
+    "admittance": "Y[i][j] = current at physical port i for +1 V at physical port j with the other port at exactly 0 V (a short), from two stock solves as validation/power/fixtures.js twoPort; physical port order [A, B] whatever the wire order; raw, never symmetrized",
+    "passivity": "eigenvalues of the Hermitian part (Y + Y^H)/2 (closed form of validation/power/fixtures.js twoPort), used only to test passivity: a passive two-port has none below zero, and at |V| = 1 V the least total work is lambda_min / 2",
+    "reciprocity": "transfer-normalised |Y_AB - Y_BA| / ((|Y_AB| + |Y_BA|) / 2), numerator and denominator recorded (the figure of validation/power-close-wire.test.js); fourport.js's |Y - Y^T|max / max|Y| is recorded beside it under its own name and never compared with it",
+    "apparent": "1/2 sum_k |V_k| |I_k| in W: the normaliser of work differences at the rounding level",
+    "flux": "independent far-field integral of the solved half-segment currents: point moments I_h len_h dir_h at the half midpoints, radiation intensity k^2 eta / (32 pi^2) |F_perp|^2, Gauss-Legendre in cos(theta) times uniform azimuth over the whole sphere; k from the solve, eta = 376.730313668 ohm (engine.js); positive = power leaving the structure. The engine's own 1 x 4 degree integral (MM.power.radiated) is recorded beside it as 'native'.",
+    "residual": "per unit column, ||A x - b||_inf / (||A||_inf ||x||_inf + ||b||_inf) against the impedance matrix as the stock fill leaves it, from the released fourport.js tap (SWFourPort.core) on an in-memory instrumented copy of engine.js; engine.js on disk is not changed",
+    "runTimes": "wall-clock ms per stock solve and per tap call; reported, never gated"
+  },
+  "frequencyMHz": 14.175,
+  "modelFields": {
+    "loads": [],
+    "tls": [],
+    "seg": { "dm1": 400, "dm2": 40, "sc": 2, "ec": 1 },
+    "ground": { "type": 0, "height": 0 },
+    "material": 0,
+    "z0": 50
+  },
+  "wires": {
+    "A": { "x1": -5, "x2": 5, "y": 0, "z": 0, "r": 0.001 },
+    "B": { "x1": -5, "x2": 5, "y": "d", "z": 0, "r": 0.001 }
+  },
+  "drives": {
+    "frozen": {
+      "volts": { "A": [0.7183757535339199, -0.007880532496986769], "B": [-0.695610648238033, 0] },
+      "provenance": "Frozen once and never recomputed: the unit eigenvector of the smallest eigenvalue of (Y + Y^H)/2 of the stock solver (engine.js 0cdfae71..., commit cf873d0) on 20/80 at 50 mm, components [c, lambda_min - Re Y_AA] / norm with c = (Y_AB + conj Y_BA) / 2 (validation/power/fixtures.js twoPort). The same digits as the A1 fixture (validation/momwire/fixture.json drives.frozen, local lane, 2026-12-02) and 801c727 validation/close-wire-passivity.js. 0.7184189767 V at -0.6285055 degrees on A and 0.6956106482 V at 180 degrees on B (tests/power-budget.test.js rounds it to these digits); norm 1 V peak."
+    },
+    "unit": {
+      "volts": 1,
+      "provenance": "1 V peak at 0 degrees on the case's single wire: the isolated-wire control"
+    }
+  },
+  "cases": [
+    { "id": "RCW-BAD-AB", "role": "defect", "d": 0.05, "segs": { "A": 20, "B": 80 }, "order": ["A", "B"], "drive": "frozen", "tap": true },
+    { "id": "RCW-BAD-BA", "role": "defect", "orderOf": "RCW-BAD-AB", "d": 0.05, "segs": { "A": 20, "B": 80 }, "order": ["B", "A"], "drive": "frozen", "tap": true },
+    { "id": "SAFE-80-80-AB", "role": "safe", "d": 0.05, "segs": { "A": 80, "B": 80 }, "order": ["A", "B"], "drive": "frozen", "tap": false, "tapWhy": "158 unknowns, above the released four-port cap of 120", "demo": "absorbing" },
+    { "id": "SAFE-80-80-BA", "role": "safe", "orderOf": "SAFE-80-80-AB", "d": 0.05, "segs": { "A": 80, "B": 80 }, "order": ["B", "A"], "drive": "frozen", "tap": false, "tapWhy": "158 unknowns, above the released four-port cap of 120" },
+    { "id": "MOD-1M-AB", "role": "moderate", "d": 1, "segs": { "A": 20, "B": 80 }, "order": ["A", "B"], "drive": "frozen", "tap": true },
+    { "id": "MOD-1M-BA", "role": "moderate", "orderOf": "MOD-1M-AB", "d": 1, "segs": { "A": 20, "B": 80 }, "order": ["B", "A"], "drive": "frozen", "tap": true },
+    { "id": "ISO-A20", "role": "isolated", "d": 0.05, "segs": { "A": 20 }, "order": ["A"], "drive": "unit", "tap": true },
+    { "id": "ISO-B80", "role": "isolated", "d": 0.05, "segs": { "B": 80 }, "order": ["B"], "drive": "unit", "tap": true }
+  ],
+  "demo": {
+    "absorbing": "On SAFE-80-80-AB: V_A = 1 V at 0 degrees, V_B = -s u with u = Y_BA / |Y_BA| and s = |Y_BA| / (2 Re Y_BB), from that case's own Y. Then 1/2 Re(V_B conj(I_B)) = -|Y_BA|^2 / (8 Re Y_BB) < 0 by construction, while the total 1/2 V^H H V stays >= 0 on a passive two-port: one source returning power is not a defect; a negative total with outgoing radiation is."
+  },
+  "bands": {
+    "roundoff": { "value": 5e-10, "source": "A1 fixture tolerances.roundoff (validation/momwire/fixture.json, local lane, 2026-12-02)", "use": "wire order, superposition, drive provenance, work identity and tap parity, relative to the peak port current, the apparent power or max|Y|" },
+    "angularQuadrature": { "value": 1e-12, "source": "A1 fixture tolerances.angularQuadrature", "use": "flux on the two sphere grids, relative to the flux" },
+    "closure": { "value": 0.002, "source": "A1 fixture tolerances.closure", "use": "isolated wire: |Pin - flux| / flux" },
+    "stockRel": { "value": 1e-6, "source": "validation/power-close-wire.test.js rel(..., 1e-6); A1 baseline sommerwireValues; S2 G.rcw.rel", "use": "recorded figures, relative" },
+    "stockSuperposition": { "value": 1e-8, "source": "validation/power-close-wire.test.js line 39", "use": "Pin under the frozen drive against lambda_min / 2, relative" },
+    "stockZero": { "value": 1e-12, "source": "validation/power-close-wire.test.js line 33 near(reciprocity, 0, 1e-12); S2 G.rcw.recipOk", "use": "transfer reciprocity of equal meshes, absolute" },
+    "stockSourceAbs": { "value": 1e-10, "source": "tests/power-budget.test.js line 351", "use": "per-port work of the defect, W, absolute" },
+    "stockNativeRel": { "value": 0.0001, "source": "validation/power-close-wire.test.js line 60", "use": "the engine's own radiated power on the defect, relative" },
+    "tapResidual": { "value": 1e-11, "source": "fourport.js LIMITS.residual", "use": "matrix residual per unit column" },
+    "tapCond": { "value": 10000000000, "source": "fourport.js LIMITS.cond", "use": "kappa_1 of the impedance matrix, refused at or above" },
+    "fluxGrids": { "value": [[16, 32], [32, 64]], "source": "A1 fixture flux.grids", "use": "[Gauss-Legendre nodes in cos(theta), azimuths]" }
+  },
+  "comparators": {
+    "RCW-BAD": {
+      "N": { "value": 98, "source": "validation/power-close-wire.test.js row [0.05, [20, 80], 98, ...]" },
+      "acceptedW": { "value": -1.5702305332023235e-6, "band": "stockRel", "source": "A1 baseline sommerwireValues pair-20-80 acceptedW, engine.js 0cdfae71..." },
+      "acceptedStockW": { "value": -1.570230533e-6, "band": "stockRel", "source": "validation/power-close-wire.test.js row; tests/power-budget.test.js" },
+      "lminS": { "value": -3.140461066404674e-6, "band": "stockRel", "source": "A1 baseline sommerwireValues pair-20-80 lminS" },
+      "lminStockS": { "value": -3.140461e-6, "band": "stockRel", "source": "validation/power-close-wire.test.js row; S2 G.rcw.lminBad" },
+      "lmaxS": { "value": 0.006820248, "band": "stockRel", "source": "validation/power-close-wire.test.js row" },
+      "reciprocity": { "value": 0.029970982320488407, "band": "stockRel", "source": "A1 baseline sommerwireValues pair-20-80 reciprocity" },
+      "reciprocityStock": { "value": 0.029970982, "band": "stockRel", "source": "validation/power-close-wire.test.js row" },
+      "fluxW": { "value": 3.331518447346291e-6, "band": "stockRel", "source": "A1 baseline sommerwireValues pair-20-80 fluxW (independent point-moment integrator)" },
+      "nativeRadiatedW": { "value": 3.3315e-6, "band": "stockNativeRel", "source": "validation/power-close-wire.test.js line 60" },
+      "portW": { "value": { "A": 1.17671e-5, "B": -1.33373e-5 }, "band": "stockSourceAbs", "source": "tests/power-budget.test.js line 351" }
+    },
+    "SAFE-80-80": {
+      "N": { "value": 158, "source": "validation/power-close-wire.test.js row [0.05, [80, 80], 158, ...]" },
+      "lminS": { "value": 1.81341e-6, "band": "stockRel", "source": "validation/power-close-wire.test.js row; S2 G.rcw.lminOk" },
+      "lmaxS": { "value": 0.006848838, "band": "stockRel", "source": "validation/power-close-wire.test.js row" },
+      "reciprocity": { "value": 0, "band": "stockZero", "source": "validation/power-close-wire.test.js row" }
+    },
+    "MOD-1M": {
+      "N": { "value": 98, "source": "validation/power-close-wire.test.js row [1, [20, 80], 98, ...]" },
+      "lminS": { "value": 0.00040112, "band": "stockRel", "source": "validation/power-close-wire.test.js row" },
+      "lmaxS": { "value": 0.007096459, "band": "stockRel", "source": "validation/power-close-wire.test.js row" },
+      "reciprocity": { "value": 0.0014906291, "band": "stockRel", "source": "validation/power-close-wire.test.js row; S2 G.rcw.recip1m" }
+    },
+    "ISO-A20": {
+      "N": { "value": 19, "source": "801c727 validation/close-wire-passivity.md table, 'A 20 alone': 19 unknowns (20 segments on a wire with two free ends)" }
+    },
+    "ISO-B80": {
+      "N": { "value": 79, "source": "80 segments on a wire with two free ends: 79 unknowns, as A 20 alone has 19" }
+    }
+  }
+}
