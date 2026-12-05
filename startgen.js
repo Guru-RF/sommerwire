@@ -111,6 +111,21 @@
           loads: p._coil ? [{ pos: 'w1b', type: 0, L: p._coil, C: 0, Q: 200, R: 0, X: 0 }] : [] };
       }
     },
+    jpole: {
+      group: 'Verticals', label: 'J-pole',
+      height: num('h', 'Height of the bottom (m)', 5, 0.1), tune: 'tap',
+      fields: [num('sp', 'Spacing of the two conductors (λ)', 0.012, 0.004, 0.05)],
+      hint: 'A half-wave radiator on top of a quarter-wave matching stub, shorted at the bottom and fed across the stub a little above the short, so it needs no radials. On Start the lengths are tuned to resonance and the feed point is moved up or down the stub for 50 Ω. Coax fed straight onto it carries current on its outside, which a choke at the feed point stops.',
+      build(p, t) {
+        const stub = wl(0.25 * t), top = add(p.h, wl(0.75 * t)), tap = add(p.h, wl(p._tap || 0.03)), sp = wl(p.sp), sh = add(p.h, stub);
+        return { wires: [
+          W([0, 0, p.h], [0, sp, p.h]),          // the short at the bottom
+          W([0, 0, p.h], [0, 0, tap]), W([0, 0, tap], [0, 0, top]),     // the long conductor: stub and radiator
+          W([0, sp, p.h], [0, sp, tap]), W([0, sp, tap], [0, sp, sh]),  // the short conductor of the stub
+          W([0, 0, tap], [0, sp, tap])           // the feed across the stub
+        ], src: 'w6c' };
+      }
+    },
     gvert: {
       group: 'Verticals', label: 'Ground-mounted vertical with radials',
       tune: true,
@@ -197,7 +212,7 @@
       build() { return { wires: [], src: null }; }
     }
   };
-  const ORDER = ['dipole', 'invv', 'ocf', 'efhw', 'efrw', 'vertical', 'fiveeighth', 'gvert', 'invl', 'loop', 'delta', 'yagi', 'moxon', 'quad', 'empty'];
+  const ORDER = ['dipole', 'invv', 'ocf', 'efhw', 'efrw', 'vertical', 'fiveeighth', 'jpole', 'gvert', 'invl', 'loop', 'delta', 'yagi', 'moxon', 'quad', 'empty'];
 
   // the settings of a type, with their defaults (some depend on the wavelength)
   function settings(kind) {
@@ -214,6 +229,8 @@
     // beams on VHF and UHF are usually aluminium tube, everything else copper wire
     const beam = ['yagi', 'moxon', 'quad'].includes(kind) && L < 7;
     p.d = beam ? 6 : 2; p.mat = beam ? MAT_ALU : MAT_COPPER;
+    // a J-pole for VHF and UHF is usually copper pipe
+    if (kind === 'jpole' && L < 7) { p.d = 12; p.mat = MAT_COPPER; }
     return p;
   }
 
@@ -275,6 +292,25 @@
   function tune(kind, p, f, ground) {
     const T = TYPES[kind];
     if (!T.tune) return { t: 1, t0: 1, tuned: true };
+    if (T.tune === 'tap') {
+      // two knobs together: the lengths and the feed point on the stub, for 50 + j0 Ω, by Newton steps with a
+      // finite-difference Jacobian, from the usual start (lengths 0.975, feed 0.03 λ above the short)
+      const F = (t, tap) => { p._tap = tap; const s = reactance(kind, p, f, t, 1, ground); return [s.Rant - 50, s.Xant]; };
+      let t = 0.975, tap = 0.03, ok = false;
+      for (let i = 0; i < 16; i++) {
+        const z = F(t, tap);
+        if (Math.hypot(z[0], z[1]) < 0.5) { ok = true; break; }
+        const dt = 0.002, dq = 0.0005, zt = F(t + dt, tap), zq = F(t, tap + dq);
+        const j11 = (zt[0] - z[0]) / dt, j12 = (zq[0] - z[0]) / dq, j21 = (zt[1] - z[1]) / dt, j22 = (zq[1] - z[1]) / dq, det = j11 * j22 - j12 * j21;
+        if (!det) break;
+        let st = (-z[0] * j22 + z[1] * j12) / det, sq = (-j11 * z[1] + j21 * z[0]) / det;
+        // keep each step modest: the stub makes the impedance change fast near resonance
+        const k = Math.min(1, 0.02 / Math.abs(st || 1e-9), 0.008 / Math.abs(sq || 1e-9));
+        t += st * k; tap = Math.max(0.004, Math.min(0.12, tap + sq * k));
+      }
+      p._tap = Math.round(tap * 1e5) / 1e5;
+      return { t, t0: 1, tuned: ok };
+    }
     if (T.tune === 'coil') {
       // the radiator length for 50 Ω (R falls as it gets longer), kept within 0.60–0.66 λ; then the base coil
       // that cancels the reactance there, as a series inductance at the feed point
@@ -318,7 +354,9 @@
       const lowNow = lowest(kind, p, 1, 1);
       if (ground.type !== 0 && lowNow < 0.04) throw new Error('At ' + f + ' MHz part of this antenna would reach into the ground (its lowest point ' + r4(lowNow).toFixed(2) + ' m): raise it, or change the angle or slope.');
       if (kind === 'invl' && p.h - p.base > 0.25 * L) throw new Error('The vertical part is longer than a quarter wavelength (' + r4(0.25 * L) + ' m): lower the top of the vertical part.');
-      ({ t, t0, tuned, coil } = tune(kind, p, f, ground));
+      // high above real ground the complex image agrees with Sommerfeld and is much faster to calculate
+      const tg = ground.type === 2 && lowNow > 0.3 * L ? Object.assign({}, ground, { nf: 'complex' }) : ground;
+      ({ t, t0, tuned, coil } = tune(kind, p, f, tg));
       if (coil) p._coil = Math.round(coil * 1e4) / 1e4;
       const low = lowest(kind, p, t, t0);
       if (ground.type !== 0 && low < 0.04) throw new Error('At ' + f + ' MHz part of this antenna would reach into the ground: raise it, or change the angle or slope.');

@@ -33,6 +33,15 @@ test('the 5/8-wave vertical gets a base coil that cancels its reactance, close t
   }
 });
 
+test('the J-pole is tuned in length and feed point for 50 + j0 Ω', () => {
+  for (const f of [14.175, 145]) {
+    const m = S.build('jpole', { f, ground: real });
+    assert.ok(m.tuned);
+    const { s } = solve(m, f, real);
+    assert.ok(Math.abs(s.Rant - 50) < 2 && Math.abs(s.Xant) < 2, f + ': ' + s.Rant + ' ' + s.Xant);
+  }
+});
+
 test('the EFHW is trimmed for a low SWR through its 49:1, and shows the ratio on its source', () => {
   const m = S.build('efhw', { f: 7.1, ground: real });
   assert.equal(m.sources[0].ratio, 49);
