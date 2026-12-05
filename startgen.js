@@ -195,6 +195,26 @@
         ], src: 'w1c' };
       }
     },
+    hexbeam: {
+      group: 'Beams', label: 'Hexbeam',
+      height: num('h', 'Height (m)', 10, 0.1), tune: true, lone: 'free',
+      hint: 'A broadband hexbeam for one band, after G3TXQ: a driven element (W) and a reflector (M) of wire on a hexagonal frame of six spreaders, beaming towards +X, fed at the centre post. The dimensions come from G3TXQ\'s 20 m table expressed in wavelengths and corrected for the wire diameter, and the tips of the driven element are tuned to resonance (G3TXQ\'s own lengths resonate there already). On one band alone it shows about 35 Ω, SWR about 1.4 on 50 Ω coax, with some 5.3 dBi in free space and 18 dB front-to-back. For the five-band version, see the hexbeam example.',
+      build(p, t, t0) {
+        // G3TXQ 20 m: driver half-length A, reflector length B, tip gap g, at 14.175 MHz, scaled by kr for the wire
+        const lam0 = 299.792458 / 14.175, kr = t0 / (p._t0ref || t0);
+        const A = 5.537 / lam0 * kr, B = 10.465 / lam0 * kr, g = 0.610 / lam0 * kr;
+        const R = (A + g + B / 2) / 3.5, d = A * t - R, tail = (B - 3 * R) / 2, S = 0.0004, h = p.h;
+        const c = (a, sg) => [wl(R * Math.cos(rad(a * sg))), wl(R * Math.sin(rad(a * sg))), h];
+        const along = (q, a, sg, k) => { const u = [Math.cos(rad(90 * sg)) - Math.cos(rad(30 * sg)), Math.sin(rad(90 * sg)) - Math.sin(rad(30 * sg))]; return [add(q[0], wl(u[0] * k)), add(q[1], wl(u[1] * k)), h]; };
+        const wires = [];
+        [1, -1].forEach(sg => {
+          const c30 = c(30, sg), c90 = c(90, sg), c150 = c(150, sg);
+          wires.push(W([0, wl(S * sg), h], c30), W(c30, along(c30, 30, sg, d)), W(c150, c90), W(c90, along(c90, 90, sg, -tail)));
+        });
+        wires.push(W(c(-150, 1), c(150, 1)), W([0, wl(-S), h], [0, wl(S), h]));
+        return { wires, src: 'w10c' };
+      }
+    },
     quad: {
       group: 'Beams', label: 'Two-element quad',
       height: num('h', 'Height of the lower sides (m)', 10, 0.1), tune: true,
@@ -212,7 +232,7 @@
       build() { return { wires: [], src: null }; }
     }
   };
-  const ORDER = ['dipole', 'invv', 'ocf', 'efhw', 'efrw', 'vertical', 'fiveeighth', 'jpole', 'gvert', 'invl', 'loop', 'delta', 'yagi', 'moxon', 'quad', 'empty'];
+  const ORDER = ['dipole', 'invv', 'ocf', 'efhw', 'efrw', 'vertical', 'fiveeighth', 'jpole', 'gvert', 'invl', 'loop', 'delta', 'yagi', 'moxon', 'hexbeam', 'quad', 'empty'];
 
   // the settings of a type, with their defaults (some depend on the wavelength)
   function settings(kind) {
@@ -335,10 +355,15 @@
     }
     let t0 = 1;
     if (T.lone) {
-      const z = findZero(t => reactance('dipole', Object.assign({}, p, { h: p.h }), f, t, 1, ground).Xant, 0.94, 1.0);
+      const g0 = T.lone === 'free' ? { type: 0 } : ground;
+      const z = findZero(t => reactance('dipole', Object.assign({}, p, { h: p.h }), f, t, 1, g0).Xant, 0.94, 1.0);
       t0 = z || 0.97;
+      if (T.lone === 'free') {
+        const f0 = 14.175, q = Object.assign({}, p, { _lam: 299.792458 / f0, _d: 0.0016, mat: MAT_COPPER, h: 10 });
+        p._t0ref = findZero(t => reactance('dipole', q, f0, t, 1, g0).Xant, 0.94, 1.0) || t0;
+      }
     }
-    const lo = kind === 'loop' || kind === 'delta' || kind === 'quad' ? 1.0 : 0.92, hi = lo + 0.08;
+    const lo = kind === 'loop' || kind === 'delta' || kind === 'quad' ? 1.0 : kind === 'hexbeam' ? 0.96 : 0.92, hi = lo + 0.08;
     const z = findZero(t => reactance(kind, p, f, t, t0, ground).Xant, lo, hi);
     return { t: z || (lo + hi) / 2, t0, tuned: !!z };
   }

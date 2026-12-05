@@ -42,6 +42,18 @@ test('the J-pole is tuned in length and feed point for 50 + j0 Ω', () => {
   }
 });
 
+test('the hexbeam keeps G3TXQ\'s proportions: resonant near his lengths, with a clear rear null', () => {
+  const free = { type: 0 }, f = 14.175, m = S.build('hexbeam', { f, ground: free, d: 1.6 });
+  const lam = MM.lambdaOf(f), ev = v => MM.evalExpr(v, lam);
+  const wires = m.wires.map(w => ({ x1: ev(w.x1), y1: ev(w.y1), z1: ev(w.z1), x2: ev(w.x2), y2: ev(w.y2), z2: ev(w.z2), r: ev(w.r) / 1000, seg: -1 }));
+  const r = MM.analyze({ wires, sources: m.sources, loads: [], seg: { dm1: 400, dm2: 40, sc: 2, ec: 1 }, material: m.material, ground: free }, f);
+  assert.ok(Math.abs(r.X) < 2 && r.R > 28 && r.R < 45, r.R + ' ' + r.X);
+  assert.ok(r.fb > 15 && r.gain > 4.5, 'F/B ' + r.fb + ', gain ' + r.gain);
+  // the hexagon radius of G3TXQ's 20 m design: (A + g + B/2) / 3.5 = 3.251 m
+  const radius = Math.max(...wires.flatMap(w => [Math.hypot(w.x1, w.y1), Math.hypot(w.x2, w.y2)]));
+  assert.ok(Math.abs(radius - 3.251) < 0.01, 'radius ' + radius);
+});
+
 test('the EFHW is trimmed for a low SWR through its 49:1, and shows the ratio on its source', () => {
   const m = S.build('efhw', { f: 7.1, ground: real });
   assert.equal(m.sources[0].ratio, 49);
