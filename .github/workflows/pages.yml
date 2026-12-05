@@ -1,0 +1,130 @@
+# Publishes https://sommerwire.app from an allowlisted artifact: the files listed in .github/pages/manifest.txt, taken
+# byte for byte from the git tree of one main commit. See .github/pages/README.md.
+# - pull_request: build and verify only, with a read-only token; nothing is uploaded or deployed.
+# - push to main, or Run workflow on main: build, verify, upload and deploy, but only while Settings > Pages > Source
+#   is "GitHub Actions" and only for the newest main commit; the run of an older commit deploys nothing.
+# - Roll back: Run workflow on main with rollback_to set to an earlier main commit that has the manifest. Its artifact
+#   is rebuilt from its own manifest and tree, and deployed.
+name: pages
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      rollback_to:
+        description: 'Roll back: full SHA of an earlier main commit (first parent) to publish again. Empty: main as it is.'
+        required: false
+        default: ''
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: Build and verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check out (full history for the comparison, no stored credentials)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Test the builder
+        run: |
+          node --version
+          node --test .github/pages/build-artifact.test.js
+
+      - name: Build the artifact from the commit's tree and compare it with the one before
+        env:
+          ROLLBACK_TO: ${{ github.event_name == 'workflow_dispatch' && inputs.rollback_to || '' }}
+        run: |
+          commit="$GITHUB_SHA"
+          before="$(git rev-parse --verify --quiet "$GITHUB_SHA^1" || true)"
+          if [ -n "$ROLLBACK_TO" ]; then
+            node .github/pages/build-artifact.js check-rollback "$ROLLBACK_TO" "$GITHUB_SHA"
+            commit="$ROLLBACK_TO"
+            before="$GITHUB_SHA"
+          fi
+          {
+            echo '```'
+            node .github/pages/build-artifact.js build "$commit" "$RUNNER_TEMP/site" "$RUNNER_TEMP/inventory.sha256"
+            if [ -n "$before" ]; then node .github/pages/build-artifact.js compare "$before" "$commit"; fi
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Archive as the upload action does, and verify (pull requests)
+        if: github.event_name == 'pull_request'
+        run: |
+          # the archive command of actions/upload-pages-artifact v5.0.0 with include-hidden-files: true
+          tar --dereference --hard-dereference --directory "$RUNNER_TEMP/site" -cf "$RUNNER_TEMP/artifact.tar" --exclude=.git --exclude=.github .
+          node .github/pages/build-artifact.js verify-tar "$RUNNER_TEMP/artifact.tar" "$RUNNER_TEMP/inventory.sha256"
+
+      - name: Upload the artifact
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: ${{ runner.temp }}/site
+          include-hidden-files: true
+
+      - name: Verify the uploaded archive against the inventory
+        if: github.event_name != 'pull_request'
+        run: node .github/pages/build-artifact.js verify-tar "$RUNNER_TEMP/artifact.tar" "$RUNNER_TEMP/inventory.sha256" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  gate:
+    name: Decide whether to deploy
+    needs: build
+    if: github.repository == 'Guru-RF/sommerwire' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      pages: read
+    outputs:
+      deploy: ${{ steps.gate.outputs.deploy }}
+    steps:
+      - name: Pages source is GitHub Actions, and this run is for the newest main commit
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          source="$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type)"
+          head="$(git ls-remote --exit-code "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" refs/heads/main | cut -f1)"
+          if [ "$source" != workflow ]; then
+            echo "::notice::Not deploying: Settings > Pages > Source is '$source', not GitHub Actions."
+            echo deploy=false >> "$GITHUB_OUTPUT"
+          elif [ "$head" != "$GITHUB_SHA" ]; then
+            echo "::notice::Not deploying $GITHUB_SHA: main is now $head, which its own run deploys. To roll back, Run workflow with rollback_to."
+            echo deploy=false >> "$GITHUB_OUTPUT"
+          else
+            echo deploy=true >> "$GITHUB_OUTPUT"
+          fi
+
+  deploy:
+    name: Deploy
+    needs: [build, gate]
+    if: github.repository == 'Guru-RF/sommerwire' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.gate.outputs.deploy == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy the uploaded artifact
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
