@@ -100,6 +100,17 @@
         return { wires: [W(hub, [0, 0, add(p.h, q)])].concat(radials(hub, p.n, q, p.slope, 0)), src: 'w1b' };
       }
     },
+    fiveeighth: {
+      group: 'Verticals', label: '5/8-wave vertical, elevated radials',
+      height: num('h', 'Base height (m)', 3, 0.1), tune: 'coil',
+      fields: [num('n', 'Number of radials', 4, 2, 32, 1), num('slope', 'Radials slope down (°)', 0, 0, 60, 1)],
+      hint: 'A radiator of about 5/8 wavelength over quarter-wave radials, with a series coil at the base (Q 200): the radiator alone is strongly capacitive, the coil cancels that. Its length is chosen between 0.60 and 0.66 λ for close to 50 Ω, so it matches 50 Ω coax directly; the coil (in the Loads table) is sized for the design frequency. Over good ground it sends more power to low angles than a quarter-wave, about 1.5–2 dB on the horizon; with only a few radials they radiate too and the lobe tilts up.',
+      build(p, t) {
+        const hub = [0, 0, p.h];
+        return { wires: [W(hub, [0, 0, add(p.h, wl(t))])].concat(radials(hub, p.n, wl(0.24), p.slope, 0)), src: 'w1b',
+          loads: p._coil ? [{ pos: 'w1b', type: 0, L: p._coil, C: 0, Q: 200, R: 0, X: 0 }] : [] };
+      }
+    },
     gvert: {
       group: 'Verticals', label: 'Ground-mounted vertical with radials',
       tune: true,
@@ -186,7 +197,7 @@
       build() { return { wires: [], src: null }; }
     }
   };
-  const ORDER = ['dipole', 'invv', 'ocf', 'efhw', 'efrw', 'vertical', 'gvert', 'invl', 'loop', 'delta', 'yagi', 'moxon', 'quad', 'empty'];
+  const ORDER = ['dipole', 'invv', 'ocf', 'efhw', 'efrw', 'vertical', 'fiveeighth', 'gvert', 'invl', 'loop', 'delta', 'yagi', 'moxon', 'quad', 'empty'];
 
   // the settings of a type, with their defaults (some depend on the wavelength)
   function settings(kind) {
@@ -222,7 +233,7 @@
     const g = layout(kind, p, t, t0), v = c => lam(p, c);
     return {
       wires: g.wires.map(w => ({ x1: v(w.p1[0]), y1: v(w.p1[1]), z1: v(w.p1[2]), x2: v(w.p2[0]), y2: v(w.p2[1]), z2: v(w.p2[2]), r: p._d / 2, seg: -1 })),
-      sources: g.src ? [{ pos: g.src, phase: 0, mag: 1, ratio: 1 }] : [], loads: [],
+      sources: g.src ? [{ pos: g.src, phase: 0, mag: 1, ratio: 1 }] : [], loads: (g.loads || []).map(l => Object.assign({}, l)),
       seg: TYPES[kind].seg || { dm1: 400, dm2: 40, sc: 2, ec: 1 }, material: p.mat | 0, ground
     };
   }
@@ -264,6 +275,18 @@
   function tune(kind, p, f, ground) {
     const T = TYPES[kind];
     if (!T.tune) return { t: 1, t0: 1, tuned: true };
+    if (T.tune === 'coil') {
+      // the radiator length for 50 Ω (R falls as it gets longer), kept within 0.60–0.66 λ; then the base coil
+      // that cancels the reactance there, as a series inductance at the feed point
+      const at = t => reactance(kind, p, f, t, 1, ground);
+      let a = 0.60, b = 0.66, ra = at(a).Rant - 50, rb = at(b).Rant - 50, t;
+      if (ra <= 0) t = a; else if (rb >= 0) t = b;
+      else {
+        for (let i = 0; i < 30; i++) { t = (a * rb - b * ra) / (rb - ra); const r = at(t).Rant - 50; if (Math.abs(r) < 0.2) break; if (r > 0) { a = t; ra = r; } else { b = t; rb = r; } }
+      }
+      const x = at(t).Xant;
+      return { t, t0: 1, tuned: x < 0, coil: x < 0 ? -x / (2 * Math.PI * f) : 0 };
+    }
     if (T.tune === 'swr') {
       // the lowest SWR on 50 Ω through the ideal ratio: a coarse scan, then a golden-section search around the best
       const swr = t => { const s = reactance(kind, p, f, t, 1, ground), r = s.Rant / T.ratio, x = s.Xant / T.ratio, g = Math.hypot(r - 50, x) / Math.hypot(r + 50, x); return g; };
@@ -289,13 +312,14 @@
     const T = TYPES[kind], f = +p0.f, L = 299.792458 / f;
     const p = Object.assign(defaults(kind, f), p0, { _lam: L, _d: (+p0.d || 2) / 1000 });
     const ground = Object.assign({ type: 0, height: 0, eps: 13, sigma: 0.005, nf: 'sommerfeld' }, p0.ground || {});
-    let t = 1, t0 = 1, tuned = false;
+    let t = 1, t0 = 1, tuned = false, coil = 0;
     if (!T.noWire) {
       // never below the ground (the radials of a ground-mounted vertical lie 5 cm above it)
       const lowNow = lowest(kind, p, 1, 1);
       if (ground.type !== 0 && lowNow < 0.04) throw new Error('At ' + f + ' MHz part of this antenna would reach into the ground (its lowest point ' + r4(lowNow).toFixed(2) + ' m): raise it, or change the angle or slope.');
       if (kind === 'invl' && p.h - p.base > 0.25 * L) throw new Error('The vertical part is longer than a quarter wavelength (' + r4(0.25 * L) + ' m): lower the top of the vertical part.');
-      ({ t, t0, tuned } = tune(kind, p, f, ground));
+      ({ t, t0, tuned, coil } = tune(kind, p, f, ground));
+      if (coil) p._coil = Math.round(coil * 1e4) / 1e4;
       const low = lowest(kind, p, t, t0);
       if (ground.type !== 0 && low < 0.04) throw new Error('At ' + f + ' MHz part of this antenna would reach into the ground: raise it, or change the angle or slope.');
     }
@@ -305,6 +329,7 @@
       tuned,
       wires: g.wires.map(w => ({ x1: text(w.p1[0]), y1: text(w.p1[1]), z1: text(w.p1[2]), x2: text(w.p2[0]), y2: text(w.p2[1]), z2: text(w.p2[2]), r: wire, seg: '-1' })),
       sources: g.src ? [{ pos: g.src, phase: 0, mag: 1, ratio: T.ratio || 1 }] : [],
+      loads: (g.loads || []).map(l => Object.assign({}, l)),
       material: p.mat | 0, seg: T.seg ? Object.assign({}, T.seg) : undefined
     };
   }

@@ -3234,7 +3234,7 @@ function newModel(kind, name, freq, gtype, p) {
   const m = { name, freq, wires: [], sources: [], loads: [], tls: [], objects: [], material: 1, z0: 50, comment: '',
     ground: { type: gtype, height: 0, eps: 13, sigma: 0.005, nf: 'sommerfeld' } };
   const T = WMStart.TYPES[kind], b = WMStart.build(kind, Object.assign({ f: freq, ground: m.ground }, p));
-  m.wires = b.wires; m.sources = b.sources; m.material = b.material;
+  m.wires = b.wires; m.sources = b.sources; m.loads = b.loads || []; m.material = b.material;
   if (b.seg) m.seg = b.seg;
   if (!T.noWire) {
     const set = WMStart.settings(kind).map(st => st.label.replace(/ \(.*\)$/, '').toLowerCase() + ' ' + (st.options ? st.options.find(o => o[0] === p[st.id])[1].replace(/ \(.*\)$/, '').toLowerCase() : p[st.id] + (/\(m\)/.test(st.label) ? ' m' : /\(°\)/.test(st.label) ? '°' : /\(λ\)/.test(st.label) ? ' λ' : /%/.test(st.label) ? ' %' : '')));
@@ -3423,7 +3423,7 @@ addEventListener('hashchange', () => {
 
 /* ---------------- boot ---------------- */
 // bump with every published change, so people can see which version their browser is showing
-const SW_VERSION = '1.15.0', SW_DATE = '2026-12-05';
+const SW_VERSION = '1.15.1', SW_DATE = '2026-12-05';
 $('#swVer').textContent = 'v' + SW_VERSION + ' · ' + SW_DATE;
 startWorker().finally(async () => {
   // a share link opens its antenna in the 3D editor, calculated; otherwise the first visit shows the 3-element Yagi,

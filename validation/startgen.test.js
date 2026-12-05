@@ -9,7 +9,7 @@ const real = { type: 2, height: 0, eps: 13, sigma: 0.005, nf: 'sommerfeld' };
 function solve(m, f, ground) {
   const lam = MM.lambdaOf(f), ev = v => MM.evalExpr(v, lam);
   const wires = m.wires.map(w => ({ x1: ev(w.x1), y1: ev(w.y1), z1: ev(w.z1), x2: ev(w.x2), y2: ev(w.y2), z2: ev(w.z2), r: ev(w.r) / 1000, seg: Math.round(ev(w.seg)) }));
-  const r = MM.solve({ wires, sources: m.sources, loads: [], seg: m.seg || { dm1: 400, dm2: 40, sc: 2, ec: 1 }, material: m.material, ground }, f);
+  const r = MM.solve({ wires, sources: m.sources, loads: m.loads || [], seg: m.seg || { dm1: 400, dm2: 40, sc: 2, ec: 1 }, material: m.material, ground }, f);
   return { s: r.sources[0], low: Math.min(...wires.flatMap(w => [w.z1, w.z2])) };
 }
 
@@ -23,6 +23,15 @@ for (const kind of S.ORDER.filter(k => !['empty', 'efrw', 'efhw', 'moxon'].inclu
     assert.ok(m.wires.some(w => /R/.test(w.y1 + w.y2 + w.x1 + w.x2 + w.z1 + w.z2)), 'lengths follow the design frequency');
   });
 }
+
+test('the 5/8-wave vertical gets a base coil that cancels its reactance, close to 50 Ω', () => {
+  for (const f of [7.1, 145]) {
+    const m = S.build('fiveeighth', { f, ground: real });
+    assert.equal(m.loads.length, 1); assert.ok(m.loads[0].L > 0);
+    const { s } = solve(m, f, real);
+    assert.ok(Math.abs(s.Xant) < 2 && s.Rant > 45 && s.Rant < 65, f + ': ' + s.Rant + ' ' + s.Xant);
+  }
+});
 
 test('the EFHW is trimmed for a low SWR through its 49:1, and shows the ratio on its source', () => {
   const m = S.build('efhw', { f: 7.1, ground: real });
