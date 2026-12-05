@@ -628,20 +628,18 @@ footer a { color: var(--accent); }
   <form method="dialog" style="display:grid;gap:12px" id="newForm">
     <h2 style="margin:0;font-family:var(--f-display);font-size:16px">New design</h2>
     <div class="row">
-      <label class="fld"><span>Name</span><input id="nName" class="wide" value="New antenna" spellcheck="false" autocomplete="off"></label>
-      <label class="fld"><span>Design frequency (MHz)</span><input id="nFreq" inputmode="decimal"></label>
+      <label class="fld"><span>Start from</span><select id="nStart"></select></label>
+      <label class="fld"><span>Band</span><select id="nBand"></select></label>
+      <label class="fld"><span>Design frequency (MHz)</span><input id="nFreq" inputmode="decimal" style="width:7em"></label>
     </div>
     <div class="row">
-      <label class="fld"><span>Start from</span><select id="nStart">
-        <option value="dipole">Half-wave dipole, 10 m up</option>
-        <option value="vertical">Quarter-wave vertical, 4 radials, 3 m up</option>
-        <option value="loop">Full-wave square loop, 10 m up</option>
-        <option value="empty">Nothing: draw it yourself</option>
-      </select></label>
+      <label class="fld" style="flex:1 1 18em"><span>Name</span><input id="nName" class="wide" value="New antenna" spellcheck="false" autocomplete="off"></label>
       <label class="fld"><span>Ground</span><select id="nGround"><option value="2">Real ground (average)</option><option value="0">Free space</option><option value="1">Perfect ground</option></select></label>
     </div>
+    <div class="row" id="nSet"></div>
     <p class="hint" id="nHint" style="margin:0;color:var(--muted)"></p>
-    <p class="hint" style="margin:0;color:var(--muted)">The current model is replaced. Save it first (<b>Save .maa</b>) if you want to keep it.</p>
+    <p class="hint" id="nErr" style="margin:0;color:var(--bad)" hidden></p>
+    <p class="hint" style="margin:0;color:var(--muted)">On <b>Start</b> the antenna is calculated at the design frequency over the chosen ground and its lengths are tuned to resonance. Lengths are written with <code>R</code>, so they follow the design frequency; heights stay in metres. The current model is replaced: save it first (<b>Save .maa</b>) if you want to keep it.</p>
     <div class="row" style="justify-content:flex-end"><button type="submit" value="ok" class="primary" id="nOk">Start</button><button type="submit" value="cancel" formnovalidate>Cancel</button></div>
   </form>
 </dialog>
@@ -682,6 +680,7 @@ footer a { color: var(--accent); }
 <script src="engine.js"></script>
 <script src="hexgen.js"></script>
 <script src="structgen.js"></script>
+<script src="startgen.js"></script>
 <script>
 (() => {
 'use strict';
@@ -3178,40 +3177,102 @@ function modelFromMAA(text) {
   if (!m.wires.length) throw new Error('No wires found in this file.');
   return m;
 }
-/* a new design: a starting antenna sized with R (one wavelength at the design frequency), or nothing at all */
-const NEW_HINTS = {
-  dipole: 'A straight 1 mm copper wire, 0.485 λ long, fed at its centre: close to resonance at 10 m on the HF bands. Its lengths are written with R, so they follow the design frequency.',
-  vertical: 'A 0.25 λ radiator with four horizontal 0.25 λ radials, fed at the base, 3 m above the ground: close to resonance, about 25–35 Ω.',
-  loop: 'A vertical square of 1.05 λ around, fed at the middle of the bottom side: close to resonance, about 100–130 Ω.',
-  empty: 'No wires yet: add them on the Geometry tab, or draw them in the 3D editor (and add a source there).'
-};
-function newModel(kind, name, freq, gtype) {
-  const w = (x1, y1, z1, x2, y2, z2, r) => ({ x1, y1, z1, x2, y2, z2, r: r || '1', seg: '-1' });
+/* a new design: one of the starting antennas of startgen.js, with its own settings, tuned to resonance */
+const NEW = { touched: new Set(), nameEdited: false };
+(() => {
+  const groups = [];
+  WMStart.ORDER.forEach(k => { const T = WMStart.TYPES[k]; let g = groups.find(x => x.name === T.group); if (!g) groups.push(g = { name: T.group, kinds: [] }); g.kinds.push(k); });
+  $('#nStart').innerHTML = groups.map(g => {
+    const opts = g.kinds.map(k => '<option value="' + k + '">' + WMStart.TYPES[k].label + '</option>').join('');
+    return g.name ? '<optgroup label="' + g.name + '">' + opts + '</optgroup>' : opts;
+  }).join('');
+  $('#nBand').innerHTML = WMStart.BANDS.map(([b, f]) => '<option value="' + f + '">' + b + '</option>').join('') + '<option value="">Other</option>';
+})();
+const newFreq = () => (+$('#nFreq').value > 0 ? +$('#nFreq').value : 14.175);
+const bandOf = f => { const b = WMStart.BANDS.find(x => Math.abs(x[1] - f) < 1e-9); return b ? b[0] : null; };
+function newAutoName() {
+  if (NEW.nameEdited) return;
+  const T = WMStart.TYPES[$('#nStart').value], f = newFreq(), b = bandOf(f);
+  $('#nName').value = $('#nStart').value === 'empty' ? 'New antenna' : T.label + ', ' + (b || +f.toFixed(4) + ' MHz');
+}
+// the settings of the chosen type; values the user typed stay when only the frequency changes
+function renderNewSettings(keep) {
+  const kind = $('#nStart').value, T = WMStart.TYPES[kind], d = WMStart.defaults(kind, newFreq());
+  const val = (id, def) => (keep && NEW.touched.has(id) && $('#nP_' + id) ? $('#nP_' + id).value : def);
+  const fields = WMStart.settings(kind).map(st => {
+    if (st.options) return '<label class="fld"><span>' + st.label + '</span><select id="nP_' + st.id + '" data-np="' + st.id + '">' +
+      st.options.map(([v, t]) => '<option value="' + v + '"' + (String(val(st.id, d[st.id])) === v ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></label>';
+    return '<label class="fld"><span>' + st.label + '</span><input id="nP_' + st.id + '" data-np="' + st.id + '" inputmode="decimal" style="width:7em" value="' + val(st.id, d[st.id]) + '"></label>';
+  });
+  if (!T.noWire) {
+    fields.push('<label class="fld"><span>Wire diameter (mm)</span><input id="nP_d" data-np="d" inputmode="decimal" style="width:6em" value="' + val('d', d.d) + '"></label>');
+    const mat = +val('mat', d.mat);
+    fields.push('<label class="fld"><span>Material</span><select id="nP_mat" data-np="mat">' + MM.MATERIALS.map((m, i) => '<option value="' + i + '"' + (i === mat ? ' selected' : '') + '>' + m.name + '</option>').join('') + '</select></label>');
+  }
+  $('#nSet').innerHTML = fields.join('');
+  $('#nHint').textContent = T.hint; $('#nErr').hidden = true;
+}
+// the settings as numbers, checked against their limits
+function readNewSettings() {
+  const kind = $('#nStart').value, T = WMStart.TYPES[kind], p = {};
+  for (const st of WMStart.settings(kind)) {
+    const el = $('#nP_' + st.id);
+    if (st.options) { p[st.id] = el.value; continue; }
+    const v = parseFloat(el.value);
+    if (!Number.isFinite(v) || (st.min !== undefined && v < st.min) || (st.max !== undefined && v > st.max))
+      throw new Error(st.label.replace(/ \(.*\)$/, '') + ': enter a number' + (st.max !== undefined ? ' from ' + st.min + ' to ' + st.max : st.min !== undefined ? ' of at least ' + st.min : '') + '.');
+    p[st.id] = v;
+  }
+  if (!T.noWire) {
+    const dd = parseFloat($('#nP_d').value);
+    if (!(dd > 0 && dd <= 200)) throw new Error('Wire diameter: enter a number of millimetres, more than 0.');
+    p.d = dd; p.mat = +$('#nP_mat').value;
+  }
+  return p;
+}
+function newModel(kind, name, freq, gtype, p) {
   const m = { name, freq, wires: [], sources: [], loads: [], tls: [], objects: [], material: 1, z0: 50, comment: '',
     ground: { type: gtype, height: 0, eps: 13, sigma: 0.005, nf: 'sommerfeld' } };
-  if (kind === 'dipole') { m.wires = [w('0', '-0.2425*R', '10', '0', '0.2425*R', '10')]; m.sources = [{ pos: 'w1c', phase: 0, mag: 1 }]; }
-  if (kind === 'vertical') {
-    m.wires = [w('0', '0', '3', '0', '0', '3+0.25*R', '2')].concat([['0.25*R', '0'], ['0', '0.25*R'], ['-0.25*R', '0'], ['0', '-0.25*R']].map(([x, y]) => w('0', '0', '3', x, y, '3')));
-    m.sources = [{ pos: 'w1b', phase: 0, mag: 1 }];
-  }
-  if (kind === 'loop') {
-    const a = '0.263*R', h = '0.1315*R';
-    m.wires = [w('0', '-' + h, '10', '0', h, '10'), w('0', h, '10', '0', h, '10+' + a), w('0', h, '10+' + a, '0', '-' + h, '10+' + a), w('0', '-' + h, '10+' + a, '0', '-' + h, '10')];
-    m.sources = [{ pos: 'w1c', phase: 0, mag: 1 }];
+  const T = WMStart.TYPES[kind], b = WMStart.build(kind, Object.assign({ f: freq, ground: m.ground }, p));
+  m.wires = b.wires; m.sources = b.sources; m.material = b.material;
+  if (b.seg) m.seg = b.seg;
+  if (!T.noWire) {
+    const set = WMStart.settings(kind).map(st => st.label.replace(/ \(.*\)$/, '').toLowerCase() + ' ' + (st.options ? st.options.find(o => o[0] === p[st.id])[1].replace(/ \(.*\)$/, '').toLowerCase() : p[st.id] + (/\(m\)/.test(st.label) ? ' m' : /\(°\)/.test(st.label) ? '°' : /\(λ\)/.test(st.label) ? ' λ' : /%/.test(st.label) ? ' %' : '')));
+    m.comment = T.label + ' from the New dialog at ' + freq + ' MHz over ' + ['free space', 'perfect ground', 'real ground'][gtype] + ': ' + set.concat([p.d + ' mm ' + MM.MATERIALS[p.mat].name.toLowerCase().replace(/ \(.*\)$/, '')]).join(', ') +
+      (T.tune ? '; lengths tuned at the design frequency' + (T.tune === 'swr' ? ' for the lowest SWR' : ' to resonance') + (b.tuned ? '' : ' (no resonance found nearby: check the lengths)') : '') + '.\n' + T.hint;
   }
   return m;
 }
 $('#newBtn').onclick = () => {
-  $('#nFreq').value = S.calcFreq || 14.15; $('#nHint').textContent = NEW_HINTS[$('#nStart').value];
-  $('#newDlg').showModal(); $('#nName').select();
+  const f = S.calcFreq || 14.175;
+  $('#nFreq').value = f; $('#nBand').value = bandOf(f) ? String(f) : '';
+  NEW.touched.clear(); NEW.nameEdited = false;
+  renderNewSettings(false); newAutoName();
+  $('#nOk').disabled = false; $('#nOk').textContent = 'Start';
+  $('#newDlg').showModal(); $('#nStart').focus();
 };
-$('#nStart').onchange = e => { $('#nHint').textContent = NEW_HINTS[e.target.value]; };
-$('#newDlg').addEventListener('close', () => {
-  if ($('#newDlg').returnValue !== 'ok') return;
-  const f = +$('#nFreq').value > 0 ? +$('#nFreq').value : 14.15, kind = $('#nStart').value;
-  S.history = []; loadModel(newModel(kind, $('#nName').value.trim() || 'New antenna', f, +$('#nGround').value));
-  renderResults();
-  if (kind === 'empty') { const t = $('button[data-tab=geometry]'); if (t) t.click(); }
+$('#nStart').onchange = () => { NEW.touched.clear(); renderNewSettings(false); newAutoName(); };
+$('#nBand').onchange = e => { if (e.target.value) $('#nFreq').value = e.target.value; renderNewSettings(true); newAutoName(); };
+$('#nFreq').oninput = () => { const f = newFreq(); $('#nBand').value = bandOf(f) ? String(f) : ''; renderNewSettings(true); newAutoName(); };
+$('#nName').oninput = () => { NEW.nameEdited = true; };
+$('#nSet').addEventListener('input', e => { if (e.target.dataset.np) NEW.touched.add(e.target.dataset.np); $('#nErr').hidden = true; });
+$('#newForm').addEventListener('submit', e => {
+  if (e.submitter && e.submitter.value === 'cancel') return;
+  e.preventDefault();
+  const kind = $('#nStart').value, err = $('#nErr');
+  let p; try { p = readNewSettings(); } catch (x) { err.textContent = x.message; err.hidden = false; return; }
+  // tuning takes up to a second: show it, and let the button repaint first
+  $('#nOk').disabled = true; $('#nOk').textContent = 'Tuning…';
+  setTimeout(() => {
+    let m;
+    try { m = newModel(kind, $('#nName').value.trim() || 'New antenna', newFreq(), +$('#nGround').value, p); }
+    catch (x) { err.textContent = x.message; err.hidden = false; $('#nOk').disabled = false; $('#nOk').textContent = 'Start'; return; }
+    $('#newDlg').close('ok');
+    S.history = []; loadModel(m);
+    renderResults();
+    if (kind === 'empty') { const t = $('button[data-tab=geometry]'); if (t) t.click(); }
+    else showTab('view');
+  }, 30);
 });
 $('#exampleSel').onchange = e => {
   if (e.target.value === '') return;
@@ -3362,7 +3423,7 @@ addEventListener('hashchange', () => {
 
 /* ---------------- boot ---------------- */
 // bump with every published change, so people can see which version their browser is showing
-const SW_VERSION = '1.14.1', SW_DATE = '2026-12-04';
+const SW_VERSION = '1.15.0', SW_DATE = '2026-12-05';
 $('#swVer').textContent = 'v' + SW_VERSION + ' · ' + SW_DATE;
 startWorker().finally(async () => {
   // a share link opens its antenna in the 3D editor, calculated; otherwise the first visit shows the 3-element Yagi,

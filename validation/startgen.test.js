@@ -1,0 +1,52 @@
+const assert = require('node:assert/strict');
+const test = require('node:test');
+require('../engine.js');
+require('../startgen.js');
+
+const S = globalThis.WMStart;
+const real = { type: 2, height: 0, eps: 13, sigma: 0.005, nf: 'sommerfeld' };
+// solve a built design the way the app does: the R expressions evaluated at the design frequency
+function solve(m, f, ground) {
+  const lam = MM.lambdaOf(f), ev = v => MM.evalExpr(v, lam);
+  const wires = m.wires.map(w => ({ x1: ev(w.x1), y1: ev(w.y1), z1: ev(w.z1), x2: ev(w.x2), y2: ev(w.y2), z2: ev(w.z2), r: ev(w.r) / 1000, seg: Math.round(ev(w.seg)) }));
+  const r = MM.solve({ wires, sources: m.sources, loads: [], seg: m.seg || { dm1: 400, dm2: 40, sc: 2, ec: 1 }, material: m.material, ground }, f);
+  return { s: r.sources[0], low: Math.min(...wires.flatMap(w => [w.z1, w.z2])) };
+}
+
+for (const kind of S.ORDER.filter(k => !['empty', 'efrw', 'efhw', 'moxon'].includes(k))) {
+  test(kind + ' starts at resonance on 20 m over real ground', () => {
+    const m = S.build(kind, { f: 14.175, ground: real });
+    assert.ok(m.tuned);
+    const { s, low } = solve(m, 14.175, real);
+    assert.ok(Math.abs(s.Xant) < 2, kind + ': X = ' + s.Xant);
+    assert.ok(low > 0.03, kind + ' reaches into the ground');
+    assert.ok(m.wires.some(w => /R/.test(w.y1 + w.y2 + w.x1 + w.x2 + w.z1 + w.z2)), 'lengths follow the design frequency');
+  });
+}
+
+test('the EFHW is trimmed for a low SWR through its 49:1, and shows the ratio on its source', () => {
+  const m = S.build('efhw', { f: 7.1, ground: real });
+  assert.equal(m.sources[0].ratio, 49);
+  const { s } = solve(m, 7.1, real), r = s.Rant / 49, x = s.Xant / 49, g = Math.hypot(r - 50, x) / Math.hypot(r + 50, x);
+  assert.ok((1 + g) / (1 - g) < 1.5);
+});
+
+test('the Moxon follows Cebik: about 50 Ω and a deep rear null in free space', () => {
+  const free = { type: 0 }, f = 14.175, m = S.build('moxon', { f, ground: free });
+  const lam = MM.lambdaOf(f), ev = v => MM.evalExpr(v, lam);
+  const wires = m.wires.map(w => ({ x1: ev(w.x1), y1: ev(w.y1), z1: ev(w.z1), x2: ev(w.x2), y2: ev(w.y2), z2: ev(w.z2), r: ev(w.r) / 1000, seg: -1 }));
+  const r = MM.analyze({ wires, sources: m.sources, loads: [], seg: { dm1: 400, dm2: 40, sc: 2, ec: 1 }, material: m.material, ground: free }, f);
+  assert.ok(Math.abs(r.R - 52) < 5 && Math.abs(r.X) < 6, r.R + ' ' + r.X);
+  assert.ok(r.fb > 25, 'F/B ' + r.fb);
+});
+
+test('a design that would reach into the ground is refused with a reason', () => {
+  assert.throws(() => S.build('vertical', { f: 14.175, ground: real, slope: 45 }), /reach into the ground/);
+  assert.throws(() => S.build('invv', { f: 3.65, ground: real, h: 5 }), /reach into the ground/);
+  // in free space the same design is fine
+  assert.ok(S.build('vertical', { f: 14.175, ground: { type: 0 }, slope: 45 }).wires.length === 5);
+});
+
+test('the balun ratios of the end-fed and off-centre designs are set on their source', () => {
+  for (const [kind, n] of [['ocf', 4], ['efrw', 9], ['dipole', 1]]) assert.equal(S.build(kind, { f: 7.1, ground: { type: 0 } }).sources[0].ratio, n);
+});
