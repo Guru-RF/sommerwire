@@ -225,8 +225,9 @@ test('docs: README, Help, MCP README and the validation notes name VertX D, its 
   // Help: a dated What changed entry, after the steering readout (tests/four-port-steer-docs.test.js), the four-port
   // study (tests/four-port-docs.test.js), the current phase (tests/feed-current-phase.test.js), the mesh readouts
   // (tests/convergence-ui.test.js) and the upstream-sync entry (tests/upstream-sync.test.js), before the A/B/C entry
+  // (What changed is newest first: the dated entries of releases made since stand above these, each with a paragraph or a list)
   const changes = help.slice(help.indexOf('<h2 id="h-changes">'));
-  assert.match(changes, /^<h2 id="h-changes">What changed<\/h2>\n<p>[^\n]*<\/p>\n<h3 id="change-four-port-steer">[^\n]*<\/h3>\n<ul>\n(?:  <li>[^\n]*<\/li>\n)+<\/ul>\n<h3 id="change-four-port">[^\n]*<\/h3>\n<ul>\n(?:  <li>[^\n]*<\/li>\n)+<\/ul>\n<h3 id="change-current-phase">[^\n]*<\/h3>\n<ul>\n(?:  <li>[^\n]*<\/li>\n)+<\/ul>\n<h3 id="change-mesh-diagnostics">[^\n]*<\/h3>\n<ul>\n(?:  <li>[^\n]*<\/li>\n)+<\/ul>\n<h3 id="change-upstream-sync">[^\n]*<\/h3>\n<ul>\n(?:  <li>[^\n]*<\/li>\n)+<\/ul>\n<h3 id="change-vertx-d">2026-12-01 · RF\.Guru VertX D, 20–10 m<\/h3>/);
+  assert.match(changes, /^<h2 id="h-changes">What changed<\/h2>\n<p>[^\n]*<\/p>\n(?:<h3 id="change-[a-z0-9-]+">\d{4}-\d{2}-\d{2} · [^\n]*<\/h3>\n(?:<p>[^\n]*<\/p>\n|<ul>\n(?:  <li>[^\n]*<\/li>\n)+<\/ul>\n)+\n?)*<h3 id="change-four-port-steer">[^\n]*<\/h3>\n<ul>\n(?:  <li>[^\n]*<\/li>\n)+<\/ul>\n<h3 id="change-four-port">[^\n]*<\/h3>\n<ul>\n(?:  <li>[^\n]*<\/li>\n)+<\/ul>\n<h3 id="change-current-phase">[^\n]*<\/h3>\n<ul>\n(?:  <li>[^\n]*<\/li>\n)+<\/ul>\n<h3 id="change-mesh-diagnostics">[^\n]*<\/h3>\n<ul>\n(?:  <li>[^\n]*<\/li>\n)+<\/ul>\n<h3 id="change-upstream-sync">[^\n]*<\/h3>\n<ul>\n(?:  <li>[^\n]*<\/li>\n)+<\/ul>\n<h3 id="change-vertx-d">2026-12-01 · RF\.Guru VertX D, 20–10 m<\/h3>/);
   assert.ok(changes.indexOf('id="change-vertx-d"') < changes.indexOf('id="change-vertx"'));
   assert.match(help, /<b>RF\.Guru Rigid Multiband Verticals<\/b> holds[^<]*(<[^>]+>[^<]*)*VertX D, 20–10 m/);
   // the footer: Koen's disclosure first; in Joeri's list D's item follows the steering readout, the four-port study,
@@ -235,12 +236,16 @@ test('docs: README, Help, MCP README and the validation notes name VertX D, its 
   assert.ok(footer.indexOf('ON9PK Koen') < footer.indexOf('ON6URE Joeri Van Dooren · RF.Guru development'), 'Koen first');
   const joeri = footer.slice(footer.indexOf('ON6URE Joeri Van Dooren · RF.Guru development'));
   const items = joeri.split('<li>').slice(1).map(x => x.slice(0, x.indexOf('</li>')));
-  assert.match(items[0], /^Added a steering readout to the four-port drive study/);
-  assert.match(items[1], /^Added an optional four-port drive study/);
-  assert.match(items[2], /^Added the current phase of each source/);
-  assert.match(items[3], /readouts of the mesh Koen’s solver actually solved/);
-  assert.match(items[4], /Koen’s upstream changes up to eb1df17/);
-  const first = items[5];
+  // releases made since stand above the steering readout in Joeri's list, newest first, each with its link
+  // (tests/maa-ground-docs.test.js names the newest)
+  const s = items.findIndex(x => /^Added a steering readout to the four-port drive study/.test(x));
+  assert.ok(s >= 0, 'the steering readout release in Joeri’s list');
+  for (const x of items.slice(0, s)) assert.match(x, /<a href="[^"]+" target="_blank" rel="noopener">/, 'a release made since: ' + x.slice(0, 60));
+  assert.match(items[s + 1], /^Added an optional four-port drive study/);
+  assert.match(items[s + 2], /^Added the current phase of each source/);
+  assert.match(items[s + 3], /readouts of the mesh Koen’s solver actually solved/);
+  assert.match(items[s + 4], /Koen’s upstream changes up to eb1df17/);
+  const first = items[s + 5];
   assert.match(first, /VertX D/);
   assert.match(first, /href="help\.html#change-vertx-d"/); assert.match(first, /href="validation\/vertx-d\/README\.md"/);
   assert.match(first, /simulated, not measured/);

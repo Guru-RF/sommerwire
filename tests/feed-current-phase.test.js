@@ -697,8 +697,9 @@ test('docs: Koen first; the current-phase release named in the README opening, J
 
   // Help: a dated entry of What changed, right after the steering readout and four-port releases; Koen's solver
   // credited, not filed under his upstream changes
+  // (What changed is newest first: the dated entries of releases made since stand above these, each with a paragraph or a list)
   const changes = help.slice(help.indexOf('<h2 id="h-changes">'), help.indexOf('<h2 id="h-licence">'));
-  assert.match(changes, /^<h2 id="h-changes">What changed<\/h2>\n<p>[^\n]*<\/p>\n<h3 id="change-four-port-steer">[^\n]*<\/h3>\n<ul>\n(?:  <li>[^\n]*<\/li>\n)+<\/ul>\n<h3 id="change-four-port">[^\n]*<\/h3>\n<ul>\n(?:  <li>[^\n]*<\/li>\n)+<\/ul>\n<h3 id="change-current-phase">2026-12-03 · Current phase of each source<\/h3>\n<ul>\n/);
+  assert.match(changes, /^<h2 id="h-changes">What changed<\/h2>\n<p>[^\n]*<\/p>\n(?:<h3 id="change-[a-z0-9-]+">\d{4}-\d{2}-\d{2} · [^\n]*<\/h3>\n(?:<p>[^\n]*<\/p>\n|<ul>\n(?:  <li>[^\n]*<\/li>\n)+<\/ul>\n)+\n?)*<h3 id="change-four-port-steer">[^\n]*<\/h3>\n<ul>\n(?:  <li>[^\n]*<\/li>\n)+<\/ul>\n<h3 id="change-four-port">[^\n]*<\/h3>\n<ul>\n(?:  <li>[^\n]*<\/li>\n)+<\/ul>\n<h3 id="change-current-phase">2026-12-03 · Current phase of each source<\/h3>\n<ul>\n/);
   const entry = changes.slice(changes.indexOf('<h3 id="change-current-phase">'), changes.indexOf('<h3 id="change-mesh-diagnostics">'));
   assert.match(entry, /Koen’s solver gives each source’s complex current, and the table showed only its magnitude/);
   assert.match(entry, /<b>Current phase reference<\/b>/);
@@ -715,9 +716,13 @@ test('docs: Koen first; the current-phase release named in the README opening, J
   const footer = html.slice(html.indexOf('ON9PK Koen Van den Heuvel · Original app'), html.indexOf('</footer>'));
   assert.ok(footer.indexOf('ON9PK Koen') < footer.indexOf('ON6URE Joeri Van Dooren · RF.Guru development'), 'Koen first');
   const items = footer.slice(footer.indexOf('ON6URE Joeri Van Dooren · RF.Guru development')).split('<li>').slice(1).map(x => x.split('</li>')[0]);
-  assert.match(items[0], /^Added a steering readout to the four-port drive study/, 'the steering readout release first');
-  assert.match(items[1], /^Added an optional four-port drive study/, 'then the four-port release');
-  const item = items[2];
+  // releases made since stand above the steering readout in Joeri's list, newest first, each with its link
+  // (tests/maa-ground-docs.test.js names the newest)
+  const s = items.findIndex(x => /^Added a steering readout to the four-port drive study/.test(x));
+  assert.ok(s >= 0, 'the steering readout release in Joeri’s list');
+  for (const x of items.slice(0, s)) assert.match(x, /<a href="[^"]+" target="_blank" rel="noopener">/, 'a release made since: ' + x.slice(0, 60));
+  assert.match(items[s + 1], /^Added an optional four-port drive study/, 'then the four-port release');
+  const item = items[s + 2];
   assert.match(item, /^Added the current phase of each source to the per-source table of the Calculate tab/);
   assert.match(item, /complex currents Koen’s solver already gives/);
   assert.match(item.replace(/\s+/g, ' '), /a source that shares its gap with a modelled transmission line, or sources the page cannot match to the solved mesh\./);

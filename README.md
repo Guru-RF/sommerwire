@@ -22,6 +22,8 @@ Koen created Sommerwire with Claude Opus 5.5 in November 2026 and maintains the
 and unsupported buried wires, and reported issues Koen addressed separately. [Upstream PR #2](https://github.com/KoenVdH/sommerwire/pull/2) ·
 [Upstream PR #6](https://github.com/KoenVdH/sommerwire/pull/6) · [Upstream reports and outcomes](CONTRIBUTION-HISTORY.md#joeris-upstream-reports-and-fixes)
 
+Joeri adapted Koen's [real-ground line for .maa files](https://github.com/KoenVdH/sommerwire/commit/352ac1b20c03b780eadd352ade02072883d77c40) for the RF.Guru edition: **Save .maa** and **Open .maa** keep a real ground's εr, conductivity and impedance method, Koen's own files open over their soil, and a soil no `.maa` file can hold is refused with its value named before anything is written. [What changed](help.html#change-maa-ground) · [.maa files](help.html#m-maa)
+
 Joeri adapted Koen's [Find resonance guard](https://github.com/KoenVdH/sommerwire/commit/cf58d1b392e3dd4ca742ce22d168438ddb6f524d) for the RF.Guru edition: a late search no longer changes a newer frequency selection. [PR #104](https://github.com/Guru-RF/sommerwire/pull/104)
 
 Koen's solver turns the currents of every solve into the radiation pattern that Calculate shows. Joeri added a
@@ -171,7 +173,12 @@ Sommerwire, this edition included, is free software under the [MIT License](LICE
   NEC-2-style substitution needed), and the DL6WU/G3SEK boom correction handles elements through a metal boom.
 - **Ground**: free space, perfect ground, or real ground with εr and conductivity. Impedance over real ground with
   **Sommerfeld integrals** (default), a complex image (fast approximation) or a perfect mirror (as MININEC/MMANA-GAL);
-  far field with Fresnel reflection.
+  far field with Fresnel reflection. **Save .maa** keeps a real ground's εr, conductivity and method in a
+  `Sommerwire GND: 81, 5000, complex` comment line (conductivity in mS/m), the line Koen's upstream writes since its
+  version 1.14.0 ([352ac1b](https://github.com/KoenVdH/sommerwire/commit/352ac1b20c03b780eadd352ade02072883d77c40)),
+  and **Open .maa** reads it back; MMANA-GAL ignores it. Average ground with Sommerfeld, free space and perfect ground
+  are written without it, as before; a damaged line is refused with the line named, and a soil no file can hold (εr
+  not above 0, a conductivity below 0) is refused with its value named before anything is saved ([Help](help.html#m-maa)).
 - **Buildings**: a house beside the antenna with a metal roof as a wire grid, rain gutters and downpipes to earth.
 - **Far field**: azimuth and elevation plots, horizontal/vertical/total polarization, a rotatable 3D pattern, and an angle summary (low-angle V and H, high-angle total, RDF). The readout shows the H and V peak gains, each over the whole pattern with its own elevation and azimuth and apart from the total-field Max gain, plus the H and V peaks side by side in a stated 5–30° low-angle (DX) window and in a 60–90° high-angle window, with the component of the antenna's own modelled polarization at that frequency highlighted (H for mostly-H, V for mostly-V, neither for *Mixed H+V*) and no propagation or dominance claim; the high-angle window is called NVIS only inside the amateur bands from 160 m to 30 m and is a high-angle antenna figure, not a propagation prediction, ground-wave figure or coverage promise; it also shows RDF beside F/B and names the polarization from the whole pattern (for example *Mixed H+V*), apart from the components toward the maximum; the 3D editor can draw the total, H, V or H + V far field on one scale. SWR always comes from the feedpoint of the coupled solve of all wires, never from the pattern.
 - **HF, VHF and UHF**: the same solver from 160 m to 23 cm; long passive wires such as masts are coarsened automatically
@@ -958,6 +965,11 @@ capture's reference plane. It reports a synthetic self-test as what it is and ne
   numerical error in free space and over perfect ground, "ground and unresolved" over real ground (ground loss is
   never computed on its own), and no energy balance at all with mirror currents. With several sources the power per
   source is signed and only the total decides; a result that is not passive shows no shares. Nothing is clamped. <!-- [power] energy account -->
+- **.maa files**: `engine.js` keeps the MMANA-GAL codec (`MM.parseMAA`, `MM.toMAA`) as it was. The page's `.maa`
+  format layer (`maaFormat` in `index.html`) reads and writes the `Sommerwire GND` soil line over it, and every `.maa`
+  file the page or the MCP server opens or writes goes through that layer: **Open .maa**, **Save .maa**, the `maa`
+  input of every MCP tool and `export_maa`. The layer refuses what no file can hold; it changes no number the codec
+  reads or writes.
 
 The Help tab describes every model in detail, with references.
 

@@ -1,0 +1,483 @@
+{
+ "upstream": "KoenVdH/sommerwire 352ac1b20c03b780eadd352ade02072883d77c40 engine.js",
+ "engineSha256": "130f146667434e6f4bd9e0187a331f61563d57752e4181dcf05f5a0c99f1b297",
+ "about": "Written by upstream's engine.js MM.toMAA at 352ac1b (v1.14.0, \"Share link, and real-ground settings in .maa files\"), unchanged in its GND reader and writer up to 9bddf63 (2026-12-06). Files stored with LF; sha256 is of the CRLF bytes upstream wrote. parsed: upstream's own MM.parseMAA of the file. solve: upstream's MM.solve of the model as upstream reads it back, numbers as written, at the design frequency.",
+ "files": {
+  "sea-complex.maa": {
+   "sha256": "7af30001bd5800c35407d85a4cdc0e3539640874e591b584750b902ecd8b82b0",
+   "model": {
+    "name": "Sea water, complex image",
+    "freq": 7.1,
+    "z0": 50,
+    "seg": {
+     "dm1": 400,
+     "dm2": 40,
+     "sc": 2,
+     "ec": 1
+    },
+    "comment": "Keep this note.\r\nA second line of the note.",
+    "wires": [
+     {
+      "x1": 0,
+      "y1": -10,
+      "z1": 8,
+      "x2": 0,
+      "y2": 10,
+      "z2": 8,
+      "r": 0.001,
+      "seg": 21
+     }
+    ],
+    "sources": [
+     {
+      "pos": "w1c",
+      "phase": 0,
+      "mag": 1
+     }
+    ],
+    "loads": [],
+    "tls": [],
+    "objects": [],
+    "material": 1,
+    "ground": {
+     "type": 2,
+     "height": 0,
+     "eps": 81,
+     "sigma": 5,
+     "nf": "complex"
+    }
+   },
+   "parsed": {
+    "ground": {
+     "type": 2,
+     "height": 0,
+     "eps": 81,
+     "sigma": 5,
+     "nf": "complex"
+    },
+    "comment": "Keep this note.\nA second line of the note.",
+    "ins": null
+   },
+   "solve": {
+    "f": 7.1,
+    "R": 59.12642559468462,
+    "X": -10.629899073998459,
+    "mirrorMix": false,
+    "earthed": [],
+    "warnings": [
+     "Wires w1 run less than 0.2 λ (8.4 m) above real ground. The complex image underestimates ground loss there, so the feed resistance comes out too low and the gain too high (for a 20 m dipole about 0.7 dB at 3 m, 3.5 dB at 1 m), and very close to the soil the resistance can even go negative. Choose Sommerfeld for the impedance over real ground."
+    ]
+   }
+  },
+  "poor-perfect-height.maa": {
+   "sha256": "fc0faed7126f133efcce2e4a895a9c374802489d4e4c7040dbe9cf620659bc72",
+   "model": {
+    "name": "Poor soil, perfect mirror, 1.5 m added height",
+    "freq": 7.1,
+    "z0": 50,
+    "seg": {
+     "dm1": 400,
+     "dm2": 40,
+     "sc": 2,
+     "ec": 1
+    },
+    "comment": "Keep this note.\r\nA second line of the note.",
+    "wires": [
+     {
+      "x1": 0,
+      "y1": -10,
+      "z1": 8,
+      "x2": 0,
+      "y2": 10,
+      "z2": 8,
+      "r": 0.001,
+      "seg": 21
+     }
+    ],
+    "sources": [
+     {
+      "pos": "w1c",
+      "phase": 0,
+      "mag": 1
+     }
+    ],
+    "loads": [],
+    "tls": [],
+    "objects": [],
+    "material": 1,
+    "ground": {
+     "type": 2,
+     "height": 1.5,
+     "eps": 5,
+     "sigma": 0.001,
+     "nf": "perfect"
+    }
+   },
+   "parsed": {
+    "ground": {
+     "type": 2,
+     "height": 1.5,
+     "eps": 5,
+     "sigma": 0.001,
+     "nf": "perfect"
+    },
+    "comment": "Keep this note.\nA second line of the note.",
+    "ins": null
+   },
+   "solve": {
+    "f": 7.1,
+    "R": 72.30157284988883,
+    "X": -13.755126160644352,
+    "mirrorMix": true,
+    "earthed": [],
+    "warnings": []
+   }
+  },
+  "lossless-sommerfeld.maa": {
+   "sha256": "0ef6c8c7898aba4a992ea8d4636f833e3faa6fbfbc234afd8ae6e16656557461",
+   "model": {
+    "name": "Lossless soil, Sommerfeld",
+    "freq": 7.1,
+    "z0": 50,
+    "seg": {
+     "dm1": 400,
+     "dm2": 40,
+     "sc": 2,
+     "ec": 1
+    },
+    "comment": "Keep this note.\r\nA second line of the note.",
+    "wires": [
+     {
+      "x1": 0,
+      "y1": -10,
+      "z1": 8,
+      "x2": 0,
+      "y2": 10,
+      "z2": 8,
+      "r": 0.001,
+      "seg": 21
+     }
+    ],
+    "sources": [
+     {
+      "pos": "w1c",
+      "phase": 0,
+      "mag": 1
+     }
+    ],
+    "loads": [],
+    "tls": [],
+    "objects": [],
+    "material": 1,
+    "ground": {
+     "type": 2,
+     "height": 0,
+     "eps": 13,
+     "sigma": 0,
+     "nf": "sommerfeld"
+    }
+   },
+   "parsed": {
+    "ground": {
+     "type": 2,
+     "height": 0,
+     "eps": 13,
+     "sigma": 0,
+     "nf": "sommerfeld"
+    },
+    "comment": "Keep this note.\nA second line of the note.",
+    "ins": null
+   },
+   "solve": {
+    "f": 7.1,
+    "R": 62.85369244754871,
+    "X": -28.553286304187704,
+    "mirrorMix": false,
+    "earthed": [],
+    "warnings": []
+   }
+  },
+  "average-sommerfeld.maa": {
+   "sha256": "ffd3f8b8d67972df341b658a5b10ae95e29898d65fa7fcd2c750f4650943f795",
+   "model": {
+    "name": "Average ground, Sommerfeld",
+    "freq": 7.1,
+    "z0": 50,
+    "seg": {
+     "dm1": 400,
+     "dm2": 40,
+     "sc": 2,
+     "ec": 1
+    },
+    "comment": "Keep this note.\r\nA second line of the note.",
+    "wires": [
+     {
+      "x1": 0,
+      "y1": -10,
+      "z1": 8,
+      "x2": 0,
+      "y2": 10,
+      "z2": 8,
+      "r": 0.001,
+      "seg": 21
+     }
+    ],
+    "sources": [
+     {
+      "pos": "w1c",
+      "phase": 0,
+      "mag": 1
+     }
+    ],
+    "loads": [],
+    "tls": [],
+    "objects": [],
+    "material": 1,
+    "ground": {
+     "type": 2,
+     "height": 0,
+     "eps": 13,
+     "sigma": 0.005,
+     "nf": "sommerfeld"
+    }
+   },
+   "parsed": {
+    "ground": {
+     "type": 2,
+     "height": 0,
+     "eps": 13,
+     "sigma": 0.005,
+     "nf": "sommerfeld"
+    },
+    "comment": "Keep this note.\nA second line of the note.",
+    "ins": null
+   },
+   "solve": {
+    "f": 7.1,
+    "R": 66.99087456380018,
+    "X": -24.649938016261125,
+    "mirrorMix": false,
+    "earthed": [],
+    "warnings": []
+   }
+  },
+  "earthed-vertical.maa": {
+   "sha256": "06a2e3353539e435cd2cf1c774437c812c74fcdcfce358dd418fde0092e4692a",
+   "model": {
+    "name": "Earthed vertical, good soil",
+    "freq": 7.1,
+    "z0": 50,
+    "seg": {
+     "dm1": 400,
+     "dm2": 40,
+     "sc": 2,
+     "ec": 1
+    },
+    "comment": "An earthed quarter-wave vertical.",
+    "wires": [
+     {
+      "x1": 0,
+      "y1": 0,
+      "z1": 0,
+      "x2": 0,
+      "y2": 0,
+      "z2": 10,
+      "r": 0.01,
+      "seg": 15
+     }
+    ],
+    "sources": [
+     {
+      "pos": "w1b",
+      "phase": 0,
+      "mag": 1
+     }
+    ],
+    "loads": [],
+    "tls": [],
+    "objects": [],
+    "material": 1,
+    "ground": {
+     "type": 2,
+     "height": 0,
+     "eps": 20,
+     "sigma": 0.03,
+     "nf": "complex"
+    }
+   },
+   "parsed": {
+    "ground": {
+     "type": 2,
+     "height": 0,
+     "eps": 20,
+     "sigma": 0.03,
+     "nf": "complex"
+    },
+    "comment": "An earthed quarter-wave vertical.",
+    "ins": null
+   },
+   "solve": {
+    "f": 7.1,
+    "R": 33.87350964839884,
+    "X": -10.817967371349718,
+    "mirrorMix": true,
+    "earthed": [
+     0
+    ],
+    "warnings": [
+     "Wires touching the ground (w1): the impedance is solved over perfect ground for the whole model, as MMANA does, because the complex image cannot carry current into the soil and mixing the two images is not energy-consistent. The far field still uses the real ground. Ground loss at those wires is only the load you place at their base (house downpipes include their earth resistance). This applies even to a wire far away or not connected to the antenna: if such a wire is not part of what you want to model, raise it off the ground or remove it."
+    ]
+   }
+  },
+  "free-space.maa": {
+   "sha256": "503e65cf6daf6eb751c2adceb079f65d8d9c490dfa31c103f4b1f981e91c2f33",
+   "model": {
+    "name": "Free space",
+    "freq": 7.1,
+    "z0": 50,
+    "seg": {
+     "dm1": 400,
+     "dm2": 40,
+     "sc": 2,
+     "ec": 1
+    },
+    "comment": "Keep this note.\r\nA second line of the note.",
+    "wires": [
+     {
+      "x1": 0,
+      "y1": -10,
+      "z1": 8,
+      "x2": 0,
+      "y2": 10,
+      "z2": 8,
+      "r": 0.001,
+      "seg": 21
+     }
+    ],
+    "sources": [
+     {
+      "pos": "w1c",
+      "phase": 0,
+      "mag": 1
+     }
+    ],
+    "loads": [],
+    "tls": [],
+    "objects": [],
+    "material": 1,
+    "ground": {
+     "type": 0,
+     "height": 0,
+     "eps": 81,
+     "sigma": 5,
+     "nf": "complex"
+    }
+   },
+   "parsed": {
+    "ground": {
+     "type": 0,
+     "height": 0,
+     "eps": 13,
+     "sigma": 0.005
+    },
+    "comment": "Keep this note.\nA second line of the note.",
+    "ins": null
+   },
+   "solve": {
+    "f": 7.1,
+    "R": 66.87123065691367,
+    "X": -45.25217556816806,
+    "mirrorMix": false,
+    "earthed": [],
+    "warnings": []
+   }
+  },
+  "sea-feed-insulated.maa": {
+   "sha256": "500819738519371305f9f5bd5750ccd374b058d31d79958d84f7dd5511385b5c",
+   "model": {
+    "name": "Sea water, feed line and insulation",
+    "freq": 7.1,
+    "z0": 50,
+    "seg": {
+     "dm1": 400,
+     "dm2": 40,
+     "sc": 2,
+     "ec": 1
+    },
+    "comment": "Keep this note.\r\nA second line of the note.",
+    "wires": [
+     {
+      "x1": 0,
+      "y1": -10,
+      "z1": 8,
+      "x2": 0,
+      "y2": 10,
+      "z2": 8,
+      "r": 0.001,
+      "seg": 21
+     }
+    ],
+    "sources": [
+     {
+      "pos": "w1c",
+      "phase": 0,
+      "mag": 1
+     }
+    ],
+    "loads": [],
+    "tls": [],
+    "objects": [],
+    "material": 1,
+    "ground": {
+     "type": 2,
+     "height": 0,
+     "eps": 81,
+     "sigma": 4.8,
+     "nf": "sommerfeld"
+    },
+    "feed": {
+     "cable": "RG-58",
+     "len": 25,
+     "z0": 50,
+     "vf": 0.66,
+     "k1": 1.3138,
+     "k2": 0.02874,
+     "custom": false,
+     "pw": 100,
+     "duty": 0.5,
+     "amb": 25
+    },
+    "ins": {
+     "t": 0.5,
+     "er": 3.5,
+     "tand": 0.02,
+     "wires": ""
+    }
+   },
+   "parsed": {
+    "ground": {
+     "type": 2,
+     "height": 0,
+     "eps": 81,
+     "sigma": 4.8,
+     "nf": "sommerfeld"
+    },
+    "comment": "Keep this note.\nA second line of the note.",
+    "ins": {
+     "t": 0.5,
+     "er": 3.5,
+     "tand": 0.02,
+     "wires": ""
+    }
+   },
+   "solve": {
+    "f": 7.1,
+    "R": 60.84307177735962,
+    "X": 15.846851803997746,
+    "mirrorMix": false,
+    "earthed": [],
+    "warnings": []
+   }
+  }
+ }
+}

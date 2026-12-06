@@ -1,0 +1,18 @@
+Earthed vertical, good soil
+*
+7.100
+***Wires***
+1
+0,	0,	0,	0,	0,	10,	1.000e-2,	15
+*** Source ***
+1,	1
+w1b,	0.0,	1.0
+*** Load ***
+0,	1
+*** Segmentation ***
+400,	40,	2,	1
+*** G/H/M/R/AzEl/X ***
+2,	0.00,	1,	50.0,	120,	60,	0
+### Comment ###
+An earthed quarter-wave vertical.
+Sommerwire GND: 20, 30, complex

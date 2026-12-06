@@ -300,7 +300,7 @@ test('the solver: type 4 is the choke; type 3 without a table is refused, and on
 });
 
 /* ---------- old files and links ---------- */
-test('every example saves and solves from the same bytes as before; every saved link opens to the same model', async () => {
+test('every example saves and solves from the same bytes as before (plus the GND line over a soil or method other than average ground with Sommerfeld); every saved link opens to the same model', async () => {
   // every pinned ID is still there with the same bytes; the one example added since is upstream's EFOC29 with RG-58 (ID 66)
   const all = plain(APP.run('[...EXAMPLE_INDEX_BY_ID.keys()]')).sort((a, b) => a - b), ids = all.filter(id => id !== 66);
   assert.deepEqual(ids.map(String), Object.keys(PINS.maa).sort((a, b) => a - b), 'the example IDs');
@@ -308,7 +308,11 @@ test('every example saves and solves from the same bytes as before; every saved 
   for (const id of ids) {
     APP.ctx.__id = id;
     const m = plain(APP.run('(() => { const ex = EXAMPLES[EXAMPLE_INDEX_BY_ID.get(__id)]; return ex.build === "hextable" ? hexTableModel(ex.centre, ex.tuned) : ex.maa ? modelFromMAA(ex.maa) : clone(ex); })()'));
-    assert.equal(h16(APP.saveMaa(m)), PINS.maa[id], 'example ' + id + ': Save .maa');
+    // [real ground] the soil and method travel in upstream's 'Sommerwire GND' line (tests/maa-ground.test.js); the rest
+    // of the file is the bytes pinned before, and a model over average ground with Sommerfeld has no line at all
+    const text = APP.saveMaa(m), g = APP.numeric(m).ground, gnd = text.split('\r\n').filter(l => /^Sommerwire GND: /.test(l));
+    assert.equal(gnd.length, g.type === 2 && !(g.eps === 13 && g.sigma === 0.005 && g.nf === 'sommerfeld') ? 1 : 0, 'example ' + id + ': the GND line');
+    assert.equal(h16(gnd.reduce((t, l) => t.replace(l + '\r\n', ''), text)), PINS.maa[id], 'example ' + id + ': Save .maa');
     assert.equal(h16(JSON.stringify(APP.numeric(m))), PINS.numeric[id], 'example ' + id + ': what the solver gets');
   }
   for (const [f, pin] of Object.entries(PINS.shares)) {

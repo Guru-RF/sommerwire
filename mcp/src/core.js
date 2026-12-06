@@ -338,11 +338,19 @@ function diffNumeric(a, b, at, out, lim = 40) {
 }
 export function exportMaa(r) {
   const { edit, num } = prepare(r);
+  // [real ground] the page's .maa format layer (index.html maaFormat): over real ground, a soil or method other than
+  // average ground with Sommerfeld travels in upstream's GND comment line; a real ground no .maa file can hold (εr not
+  // above 0 or not finite, a conductivity below 0 or too large to write in mS/m) is refused before anything is written,
+  // as Save .maa refuses it
+  let gnd;
+  try { gnd = app.maaFormat.groundLine(edit); } catch (e) { fail('The .maa file could not be written: ' + (e.message || e)); }
   const f = plain(app.maaFile(edit));
   const loss = [];
+  if (gnd) loss.push('The soil and the real-ground method travel as a "' + gnd + '" comment line (εr, conductivity in mS/m, method): Sommerwire reads it back, MMANA-GAL ignores it.');
+  // [real ground] comment text that would read as that line (kept from before Sommerwire read it, as in an older link) is left out
+  const staleGnd = plain(app.maaFormat.staleLines(edit.comment));
+  if (staleGnd.length) loss.push('The comment holds ' + (staleGnd.length === 1 ? 'a line' : staleGnd.length + ' lines') + ' that would read as the soil line (' + staleGnd.map(l => '"' + l.trim().slice(0, 80) + '"').join(', ') + '): the file leaves ' + (staleGnd.length === 1 ? 'it' : 'them') + ' out, so it holds the model\'s own soil and method.');
   // not in the .maa format at all
-  if (num.ground.type === 2 && (num.ground.eps !== 13 || num.ground.sigma !== 0.005)) loss.push('Soil: .maa stores no permittivity or conductivity; ' + num.ground.eps + ' / ' + num.ground.sigma + ' S/m are lost (MMANA and Sommerwire reopen it with 13 / 0.005).');
-  if (num.ground.type === 2 && num.ground.nf !== 'sommerfeld') loss.push('Ground method "' + num.ground.nf + '" is not stored; the file reopens with Sommerfeld.');
   if (edit.bands.length) loss.push('Band list (' + edit.bands.join(', ') + ' MHz) is not stored.');
   if (Math.abs(r.calcFreq - +edit.freq) > 1e-9) loss.push('Calculation frequency ' + r.calcFreq + ' MHz is not stored; the file opens at its design frequency ' + (+edit.freq) + ' MHz.');
   if (r.view && r.view.pol) loss.push('Pattern view "' + r.view.pol + '" is not stored.');
@@ -371,15 +379,17 @@ export function exportMaa(r) {
   let changed = [];
   try {
     const back = app.normalize(plain(app.modelFromMAA(f.text)));
-    back.ground.eps = edit.ground.eps; back.ground.sigma = edit.ground.sigma; back.ground.nf = edit.ground.nf;   // reported above
+    // [real ground] the soil and the method are compared as the file gives them back; they are used, and written, over
+    // real ground only, so free space and perfect ground compare the ground type and height
+    const soil = g => (g.type === 2 ? g : { type: g.type, height: g.height });
     // [feed-network lane] the L, C, R and X cells of a measured load are not used by the solver and are not stored
     // [system lane] the transmit conditions as the account uses them: an unset duty, air temperature or power is its default
     // (key down, 50 °C, 100 W), so a default written out is no change; any other value is compared as it is
     const cond = fd => (fd ? Object.assign({ duty: 1, amb: 50, pw: 100 }, fd) : fd);
-    const used = m => Object.assign({}, m, { loads: m.loads.map(l => (l.type === 3 ? { pos: l.pos, type: 3, zf: l.zf } : l)) }, m.feed ? { feed: cond(m.feed) } : {});
+    const used = m => Object.assign({}, m, { ground: soil(m.ground), loads: m.loads.map(l => (l.type === 3 ? { pos: l.pos, type: 3, zf: l.zf } : l)) }, m.feed ? { feed: cond(m.feed) } : {});
     diffNumeric(used(num), used(plain(app.numericModel(back))), '', changed);
-  } catch (e) { changed = ['The exported file does not reopen: ' + (e.message || e)]; }
-  if (changed.length) loss.push('Reopening the file changes the solver input: ' + changed.join('; ') + (changed.length >= 40 ? ' …' : '') + '.');
+  } catch (e) { changed = null; loss.push('The exported file does not reopen in Sommerwire: ' + (e.message || e)); }   // the reader's own words
+  if (changed && changed.length) loss.push('Reopening the file changes the solver input: ' + changed.join('; ') + (changed.length >= 40 ? ' …' : '') + '.');
   return { file_name: f.name, maa: f.text, bytes: Buffer.byteLength(f.text), format_loss: loss, lossless: !loss.length,
     notes: ['The text is returned only; nothing is written to disk.'] };
 }
