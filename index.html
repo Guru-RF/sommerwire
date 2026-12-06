@@ -885,6 +885,8 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
       <summary>ON6URE Joeri Van Dooren · RF.Guru development and upstream review</summary>
       <h2>Later work in the RF.Guru edition</h2>
       <ul>
+        <li>Adapted Koen’s Find resonance guard so a late search cannot replace a newer frequency selection.
+          <a href="https://github.com/Guru-RF/sommerwire/pull/104" target="_blank" rel="noopener">Find resonance fix</a>.</li>
         <li>Added a steering readout to the four-port drive study of Koen’s bundled 40 m four-square, at 7.1 MHz as the
           study: for the drive in the study’s table, one line gives, at an elevation you type, the azimuth of the
           strongest direction in that one azimuth cut, the front-to-back ratio against the opposite azimuth at the same
@@ -2694,7 +2696,16 @@ function loadModel(m, keepFreq) {
 
 /* ---------------- edits ---------------- */
 let calcTimer = null;
+// Each Find resonance click takes a fresh numeric model. Only that request may apply its reply.
+let resonanceModel = null;
+const searchingResonance = 'Searching for jX = 0…';
+function invalidateResonance() {
+  if (!resonanceModel) return;
+  resonanceModel = null;
+  if ($('#swStatus').textContent === searchingResonance) $('#swStatus').textContent = '';
+}
 function changed(immediate, modelEdited = true) {
+  invalidateResonance();
   if (modelEdited) { invalidateSweep(); invalidateBands(); }
   // [browser performance] a calculation asked for the model or frequency as it was is dropped at once, quietly, with
   // Auto-calculate on or off: nothing of it is shown afterwards, not its result and not its failure (the embed keeps
@@ -2720,8 +2731,9 @@ function dragMoved(d) {
   if (typeof SWFourPortUI !== 'undefined') SWFourPortUI.invalidate();
   const run = S.calcRun, full = !!(S.calcBusy && run && !run.live);
   const tell = !d.told && !!S.last && !$('#autoCalc').checked;
-  if (!S.bandRes && !bandRun && !full && !tell) return;
+  if (!resonanceModel && !S.bandRes && !bandRun && !full && !tell) return;
   let now = null; try { now = JSON.stringify(numericModel()); } catch (e) { now = null; }
+  if (resonanceModel && JSON.stringify(resonanceModel) !== now) invalidateResonance();
   if ((S.bandRes && S.bandRes.key !== now) || (bandRun && bandRun.key !== now)) invalidateBands();
   if (full && (run.key !== now || run.f !== S.calcFreq)) dropCalc();
   if (tell && S.lastKey !== now) { d.told = true; setStatus('stale', 'Press Calculate to update the results.'); }
@@ -2830,10 +2842,10 @@ $('#zfUse').onclick = () => {
 };
 $('#zfClose').onclick = () => $('#zfDlg').close();
 document.addEventListener('click', e => { const b = e.target.closest('[data-zf]'); if (b) openZf(+b.dataset.zf); });
-$('#mName').oninput = e => { S.model.name = e.target.value; renderBands(); };
-$('#mComment').oninput = e => { S.model.comment = e.target.value; };
-$('#mFreq').oninput = e => { const v = +e.target.value; if (v > 0) { const sync = Math.abs(S.calcFreq - S.model.freq) < 1e-9; S.model.freq = v; $('#mLambda').textContent = fmt(MM.lambdaOf(v), 3) + ' m'; if (sync) { S.calcFreq = v; $('#cFreq').value = v; setSweepDefaults(); } changed(); } };
-$('#cFreq').oninput = e => { const v = +e.target.value; if (v > 0) { S.calcFreq = v; setSweepDefaults(); changed(false, false); } };
+$('#mName').oninput = e => { invalidateResonance(); S.model.name = e.target.value; renderBands(); };
+$('#mComment').oninput = e => { invalidateResonance(); S.model.comment = e.target.value; };
+$('#mFreq').oninput = e => { invalidateResonance(); const v = +e.target.value; if (v > 0) { const sync = Math.abs(S.calcFreq - S.model.freq) < 1e-9; S.model.freq = v; $('#mLambda').textContent = fmt(MM.lambdaOf(v), 3) + ' m'; if (sync) { S.calcFreq = v; $('#cFreq').value = v; setSweepDefaults(); } changed(); } };
+$('#cFreq').oninput = e => { invalidateResonance(); const v = +e.target.value; if (v > 0) { S.calcFreq = v; setSweepDefaults(); changed(false, false); } };
 $('#cGround').onchange = e => { S.model.ground.type = +e.target.value; renderModelFields(); changed(); };
 $('#cHeight').oninput = e => { S.model.ground.height = +e.target.value || 0; changed(); };
 $('#cEps').oninput = e => { S.model.ground.eps = +e.target.value || 13; changed(); };
@@ -3063,7 +3075,8 @@ function ensureDetail(r) {
     if (S.last === r) { drawView(); drawPatterns(); drawEdPolar(); }
   });
 }
-$('#calcBtn').onclick = calculate;
+// The click owns the selection now. An auto-calculate timer belongs to the edit that scheduled it.
+$('#calcBtn').onclick = () => { invalidateResonance(); return calculate(); };
 
 /* ---------------- example bands ---------------- */
 // A multiband example lists its band frequencies in S.model.bands. After each full calculation the other bands are
@@ -5182,6 +5195,7 @@ function runSweep(model, fl) {
   });
 }
 $('#swRun').onclick = async () => {
+  invalidateResonance();
   if (sweepRun) { sweepRun.stop(); return; }
   let model; try { model = numericModel(); } catch (e) { $('#swStatus').textContent = e.message; return; }
   let fl;
@@ -5218,16 +5232,20 @@ $('#swRun').onclick = async () => {
   $('#swRun').textContent = 'Run sweep';
 };
 $('#resBtn').onclick = async () => {
+  invalidateResonance();
   let model; try { model = numericModel(); } catch (e) { $('#swStatus').textContent = e.message; return; }
-  $('#swStatus').textContent = 'Searching for jX = 0…';
+  resonanceModel = model;
+  $('#swStatus').textContent = searchingResonance;
   try {
     const r = await job({ kind: 'res', model, f: S.calcFreq });
+    if (resonanceModel !== model) return;
     if (Math.abs(r.X) > 1) { $('#swStatus').textContent = 'No resonance found near ' + fmt(S.calcFreq, 3) + ' MHz.'; return; }
     $('#swStatus').textContent = 'Resonant at ' + fmt(r.f, 4) + ' MHz. Set as calculation frequency.';
     S.calcFreq = +r.f.toFixed(4); $('#cFreq').value = S.calcFreq; changed(true, false);
     if (!$('#autoCalc').checked) calculate();
     drawSweep();
-  } catch (e) { $('#swStatus').textContent = e.message; }
+  } catch (e) { if (resonanceModel === model) $('#swStatus').textContent = e.message; }
+  finally { if (resonanceModel === model) resonanceModel = null; }
 };
 
 /* ---------------- help (help.html, also readable on its own) ---------------- */
@@ -5571,6 +5589,7 @@ $('#exampleSel').onchange = e => {
 $('#openBtn').onclick = () => $('#fileIn').click();
 $('#fileIn').onchange = e => {
   const f = e.target.files[0]; if (!f) return;
+  invalidateResonance();
   const rd = new FileReader();
   rd.onload = () => {
     try {

@@ -22,6 +22,8 @@ Koen created Sommerwire with Claude Opus 5.5 in November 2026 and maintains the
 and unsupported buried wires, and reported issues Koen addressed separately. [Upstream PR #2](https://github.com/KoenVdH/sommerwire/pull/2) ·
 [Upstream PR #6](https://github.com/KoenVdH/sommerwire/pull/6) · [Upstream reports and outcomes](CONTRIBUTION-HISTORY.md#joeris-upstream-reports-and-fixes)
 
+Joeri adapted Koen's [Find resonance guard](https://github.com/KoenVdH/sommerwire/commit/cf58d1b392e3dd4ca742ce22d168438ddb6f524d) for the RF.Guru edition: a late search no longer changes a newer frequency selection. [PR #104](https://github.com/Guru-RF/sommerwire/pull/104)
+
 Koen's solver turns the currents of every solve into the radiation pattern that Calculate shows. Joeri added a
 **steering readout** to the four-port drive study below, for the same bundled four-square at 7.1 MHz: for the drive
 in the study's table, one line gives, at an elevation you type from 1° to 80° (24.5° to start, where Calculate finds
