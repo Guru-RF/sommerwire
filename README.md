@@ -1167,6 +1167,7 @@ validation/vertx/    RF.Guru VertX A, B and C: the supplied links, their per-ban
 validation/vertx-d/  RF.Guru VertX D, 20–10 m: the design (geometry.json, model.mjs), the search, the study of the final model (results.json), limits
 validation/feed-network/  measured Z(f) load (type 3): analytic controls with stored results, and the deferred multiport interface proposal
 validation/field/    field-validation protocol, capture templates, registered holdouts and the comparison tool (no measured data)
+validation/multiport/  opt-in multiport candidate (validation only, not loaded by the app or the MCP server): several port states from one stock fill and factorization, qualified against the ordinary solver, with its labels
 ```
 
 ## Acknowledgements
