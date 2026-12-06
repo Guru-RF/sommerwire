@@ -885,6 +885,13 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
       <summary>ON6URE Joeri Van Dooren · RF.Guru development and upstream review</summary>
       <h2>Later work in the RF.Guru edition</h2>
       <ul>
+        <li>Adapted Koen’s real-ground line for .maa files: <b>Save .maa</b> and <b>Open .maa</b> keep a real ground’s εr,
+          conductivity and impedance method, and Koen’s own files open over their soil; a soil no .maa file can hold is
+          refused with its value named before anything is written.
+          <a href="https://github.com/KoenVdH/sommerwire/commit/352ac1b20c03b780eadd352ade02072883d77c40" target="_blank" rel="noopener">Koen’s change</a> ·
+          <a href="https://github.com/Guru-RF/sommerwire/pull/106" target="_blank" rel="noopener">PR #106</a> ·
+          <a href="help.html#change-maa-ground" target="_blank" rel="noopener">What changed</a> ·
+          <a href="help.html#m-maa" target="_blank" rel="noopener">.maa files</a>.</li>
         <li>Adapted Koen’s Find resonance guard so a late search cannot replace a newer frequency selection.
           <a href="https://github.com/Guru-RF/sommerwire/pull/104" target="_blank" rel="noopener">Find resonance fix</a>.</li>
         <li>Added a steering readout to the four-port drive study of Koen’s bundled 40 m four-square, at 7.1 MHz as the
@@ -5561,8 +5568,89 @@ function hexTableModel(centre, tuned) {
     comment: (tuned ? 'Tuned per band in Sommerwire (driver lengths, plus the whole 12 m band). ' : '') + 'Built from the G3TXQ dimension table with all wires on each band\'s hexagon. ' + dims
   };
 }
+/* ---------------- .maa files: the app's own format layer ----------------
+ * MM.parseMAA() and MM.toMAA() in engine.js are the MMANA-GAL codec and stay exactly as they are. Open .maa, the examples
+ * kept as .maa text, Save .maa and the MCP server (which loads this part of the page) read and write .maa files only
+ * through maaFormat.read() and maaFormat.write(), by way of modelFromMAA() and maaFile() below. On top of that codec they
+ * add one line, Koen's 'Sommerwire GND: εr, conductivity in mS/m, method' (KoenVdH/sommerwire 352ac1b, v1.14.0): the
+ * soil and the impedance method over real ground, which MMANA-GAL keeps nowhere in its file.
+ * Reading: the codec leaves that line in the comment; read() takes it out and checks it as this edition checks its other
+ * Sommerwire lines: one line at most, three fields, εr a number above 0, the conductivity a number 0 or above, the
+ * method sommerfeld, complex or perfect in any letter case. Anything else is refused with the line named, never replaced
+ * by average ground (upstream's reader would). Spaces and tabs at the end of the line are ignored wherever it stands
+ * (the codec drops them from the comment's last line). A file without the line opens over average ground (εr 13,
+ * 5 mS/m) with Sommerfeld, as always; a line in a free-space or perfect-ground file is still checked and fills the soil
+ * fields, which switching to real ground uses.
+ * Writing: the line holds the soil and method Calculate solves over real ground (numericModel()), and only where they
+ * differ from what a file without it opens with, so a file over average ground with Sommerfeld, free space or perfect
+ * ground keeps its bytes. It goes where upstream writes it, after FEED and before INS and JUNCTIONS. A comment line the
+ * reader would take for it (kept from an older share link, or typed) is left out, so the file holds the model's own soil
+ * once. A real ground no file can hold (εr not above 0 or not finite, a conductivity below 0, or one too large to write in
+ * mS/m) is refused with the value named before anything is written: never written as a line the reader would refuse, never
+ * replaced by another soil. Every line written reads back. */
+const maaFormat = (() => {
+  const METHODS = ['sommerfeld', 'complex', 'perfect'], LINE = /^\s*Sommerwire GND:\s*(.*)$/i;
+  const num = x => (/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(String(x)) ? +x : NaN);
+  const shown = x => (x === '' ? 'empty' : x.length > 40 ? x.slice(0, 40) + '…' : x);
+  // a conductivity in S/m as the shortest number of mS/m that divides back to it exactly (any value typed in the
+  // Calculate tab comes back as typed); for the few doubles no number of mS/m divides back to, 17 digits, which come
+  // back one unit in the last place off at most
+  function milliSiemens(s) {
+    for (let p = 1; p <= 17; p++) { const v = +(s * 1000).toPrecision(p); if (v / 1000 === s) return v; }
+    return +(s * 1000).toPrecision(17);
+  }
+  // the comment lines the reader would take for the soil line, as they stand: write() leaves them out
+  const staleLines = comment => String(comment || '').split('\n').filter(l => LINE.test(l.replace(/\r/g, '')));
+  // the soil line for the model's ground: '' where none is written; a real ground no file can hold is refused
+  function groundLine(model) {
+    const g = (model && model.ground) || {};
+    if ((+g.type | 0) !== 2) return '';
+    // the soil and the method exactly as numericModel() gives them to the solver
+    const eps = +g.eps || 13, sigma = Number.isFinite(+g.sigma) && g.sigma !== '' ? +g.sigma : 0.005, nf = METHODS.includes(g.nf) ? g.nf : 'sommerfeld';
+    const mS = milliSiemens(sigma);
+    if (!(eps > 0 && Number.isFinite(eps))) throw new Error('The real ground has εr ' + eps + '; a .maa file holds an εr above 0.');
+    if (!(sigma >= 0)) throw new Error('The real ground has a conductivity of ' + (Number.isFinite(mS) ? mS + ' mS/m' : sigma + ' S/m') + '; a .maa file holds 0 mS/m or more.');
+    // a finite conductivity beyond 1.8e305 S/m has no finite number of mS/m: such a line would not read back
+    if (!Number.isFinite(mS)) throw new Error('The real ground has a conductivity of ' + sigma + ' S/m; a .maa file holds it in mS/m, and that is too large a number.');
+    return eps === 13 && sigma === 0.005 && nf === 'sommerfeld' ? '' : 'Sommerwire GND: ' + [eps, mS, nf].join(', ');
+  }
+  function read(text) {
+    const m = MM.parseMAA(text), found = [];
+    const rest = String(m.comment).split('\n').filter(l => { const g = LINE.exec(l); if (g) found.push(g[1]); return !g; });
+    if (!found.length) return m;
+    m.comment = rest.join('\n').trim();
+    if (found.length > 1) throw new Error('The .maa file has more than one Sommerwire GND line.');
+    const v = found[0].replace(/[ \t]+$/, '').split(/[,\t]+/).map(x => x.trim()), who = 'The Sommerwire GND line of the .maa file';
+    if (v.length !== 3) throw new Error(who + ' has ' + v.length + (v.length === 1 ? ' field' : ' fields') + '; it has 3: εr, conductivity in mS/m and method.');
+    const eps = num(v[0]), mS = num(v[1]), nf = v[2].toLowerCase();
+    if (!(eps > 0 && Number.isFinite(eps))) throw new Error(who + ': εr (field 1) is a number above 0 (it is ' + shown(v[0]) + ').');
+    if (!(mS >= 0 && Number.isFinite(mS))) throw new Error(who + ': the conductivity in mS/m (field 2) is a number, 0 or more (it is ' + shown(v[1]) + ').');
+    if (!METHODS.includes(nf)) throw new Error(who + ': the method (field 3) is sommerfeld, complex or perfect (it is ' + shown(v[2]) + ').');
+    // mS/m to S/m as the Calculate tab's field and upstream's reader convert it
+    Object.assign(m.ground, { eps, sigma: mS === 0 ? 0 : mS / 1000, nf });
+    return m;
+  }
+  function write(model) {
+    const line = groundLine(model);
+    // the codec writes the comment first in its section; without a stale soil line it gets the model as it is
+    const base = staleLines(model.comment).length ? Object.assign({}, model, {
+      comment: String(model.comment || '').split('\n').filter(l => !LINE.test(l.replace(/\r/g, ''))).join('\n') }) : model;
+    const text = MM.toMAA(base);
+    if (!line) return text;
+    // Upstream's place for the line is just before INS and JUNCTIONS, the codec's last two lines. It is found by writing
+    // the model again without those two (head: the file up to there) and with JUNCTIONS alone (whether a line already
+    // stands in the comment section before it), never by searching the text, which a comment could imitate.
+    const short = Object.assign({}, base, { ins: null, junctions: undefined }), bare = MM.toMAA(short), head = bare.slice(0, -2);
+    const probe = MM.toMAA(Object.assign({}, short, { junctions: 'explicit' })), sep = probe.startsWith(head + '\r\n') ? '\r\n' : '';
+    const tail = text === bare ? '' : text.slice(head.length + sep.length);
+    if (!bare.endsWith('\r\n') || !probe.startsWith(head + sep + 'Sommerwire JUNCTIONS: ') || !text.startsWith(head + sep) ||
+      (tail && !/^Sommerwire (INS|JUNCTIONS): /.test(tail))) throw new Error('The Sommerwire GND line could not be placed in the .maa file; nothing was written.');
+    return head + sep + line + '\r\n' + tail;
+  }
+  return Object.freeze({ read, write, groundLine, staleLines, METHODS: Object.freeze(METHODS.slice()) });
+})();
 function modelFromMAA(text) {
-  const m = MM.parseMAA(String(text));
+  const m = maaFormat.read(String(text));
   m.wires = m.wires.map(w => {
     const r = MM.evalExpr(w.r, MM.lambdaOf(m.freq));
     return { x1: w.x1, y1: w.y1, z1: w.z1, x2: w.x2, y2: w.y2, z2: w.z2, r: Number.isFinite(r) ? String(+(Math.abs(r) * 1000).toFixed(4)) : String(w.r), seg: String(w.seg) };
@@ -5642,7 +5730,7 @@ function maaFile() {
   // [system lane] a ferrite choke as Calculate solves it (the load table keeps what was typed), so its row is its R + jX
   loads: m.loads.map(l => ((+l.type | 0) === 4 ? Object.assign({}, l, { type: 4 }, chokeOf(l)) : l)) });
   const name = (String(m.name || '').replace(/[\\/:*?"<>|\x00-\x1f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'antenna') + '.maa';
-  return { text: MM.toMAA(out), name };
+  return { text: maaFormat.write(out), name };
 }
 function downloadMaa(f) {
   const url = URL.createObjectURL(new Blob([f.text], { type: 'application/octet-stream' }));
@@ -5651,7 +5739,9 @@ function downloadMaa(f) {
 }
 function showMaaText(f) { $('#saveTxt').value = f.text; $('#copyMsg').textContent = ''; $('#saveDlg').showModal(); $('#saveTxt').select(); }
 $('#saveBtn').onclick = async () => {
-  const f = maaFile();
+  // a real ground no .maa file can hold is refused with its value named (maaFormat), and nothing is saved
+  let f;
+  try { f = maaFile(); } catch (err) { setStatus('err', 'Could not save the .maa file: ' + err.message); return; }
   // inside an embedded page (for example a preview frame) saving may be blocked: show the text with Download and Copy
   let framed = false; try { framed = window.top !== window; } catch (e) { framed = true; }
   if (framed) { showMaaText(f); return; }
@@ -5669,7 +5759,9 @@ $('#saveBtn').onclick = async () => {
 let hostDownloads = null;
 try { if (window.claude && typeof window.claude.use === 'function') window.claude.use('downloads').then(d => { hostDownloads = d; }, () => {}); } catch (e) { /* not in the viewer */ }
 $('#dlBtn').onclick = async () => {
-  const f = maaFile(), msg = $('#copyMsg');
+  const msg = $('#copyMsg');
+  let f;
+  try { f = maaFile(); } catch (err) { msg.textContent = 'Could not save the .maa file: ' + err.message; return; }
   if (hostDownloads) {
     try { await hostDownloads.save({ filename: f.name + '.txt', data: f.text }); msg.textContent = 'Saved as ' + f.name + '.txt: remove the .txt at the end of the name.'; }
     catch (e) { msg.textContent = e && e.code === 'declined' ? 'Not saved.' : e && e.code === 'rate_limited' ? 'Another save is still open; try again in a moment.' : 'Saving is not available here; use Copy.'; }

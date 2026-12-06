@@ -254,8 +254,9 @@ test('docs: Koen first; the solved mesh readouts named as a diagnostic in README
   // Help: a dated entry of What changed, after the steering readout release (tests/four-port-steer-docs.test.js), the
   // four-port release (tests/four-port-docs.test.js) and the current-phase release (tests/feed-current-phase.test.js); a
   // diagnostic, not under Koen's upstream changes, and no PR cited
+  // (What changed is newest first: the dated entries of releases made since stand above these, each with a paragraph or a list)
   const changes = help.slice(help.indexOf('<h2 id="h-changes">'), help.indexOf('<h2 id="h-licence">'));
-  assert.match(changes, /^<h2 id="h-changes">What changed<\/h2>\n<p>[^\n]*<\/p>\n<h3 id="change-four-port-steer">[^\n]*<\/h3>\n<ul>\n(?:  <li>[^\n]*<\/li>\n)+<\/ul>\n<h3 id="change-four-port">[^\n]*<\/h3>\n<ul>\n(?:  <li>[^\n]*<\/li>\n)+<\/ul>\n<h3 id="change-current-phase">[^\n]*<\/h3>\n<ul>\n(?:  <li>[^\n]*<\/li>\n)+<\/ul>\n<h3 id="change-mesh-diagnostics">2026-12-03 · Solved mesh readouts<\/h3>/);
+  assert.match(changes, /^<h2 id="h-changes">What changed<\/h2>\n<p>[^\n]*<\/p>\n(?:<h3 id="change-[a-z0-9-]+">\d{4}-\d{2}-\d{2} · [^\n]*<\/h3>\n(?:<p>[^\n]*<\/p>\n|<ul>\n(?:  <li>[^\n]*<\/li>\n)+<\/ul>\n)+\n?)*<h3 id="change-four-port-steer">[^\n]*<\/h3>\n<ul>\n(?:  <li>[^\n]*<\/li>\n)+<\/ul>\n<h3 id="change-four-port">[^\n]*<\/h3>\n<ul>\n(?:  <li>[^\n]*<\/li>\n)+<\/ul>\n<h3 id="change-current-phase">[^\n]*<\/h3>\n<ul>\n(?:  <li>[^\n]*<\/li>\n)+<\/ul>\n<h3 id="change-mesh-diagnostics">2026-12-03 · Solved mesh readouts<\/h3>/);
   const entry = changes.slice(changes.indexOf('<h3 id="change-mesh-diagnostics">'), changes.indexOf('<h3 id="change-upstream-sync">'));
   assert.match(entry, /<b>Solved segments per user wire<\/b>/);
   assert.match(entry, /antenna terminals, before the ideal feed ratio/);
@@ -271,10 +272,14 @@ test('docs: Koen first; the solved mesh readouts named as a diagnostic in README
   const footer = html.slice(html.indexOf('ON9PK Koen Van den Heuvel · Original app'), html.indexOf('</footer>'));
   assert.ok(footer.indexOf('ON9PK Koen') < footer.indexOf('ON6URE Joeri Van Dooren · RF.Guru development'), 'Koen first');
   const items = footer.slice(footer.indexOf('ON6URE Joeri Van Dooren · RF.Guru development')).split('<li>').slice(1).map(x => x.split('</li>')[0]);
-  assert.match(items[0], /^Added a steering readout to the four-port drive study/, 'the steering readout release first');
-  assert.match(items[1], /^Added an optional four-port drive study/, 'then the four-port release');
-  assert.match(items[2], /^Added the current phase of each source/, 'then the current-phase release');
-  const item = items[3];
+  // releases made since stand above the steering readout in Joeri's list, newest first, each with its link
+  // (tests/maa-ground-docs.test.js names the newest)
+  const s = items.findIndex(x => /^Added a steering readout to the four-port drive study/.test(x));
+  assert.ok(s >= 0, 'the steering readout release in Joeri’s list');
+  for (const x of items.slice(0, s)) assert.match(x, /<a href="[^"]+" target="_blank" rel="noopener">/, 'a release made since: ' + x.slice(0, 60));
+  assert.match(items[s + 1], /^Added an optional four-port drive study/, 'then the four-port release');
+  assert.match(items[s + 2], /^Added the current phase of each source/, 'then the current-phase release');
+  const item = items[s + 3];
   assert.match(item, /^Added readouts of the mesh Koen’s solver actually solved, as a diagnostic, not a fix\./);
   assert.match(item, /Six bundled examples are therefore Unavailable where the\s+check said Converged: their transmission line ends at the centre of a wire/);
   const hrefs = [...item.matchAll(/href="([^"]+)"/g)].map(m => m[1]);

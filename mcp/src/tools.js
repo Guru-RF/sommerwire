@@ -110,7 +110,7 @@ export function createToolServer(hosted) {
 
   server.registerTool('export_maa', {
     title: 'Export a Sommerwire model as .maa',
-    description: 'Return the model as MMANA-GAL .maa text, exactly as the app\'s Save .maa writes it, with a report of what the .maa format loses (soil, ground method, bands, expressions, Sommerwire-only extensions). Returns text only; writes no file.' + SOURCE_HELP,
+    description: 'Return the model as MMANA-GAL .maa text, exactly as the app\'s Save .maa writes it, with a report of what the .maa format loses (bands, calculation frequency, expressions) and of what travels in Sommerwire comment lines that MMANA-GAL ignores (the real-ground soil and method, Sommerwire-only extensions). A real ground no .maa file can hold (εr not above 0, a conductivity below 0) is refused, as Save .maa refuses it. Returns text only; writes no file.' + SOURCE_HELP,
     inputSchema: z.strictObject(Object.assign({}, SourceShape, { frequency: FreqArg.optional().describe('Calculation frequency in MHz (reported as lost when it differs from the design frequency).') })),
     annotations: READ_ONLY
   }, guarded(async args => {

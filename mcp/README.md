@@ -122,15 +122,24 @@ the wire's first end to its second. It is off by default.
 
 ### What `.maa` loses
 
-`export_maa` lists, in `format_loss`, what reopening the file would not give back: the soil (`.maa` keeps no
-permittivity or conductivity), the real-ground method, the band list, the calculation frequency and pattern view,
-expressions (written as their values at the design frequency), materials MMANA-GAL has no match for, and the
-Sommerwire-only extensions (transformer ratios, trap extras, lines, insulation, boom, houses, the radio side and
-ferrite chokes) that travel as `Sommerwire …` comment lines which Sommerwire reads back and MMANA-GAL ignores. It also
-reopens its own output and compares the solver input, so any other change (for example a phase with more decimals
-than `.maa` keeps) is reported too. The transmit conditions are compared as the result uses them: a duty, air
-temperature or power that is not given is its default (1, 50 °C, 100 W), so writing a default out is no change. An
-empty list means the file reopens in Sommerwire as the same model.
+`export_maa` lists, in `format_loss`, what reopening the file would not give back: the band list, the calculation
+frequency and pattern view, expressions (written as their values at the design frequency), materials MMANA-GAL has no
+match for, and the Sommerwire-only extensions (transformer ratios, trap extras, lines, insulation, boom, houses, the
+radio side and ferrite chokes) that travel as `Sommerwire …` comment lines which Sommerwire reads back and MMANA-GAL
+ignores. Over real ground the soil and the impedance method travel the same way, in Koen's `Sommerwire GND: εr,
+conductivity in mS/m, method` line (written only when they are not average ground, εr 13 and 5 mS/m, with
+Sommerfeld; `.maa` itself keeps no soil). A comment line that would read as that line, text kept from before Sommerwire
+read it, is left out of the file and listed. It also reopens its own output and compares the solver input, the soil
+included, so any other change (for example a phase with more decimals than `.maa` keeps) is reported too. A real
+ground no `.maa` file can hold (εr not above 0, a conductivity below 0) is refused with the value named, as **Save
+.maa** refuses it, and no text is returned; `validate_model` takes that model as before. The transmit conditions are
+compared as the result uses them: a duty, air temperature or power that is not given is its default (1, 50 °C,
+100 W), so writing a default out is no change. An empty list means the file reopens in Sommerwire as the same model.
+
+`.maa` text goes in and out through the app's own `.maa` format layer (`maaFormat` in `index.html`, loaded with the
+page's code), as **Open .maa** and **Save .maa** do: it reads the `maa` input of every tool, where a damaged or second
+`Sommerwire GND` line is refused with the line named, and it writes `export_maa`. The MMANA-GAL codec under it
+(`MM.parseMAA`, `MM.toMAA` in `engine.js`) is unchanged and knows no soil line.
 
 ### Measured loads
 

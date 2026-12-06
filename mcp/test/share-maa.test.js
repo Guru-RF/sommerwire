@@ -66,18 +66,21 @@ test('export_maa: the app\'s own .maa text; reopened it gives the same solver in
   }
 });
 
-test('export_maa reports what .maa loses: soil, method, bands, calculation frequency, view, expressions', async () => {
+test('export_maa reports what .maa loses (bands, calculation frequency, view, expressions) and what travels in Sommerwire lines (soil, method)', async () => {
   const { data } = await call(S.client, 'export_maa', { example: 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, flat top', frequency: 7.1 });
   const all = data.format_loss.join('\n');
   assert.equal(data.lossless, false);
-  assert.match(all, /Soil: .maa stores no permittivity or conductivity; 5 \/ 0.001 S\/m are lost/);
+  // [real ground] the soil travels in Koen's GND line now and comes back; it is no longer reported lost
+  assert.match(all, /The soil and the real-ground method travel as a "Sommerwire GND: 5, 1, sommerfeld" comment line \(εr, conductivity in mS\/m, method\): Sommerwire reads it back, MMANA-GAL ignores it\./);
+  assert.doesNotMatch(all, /Soil: \.maa stores no permittivity|is not stored; the file reopens with Sommerfeld|Reopening the file changes/);
   assert.match(all, /Band list \(3\.6, 7\.1, 10\.125, 14\.175, 18\.118, 21\.225, 24\.94, 28\.5 MHz\) is not stored\./);
   assert.match(all, /Calculation frequency 7.1 MHz is not stored/);
   assert.match(all, /Pattern view "hv" is not stored/);
   assert.match(all, /Balun|Transformer ratios/);
   assert.match(data.file_name, /\.maa$/);
   const e = await call(S.client, 'export_maa', { model: dipole({ ground: { type: 2, nf: 'complex' } }) });
-  assert.match(e.data.format_loss.join('\n'), /Ground method "complex" is not stored/);
+  assert.match(e.data.format_loss.join('\n'), /"Sommerwire GND: 13, 5, complex" comment line/);
+  assert.match(e.data.maa, /\r\nSommerwire GND: 13, 5, complex\r\n/);
   assert.match(e.data.format_loss.join('\n'), /Expressions are written as numbers at 14.15 MHz: w1.y1 = -R\/4/);
 });
 
