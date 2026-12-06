@@ -22,7 +22,7 @@ Koen created Sommerwire with Claude Opus 5.5 in November 2026 and maintains the
 and unsupported buried wires, and reported issues Koen addressed separately. [Upstream PR #2](https://github.com/KoenVdH/sommerwire/pull/2) ·
 [Upstream PR #6](https://github.com/KoenVdH/sommerwire/pull/6) · [Upstream reports and outcomes](CONTRIBUTION-HISTORY.md#joeris-upstream-reports-and-fixes)
 
-Joeri adapted Koen's [real-ground line for .maa files](https://github.com/KoenVdH/sommerwire/commit/352ac1b20c03b780eadd352ade02072883d77c40) for the RF.Guru edition: **Save .maa** and **Open .maa** keep a real ground's εr, conductivity and impedance method, Koen's own files open over their soil, and a soil no `.maa` file can hold is refused with its value named before anything is written. [What changed](help.html#change-maa-ground) · [.maa files](help.html#m-maa)
+Joeri adapted Koen's [real-ground line for .maa files](https://github.com/KoenVdH/sommerwire/commit/352ac1b20c03b780eadd352ade02072883d77c40) for the RF.Guru edition: **Save .maa** and **Open .maa** keep a real ground's εr, conductivity and impedance method, Koen's own files open over their soil, and a soil no `.maa` file can hold is refused with its value named before anything is written. [PR #106](https://github.com/Guru-RF/sommerwire/pull/106) · [What changed](help.html#change-maa-ground) · [.maa files](help.html#m-maa)
 
 Joeri adapted Koen's [Find resonance guard](https://github.com/KoenVdH/sommerwire/commit/cf58d1b392e3dd4ca742ce22d168438ddb6f524d) for the RF.Guru edition: a late search no longer changes a newer frequency selection. [PR #104](https://github.com/Guru-RF/sommerwire/pull/104)
 

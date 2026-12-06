@@ -29,7 +29,7 @@ const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const readme = read('README.md'), help = read('help.html'), html = read('index.html'), mcp = read('mcp/README.md');
 
 const NEWEST = true;       // this release is the newest in the files (see above)
-const FEATURE_PR = null;   // the number of this release's fork PR once it exists, never a guess
+const FEATURE_PR = 106;    // the number of this release's fork PR once it exists, never a guess
 const PR = FEATURE_PR === null ? null : 'https://github.com/Guru-RF/sommerwire/pull/' + FEATURE_PR;
 const KOEN = 'https://github.com/KoenVdH/sommerwire/commit/352ac1b20c03b780eadd352ade02072883d77c40';
 const LINKS = [KOEN].concat(PR ? [PR] : [], ['help.html#change-maa-ground', 'help.html#m-maa']);
