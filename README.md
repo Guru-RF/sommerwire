@@ -22,6 +22,8 @@ Koen created Sommerwire with Claude Opus 5.5 in November 2026 and maintains the
 and unsupported buried wires, and reported issues Koen addressed separately. [Upstream PR #2](https://github.com/KoenVdH/sommerwire/pull/2) ·
 [Upstream PR #6](https://github.com/KoenVdH/sommerwire/pull/6) · [Upstream reports and outcomes](CONTRIBUTION-HISTORY.md#joeris-upstream-reports-and-fixes)
 
+Koen's [warning for close parallel wires](https://github.com/KoenVdH/sommerwire/commit/95fa500454c179a2e81cfd93896944081d603569) now appears on the full app’s Calculate tab. When the solved segment ends do not line up along a close pair, its power balance can be wrong. The warning names the pair so you can review its segmentation. [What changed](help.html#change-close-mesh) · [Close parallel wires](help.html#m-close)
+
 Joeri adapted Koen's [real-ground line for .maa files](https://github.com/KoenVdH/sommerwire/commit/352ac1b20c03b780eadd352ade02072883d77c40) for the RF.Guru edition: **Save .maa** and **Open .maa** keep a real ground's εr, conductivity and impedance method, Koen's own files open over their soil, and a soil no `.maa` file can hold is refused with its value named before anything is written. [PR #106](https://github.com/Guru-RF/sommerwire/pull/106) · [What changed](help.html#change-maa-ground) · [.maa files](help.html#m-maa)
 
 Joeri adapted Koen's [Find resonance guard](https://github.com/KoenVdH/sommerwire/commit/cf58d1b392e3dd4ca742ce22d168438ddb6f524d) for the RF.Guru edition: a late search no longer changes a newer frequency selection. [PR #104](https://github.com/Guru-RF/sommerwire/pull/104)
@@ -259,6 +261,17 @@ Sommerwire, this edition included, is free software under the [MIT License](LICE
   split. **Calculate → Junctions → Wire ends only** is an opt-in rule that joins wires at wire ends only; the default
   and every saved link are unchanged. The MCP `validate_model` and `solve` tools return the same report as
   `topology`. See [Electrical topology and junction diagnostics](#electrical-topology-and-junction-diagnostics).
+- **Close parallel wires** (full app only): nearly parallel wires closer together than half a segment whose segment
+  ends do not line up are one warning in the warning list of the Calculate tab, with the pairs, their spacing and their
+  solved segment counts ([closemesh.js](closemesh.js)). The current that runs between such wires as on a transmission
+  line can lose its power balance (the case [validation/close-wire-regression](validation/close-wire-regression/README.md)
+  replays). The check reads the mesh that is solved (boom correction, ground height, the even count of a centre-fed
+  wire and the coarser long passive wires included), does not depend on the order or direction of the wires, and is
+  bounded for large models. It is a warning, not an error: nothing is re-segmented, and impedance, currents, power
+  account and field are as solved. Adapted from Koen's upstream check
+  ([95fa500](https://github.com/KoenVdH/sommerwire/commit/95fa500454c179a2e81cfd93896944081d603569)). The MCP server
+  does not report it. Checked by [tests/close-mesh.test.js](tests/close-mesh.test.js) and, in Chromium, by
+  [tests/close-mesh-browser.test.js](tests/close-mesh-browser.test.js). See [Close parallel wires](help.html#m-close).
 - **Band strip**: under the readout, the antenna name, then **Bands** and one button per band with SWR, impedance,
   F/B and RDF. A button makes that band the calculation frequency. In the 3D editor and on the Geometry tab, the
   strip stays pinned while you scroll through the model and wire controls. On a phone it pins under the tab bar
@@ -334,6 +347,9 @@ Sommerwire, this edition included, is free software under the [MIT License](LICE
   [Try Koen’s upstream app online](https://koenvdh.github.io/sommerwire/).
 - Koen's upstream changes up to [eb1df17](https://github.com/KoenVdH/sommerwire/commit/eb1df17a1692713c21fd96f8b940c72fb79e7916) are in this edition, his radio side included;
   [What changed](help.html#change-upstream-sync) lists them, how they were fitted and what stays as it was here.
+- Koen's later warning for close parallel wires whose segment ends do not line up
+  ([95fa500](https://github.com/KoenVdH/sommerwire/commit/95fa500454c179a2e81cfd93896944081d603569)) is adapted here
+  beside the solver, on the solved mesh, with the solver left as it is ([closemesh.js](closemesh.js)).
 
 ## Running it
 
@@ -1151,7 +1167,8 @@ Thin wires only; a wire touching the ground switches the impedance to the perfec
 approximate (marked ≈, and limited so the pattern never holds more power than the feed supplies); no buried wires, layered
 soil or ground wave; walls and other dielectrics apart from wire insulation are not modelled; baluns are ideal
 transformers; wires are joined only where their mesh nodes coincide, which the junction report lists and warns of
-but never repairs; at most 2500 unknowns. Ground loss is not computed on its own: the power box gives it only together
+but never repairs; close parallel wires whose segment ends do not line up can get the power and loss of the current
+between them wrong, even negative, which a warning names but nothing repairs; at most 2500 unknowns. Ground loss is not computed on its own: the power box gives it only together
 with the numerical error, by difference. The
 Help tab lists these and the open questions in full.
 
@@ -1162,6 +1179,7 @@ model, so its finest level is a fine comparison, not ground truth.
 
 ```
 index.html           the application, with engine.js, topology.js, structgen.js, hexgen.js, efhwgen.js, feednet.js and help.html beside it
+closemesh.js         the warning for close parallel wires whose segment ends do not line up, on the solved mesh (loaded by index.html only, not by the MCP server)
 convergence.js       the opt-in mesh-convergence check, with convergence-ui.js for its card (loaded by index.html only, not by the MCP server)
 fourport.js          the opt-in four-port drive study of the bundled 40 m four-square, with fourport-ui.js for its card (loaded by index.html only, not by the MCP server)
 brand/               logo and icon (light, dark and auto-switching SVG)

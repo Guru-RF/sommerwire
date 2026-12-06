@@ -51,11 +51,13 @@ test('grounded DX Commander built-in: the near miss is a warning in the Geometry
   assert.equal(s.w, 'Junction warnings w1e+w2b+w8b – w12b, 0.050 mm apart · in full on the Calculate tab');
   assert.equal(s.a, null);
   assert.deepEqual(s.topo, [NEAR_MISS]);
-  // after the solver's own two (the ground contact and the approximate gain over it), neither of which names w12
-  assert.equal(s.warn.length, 3);
+  // after the solver's own two (the ground contact and the approximate gain over it), neither of which names w12, and
+  // before the close parallel wires of this built-in (closemesh.js), which come last
+  assert.equal(s.warn.length, 4);
   assert.match(s.warn[0], /^Wires touching the ground/); assert.match(s.warn[1], /^Gain is approximate/); assert.equal(s.warn[2], NEAR_MISS);
+  assert.match(s.warn[3], /^Close parallel wires: w10 and w11 \(/);
   assert.ok(!/w12|apart/.test(s.warn[0] + s.warn[1]));
-  assert.match(s.status, /3 warning\(s\) on the Calculate tab/);
+  assert.match(s.status, /4 warning\(s\) on the Calculate tab/);
   assert.match(s.z, /^40\.9 \+ j10\.4$/, 'the built-in solves as it did');
   // the warning list is on the Calculate tab, in the warning colour of the solver warnings
   await p.evaluate(`document.querySelector('[data-tab="calc"]').click() || true`);
