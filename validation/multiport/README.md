@@ -241,6 +241,10 @@ TMPDIR=<short dir> SW_REQUIRE_CHROMIUM=1 SW_REQUIRE_MCP=1 \
 
 A skipped test is reported as skipped, never as passed. The whole folder takes several minutes on a desktop.
 
+### Ferrite warning engine successor
+
+The original records used engine SHA-256 `0cdfae715828496bfc4bb35313fd0ccb2e2b6ff3e3f8f25f8bacb2784d65e75a` at `f17cd6155abc5a38044000b4a7fa15c3d1e583ee`. Its strict gates correctly refuse the ferrite warning fix. The replay now pins the separately tested successor, `37d72c408b8e1cd99050d9f794ab3c0dbf6f3e75981cb4ccd3e04b28832bf67d`, which fixes the warning receiver without changing the numerical model. The replay changed no numerical results, fixtures, limits or MomWire report pins; the close-wire defect and the historical B5 miss remain. A one-byte change to the successor still fails the provenance checks.
+
 ### MomWire report pair (2026-12-07)
 
 The B1–B5 benchmark reuse test in `validation/multiport/qualification.test.js` reads these paths relative to

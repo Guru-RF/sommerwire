@@ -101,8 +101,8 @@ test('/5 version: the one-conductor label, with the S1 caps, limits, floors, eng
   rec.gate('V5', 'limits', Object.entries(F.FROZEN_LIMITS).every(([k, v]) => core.LIMITS[k] === v), core.LIMITS, F.FROZEN_LIMITS);
   rec.gate('V5', 'floors', same(Object.assign({}, core.FLOORS), Object.assign({}, G.floors)), core.FLOORS, G.floors);
   const pv = core.provenance();
-  rec.gate('V5', 'engine', pv.engineSha256 === '0cdfae715828496bfc4bb35313fd0ccb2e2b6ff3e3f8f25f8bacb2784d65e75a' && pv.fourportSha256 === '2d90952d519353ffd525b3a220a1b4579a242c18f83ab0cf1f64071af9200969' && pv.anchors === 2,
-    pv, 'engine.js 0cdfae71…, fourport.js 2d90952d…, two anchors');
+  rec.gate('V5', 'engine', pv.engineSha256 === '37d72c408b8e1cd99050d9f794ab3c0dbf6f3e75981cb4ccd3e04b28832bf67d' && pv.fourportSha256 === '2d90952d519353ffd525b3a220a1b4579a242c18f83ab0cf1f64071af9200969' && pv.anchors === 2,
+    pv, 'engine.js 37d72c40…, fourport.js 2d90952d…, two anchors');
   Cmp.write(rec.fixture, rec);
   assert.equal(Cmp.failures(rec).length, 0, Cmp.summary(rec));
 });

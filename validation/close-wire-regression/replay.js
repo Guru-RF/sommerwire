@@ -22,7 +22,7 @@ const { performance } = require('node:perf_hooks');
 const ROOT = path.join(__dirname, '..', '..');
 // Pinned bytes. Changing any of them is a deliberate re-record (README.md), never a routine update.
 const PINS = {
-  'engine.js': '0cdfae715828496bfc4bb35313fd0ccb2e2b6ff3e3f8f25f8bacb2784d65e75a',
+  'engine.js': '37d72c408b8e1cd99050d9f794ab3c0dbf6f3e75981cb4ccd3e04b28832bf67d',
   'fourport.js': '2d90952d519353ffd525b3a220a1b4579a242c18f83ab0cf1f64071af9200969',
   'validation/close-wire-regression/fixture.json': '61a00a4a6ba513429b6602f1c5ef823129a1851baa62823de2b22ef419deba23'
 };
