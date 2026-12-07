@@ -273,7 +273,7 @@ const BENCH_DIR = process.env.SW_MOMWIRE_LOAD_GROUND || '';
 const benchFile = rel => (BENCH_DIR ? path.join(BENCH_DIR, rel) : null);
 const BENCH_REPORTS = {
   load: { file: benchFile('runs/load/analysis/report.json'), sha256: '811e11fb6fac2b4cc0c97616cf1818fa5b3638b008e4d288bb429633b47a77f0' },
-  ground: { file: benchFile('runs/ground/analysis/report.json'), sha256: '616c569f6623104055ea32a8f0ee3151f6f34813dafe201f18ca61fef6048d63' }
+  ground: { file: benchFile('runs/ground/analysis/report.json'), sha256: '654119014bb5b3db8bdd27c59a2098a3907a8c5714c1c8e0bd93ce5f9d859368' }
 };
 const PRIOR_MISS = { case: 'held-out separation d = 4 m, unloaded pair, X1 drivenImpedance', n160: 0.0318, n320: 0.0197, limit: 0.03,
   source: 'sw-momwire-passive-current (2026-12-03), quoted in sw-momwire-load-ground HANDOFF §1; not re-run here' };
