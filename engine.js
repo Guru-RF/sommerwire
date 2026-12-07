@@ -980,7 +980,7 @@
     if (N > MAX_UNKNOWNS) throw new Error('Model too large (' + N + ' unknowns, maximum ' + MAX_UNKNOWNS + '), even with long passive wires cut into λ/10 segments. Reduce segment density.');
     // [feed-network lane] a measured Z(f) table (load type 3) that cannot be used at this frequency is refused here, before the matrix is built
     // [system lane] load type 3 is the measured table here; a ferrite choke (upstream's type 3) is type 4 in this edition
-    if (f > 120 && (model.loads || []).some(ld => ld && ld.type === 4)) warnings.push('Ferrite data (Fair-Rite) only go up to 120 MHz; at ' + +f.toFixed(1) + ' MHz the ferrite chokes use the 120 MHz permeability, so their impedance and loss are uncertain.');
+    if (f > 120 && (model.loads || []).some(ld => ld && ld.type === 4)) mesh.warnings.push('Ferrite data (Fair-Rite) only go up to 120 MHz; at ' + +f.toFixed(1) + ' MHz the ferrite chokes use the 120 MHz permeability, so their impedance and loss are uncertain.');
     (model.loads || []).forEach((ld, i) => {
       if (ld && ld.type === 3 && CHOKE_KEYS.some(k => ld[k] !== undefined && ld[k] !== null)) throw new Error('Load ' + (i + 1) + ' (' + ld.pos + ') is type 3, a measured Z(f) table in this model, but it carries ferrite-choke fields (' + CHOKE_KEYS.filter(k => ld[k] !== undefined && ld[k] !== null).join(', ') + '): a ferrite choke is load type 4 here.');
       if (ld && ld.type === 4) checkChoke(ld, 'Load ' + (i + 1) + ' (' + ld.pos + ')');
