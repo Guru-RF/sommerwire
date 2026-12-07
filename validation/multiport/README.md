@@ -241,6 +241,22 @@ TMPDIR=<short dir> SW_REQUIRE_CHROMIUM=1 SW_REQUIRE_MCP=1 \
 
 A skipped test is reported as skipped, never as passed. The whole folder takes several minutes on a desktop.
 
+### MomWire report pair (2026-12-07)
+
+The B1–B5 benchmark reuse test in `validation/multiport/qualification.test.js` reads these paths relative to
+`SW_MOMWIRE_LOAD_GROUND`. B0 checks the SHA-256 of each file as supplied.
+
+| Test input | SHA-256 | Report source |
+| --- | --- | --- |
+| `runs/load/analysis/report.json` | `811e11fb6fac2b4cc0c97616cf1818fa5b3638b008e4d288bb429633b47a77f0` | The original analyzer regenerated the report from the surviving 2026-12-04 raw load data. Its bytes match the original pin. |
+| `runs/ground/analysis/report.json` | `654119014bb5b3db8bdd27c59a2098a3907a8c5714c1c8e0bd93ce5f9d859368` | Copied as-is from the first full PEC ground run of the 2026-12-07 successor lane, recorded at 10:26:53 UTC before either repeat. |
+
+The original PEC report and its raw outputs were lost. Its SHA-256 was
+`616c569f6623104055ea32a8f0ee3151f6f34813dafe201f18ca61fef6048d63`. The successor reran the original model
+with Sommerwire `5e98a1811da80b7d3444e7e26098f8d30906dc14` and MomWire BS2 `5cc9f3d65821fc4502f07dd197773cbacab9d949`.
+Each report embeds the hashes of both raw solver files, which include run times. The repeat therefore supplies new
+report bytes even when its benchmark values reproduce the archived values exactly.
+
 `qualification.test.js` holds the frozen constants, the primary fixtures, the controls, the refusals, the benchmark
 reuse and the regressions. `holdout.test.js` holds the holdouts, and `calculate-browser.test.js` real Chromium
 Calculate. The gates, tolerances and fixtures are preregistered in the S1 lane's `PREREG.md`, with its deviations in
