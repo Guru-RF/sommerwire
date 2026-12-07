@@ -27,7 +27,7 @@ test('the candidate keeps the preregistered caps, limits and floors, on the rele
   for (const [k, v] of Object.entries(F.FROZEN_LIMITS)) assert.equal(core.LIMITS[k], v, 'limit ' + k);
   assert.deepEqual(Object.assign({}, core.FLOORS), Object.assign({}, F.GATES.floors));
   const pv = core.provenance();
-  assert.equal(pv.engineSha256, '0cdfae715828496bfc4bb35313fd0ccb2e2b6ff3e3f8f25f8bacb2784d65e75a');
+  assert.equal(pv.engineSha256, '37d72c408b8e1cd99050d9f794ab3c0dbf6f3e75981cb4ccd3e04b28832bf67d');
   assert.equal(pv.fourportSha256, '2d90952d519353ffd525b3a220a1b4579a242c18f83ab0cf1f64071af9200969');
   assert.equal(pv.engineSha256, sha('engine.js'), 'the candidate read the bytes on disk');
   assert.equal(pv.anchors, 2, 'the released tap: two exact anchors');

@@ -768,6 +768,9 @@ Two workable stand-ins: leave the radials out, put the vertical on the ground an
 
 <h2 id="h-changes">What changed</h2>
 <p>Changes in the RF.Guru edition, newest first. Older entries describe the labels and behavior as they were at the time. The <a href="CONTRIBUTION-HISTORY.md" target="_blank" rel="noopener">contribution history</a> lists who did what. The edition has no version numbers; the newest entry describes what you are running.</p>
+<h3 id="change-ferrite-choke">2026-12-07 · Calculate completes above 120 MHz with ferrite choke wire loads</h3>
+<p>Joeri fixed a crash when Calculate reached the ferrite warning. Calculate now returns a solution with the existing data-limit warning. The ferrite data still end at 120 MHz. The fix preserves Koen’s solver numerics and the warning wording.</p>
+
 <h3 id="change-close-mesh">2026-12-06 · Mesh warning for close parallel wires</h3>
 <p>Koen’s <a href="https://github.com/KoenVdH/sommerwire/commit/95fa500454c179a2e81cfd93896944081d603569">upstream warning</a> now appears on the full app’s Calculate tab when close parallel wires have segment ends that do not line up along their overlap. The warning names pairs to review because their power balance can be wrong. Where possible, give the wires the same segment length starting from the same point. See <a href="#m-close">Close parallel wires</a>.</p>
 

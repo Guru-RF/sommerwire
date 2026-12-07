@@ -42,27 +42,43 @@ const RESONANCE_README = 'Joeri adapted Koen\'s [Find resonance guard](https://g
 const RESONANCE_FOOTER = 'Adapted Koen’s Find resonance guard so a late search cannot replace a newer frequency selection.\n          <a href="https://github.com/Guru-RF/sommerwire/pull/104" target="_blank" rel="noopener">Find resonance fix</a>.';
 const RESONANCE_HELP = '<h3 id="change-resonance-guard">2026-12-06 · Find resonance keeps your newer selection</h3>\n<p>If you change the model or calculation frequency, run Calculate, or start another search, a previous Find resonance search no longer changes the frequency or replaces the newer status. The resonance calculation itself is unchanged.</p>\n\n';
 
-test('the latest material release leads the README opening, Joeri’s disclosure and Help history', () => {
-  const latest = 'change-close-mesh';
-  const topic = /warning for close parallel wires/i;
+test('the ferrite fix leads the README, Joeri’s disclosure and Help, immediately followed by the close-mesh warning', () => {
   const opening = readme.slice(0, readme.indexOf('## Features'));
   const paragraphs = opening.split('\n\n');
   const byline = paragraphs.findIndex(p => p.includes('[Upstream reports and outcomes]'));
   assert.ok(byline >= 0, 'README attribution paragraph');
-  const firstParagraph = paragraphs[byline + 1];
+  const [ferriteParagraph, meshParagraph] = paragraphs.slice(byline + 1);
 
   const footer = html.slice(html.indexOf('<footer>'), html.indexOf('</footer>'));
   const joeri = footer.match(/<summary>ON6URE Joeri Van Dooren · RF\.Guru development and upstream review<\/summary>([\s\S]*?)<\/details>/);
   assert.ok(joeri, 'Joeri’s disclosure');
-  const firstItem = joeri[1].match(/<ul>\s*<li>([\s\S]*?)<\/li>/);
-  assert.ok(firstItem, 'first item in Joeri’s list');
-
-  assert.match(firstParagraph, topic, 'first release after README attribution');
-  assert.ok(firstParagraph.includes('](help.html#' + latest + ')'), 'first README release links its dated Help entry');
-  assert.match(firstItem[1], topic, 'first release in Joeri’s list');
-  assert.ok(firstItem[1].includes('href="help.html#' + latest + '"'), 'first disclosure item links its dated Help entry');
+  const [, ferriteItem, meshItem] = joeri[1].match(/<ul>\s*<li>([\s\S]*?)<\/li>\s*<li>([\s\S]*?)<\/li>/);
   const changes = help.slice(help.indexOf('<h2 id="h-changes">'), help.indexOf('<h2 id="h-licence">'));
-  assert.equal(changes.match(/<h3\b[^>]*>/)?.[0], '<h3 id="' + latest + '">', 'first Help history heading');
+  const [, ferriteEntry, meshEntry] = changes.split('<h3');
+
+  assert.match(ferriteParagraph, /Koen wrote the original app and solver\. Joeri fixed a Calculate crash/);
+  assert.match(ferriteItem, /^Fixed a Calculate crash/);
+  assert.match(ferriteEntry, /^ id="change-ferrite-choke">2026-12-07 · /);
+  assert.match(ferriteEntry, /Joeri fixed a crash/);
+  for (const entry of [ferriteParagraph, ferriteItem, ferriteEntry]) {
+    assert.match(entry, /ferrite choke wire loads/);
+    assert.match(entry, /above 120 MHz/);
+    assert.match(entry, /Calculate now returns a solution with the existing data-limit warning/);
+  }
+  assert.match(ferriteEntry, /ferrite data still end at 120 MHz/);
+  assert.match(ferriteEntry, /preserves Koen’s solver numerics and the warning wording/);
+  assert.ok(ferriteParagraph.includes('[PR #111](https://github.com/Guru-RF/sommerwire/pull/111)'));
+  assert.ok(ferriteParagraph.includes('[What changed](help.html#change-ferrite-choke)'));
+  assert.ok(ferriteItem.includes('href="help.html#change-ferrite-choke" target="_blank" rel="noopener">What changed</a>'));
+
+  for (const entry of [meshParagraph, meshItem]) {
+    assert.match(entry, /warning for close parallel wires/i);
+    assert.match(entry, /solved segment ends do not line up/);
+  }
+  assert.ok(meshParagraph.includes('[What changed](help.html#change-close-mesh)'));
+  assert.ok(meshItem.includes('href="help.html#change-close-mesh"'));
+  assert.match(meshEntry, /^ id="change-close-mesh">2026-12-06 · Mesh warning for close parallel wires<\/h3>/);
+  assert.match(meshEntry, /The warning names pairs to review because their power balance can be wrong/);
 });
 
 test('README: Koen first, then the .maa real-ground release after the byline, before the Find resonance release as it was; Features and How it works name the line, the refusal and the format layer', () => {

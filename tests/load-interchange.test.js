@@ -113,6 +113,28 @@ test('a trap\'s Q or parallel C left on a choke in upstream\'s file: the same ch
 const ZF = [[6.9, 120, 45], [7.1, 135, 60.5], [7.3, 150, 77.25]];
 const measured = (pos, zf = ZF) => ({ pos, type: 3, R: 0, X: 0, zf: plain(zf) });
 const choke = (pos, core, mix, stack, N, Cs) => ({ pos, type: 4, R: 0, X: 0, core, mix, stack, N, Cs });
+
+test('a solve above 120 MHz warns once for ferrite chokes, including when several are present', () => {
+  const model = {
+    wires: [0, 0.4].map(y => ({ x1: -0.6, y1: y, z1: 2, x2: 0.6, y2: y, z2: 2, r: 0.001, seg: 20 })),
+    sources: [{ pos: 'w1c', phase: 0, mag: 1 }], ground: { type: 0 }, material: 0, z0: 50
+  };
+  const ferrite = choke('w2c', 'FT240', '31', 1, 12, 3);
+  const warning = 'Ferrite data (Fair-Rite) only go up to 120 MHz; at 121 MHz the ferrite chokes use the 120 MHz permeability, so their impedance and loss are uncertain.';
+  function cutoffWarnings(f, loads) {
+    const result = MM.solve({ ...model, loads }, f);
+    const { R, X } = result.sources[0];
+    assert.ok(Number.isFinite(R) && R > 0 && Number.isFinite(X));
+    assert.ok(Number.isFinite(result.Pin) && result.Pin > 0);
+    return result.warnings.filter(w => w.startsWith('Ferrite data'));
+  }
+  assert.deepEqual(cutoffWarnings(120, [ferrite]), []);
+  assert.deepEqual(cutoffWarnings(121, []), []);
+  assert.deepEqual(cutoffWarnings(121, [measured('w2c', [[120, 80, 5], [122, 82, 7]])]), []);
+  assert.deepEqual(cutoffWarnings(121, [ferrite]), [warning]);
+  assert.deepEqual(cutoffWarnings(121, [ferrite, { ...ferrite, pos: 'w1c' }]), [warning]);
+});
+
 function mixedModel() {
   return { name: 'Mixed loads', freq: 7.1, wires: [{ x1: 0, y1: -10, z1: 10, x2: 0, y2: 10, z2: 10, r: 0.001, seg: -1 }, { x1: 0, y1: 10, z1: 10, x2: 0, y2: 10, z2: 4, r: 0.003, seg: -1 },
     { x1: 0, y1: -10, z1: 10, x2: 0, y2: -10, z2: 4, r: 0.003, seg: -1 }], sources: [{ pos: 'w1c', phase: 0, mag: 1, ratio: 1 }],
