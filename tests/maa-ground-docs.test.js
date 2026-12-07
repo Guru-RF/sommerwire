@@ -10,9 +10,8 @@
 // README say the rest: no line for average ground with Sommerfeld, free space or perfect ground, a damaged or second
 // line refused with the line named, the format layer and the unchanged codec under it.
 //
-// NEWEST says this is the newest release in the files: right after the byline, the first item of Joeri's list and the
-// first entry of What changed. A release that lands above it sets NEWEST to false; every other check here then still
-// holds, with that release above this one (as tests/four-port-steer-docs.test.js and the other docs tests allow).
+// Keep the placement of the latest material release in one test. Each release's own tests keep checking its
+// attribution, content, links and historical neighbours when another release appears above it.
 // The fork PR of this release does not exist while this is written, and no PR is cited before it does. The follow-up
 // after the merge sets FEATURE_PR to that PR's number, puts '[PR #<n>](https://github.com/Guru-RF/sommerwire/pull/<n>) · '
 // before What changed in the README paragraph, the same link (target="_blank" rel="noopener", text 'PR #<n>') before
@@ -28,7 +27,6 @@ const ROOT = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const readme = read('README.md'), help = read('help.html'), html = read('index.html'), mcp = read('mcp/README.md');
 
-const NEWEST = true;       // this release is the newest in the files (see above)
 const FEATURE_PR = 106;    // the number of this release's fork PR once it exists, never a guess
 const PR = FEATURE_PR === null ? null : 'https://github.com/Guru-RF/sommerwire/pull/' + FEATURE_PR;
 const KOEN = 'https://github.com/KoenVdH/sommerwire/commit/352ac1b20c03b780eadd352ade02072883d77c40';
@@ -44,6 +42,29 @@ const RESONANCE_README = 'Joeri adapted Koen\'s [Find resonance guard](https://g
 const RESONANCE_FOOTER = 'Adapted Koen’s Find resonance guard so a late search cannot replace a newer frequency selection.\n          <a href="https://github.com/Guru-RF/sommerwire/pull/104" target="_blank" rel="noopener">Find resonance fix</a>.';
 const RESONANCE_HELP = '<h3 id="change-resonance-guard">2026-12-06 · Find resonance keeps your newer selection</h3>\n<p>If you change the model or calculation frequency, run Calculate, or start another search, a previous Find resonance search no longer changes the frequency or replaces the newer status. The resonance calculation itself is unchanged.</p>\n\n';
 
+test('the latest material release leads the README opening, Joeri’s disclosure and Help history', () => {
+  const latest = 'change-close-mesh';
+  const topic = /warning for close parallel wires/i;
+  const opening = readme.slice(0, readme.indexOf('## Features'));
+  const paragraphs = opening.split('\n\n');
+  const byline = paragraphs.findIndex(p => p.includes('[Upstream reports and outcomes]'));
+  assert.ok(byline >= 0, 'README attribution paragraph');
+  const firstParagraph = paragraphs[byline + 1];
+
+  const footer = html.slice(html.indexOf('<footer>'), html.indexOf('</footer>'));
+  const joeri = footer.match(/<summary>ON6URE Joeri Van Dooren · RF\.Guru development and upstream review<\/summary>([\s\S]*?)<\/details>/);
+  assert.ok(joeri, 'Joeri’s disclosure');
+  const firstItem = joeri[1].match(/<ul>\s*<li>([\s\S]*?)<\/li>/);
+  assert.ok(firstItem, 'first item in Joeri’s list');
+
+  assert.match(firstParagraph, topic, 'first release after README attribution');
+  assert.ok(firstParagraph.includes('](help.html#' + latest + ')'), 'first README release links its dated Help entry');
+  assert.match(firstItem[1], topic, 'first release in Joeri’s list');
+  assert.ok(firstItem[1].includes('href="help.html#' + latest + '"'), 'first disclosure item links its dated Help entry');
+  const changes = help.slice(help.indexOf('<h2 id="h-changes">'), help.indexOf('<h2 id="h-licence">'));
+  assert.equal(changes.match(/<h3\b[^>]*>/)?.[0], '<h3 id="' + latest + '">', 'first Help history heading');
+});
+
 test('README: Koen first, then the .maa real-ground release after the byline, before the Find resonance release as it was; Features and How it works name the line, the refusal and the format layer', () => {
   const opening = readme.slice(0, readme.indexOf('## Features'));
   const koen = opening.indexOf('**ON9PK Koen Van den Heuvel**'), joeri = opening.indexOf('**[ON6URE](https://on6ure.be) Joeri Van Dooren**');
@@ -54,7 +75,6 @@ test('README: Koen first, then the .maa real-ground release after the byline, be
   assert.ok(byline > 0 && byline < at && at < res && res < steer, 'after the byline, before the Find resonance release and the steering readout release');
   assert.match(opening.slice(byline, at), /^\[Upstream reports and outcomes\]\([^)\s]+\)\n\n(?:[^\n]+(?:\n[^\n]+)*\n\n)*$/, 'whole paragraphs between the byline and the release');
   for (const p of opening.slice(byline, at).split('\n\n').slice(1, -1)) assert.match(p, SINCE, 'a release made since: ' + p.slice(0, 60));
-  if (NEWEST) assert.match(opening.slice(byline, at), /^\[Upstream reports and outcomes\]\([^)\s]+\)\n\n$/, 'the newest release right after the byline');
   // the Find resonance release right after it, as #104 wrote it
   assert.equal(opening.slice(res, steer), RESONANCE_README);
   const para = opening.slice(at, res);
@@ -98,7 +118,6 @@ test('footer: Koen’s disclosure first, both collapsed, notices kept; Joeri’s
   const m = items.findIndex(x => /^Adapted Koen’s real-ground line for \.maa files/.test(x));
   assert.ok(m >= 0, 'the .maa release in Joeri’s list');
   for (const x of items.slice(0, m)) assert.match(x, SINCE, 'a release made since: ' + x.slice(0, 60));
-  if (NEWEST) assert.equal(m, 0, 'the first item of Joeri’s list');
   assert.equal(items[m + 1], RESONANCE_FOOTER, 'then the Find resonance item, as #104 wrote it');
   assert.match(items[m + 2], /^Added a steering readout to the four-port drive study/, 'then the steering readout release (tests/four-port-steer-docs.test.js)');
   const item = items[m], text = flat(item);
@@ -117,9 +136,8 @@ test('footer: Koen’s disclosure first, both collapsed, notices kept; Joeri’s
 test('Help: Koen first; What changed has the dated .maa entry right before the Find resonance entry as it was; Open .maa and .maa files say what the line is and is not', () => {
   assert.match(help, /<p>This RF\.Guru edition of Sommerwire was made by <b>ON9PK Koen Van den Heuvel<\/b> and <b><a href="https:\/\/on6ure\.be"[^>]*>ON6URE<\/a> Joeri Van Dooren<\/b>/);
   const changes = help.slice(help.indexOf('<h2 id="h-changes">'), help.indexOf('<h2 id="h-licence">'));
-  assert.match(changes, NEWEST ? /^<h2 id="h-changes">What changed<\/h2>\n<p>[^\n]*<\/p>\n<h3 id="change-maa-ground">/
-    : /^<h2 id="h-changes">What changed<\/h2>\n<p>[^\n]*<\/p>\n(?:<h3 id="change-[a-z0-9-]+">\d{4}-\d{2}-\d{2} · [^\n]*<\/h3>\n(?:<p>[^\n]*<\/p>\n|<ul>\n(?:  <li>[^\n]*<\/li>\n)+<\/ul>\n)+\n?)*<h3 id="change-maa-ground">/);
   const at = changes.indexOf('<h3 id="change-maa-ground">'), res = changes.indexOf('<h3 id="change-resonance-guard">');
+  assert.ok(at >= 0 && at < res, 'the .maa entry precedes the Find resonance entry');
   const entry = changes.slice(at, res);
   assert.match(entry, /^<h3 id="change-maa-ground">2026-12-06 · Real ground kept in \.maa files<\/h3>\n<ul>\n(?:  <li>[^\n]*<\/li>\n){5}<\/ul>\n$/, 'a dated entry, right before the Find resonance entry');
   assert.equal(changes.slice(res, changes.indexOf('<h3 id="change-four-port-steer">')), RESONANCE_HELP, 'the Find resonance entry as #104 wrote it');

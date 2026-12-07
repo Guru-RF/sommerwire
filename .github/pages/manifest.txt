@@ -24,6 +24,7 @@ brand/logo-horizontal.svg
 brand/logo-light.svg
 brand/logo.svg
 brand/rfguru-logo-gold.svg
+closemesh.js
 convergence-ui.js
 convergence.js
 deploy/cloudrun/RUNBOOK.md

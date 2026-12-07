@@ -27,7 +27,7 @@ const MIXED = () => Object.assign(FX.freeSpace([FX.wire(-5.1, 0, 10, 0, 0, 10, 1
   { loads: [{ pos: 'w1c', type: 1, L: 0, C: 0, Q: 0, Qc: 0, Cp: 0, R: 12, X: 0 }, { pos: 'w2c', type: 3, L: 0, C: 0, Q: 0, Qc: 0, Cp: 0, R: 0, X: 0, zf: ZF }], junctions: 'explicit' });
 
 test('every script the page loads is a file of the repository root, in the order its code needs', () => {
-  assert.deepEqual(SCRIPTS, ['engine.js', 'topology.js', 'feednet.js', 'hexgen.js', 'structgen.js', 'efhwgen.js', 'share.js', 'convergence.js', 'convergence-ui.js', 'fourport.js', 'fourport-ui.js']);
+  assert.deepEqual(SCRIPTS, ['engine.js', 'topology.js', 'closemesh.js', 'feednet.js', 'hexgen.js', 'structgen.js', 'efhwgen.js', 'share.js', 'convergence.js', 'convergence-ui.js', 'fourport.js', 'fourport-ui.js']);
   for (const f of SCRIPTS) {
     assert.ok(/^[a-z-]+\.js$/.test(f), f + ' is a file beside index.html, on the same origin');
     const st = fs.lstatSync(path.join(ROOT, f));
@@ -41,6 +41,7 @@ test('every script the page loads is a file of the repository root, in the order
   assert.equal(at('engine.js'), 0);
   assert.ok(at('topology.js') < at('convergence.js') && at('convergence.js') < at('convergence-ui.js'));
   assert.ok(at('fourport.js') < at('fourport-ui.js'), 'the four-port study before its card');
+  assert.ok(at('engine.js') < at('closemesh.js'), 'the close-wire warning reads the mesh the engine builds');
   assert.ok(at('feednet.js') < at('share.js'), 'the measured-table import is there when a link is opened');
   // the only requests the new scripts make are for the page's own files: each card fetches its worker's sources
   const fetches = SCRIPTS.filter(f => /\bfetch\(/.test(read(f)));
@@ -105,7 +106,7 @@ test('the solve worker is engine.js and the worker code of index.html alone, als
 test('the MCP server reads a subset of the page\'s files, and no package was added anywhere', () => {
   const loader = JSON.parse(/const FILES = (\[[^\]]*\]);/.exec(read('mcp/src/app.js'))[1].replace(/'/g, '"'));
   assert.ok(loader.every(f => SCRIPTS.includes(f)), 'the server loads only what the page loads');
-  assert.deepEqual(SCRIPTS.filter(f => !loader.includes(f)), ['feednet.js', 'convergence.js', 'convergence-ui.js', 'fourport.js', 'fourport-ui.js'], 'the table import dialog, the convergence check and the four-port study are of the page only');
+  assert.deepEqual(SCRIPTS.filter(f => !loader.includes(f)), ['closemesh.js', 'feednet.js', 'convergence.js', 'convergence-ui.js', 'fourport.js', 'fourport-ui.js'], 'the close-wire warning, the table import dialog, the convergence check and the four-port study are of the page only');
   // the measured load itself is in engine.js and share.js, which the server has
   assert.match(read('engine.js'), /measuredZ, checkZf/);
   assert.match(read('share.js'), /MMx\(\)\.checkZf\(/);
