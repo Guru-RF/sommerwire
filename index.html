@@ -885,6 +885,8 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
       <summary>ON6URE Joeri Van Dooren · RF.Guru development and upstream review</summary>
       <h2>Later work in the RF.Guru edition</h2>
       <ul>
+        <li>Checked four model/frequency pairs in the offline Touchstone V10 benchmark. Both Node versions produced identical export files and sidecars. The historical N-SERIES comparison still failed.
+          <a href="help.html#v-touchstone-v10" target="_blank" rel="noopener">Touchstone V10 benchmark</a>.</li>
         <li>Fixed a Calculate crash for ferrite choke wire loads above 120 MHz. Calculate now returns a solution with the existing data-limit warning.
           <a href="help.html#change-ferrite-choke" target="_blank" rel="noopener">What changed</a>.</li>
         <li>Adapted Koen’s <a href="https://github.com/KoenVdH/sommerwire/commit/95fa500454c179a2e81cfd93896944081d603569" target="_blank" rel="noopener">warning for close parallel wires</a> for the full app. Calculate lists pairs whose solved segment ends do not line up, with their spacing and segment counts.
