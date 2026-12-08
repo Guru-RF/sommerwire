@@ -42,19 +42,30 @@ const RESONANCE_README = 'Joeri adapted Koen\'s [Find resonance guard](https://g
 const RESONANCE_FOOTER = 'Adapted Koen’s Find resonance guard so a late search cannot replace a newer frequency selection.\n          <a href="https://github.com/Guru-RF/sommerwire/pull/104" target="_blank" rel="noopener">Find resonance fix</a>.';
 const RESONANCE_HELP = '<h3 id="change-resonance-guard">2026-12-06 · Find resonance keeps your newer selection</h3>\n<p>If you change the model or calculation frequency, run Calculate, or start another search, a previous Find resonance search no longer changes the frequency or replaces the newer status. The resonance calculation itself is unchanged.</p>\n\n';
 
-test('the ferrite fix leads the README, Joeri’s disclosure and Help, immediately followed by the close-mesh warning', () => {
+test('Touchstone V10 leads the benchmark notes, Joeri’s disclosure and Help; the ferrite and close-mesh entries stay in order', () => {
   const opening = readme.slice(0, readme.indexOf('## Features'));
   const paragraphs = opening.split('\n\n');
   const byline = paragraphs.findIndex(p => p.includes('[Upstream reports and outcomes]'));
   assert.ok(byline >= 0, 'README attribution paragraph');
+  const credit = paragraphs.findIndex(p => p.includes('**ON9PK Koen Van den Heuvel**'));
+  assert.ok(credit >= 0);
+  const [v10Paragraph, pecParagraph] = paragraphs.slice(credit + 1);
+  assert.match(v10Paragraph, /^Joeri checked four model\/frequency pairs in the offline Touchstone V10 benchmark/);
+  assert.ok(v10Paragraph.includes('[Touchstone V10 benchmark](help.html#v-touchstone-v10)'));
+  assert.ok(pecParagraph.includes('[Perfect-ground control C8-P2](help.html#v-pec-refinement)'));
   const [ferriteParagraph, meshParagraph] = paragraphs.slice(byline + 1);
 
   const footer = html.slice(html.indexOf('<footer>'), html.indexOf('</footer>'));
   const joeri = footer.match(/<summary>ON6URE Joeri Van Dooren · RF\.Guru development and upstream review<\/summary>([\s\S]*?)<\/details>/);
   assert.ok(joeri, 'Joeri’s disclosure');
-  const [, ferriteItem, meshItem] = joeri[1].match(/<ul>\s*<li>([\s\S]*?)<\/li>\s*<li>([\s\S]*?)<\/li>/);
+  const [, v10Item, ferriteItem, meshItem] = joeri[1].match(/<ul>\s*<li>([\s\S]*?)<\/li>\s*<li>([\s\S]*?)<\/li>\s*<li>([\s\S]*?)<\/li>/);
   const changes = help.slice(help.indexOf('<h2 id="h-changes">'), help.indexOf('<h2 id="h-licence">'));
-  const [, ferriteEntry, meshEntry] = changes.split('<h3');
+  const [, v10Entry, ferriteEntry, meshEntry] = changes.split('<h3');
+  assert.match(v10Item, /^Checked four model\/frequency pairs in the offline Touchstone V10 benchmark/);
+  assert.ok(v10Item.includes('href="help.html#v-touchstone-v10" target="_blank" rel="noopener"'));
+  assert.match(v10Entry, /^ id="change-touchstone-v10">2026-12-08 · Offline Touchstone V10 benchmark/);
+  assert.ok(v10Entry.includes('href="#v-touchstone-v10"'));
+  assert.ok(help.includes('<h3 id="v-touchstone-v10">Offline Touchstone V10 benchmark</h3>'));
 
   assert.match(ferriteParagraph, /Koen wrote the original app and solver\. Joeri fixed a Calculate crash/);
   assert.match(ferriteItem, /^Fixed a Calculate crash/);

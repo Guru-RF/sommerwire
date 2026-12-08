@@ -18,6 +18,10 @@ agree with NEC-2, ground loss included. That is where the name comes from.
 This RF.Guru edition of Sommerwire was made by **ON9PK Koen Van den Heuvel** and
 **[ON6URE](https://on6ure.be) Joeri Van Dooren** ([RF.Guru](https://shop.rf.guru)).
 
+Joeri checked four model/frequency pairs in the offline Touchstone V10 benchmark. Two Node versions produced identical
+export files and sidecars. After a correction to the test data, the checker accepted all 16 corrected controls and still
+detected all 207 deliberate corruptions. The historical N-SERIES comparison still failed. [Touchstone V10 benchmark](help.html#v-touchstone-v10)
+
 Joeri checked the feed reactance of one dipole over perfect ground against nec2c. Both finer meshes passed the offline
 comparison. The original real-soil benchmark remains PARTIAL. [Perfect-ground control C8-P2](help.html#v-pec-refinement)
 

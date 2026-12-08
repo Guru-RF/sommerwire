@@ -1,0 +1,163 @@
+{
+  "description": "Compact extract of the frozen offline Touchstone V10 benchmark. The full runner, inputs, per-point records, logs and export samples are held offline.",
+  "provenance": {
+    "historicalSourceCommit": "5e98a1811da80b7d3444e7e26098f8d30906dc14",
+    "reconstruction": "PREREG.md section 9 identifies the archived S2 and Touchstone policy patches. Both reconstructions matched the pinned source tree.",
+    "offlineEvidenceSha256": {
+      "PREREG.md": "502834c862464a0837e12f22dc91f79bed47a7842681b446cb2b668070282abd",
+      "SHA256SUMS": "22e9fd125dd8ab7e11eb6f6226946a664abd9c845caea40e6c66ef4941233b0d",
+      "HANDOFF.md": "ee7c6a35f2fb2963f9f389d5cf9fc79a8adb15363d86e3a664fd1f861f33764d",
+      "VERDICT.json": "d00f03753f0bf06da413280cfe48608023f19a82a3ab3f2723076ebb8ab62180"
+    }
+  },
+  "qualification": {
+    "source": "VERDICT.json (verdict, gates and predecessor)",
+    "lane": "sw-touchstone-k-policy/2",
+    "verdict": "READY",
+    "requirementsPassedById": {
+      "V0": true,
+      "V1": true,
+      "V2": true,
+      "V3": true,
+      "V4": true,
+      "V5": true,
+      "V6": true,
+      "V7": true,
+      "V8": true,
+      "V9": true,
+      "V10": true,
+      "V11": true,
+      "V12": true,
+      "S1": true,
+      "S2": true,
+      "S3": true,
+      "S4": true,
+      "S5": true
+    },
+    "predecessor": {
+      "lane": "sw-touchstone-k-policy/1",
+      "verdict": "PARTIAL",
+      "failedRequirement": "V10"
+    }
+  },
+  "historicalComparison": {
+    "source": "VERDICT.json (historicalMiss)",
+    "gate": "K-POLICY",
+    "case": "N-SERIES",
+    "status": "FAIL",
+    "waived": false,
+    "metric": "Relative difference between Node and NumPy reciprocity maxima",
+    "value": 1.0375491200401321e-06,
+    "limit": 1e-06,
+    "nodeVersionsInRunOrder": [
+      "v26.14.0",
+      "v26.12.0",
+      "v26.14.0"
+    ],
+    "exitCodes": [
+      1,
+      1,
+      1
+    ]
+  },
+  "referenceComparison": {
+    "source": "w08-oracle cases.json (sup) and w09-check cases.json (X-SUP), N-SERIES",
+    "case": "N-SERIES",
+    "metric": "Maximum of half the spectral norm of S minus its transpose over the frozen reference resistances",
+    "referenceMaximum": "4.99994999002732170222567372652133128099039863464874351396012E-7",
+    "atReferenceOhms": 1000000,
+    "absoluteErrorNodeBothVersions": "3.1534792E-13",
+    "absoluteErrorNumPy": "8.3411815E-13",
+    "absoluteRoundingBound": "8.16704E-11"
+  },
+  "controls": {
+    "source": "VERDICT.json (v10.totals)",
+    "rows": 235,
+    "corruptions": {
+      "detected": 207,
+      "tested": 207
+    },
+    "correctedPositiveControls": {
+      "accepted": 16,
+      "tested": 16,
+      "cases": 8,
+      "implementations": [
+        "Node v26.14.0",
+        "NumPy"
+      ]
+    },
+    "ownReferenceRecords": {
+      "accepted": 9,
+      "tested": 9
+    },
+    "reportOnlyRows": 3
+  },
+  "archiveComparison": {
+    "source": "VERDICT.json (V5) and PREREG.md section 6",
+    "filesPerRun": 54,
+    "byteIdenticalPerRun": 50,
+    "declaredMetadataOnly": {
+      "run.txt": "Start and end times",
+      "whatif/physical.json": "Millisecond timings",
+      "check.json": "Copied millisecond timings",
+      "SHA256SUMS": "Corresponding checksum entries and the randomized falsification folder name"
+    }
+  },
+  "exports": {
+    "source": "VERDICT.json (V11), HANDOFF.md section 4 and w15-pred export-bytes.json",
+    "matchingRunsForEveryDigest": [
+      "fresh v26.14.0",
+      "fresh v26.12.0",
+      "fresh v26.14.0 repeat",
+      "predecessor v26.14.0",
+      "predecessor v26.12.0",
+      "predecessor v26.14.0 repeat",
+      "policy archive v26.14.0",
+      "policy archive v26.12.0"
+    ],
+    "fileSets": [
+      {
+        "role": "primary",
+        "model": "M2-A",
+        "ports": 2,
+        "frequenciesMHz": [
+          14.175,
+          15
+        ],
+        "referenceOhms": 50,
+        "sha256ByFilename": {
+          "m2a.s2p": "59b4d87d351dc662e21a4890523d8f3a3294c23bc8210f6b84666778abc0a252",
+          "m2a.json": "3d584f36476efeed935bf89cd6ebf1ce52d76660916a5b655cfa9f9cf17121db"
+        }
+      },
+      {
+        "role": "primary",
+        "model": "P5-A",
+        "ports": 5,
+        "frequenciesMHz": [
+          10.1,
+          14.175
+        ],
+        "referenceOhms": 50,
+        "sha256ByFilename": {
+          "p5a.s5p": "d04f888a83b57b81fe95db0033dbb62f5d5baad8d8f212500d987422f38606a7",
+          "p5a.json": "cd41549065c447f3427c2cd0df219e67f4d9fc235badb8fd6915098de6d00cac"
+        }
+      },
+      {
+        "role": "companions of the two primary M2-A records",
+        "model": "M2-A",
+        "ports": 2,
+        "frequenciesMHz": [
+          14.175,
+          15
+        ],
+        "referenceOhms": 75,
+        "sha256ByFilename": {
+          "m2a-75.s2p": "c35886902dd3bd4ab9bff97140d2be3287a1a93fde8e70c801220ed8fd819975",
+          "m2a-75.json": "fd3ee6ec8f9292ce53699135220f1c066fd3922baf05808ab1da82f9de33c207"
+        }
+      }
+    ]
+  }
+}
