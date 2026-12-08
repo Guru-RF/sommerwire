@@ -17,6 +17,10 @@ agree with NEC-2, ground loss included. That is where the name comes from.
 
 This RF.Guru edition of Sommerwire was made by **ON9PK Koen Van den Heuvel** and
 **[ON6URE](https://on6ure.be) Joeri Van Dooren** ([RF.Guru](https://shop.rf.guru)).
+
+Joeri checked the feed reactance of one dipole over perfect ground against nec2c. Both finer meshes passed the offline
+comparison. The original real-soil benchmark remains PARTIAL. [Perfect-ground control C8-P2](help.html#v-pec-refinement)
+
 Koen created Sommerwire with Claude Opus 5.5 in November 2026 and maintains the
 [upstream project](https://github.com/KoenVdH/sommerwire). Joeri contributed the upstream fixes for stale sweep results
 and unsupported buried wires, and reported issues Koen addressed separately. [Upstream PR #2](https://github.com/KoenVdH/sommerwire/pull/2) ·

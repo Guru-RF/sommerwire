@@ -1,0 +1,389 @@
+{
+ "format": "sw-pec-refinement/paired/1",
+ "outcome": "READY",
+ "units": "ohm, A per V (peak), W at 1 V peak, m; decimals given as strings are exact or 20 significant digits",
+ "case": {
+  "dipole_m": [
+   [
+    -5.0,
+    0.0,
+    1.0
+   ],
+   [
+    5.0,
+    0.0,
+    1.0
+   ]
+  ],
+  "radius_m": 0.001,
+  "frequency_MHz": 14.175,
+  "ground": "perfect, plane z = 0",
+  "source_V": [
+   1.0,
+   0.0
+  ],
+  "convention": "e^{+jwt}, peak phasors, current along +x, Z = V/I at the centre, X > 0 inductive"
+ },
+ "formula": {
+  "crossCode": "|X_SW(B) - X_NEC(B)| <= T",
+  "step": "|X(B) - X(A)| <= T/2 for both codes",
+  "T": "min(0.03 |Z_NEC,PEC(B)|, 0.03 |Z_NEC,PEC(161)|)"
+ },
+ "fixedGuard": {
+  "fromLevel": 161,
+  "printedZ_nec_ohm": [
+   "4.6518E+00",
+   "-4.0640E+01"
+  ],
+  "line": 234,
+  "absZ_ohm": "40.9053644799798844183284929792",
+  "crossCodeTolerance_ohm": "1.22716093439939653254985478937",
+  "stepCap_ohm": "0.613580467199698266274927394687"
+ },
+ "archivedMiss": {
+  "quantity": "X (ohm)",
+  "sw": -41.492512411564256,
+  "nec": -40.64,
+  "D": 0.8525124115642555,
+  "thr": 1.2271609343993963,
+  "convSw": 0.6487885543799266,
+  "convNec": 0.18900000000000006,
+  "convThr": 0.6135804671996982,
+  "qNec": 0.0005,
+  "status": "UNRESOLVED",
+  "withinThresholdAtComparisonLevel": true,
+  "combinedNumericalUncertainty": 0.8382885543799266,
+  "reading": "method or model difference",
+  "step": "81->161",
+  "raw": {
+   "file": "historical/runs/run1/analysis/results.json",
+   "jsonPointer": "/controls/C8/gates/P2/items/0"
+  }
+ },
+ "steps": [
+  {
+   "gate": "C8-P2",
+   "step": "161->321",
+   "status": "PASS",
+   "statusWithFinerLevelCapOnly": "PASS",
+   "capSetBy": "finer level",
+   "sommerwire": {
+    "X_coarser_ohm": "-41.492512411564256070",
+    "X_finer_ohm": "-41.071646835865912806",
+    "absStep_ohm": "0.42086557569834326387",
+    "stepMargin_ohm": "0.19077587085674426996",
+    "rawCoarser": {
+     "file": "historical/runs/run1/sw/sw.json",
+     "jsonPointer": "/cases/pec/U161/feed/Z/1",
+     "sha256": "00808569e64dca83e20b63fd0b584a6492bb761cc69ff266c443c8e38c482c52"
+    },
+    "rawFiner": {
+     "file": "runs/run1/sw/pec-U321.json",
+     "jsonPointer": "/cases/pec/U321/feed/Z/1",
+     "sha256": "22d9b10273530585de64a102947b0888e19d0fc69480755556edc44e392dcf5e"
+    }
+   },
+   "nec": {
+    "X_coarser_ohm": "-4.0640E+01",
+    "X_finer_ohm": "-4.0510E+01",
+    "absStep_ohm": "0.130",
+    "stepMargin_ohm": "0.48164144655508753383",
+    "printHalfUnit_ohm": 0.0005,
+    "rawCoarser": {
+     "file": "historical/runs/run1/nec/pec-U161.out",
+     "line": 234,
+     "field": "ANTENNA INPUT PARAMETERS, 8th value (imaginary impedance)",
+     "sha256": "a75462472fa3d9a7cbd71df44acd1988ae77b777333e022284ecbed370931d28"
+    },
+    "rawFiner": {
+     "file": "runs/run1/nec/pec-U321.out",
+     "line": 394,
+     "field": "ANTENNA INPUT PARAMETERS, 8th value (imaginary impedance)",
+     "sha256": "c908e8fef57526d57c796b2d62fe7786c7dc774fcb55e7361f3404c9af411b18"
+    }
+   },
+   "stepCap": {
+    "finerLevel_ohm": "0.61164144655508753383",
+    "fixedGuardU161_ohm": "0.61358046719969826627",
+    "used_ohm": "0.61164144655508753383"
+   },
+   "crossCode": {
+    "absDeltaX_ohm": "0.56164683586591280573",
+    "tolerance_finerLevel_ohm": "1.2232828931101750677",
+    "tolerance_fixedGuardU161_ohm": "1.2271609343993965325",
+    "tolerance_used_ohm": "1.2232828931101750677",
+    "margin_ohm": "0.66163605724426226192"
+   },
+   "otherC8Gates": {
+    "P1": "PASS",
+    "P3": "PASS",
+    "P4": "PASS",
+    "P5": "PASS",
+    "P6": "PASS",
+    "P7": "PASS",
+    "P8": "PASS",
+    "P9": "PASS"
+   },
+   "analysisAgrees": true
+  },
+  {
+   "gate": "C8-P2",
+   "step": "321->641",
+   "status": "PASS",
+   "statusWithFinerLevelCapOnly": "PASS",
+   "capSetBy": "finer level",
+   "sommerwire": {
+    "X_coarser_ohm": "-41.071646835865912806",
+    "X_finer_ohm": "-40.797281181054586341",
+    "absStep_ohm": "0.27436565481132646482",
+    "stepMargin_ohm": "0.33587381404680139332",
+    "rawCoarser": {
+     "file": "runs/run1/sw/pec-U321.json",
+     "jsonPointer": "/cases/pec/U321/feed/Z/1",
+     "sha256": "22d9b10273530585de64a102947b0888e19d0fc69480755556edc44e392dcf5e"
+    },
+    "rawFiner": {
+     "file": "runs/run1/sw/pec-U641.json",
+     "jsonPointer": "/cases/pec/U641/feed/Z/1",
+     "sha256": "25713fa3b128cf97845bd853f4b3d276387f93f63a7cf764c8ed29a5b8991afb"
+    }
+   },
+   "nec": {
+    "X_coarser_ohm": "-4.0510E+01",
+    "X_finer_ohm": "-4.0416E+01",
+    "absStep_ohm": "0.094",
+    "stepMargin_ohm": "0.51623946885812785815",
+    "printHalfUnit_ohm": 0.0005,
+    "rawCoarser": {
+     "file": "runs/run1/nec/pec-U321.out",
+     "line": 394,
+     "field": "ANTENNA INPUT PARAMETERS, 8th value (imaginary impedance)",
+     "sha256": "c908e8fef57526d57c796b2d62fe7786c7dc774fcb55e7361f3404c9af411b18"
+    },
+    "rawFiner": {
+     "file": "runs/run1/nec/pec-U641.out",
+     "line": 714,
+     "field": "ANTENNA INPUT PARAMETERS, 8th value (imaginary impedance)",
+     "sha256": "874342276bb4ed0cfe2581fc38d2d586bdc53f021c318811fd89c9f985339e23"
+    }
+   },
+   "stepCap": {
+    "finerLevel_ohm": "0.61023946885812785815",
+    "fixedGuardU161_ohm": "0.61358046719969826627",
+    "used_ohm": "0.61023946885812785815"
+   },
+   "crossCode": {
+    "absDeltaX_ohm": "0.38128118105458634091",
+    "tolerance_finerLevel_ohm": "1.2204789377162557163",
+    "tolerance_fixedGuardU161_ohm": "1.2271609343993965325",
+    "tolerance_used_ohm": "1.2204789377162557163",
+    "margin_ohm": "0.83919775666166937539"
+   },
+   "otherC8Gates": {
+    "P1": "PASS",
+    "P3": "PASS",
+    "P4": "PASS",
+    "P5": "PASS",
+    "P6": "PASS",
+    "P7": "PASS",
+    "P8": "PASS",
+    "P9": "PASS"
+   },
+   "analysisAgrees": true
+  }
+ ],
+ "impedanceLadder": [
+  {
+   "code": "sommerwire",
+   "U_unknowns": 21,
+   "segments": 22,
+   "origin": "archive",
+   "R_ohm": 4.594871612040621,
+   "X_ohm": -44.122211768912244,
+   "I_feed_A_per_V": [
+    0.0023349319926264473,
+    0.02242116266637519
+   ],
+   "P_in_W": 0.0011674659963132237,
+   "pecClosure_Prad_over_Pin": 1.0001965162011233,
+   "symmetry_rel": 5.908101982381799e-06,
+   "raw": "historical/runs/run1/sw/sw.json"
+  },
+  {
+   "code": "sommerwire",
+   "U_unknowns": 41,
+   "segments": 42,
+   "origin": "archive",
+   "R_ohm": 4.622578403161359,
+   "X_ohm": -43.06012598675659,
+   "I_feed_A_per_V": [
+    0.0024646618014995125,
+    0.022958755575618703
+   ],
+   "P_in_W": 0.0012323309007497563,
+   "pecClosure_Prad_over_Pin": 0.9993274219486389,
+   "symmetry_rel": 3.0404498350732702e-06,
+   "raw": "historical/runs/run1/sw/sw.json"
+  },
+  {
+   "code": "sommerwire",
+   "U_unknowns": 81,
+   "segments": 82,
+   "origin": "archive",
+   "R_ohm": 4.632579333433905,
+   "X_ohm": -42.14130096594418,
+   "I_feed_A_per_V": [
+    0.0025774497090183027,
+    0.023446351609873677
+   ],
+   "P_in_W": 0.0012887248545091514,
+   "pecClosure_Prad_over_Pin": 0.9997998749773446,
+   "symmetry_rel": 2.6113047044120557e-06,
+   "raw": "historical/runs/run1/sw/sw.json"
+  },
+  {
+   "code": "sommerwire",
+   "U_unknowns": 161,
+   "segments": 162,
+   "origin": "archive",
+   "R_ohm": 4.638863833779258,
+   "X_ohm": -41.492512411564256,
+   "I_feed_A_per_V": [
+    0.002661199612111711,
+    0.02380321171126868
+   ],
+   "P_in_W": 0.0013305998060558555,
+   "pecClosure_Prad_over_Pin": 0.9998846073623082,
+   "symmetry_rel": 3.3278783863155135e-06,
+   "raw": "historical/runs/run1/sw/sw.json"
+  },
+  {
+   "code": "nec2c",
+   "U_unknowns": 21,
+   "segments": 21,
+   "origin": "archive",
+   "R_ohm": 4.6659,
+   "X_ohm": -41.597,
+   "I_feed_A_per_V": [
+    0.002663,
+    0.023741
+   ],
+   "P_in_W": 0.0013315,
+   "pecClosure_Prad_over_Pin": 0.9990595054258059,
+   "symmetry_rel": 0,
+   "raw": "historical/runs/run1/nec/pec-U021.out"
+  },
+  {
+   "code": "nec2c",
+   "U_unknowns": 41,
+   "segments": 41,
+   "origin": "archive",
+   "R_ohm": 4.6579,
+   "X_ohm": -41.117,
+   "I_feed_A_per_V": [
+    0.0027202,
+    0.024012
+   ],
+   "P_in_W": 0.0013601,
+   "pecClosure_Prad_over_Pin": 0.9996650199300419,
+   "symmetry_rel": 0,
+   "raw": "historical/runs/run1/nec/pec-U041.out"
+  },
+  {
+   "code": "nec2c",
+   "U_unknowns": 81,
+   "segments": 81,
+   "origin": "archive",
+   "R_ohm": 4.6539,
+   "X_ohm": -40.829,
+   "I_feed_A_per_V": [
+    0.002756,
+    0.024178
+   ],
+   "P_in_W": 0.001378,
+   "pecClosure_Prad_over_Pin": 0.9998316037654603,
+   "symmetry_rel": 0,
+   "raw": "historical/runs/run1/nec/pec-U081.out"
+  },
+  {
+   "code": "nec2c",
+   "U_unknowns": 161,
+   "segments": 161,
+   "origin": "archive",
+   "R_ohm": 4.6518,
+   "X_ohm": -40.64,
+   "I_feed_A_per_V": [
+    0.0027801,
+    0.024288
+   ],
+   "P_in_W": 0.00139,
+   "pecClosure_Prad_over_Pin": 0.9999168079316534,
+   "symmetry_rel": 0,
+   "raw": "historical/runs/run1/nec/pec-U161.out"
+  },
+  {
+   "code": "sommerwire",
+   "U_unknowns": 321,
+   "segments": 322,
+   "origin": "runs/run1",
+   "R_ohm": 4.642598966413194,
+   "X_ohm": -41.07164683586591,
+   "I_feed_A_per_V": [
+    0.002717458936634265,
+    0.024040524401063856
+   ],
+   "P_in_W": 0.0013587294683171324,
+   "pecClosure_Prad_over_Pin": 0.9998975704945828,
+   "symmetry_rel": 2.5868658206902707e-06,
+   "raw": "runs/run1/sw/pec-U321.json"
+  },
+  {
+   "code": "sommerwire",
+   "U_unknowns": 641,
+   "segments": 642,
+   "origin": "runs/run1",
+   "R_ohm": 4.644804656562654,
+   "X_ohm": -40.797281181054586,
+   "I_feed_A_per_V": [
+    0.0027549381367762585,
+    0.024197785291932557
+   ],
+   "P_in_W": 0.0013774690683881292,
+   "pecClosure_Prad_over_Pin": 0.9998996504271929,
+   "symmetry_rel": 2.628967554474931e-06,
+   "raw": "runs/run1/sw/pec-U641.json"
+  },
+  {
+   "code": "nec2c",
+   "U_unknowns": 321,
+   "segments": 321,
+   "origin": "runs/run1",
+   "R_ohm": 4.6508,
+   "X_ohm": -40.51,
+   "I_feed_A_per_V": [
+    0.0027972,
+    0.024364
+   ],
+   "P_in_W": 0.0013986,
+   "pecClosure_Prad_over_Pin": 0.9998846869710137,
+   "symmetry_rel": 0,
+   "raw": "runs/run1/nec/pec-U321.out"
+  },
+  {
+   "code": "nec2c",
+   "U_unknowns": 641,
+   "segments": 641,
+   "origin": "runs/run1",
+   "R_ohm": 4.6501,
+   "X_ohm": -40.416,
+   "I_feed_A_per_V": [
+    0.0028096,
+    0.024419
+   ],
+   "P_in_W": 0.0014048,
+   "pecClosure_Prad_over_Pin": 0.9998908557574215,
+   "symmetry_rel": 0,
+   "raw": "runs/run1/nec/pec-U641.out"
+  }
+ ]
+}

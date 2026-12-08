@@ -1,0 +1,344 @@
+{
+ "lane": "sw-pec-refinement",
+ "specVersion": "pec-ref-1",
+ "purpose": "Perfect-ground control C8 of sw-soil-reference at finer meshes. The blocks named in derivedFrom are copied unchanged from the archived fixture; physics.soil is carried along and not used.",
+ "derivedFrom": {
+  "file": "historical/fixture.json",
+  "sha256": "7153ba8563b9a58aee695a1163ffc45f38c6d4152228002444d0f685807e8687",
+  "verbatimBlocks": [
+   "physics",
+   "levelSemantics",
+   "constants",
+   "grid",
+   "observation",
+   "currentStationsM",
+   "currentInterpolation",
+   "thresholds",
+   "determinism"
+  ]
+ },
+ "physics": {
+  "frequencyMHz": 14.175,
+  "wire": {
+   "from": [
+    -5.0,
+    0.0,
+    1.0
+   ],
+   "to": [
+    5.0,
+    0.0,
+    1.0
+   ],
+   "radiusM": 0.001,
+   "conductor": "perfect (no ohmic loss; Sommerwire material 0, no NEC LD card)"
+  },
+  "groundPlaneZ": 0.0,
+  "soil": {
+   "epsr": 13.0,
+   "sigmaSPerM": 0.005,
+   "model": "homogeneous lossy half-space z < 0"
+  },
+  "source": {
+   "volts": [
+    1.0,
+    0.0
+   ],
+   "location": "wire centre x = 0 (source plane x = 0 at every level)"
+  }
+ },
+ "levelSemantics": "Level U = number of current unknowns on the dipole. NEC: U segments (U odd), source on segment (U+1)/2, EX 0 applied-field voltage source centred on x = 0. Sommerwire: U+1 uniform segments (even), source 'w1c' = the centre node x = 0 (delta gap between the two half segments meeting there), U interior-node pulse unknowns. Both refinements roughly halve the sampling interval per level.",
+ "constants": {
+  "sommerwire": {
+   "c_m_per_us": 299.792458,
+   "eta_ohm": 376.730313668,
+   "imEpsFactor": 60,
+   "refs": [
+    "engine.js:298-299",
+    "engine.js:1022",
+    "engine.js:1339"
+   ]
+  },
+  "nec2c": {
+   "c_m_per_us": 299.8,
+   "eta_ohm": 376.73,
+   "imEpsFactor": 59.96,
+   "pi": 3.141592654,
+   "refs": [
+    "nec2c.h:32",
+    "nec2c.h:41-42",
+    "main.c:1115",
+    "somnec.c:43",
+    "radiation.c:602",
+    "radiation.c:671"
+   ]
+  }
+ },
+ "grid": {
+  "thetaStepDeg": 1,
+  "phiStepDeg": 5,
+  "phiCount": 72,
+  "hemisphereThetaMaxDeg": 90,
+  "sphereThetaMaxDeg": 180,
+  "quadrature": "P = sum_i sum_j w_i U(theta_i, phi_j) sin(theta_i) dtheta dphi; w_i = 1/2 at both theta end points else 1; phi_j = 0, 5, ..., 355 deg (periodic rectangle rule); U = |rE|^2 / (2 eta) with each code's own eta",
+  "quadratureCheck": "the same sum on every second theta sample (2 deg); (P_1 - P_2)/3 is reported as the quadrature error estimate"
+ },
+ "observation": [
+  {
+   "id": "B05",
+   "cut": "broadside",
+   "thetaDeg": 85,
+   "phiDeg": 90,
+   "elDeg": 5,
+   "class": "L"
+  },
+  {
+   "id": "B10",
+   "cut": "broadside",
+   "thetaDeg": 80,
+   "phiDeg": 90,
+   "elDeg": 10,
+   "class": "L"
+  },
+  {
+   "id": "B15",
+   "cut": "broadside",
+   "thetaDeg": 75,
+   "phiDeg": 90,
+   "elDeg": 15,
+   "class": "L"
+  },
+  {
+   "id": "B20",
+   "cut": "broadside",
+   "thetaDeg": 70,
+   "phiDeg": 90,
+   "elDeg": 20,
+   "class": "L"
+  },
+  {
+   "id": "B30",
+   "cut": "broadside",
+   "thetaDeg": 60,
+   "phiDeg": 90,
+   "elDeg": 30,
+   "class": "G"
+  },
+  {
+   "id": "B45",
+   "cut": "broadside",
+   "thetaDeg": 45,
+   "phiDeg": 90,
+   "elDeg": 45,
+   "class": "G"
+  },
+  {
+   "id": "B60",
+   "cut": "broadside",
+   "thetaDeg": 30,
+   "phiDeg": 90,
+   "elDeg": 60,
+   "class": "G"
+  },
+  {
+   "id": "B75",
+   "cut": "broadside",
+   "thetaDeg": 15,
+   "phiDeg": 90,
+   "elDeg": 75,
+   "class": "G"
+  },
+  {
+   "id": "B90",
+   "cut": "broadside",
+   "thetaDeg": 0,
+   "phiDeg": 90,
+   "elDeg": 90,
+   "class": "G"
+  },
+  {
+   "id": "A05",
+   "cut": "axial",
+   "thetaDeg": 85,
+   "phiDeg": 0,
+   "elDeg": 5,
+   "class": "L"
+  },
+  {
+   "id": "A10",
+   "cut": "axial",
+   "thetaDeg": 80,
+   "phiDeg": 0,
+   "elDeg": 10,
+   "class": "L"
+  },
+  {
+   "id": "A15",
+   "cut": "axial",
+   "thetaDeg": 75,
+   "phiDeg": 0,
+   "elDeg": 15,
+   "class": "L"
+  },
+  {
+   "id": "A20",
+   "cut": "axial",
+   "thetaDeg": 70,
+   "phiDeg": 0,
+   "elDeg": 20,
+   "class": "L"
+  },
+  {
+   "id": "A30",
+   "cut": "axial",
+   "thetaDeg": 60,
+   "phiDeg": 0,
+   "elDeg": 30,
+   "class": "G"
+  },
+  {
+   "id": "A45",
+   "cut": "axial",
+   "thetaDeg": 45,
+   "phiDeg": 0,
+   "elDeg": 45,
+   "class": "G"
+  },
+  {
+   "id": "A60",
+   "cut": "axial",
+   "thetaDeg": 30,
+   "phiDeg": 0,
+   "elDeg": 60,
+   "class": "G"
+  },
+  {
+   "id": "A75",
+   "cut": "axial",
+   "thetaDeg": 15,
+   "phiDeg": 0,
+   "elDeg": 75,
+   "class": "G"
+  },
+  {
+   "id": "O10",
+   "cut": "oblique",
+   "thetaDeg": 80,
+   "phiDeg": 45,
+   "elDeg": 10,
+   "class": "L"
+  },
+  {
+   "id": "O30",
+   "cut": "oblique",
+   "thetaDeg": 60,
+   "phiDeg": 45,
+   "elDeg": 30,
+   "class": "G"
+  },
+  {
+   "id": "O60",
+   "cut": "oblique",
+   "thetaDeg": 30,
+   "phiDeg": 45,
+   "elDeg": 60,
+   "class": "G"
+  }
+ ],
+ "currentStationsM": [
+  0.625,
+  1.25,
+  1.875,
+  2.5,
+  3.125,
+  3.75,
+  4.375
+ ],
+ "currentInterpolation": "complex current, 4-point Lagrange in x through each code's own samples (NEC segment centres, Sommerwire interior nodes) plus I = 0 at both wire ends",
+ "thresholds": {
+  "zComponentFracOfAbsZref": 0.03,
+  "deltaZComponentFracOfAbsDeltaZref": 0.05,
+  "currentNormMaxAbs": 0.03,
+  "gainDb": {
+   "G": 0.25,
+   "L": 0.5
+  },
+  "fieldDb": {
+   "G": 0.35,
+   "L": 0.6
+  },
+  "skyFractionRel": 0.05,
+  "closureAbs": 0.01,
+  "convergenceFracOfThreshold": 0.5,
+  "conventionFracOfThreshold": 0.1,
+  "necPrintGainDb": 0.006,
+  "productPathRel": 1e-12,
+  "symmetryRelNec": 0.0002,
+  "symmetryRelSw": 0.0001
+ },
+ "determinism": {
+  "necExcludeLineRegex": [
+   "^\\s*FILL:\\s+-?\\d+ msec\\s+FACTOR:\\s+-?\\d+ msec\\s*$",
+   "^\\s*TOTAL RUN TIME:\\s+-?\\d+ msec\\s*$"
+  ],
+  "why": "nec2c prints process CPU time in these two lines (main.c:936, main.c:1201-1203); nothing else may differ between reruns"
+ },
+ "cases": [
+  {
+   "id": "pec",
+   "kind": "pec",
+   "codes": [
+    "sw",
+    "nec"
+   ],
+   "levels": [
+    321,
+    641
+   ],
+   "role": "primary: 10 m dipole 1 m above perfect ground"
+  },
+  {
+   "id": "fs",
+   "kind": "freeSpace",
+   "codes": [
+    "sw",
+    "nec"
+   ],
+   "levels": [
+    321,
+    641
+   ],
+   "role": "input of C8-P3/P4 only (change against own free space), no free-space verdict"
+  }
+ ],
+ "successor": {
+  "variant": "target",
+  "archivedLevels": [
+   21,
+   41,
+   81,
+   161
+  ],
+  "archivedPair": [
+   81,
+   161
+  ],
+  "baseLevel": 161,
+  "newLevels": [
+   321,
+   641
+  ],
+  "steps": [
+   [
+    161,
+    321
+   ],
+   [
+    321,
+    641
+   ]
+  ],
+  "primaryGate": "C8-P2 at every step",
+  "fixedGuardFrom": "archived NEC pec output at the base level, printed Z"
+ }
+}
