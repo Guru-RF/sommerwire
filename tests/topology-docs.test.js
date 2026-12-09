@@ -34,9 +34,9 @@ test('wherever share.js is listed as a runtime file, topology.js is listed too: 
   // every file the loader names exists in the repository root
   const files = /const FILES = \[([^\]]+)\]/.exec(read('mcp/src/app.js'))[1].split(',').map(s => s.trim().replace(/'/g, ''));
   for (const f of files) assert.ok(fs.existsSync(path.join(ROOT, f)), f);
-  // the hosted limits and the tool list are as they were
+  // Check the existing hosted limits and the exact tool list for this checkout.
   assert.match(read('mcp/src/http-budget.js'), /requests: 8,\s+bodyMs: 5000,\s+exchangeMs: 25000,\s+solveMs: 15000,\s+workerHeapMb: 192,\s+solveBurst: 4,\s+solveRefillMs: 5000,\s+solveSegments: 1200,\s+solveWork: 2_000_000_000,\s+validateSegments: 32000,\s+validateTotalSegments: 100000/);
-  assert.deepEqual([...read('mcp/src/tools.js').matchAll(/server\.registerTool\('([a-z_]+)'/g)].map(m => m[1]), ['validate_model', 'solve', 'share_link', 'export_maa']);
+  assert.deepEqual([...read('mcp/src/tools.js').matchAll(/server\.registerTool\('([a-z_]+)'/g)].map(m => m[1]), ['validate_model', 'solve', 'share_link', 'export_maa', 'export_touchstone_band']);
 });
 
 test('README: the feature, the section with the two reproductions, the opt-in, the built-in decision and the SWTopology API', () => {

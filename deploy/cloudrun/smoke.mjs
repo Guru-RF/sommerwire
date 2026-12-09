@@ -7,7 +7,7 @@ import { Readable } from 'node:stream';
 import { parseArgs } from 'node:util';
 
 const DOMAIN = 'mcp.sommerwire.app';
-const TOOLS = ['export_maa', 'share_link', 'solve', 'validate_model'];
+const TOOLS = ['export_maa', 'export_touchstone_band', 'share_link', 'solve', 'validate_model'];
 const ping = JSON.stringify({ jsonrpc: '2.0', method: 'ping', id: 1 });
 const protocolHeaders = { accept: 'application/json, text/event-stream', 'content-type': 'application/json' };
 

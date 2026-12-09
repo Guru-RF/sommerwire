@@ -29,11 +29,11 @@ let S;
 test.before(async () => { S = await connect(); });
 test.after(async () => { await S.close(); });
 
-test('built-in: VertX D follows VertX C, every tool takes it by name, and the default is still the EFOC29 flat top', async () => {
+test('built-in: VertX D follows VertX C, every model tool takes it by name, and the default is still the EFOC29 flat top', async () => {
   assert.equal(EXAMPLE_NAMES.indexOf(NAME), EXAMPLE_NAMES.indexOf(C) + 1, 'D right after C');
   assert.equal(DEFAULT_EXAMPLE_NAME, 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, flat top');
   const { tools } = await S.client.listTools();
-  for (const t of tools) assert.ok(t.inputSchema.properties.example.enum.includes(NAME), t.name);
+  for (const t of tools.filter(t => t.name !== 'export_touchstone_band')) assert.ok(t.inputSchema.properties.example.enum.includes(NAME), t.name);
 });
 
 test('parity: by name and by its link, the same model, frequency, view, estimate and solver input', async () => {

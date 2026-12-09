@@ -26,9 +26,9 @@ const line = (loads, extra) => Object.assign({ name: 'Terminated line', freq: 7.
 const measured = (zf = TABLE, extra) => Object.assign({ pos: 'w4c', type: 3, zf }, extra);
 const refused = async (tool, args, re) => { const r = await call(S.client, tool, args); assert.equal(r.isError, true, tool + ' should refuse'); assert.match(r.data.error, re); return r; };
 
-test('the tool list is still the four tools, and the model schema describes the measured load', async () => {
+test('the tool list includes the reference export, and the model schema describes the measured load', async () => {
   const { tools } = await S.client.listTools();
-  assert.deepEqual(tools.map(t => t.name).sort(), ['export_maa', 'share_link', 'solve', 'validate_model']);
+  assert.deepEqual(tools.map(t => t.name).sort(), ['export_maa', 'export_touchstone_band', 'share_link', 'solve', 'validate_model']);
   const load = tools.find(t => t.name === 'solve').inputSchema.properties.model.properties.loads.items;
   // [system lane] plus the five fields of a ferrite choke, load type 4 (test/system-chain.test.js); type 3 stays the table
   assert.deepEqual(Object.keys(load.properties).sort(), ['C', 'Cp', 'Cs', 'L', 'N', 'Q', 'Qc', 'R', 'X', 'core', 'mix', 'plane', 'pos', 'stack', 'type', 'zf']);
@@ -171,7 +171,7 @@ test('hosted: measured loads solve as over stdio, a refused band says why, and t
   // the limits this lane must not move
   assert.deepEqual(HTTP_BUDGET, { requests: 8, bodyMs: 5000, exchangeMs: 25000, solveMs: 15000, workerHeapMb: 192, solveBurst: 4, solveRefillMs: 5000, solveSegments: 1200, solveWork: 2_000_000_000, validateSegments: 32000, validateTotalSegments: 100000 });
   const h = await hosted(t);
-  assert.deepEqual((await h.client.listTools()).tools.map(x => x.name).sort(), ['export_maa', 'share_link', 'solve', 'validate_model']);
+  assert.deepEqual((await h.client.listTools()).tools.map(x => x.name).sort(), ['export_maa', 'export_touchstone_band', 'share_link', 'solve', 'validate_model']);
   const banded = line([measured()], { bands: [7.1, 50.15] });
   const a = await call(h.client, 'solve', { model: banded }), b = await call(S.client, 'solve', { model: banded });
   assert.equal(a.isError, false, JSON.stringify(a.data).slice(0, 300));

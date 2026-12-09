@@ -425,11 +425,26 @@ nothing from it (no `postMessage`), and changes no security setting of either pa
 show, in a Web Worker, as the app does. The site sets no `X-Frame-Options` or `frame-ancestors` rule; a host page
 with its own Content Security Policy must allow `https://sommerwire.app` in `frame-src`.
 
+## Local 20 m Touchstone preview
+
+In **Calculate**, open **20 m Touchstone reference pairs** to choose a physical spacing of 1, 1.5, 1.75 or 2 m. Each spacing identifies a previously solved pair of ideal 10 m parallel dipoles in free space. The ZIP contains the original Touchstone network and its matching JSON sidecar. The 36 simulated frequencies span 14.000–14.350 MHz at 10 kHz intervals, referenced to 50 Ω at the two centre gaps.
+
+To try the allowlisted Pages artifact from this checkout, choose a new output directory and run the following from the repository root. Open `http://127.0.0.1:8000/` and select Calculate.
+
+```bash
+validation/touchstone-band/build-preview.sh /tmp/sommerwire-20m-preview
+python3 -m http.server 8000 --bind 127.0.0.1 --directory /tmp/sommerwire-20m-preview/site
+```
+
+The eight files come from the frozen two-port band experiment at base commit `24889655981b72931a61b065402b0bb7c26d42e6`. Each sidecar records the 80-segment wire mesh, positive gap terminals, complex S and Y matrices and the SHA-256 of its network file. Both interfaces verify the two file digests from the bundled catalog before returning the pair.
+
+The local MCP candidate provides the same reference pairs through `export_touchstone_band`. [Local MCP invocation](mcp/README.md#local-20-m-touchstone-reference-export)
+
 ## MCP server
 
 `mcp/` holds a read-only [Model Context Protocol](https://modelcontextprotocol.io) server, so an MCP client such as
 Claude Code, Claude or OpenAI Codex can use Sommerwire as a tool. It uses the same engine and model code as the page
-and offers four tools: `validate_model`, `solve`, `share_link` (a `https://sommerwire.app/#sw=…` link) and
+and offers four model tools: `validate_model`, `solve`, `share_link` (a `https://sommerwire.app/#sw=…` link) and
 `export_maa` (the `.maa` text, with what the format loses). The tools write no files and fetch no URLs, and `solve`
 labels its figures as simulation, not measurement, with the model's assumptions, every solver warning and, per
 result, where the accepted power goes (`power`). The app

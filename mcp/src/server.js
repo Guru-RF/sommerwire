@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 /* Sommerwire MCP — Copyright (c) 2026 ON6URE Joeri Van Dooren (RF.Guru). It runs the Sommerwire app, Copyright (c) 2026 ON9PK Koen Van den Heuvel. MIT License (see the repository LICENSE). */
-/* Sommerwire MCP server: local, stdio, read-only. Four tools: validate_model, solve,
- * share_link and export_maa. No network, no files written, no paths or commands taken from a client.
+/* Sommerwire MCP server: local, stdio, read-only. Model tools and a bounded Touchstone reference export. No network, no files written, no paths or commands taken from a client.
  * Run:  node mcp/src/server.js   (an MCP client starts it; it speaks JSON-RPC on stdin/stdout, logs on stderr). */
 import { Transform } from 'node:stream';
 import { StdioServerTransport } from '@modelcontextprotocol/server/stdio';

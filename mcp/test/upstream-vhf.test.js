@@ -29,7 +29,7 @@ test('built-ins: the five follow every older example, each tool takes their name
   assert.equal(EXAMPLE_NAMES.indexOf('RF.Guru VertX D, 20–10 m'), EXAMPLE_NAMES.length - 7, 'VertX D right before them');
   assert.equal(DEFAULT_EXAMPLE_NAME, 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, flat top');
   const { tools } = await S.client.listTools();
-  for (const t of tools) for (const [name] of VHF) assert.ok(t.inputSchema.properties.example.enum.includes(name), t.name + ': ' + name);
+  for (const t of tools.filter(t => t.name !== 'export_touchstone_band')) for (const [name] of VHF) assert.ok(t.inputSchema.properties.example.enum.includes(name), t.name + ': ' + name);
 });
 
 test('stdio solve (simulation): each at its design frequency gives the app\'s figures, without warnings', async () => {

@@ -65,7 +65,7 @@ test('independent clients, replica switch, and real four-tool parity with stdio'
   const local = await connect();
   t.after(() => local.close());
   const tools = await first.listTools(), localTools = await local.client.listTools();
-  assert.equal(tools.tools.length, 4);
+  assert.equal(tools.tools.length, 5);
   for (const tool of tools.tools) {
     const localTool = localTools.tools.find(candidate => candidate.name === tool.name);
     if (tool.name === 'share_link') {
@@ -74,7 +74,7 @@ test('independent clients, replica switch, and real four-tool parity with stdio'
     }
     assert.deepEqual({ ...tool, description: localTool.description }, localTool);
   }
-  assert.deepEqual((await second.listTools()).tools.map(tool => tool.name).sort(), ['export_maa', 'share_link', 'solve', 'validate_model']);
+  assert.deepEqual((await second.listTools()).tools.map(tool => tool.name).sort(), ['export_maa', 'export_touchstone_band', 'share_link', 'solve', 'validate_model']);
   const model = dipole({ name: 'Private test model', comment: 'Private test comment' });
   for (const name of ['validate_model', 'share_link', 'export_maa']) {
     const localResult = await call(local.client, name, { model });
@@ -157,7 +157,7 @@ test('public-native enforces canonical authority, hides public healthz, throttle
     for await (const c of res) chunks.push(c);
     return new Response(res.statusCode === 204 ? null : Buffer.concat(chunks), { status: res.statusCode, headers: res.headers });
   });
-  assert.deepEqual((await client.listTools()).tools.map(tool => tool.name).sort(), ['export_maa', 'share_link', 'solve', 'validate_model']);
+  assert.deepEqual((await client.listTools()).tools.map(tool => tool.name).sort(), ['export_maa', 'export_touchstone_band', 'share_link', 'solve', 'validate_model']);
   const solved = await call(client, 'solve', { model: dipole(), include_bands: false });
   assert.equal(solved.isError, false);
   assert.equal(solved.data.results[0].f, 14.15);

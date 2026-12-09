@@ -4,6 +4,8 @@ import * as z from 'zod';
 import { McpServer } from '@modelcontextprotocol/server';
 import { BUDGET, InputError, SourceShape, FreqArg, POLS, SIMULATION_NOTICE, resolveSource, prepare, meshCheck, geometry, topology,
   assumptions, flags, shareLink, exportMaa, jsonSafe, MAX_UNKNOWNS, refusal, requireCovered } from './core.js';
+import { cases as touchstoneCases } from '../../touchstone/catalog.mjs';
+import { exportTouchstone } from './touchstone.js';
 import { solveInWorker } from './solver.js';
 
 export const VERSION = createRequire(import.meta.url)('../package.json').version;
@@ -117,6 +119,22 @@ export function createToolServer(hosted) {
     const r = await resolveSource(args);
     return ok(Object.assign({ ok: true, source: r.source }, exportMaa(r)));
   }));
+
+  server.registerTool('export_touchstone_band', {
+    title: 'Export a qualified 20 m Touchstone reference pair',
+    description: 'Return the previously solved reference .s2p and JSON sidecar as UTF-8 text with SHA-256 digests. Select one of four ideal parallel 10 m dipole pairs of 1 mm wire radius in lossless free space. Each pair has 36 solved rows at 14.000–14.350 MHz on a 10 kHz grid. Ports 1 and 2 have positive terminals toward +x and 50 Ω real reference impedance at their centre gaps.',
+    inputSchema: z.strictObject({
+      separation_m: z.literal(touchstoneCases.map(entry => entry.separation_m)).describe('Spacing between the two dipoles, in metres. Each choice selects a distinct reference model.')
+    }),
+    annotations: READ_ONLY
+  }, async (args, ctx) => {
+    try {
+      const result = ok(await exportTouchstone(args, hosted?.signal ?? ctx?.mcpReq?.signal));
+      // Leave space for the transport envelope inside the existing 1 MiB message budget.
+      if (Buffer.byteLength(JSON.stringify(result)) <= 128 * 1024) return result;
+    } catch { /* Use the same fixed refusal on both transports. */ }
+    return refused('The qualified reference pair is unavailable.');
+  });
 
   return server;
 }

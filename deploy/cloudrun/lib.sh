@@ -44,7 +44,12 @@ sw_bundle() {
   local root=$1 file
   local files=(Dockerfile .dockerignore LICENSE
     index.html engine.js structgen.js hexgen.js efhwgen.js share.js topology.js mcp/package.json mcp/package-lock.json
-    mcp/src/{app,core,http,http-budget,http-server,server,solve-worker,solver,tools}.js)
+    mcp/src/{app,core,http,http-budget,http-server,server,solve-worker,solver,tools,touchstone}.js
+    touchstone/catalog.mjs
+    touchstone/1m/antenna.s2p touchstone/1m/antenna.json
+    touchstone/1p5m/antenna.s2p touchstone/1p5m/antenna.json
+    touchstone/holdout-1p75m/antenna.s2p touchstone/holdout-1p75m/antenna.json
+    touchstone/2m/antenna.s2p touchstone/2m/antenna.json)
   for file in "${files[@]}"; do
     [[ -f "$root/$file" && ! -L "$root/$file" ]] || sw_die "Missing or symlinked runtime file: $file"
   done

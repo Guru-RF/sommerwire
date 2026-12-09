@@ -16,7 +16,7 @@ model code as the browser app, so its figures are the figures the page shows.
 
 ## Tools
 
-Every tool takes **exactly one model source**:
+Each of the four model tools takes **exactly one model source**:
 
 | argument | what it is |
 |---|---|
@@ -66,6 +66,18 @@ tell the client: for each model it actually recommends, call `share_link` and pu
 the final answer; never write, guess or edit a link itself; and if `share_link` fails for a model, say so with the
 error instead of giving a link. Clients that show server instructions to the model pass this on; it is guidance to the
 client, not something the server can enforce.
+
+### Local 20 m Touchstone reference export
+
+In this local candidate, start the stdio server with `node mcp/src/server.js` from the repository root using the locked dependencies. Connect an MCP client to that command, initialize, then send the following `tools/call` parameters.
+
+```json
+{"name":"export_touchstone_band","arguments":{"separation_m":1.75}}
+```
+
+The sole argument is a JSON number from the set 1, 1.5, 1.75 and 2. It selects a previously solved and qualified pair of ideal parallel dipoles in free space. Each 10 m wire has a 1 mm radius. The two positive terminals face +x at their centre gaps. Each network has 36 simulated frequencies from 14.000 to 14.350 MHz, spaced by 10 kHz with 50 Ω real reference impedance at both ports.
+
+The response identifies the model family and spacing and sets `kind` to `qualified_reference_export`. Its `structuredContent.files` array contains `antenna.s2p` followed by `antenna.json`. UTF-8 encode each member’s `text` to recover the exact file bytes and check its `bytes` and `sha256`. The sidecar preserves the original port order, raw S and Y, simulation conventions and warning policy. The four reference cases have empty reciprocity warning lists.
 
 ### What a result means
 

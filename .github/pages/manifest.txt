@@ -200,6 +200,17 @@ tests/vertx-d.test.js
 tests/vertx.test.js
 tools/make_logo.py
 topology.js
+touchstone/1m/antenna.json
+touchstone/1m/antenna.s2p
+touchstone/1p5m/antenna.json
+touchstone/1p5m/antenna.s2p
+touchstone/2m/antenna.json
+touchstone/2m/antenna.s2p
+touchstone/catalog.mjs
+touchstone/holdout-1p75m/antenna.json
+touchstone/holdout-1p75m/antenna.s2p
+touchstone/index.html
+touchstone/preview.js
 validation/buried-wires.test.js
 validation/convergence/README.md
 validation/convergence/results.json

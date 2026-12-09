@@ -10,6 +10,7 @@
 //    not a tool and no code of it is on the server.
 // 5. Runtime files: what the loader reads is what the Dockerfile copies, .dockerignore lets through and the deploy
 //    check lists, and a tree of only those files serves the same answers as this checkout.
+import { cases as touchstoneCases } from '../../touchstone/catalog.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -169,8 +170,8 @@ test('hosted: the mixed model gives the stdio results, inside the bounds and wit
     validateSegments: 32000, validateTotalSegments: 100000 });
   assert.deepEqual([BUDGET.frequencies, BUDGET.unknowns, BUDGET.messageBytes], [17, 2500, 1024 * 1024]);
   const client = await hosted(t), names = x => x.tools.map(tool => tool.name).sort();
-  assert.deepEqual(names(await client.listTools()), ['export_maa', 'share_link', 'solve', 'validate_model']);
-  assert.deepEqual(names(await S.client.listTools()), ['export_maa', 'share_link', 'solve', 'validate_model']);
+  assert.deepEqual(names(await client.listTools()), ['export_maa', 'export_touchstone_band', 'share_link', 'solve', 'validate_model']);
+  assert.deepEqual(names(await S.client.listTools()), ['export_maa', 'export_touchstone_band', 'share_link', 'solve', 'validate_model']);
   assert.deepEqual(Object.keys((await S.client.listTools()).tools.find(x => x.name === 'solve').inputSchema.properties), ['model', 'share_link', 'maa', 'example', 'frequency', 'include_bands', 'include_branch_currents']);
   for (const [tool, args] of [['validate_model', { model: MIXED() }], ['solve', { model: MIXED() }], ['share_link', { model: MIXED() }], ['export_maa', { model: MIXED() }]]) {
     const a = await call(client, tool, args), b = await call(S.client, tool, args);
@@ -205,8 +206,14 @@ test('runtime files: the loader, the Dockerfile, .dockerignore and the deploy ch
   const { loader, copy, ignore, bundle } = runtimeFiles(), sorted = a => a.slice().sort();
   const page = ['index.html'].concat(loader);
   assert.deepEqual(sorted(copy), sorted(page), 'the Dockerfile copies what the loader reads');
-  assert.deepEqual(sorted(ignore.filter(x => !x.includes('/') && !['LICENSE', 'mcp'].includes(x))), sorted(page), '.dockerignore lets through what the loader reads');
+  assert.deepEqual(sorted(ignore.filter(x => !x.includes('/') && !['LICENSE', 'mcp', 'touchstone'].includes(x))), sorted(page), '.dockerignore lets through what the loader reads');
   assert.deepEqual(sorted(bundle.filter(x => !x.includes('/') && !['Dockerfile', '.dockerignore', 'LICENSE'].includes(x))), sorted(page), 'the deploy check lists what the loader reads');
+  const catalog = ['touchstone/catalog.mjs', ...touchstoneCases.flatMap(entry =>
+    entry.files.map(file => 'touchstone/' + entry.directory + '/' + file.name))];
+  const directories = touchstoneCases.map(entry => 'touchstone/' + entry.directory);
+  assert.deepEqual(sorted(ignore.filter(x => x.startsWith('touchstone/'))), sorted(catalog.concat(directories)));
+  assert.deepEqual(sorted(bundle.filter(x => x.startsWith('touchstone/'))), sorted(catalog));
+  assert.match(read('Dockerfile'), /^COPY --chown=root:root touchstone \.\/touchstone$/m);
   const src = fs.readdirSync(path.join(MCP_DIR, 'src')).filter(f => f.endsWith('.js')).map(f => 'mcp/src/' + f);
   assert.deepEqual(sorted(ignore.filter(x => x.startsWith('mcp/src/'))), sorted(src), '.dockerignore lets through every server file');
   assert.deepEqual(sorted(bundle.filter(x => x.startsWith('mcp/src/'))), sorted(src), 'the deploy check lists every server file');
@@ -235,7 +242,7 @@ test('a tree of only the runtime files serves the mixed model exactly as this ch
   const client = new Client({ name: 'sommerwire-image-test', version: '0.0.0' });
   await client.connect(new StdioClientTransport({ command: process.execPath, args: [path.join(dir, 'mcp', 'src', 'server.js')], cwd: path.join(dir, 'mcp'), env: { PATH: process.env.PATH }, stderr: 'pipe' }));
   t.after(() => client.close());
-  const cases = [['validate_model', { model: MIXED() }], ['solve', { model: MIXED() }], ['solve', { model: LEGACY(), include_bands: false }], ['share_link', { model: MIXED() }], ['export_maa', { model: MIXED() }],
+  const cases = [['export_touchstone_band', { separation_m: 1.75 }], ['validate_model', { model: MIXED() }], ['solve', { model: MIXED() }], ['solve', { model: LEGACY(), include_bands: false }], ['share_link', { model: MIXED() }], ['export_maa', { model: MIXED() }],
     ['solve', { example: 'RF.Guru EFOC29 end-fed off-centre, 80–10 m, 4:1, flat top', include_bands: false }], ['solve', { model: MIXED(), frequency: 14.6 }]];
   for (const [tool, args] of cases) {
     const a = await call(client, tool, args), b = await call(S.client, tool, args);

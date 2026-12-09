@@ -747,6 +747,7 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
     <div class="card" id="convCard" hidden></div>
     <!-- FOUR-PORT STUDY (opt-in, local): fourport-ui.js fills this card for the bundled 40 m four-square; hidden in the presentation -->
     <div class="card" id="fourPortCard" hidden></div>
+    <template id="touchstoneEntry"><p class="hint"><a href="touchstone/index.html" target="_blank" rel="noopener">20 m Touchstone reference pairs (opens in a new tab)</a></p></template>
   </section>
 
   <!-- PATTERN -->
@@ -5880,6 +5881,10 @@ if (typeof SWFourPortUI !== 'undefined' && !isEmbed()) SWFourPortUI.mount({ card
 // one theme only: forget the theme choice an earlier version of this edition may have stored
 // (the presentation, ?embed=1, touches no storage at all: a frame on another site often may not)
 const EMBED = isEmbed();
+if (!EMBED) {
+  const entry = $('#touchstoneEntry');
+  entry.replaceWith(entry.content);
+}
 if (!EMBED) try { localStorage.removeItem('sw-skin'); } catch (e) { /* storage blocked */ }
 // the presentation views the model: rotate only, so a drag turns it and never moves a wire
 if (EMBED) setMode('rotate');

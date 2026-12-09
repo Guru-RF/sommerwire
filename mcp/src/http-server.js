@@ -11,7 +11,7 @@ import { createToolServer } from './tools.js';
 const HOSTED_HOST = 'mcp.sommerwire.app';
 const PUBLIC_MODES = new Set(['public-edge', 'public-native']);
 const METHODS = new Set(['initialize', 'notifications/initialized', 'notifications/cancelled', 'server/discover', 'ping', 'tools/list', 'tools/call']);
-const TOOLS = new Set(['validate_model', 'solve', 'share_link', 'export_maa']);
+const TOOLS = new Set(['validate_model', 'solve', 'share_link', 'export_maa', 'export_touchstone_band']);
 
 export function httpConfig(env = process.env) {
   const bind = env.SOMMERWIRE_MCP_BIND ?? '127.0.0.1';

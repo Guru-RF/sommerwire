@@ -26,6 +26,7 @@ COPY --chown=root:root index.html engine.js structgen.js hexgen.js efhwgen.js sh
 COPY --chown=root:root mcp/package.json mcp/package-lock.json ./mcp/
 COPY --chown=root:root --from=deps /app/mcp/node_modules ./mcp/node_modules
 COPY --chown=root:root mcp/src ./mcp/src
+COPY --chown=root:root touchstone ./touchstone
 
 RUN chmod -R a=rX /app
 
