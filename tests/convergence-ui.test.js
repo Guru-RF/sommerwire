@@ -5,6 +5,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { evidenceLink, evidenceFileExists } = require('./evidence-links');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
@@ -237,7 +238,7 @@ test('docs: Koen first; the solved mesh readouts named as a diagnostic in README
   const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
   const readme = read('README.md'), help = read('help.html');
   const PR = 'https://github.com/Guru-RF/sommerwire/pull/92';
-  const resolves = href => href === PR || (href.startsWith('help.html#') ? help.includes('id="' + href.slice('help.html#'.length) + '"') : fs.existsSync(path.join(ROOT, href)));
+  const resolves = href => href === PR || (href.startsWith('help.html#') ? help.includes('id="' + href.slice('help.html#'.length) + '"') : evidenceFileExists(href));
   // README: after the byline, which names Koen first, and before the upstream-sync release (newest first)
   const opening = readme.slice(0, readme.indexOf('## Features'));
   const at = opening.indexOf('Koen\'s solver gives the segment counts'), para = opening.slice(at, opening.indexOf('This edition now follows Koen\'s upstream changes'));
@@ -283,7 +284,7 @@ test('docs: Koen first; the solved mesh readouts named as a diagnostic in README
   assert.match(item, /^Added readouts of the mesh Koen’s solver actually solved, as a diagnostic, not a fix\./);
   assert.match(item, /Six bundled examples are therefore Unavailable where the\s+check said Converged: their transmission line ends at the centre of a wire/);
   const hrefs = [...item.matchAll(/href="([^"]+)"/g)].map(m => m[1]);
-  assert.deepEqual(hrefs, [PR, 'help.html#change-mesh-diagnostics', 'help.html#m-conv', 'tests/convergence-browser.test.js', 'tests/convergence-run.test.js']);
+  assert.deepEqual(hrefs, [PR, 'help.html#change-mesh-diagnostics', 'help.html#m-conv', evidenceLink('tests/convergence-browser.test.js'), evidenceLink('tests/convergence-run.test.js')]);
   for (const href of hrefs) assert.ok(resolves(href), 'footer link resolves: ' + href);
   assert.match(item, /href="https:\/\/github\.com\/Guru-RF\/sommerwire\/pull\/92" target="_blank" rel="noopener">Readouts PR #92<\/a>/);
   assert.doesNotMatch(item, /version \d/, 'no version');

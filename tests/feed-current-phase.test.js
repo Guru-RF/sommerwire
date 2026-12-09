@@ -6,6 +6,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { evidenceLink, evidenceFileExists } = require('./evidence-links');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
@@ -662,7 +663,7 @@ test('docs: Koen first; the current-phase release named in the README opening, J
   const api = loadPhaseCtx();
   const readme = read('README.md');
   const PR = 'https://github.com/Guru-RF/sommerwire/pull/94';
-  const resolves = href => href === PR || (href.startsWith('help.html#') ? help.includes('id="' + href.slice('help.html#'.length) + '"') : fs.existsSync(path.join(ROOT, href)));
+  const resolves = href => href === PR || (href.startsWith('help.html#') ? help.includes('id="' + href.slice('help.html#'.length) + '"') : evidenceFileExists(href));
   // the figures the docs give, from an actual solve of the bundled four-square, checked with independent arithmetic
   const { ex, num } = fourSquare(api);
   const res = MM.solve(num, ex.freq), a = api.analyzeSourcePhases(res, num, null);
@@ -688,7 +689,7 @@ test('docs: Koen first; the current-phase release named in the README opening, J
   assert.match(para, /modelled\s+antenna gap/); assert.doesNotMatch(para, /\bmeasured\b/i);
   assert.match(para.replace(/\s+/g, ' '), figures);
   const links = [...para.matchAll(/\]\(([^)]+)\)/g)].map(m => m[1]);
-  assert.deepEqual(links, [PR, 'help.html#change-current-phase', 'help.html#h-calc', 'tests/feed-current-phase.test.js', 'tests/feed-current-phase-browser.test.js']);
+  assert.deepEqual(links, [PR, 'help.html#change-current-phase', 'help.html#h-calc', evidenceLink('tests/feed-current-phase.test.js'), evidenceLink('tests/feed-current-phase-browser.test.js')]);
   for (const href of links) assert.ok(resolves(href), 'README link resolves: ' + href);
   assert.match(para, /\[Phase PR #94\]\(https:\/\/github\.com\/Guru-RF\/sommerwire\/pull\/94\) ·\s+\[What changed\]\(help\.html#change-current-phase\)/);
   // README Features: the Sources item says it too
@@ -727,7 +728,7 @@ test('docs: Koen first; the current-phase release named in the README opening, J
   assert.match(item, /complex currents Koen’s solver already gives/);
   assert.match(item.replace(/\s+/g, ' '), /a source that shares its gap with a modelled transmission line, or sources the page cannot match to the solved mesh\./);
   const hrefs = [...item.matchAll(/href="([^"]+)"/g)].map(m => m[1]);
-  assert.deepEqual(hrefs, [PR, 'help.html#change-current-phase', 'help.html#h-calc', 'tests/feed-current-phase.test.js', 'tests/feed-current-phase-browser.test.js']);
+  assert.deepEqual(hrefs, [PR, 'help.html#change-current-phase', 'help.html#h-calc', evidenceLink('tests/feed-current-phase.test.js'), evidenceLink('tests/feed-current-phase-browser.test.js')]);
   for (const href of hrefs) assert.ok(resolves(href), 'footer link resolves: ' + href);
   assert.match(item, /href="https:\/\/github\.com\/Guru-RF\/sommerwire\/pull\/94" target="_blank" rel="noopener">Phase PR #94<\/a> ·\s+<a href="help\.html#change-current-phase"/);
   assert.doesNotMatch(item, /version \d/, 'no version');

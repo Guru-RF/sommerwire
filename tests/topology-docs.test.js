@@ -4,6 +4,7 @@
  * Run from the repository root:  node --test tests/ */
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { evidenceLink } = require('./evidence-links');
 const fs = require('fs');
 const path = require('path');
 const ROOT = path.join(__dirname, '..');
@@ -53,7 +54,7 @@ test('README: the feature, the section with the two reproductions, the opt-in, t
   assert.match(sec, /`junctions: 'explicit'`/); assert.match(sec, /Sommerwire JUNCTIONS: explicit/);
   assert.match(sec, /not changed|left as it is|unchanged/i);
   for (const f of ['tests/topology.test.js', 'tests/topology-explicit.test.js', 'tests/topology-builtins.test.js', 'tests/topology-optin.test.js', 'tests/topology-browser.test.js', 'mcp/test/topology.test.js'])
-    assert.ok(sec.includes('(' + f + ')'), f);
+    assert.ok(sec.includes('(' + evidenceLink(f) + ')'), f);
   assert.match(section(readme, '## Repository layout', '## Acknowledgements'), /engine\.js, topology\.js,/);
   assert.match(section(readme, '## Limitations', '## Repository layout') + sec, /overlap/i, 'the parallel-overlap limit is said');
 });

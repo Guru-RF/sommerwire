@@ -886,6 +886,9 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
       <summary>ON6URE Joeri Van Dooren · RF.Guru development and upstream review</summary>
       <h2>Later work in the RF.Guru edition</h2>
       <ul>
+        <li>Developed the RF.Guru 20 m Touchstone preview for four previously solved ideal dipole pairs. The browser and local MCP catalog export the same networks and sidecars.
+          <a href="https://github.com/Guru-RF/sommerwire/pull/117" target="_blank" rel="noopener">PR #117</a> ·
+          <a href="help.html#change-touchstone-preview" target="_blank" rel="noopener">What changed</a>.</li>
         <li>Checked four model/frequency pairs in the offline Touchstone V10 benchmark. Both Node versions produced identical export files and sidecars. The historical N-SERIES comparison still failed.
           <a href="help.html#v-touchstone-v10" target="_blank" rel="noopener">Touchstone V10 benchmark</a>.</li>
         <li>Fixed a Calculate crash for ferrite choke wire loads above 120 MHz. Calculate now returns a solution with the existing data-limit warning.
@@ -917,8 +920,8 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
           <a href="https://github.com/Guru-RF/sommerwire/pull/98" target="_blank" rel="noopener">Steering PR #98</a> ·
           <a href="help.html#change-four-port-steer" target="_blank" rel="noopener">What changed</a> ·
           <a href="help.html#m-fourport-steer" target="_blank" rel="noopener">Steering readout</a> ·
-          <a href="tests/four-port-steer.test.js" target="_blank" rel="noopener">Readout coverage</a> ·
-          <a href="tests/four-port-steer-browser.test.js" target="_blank" rel="noopener">Browser coverage</a>.</li>
+          <a href="https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/tests/four-port-steer.test.js" target="_blank" rel="noopener">Readout coverage</a> ·
+          <a href="https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/tests/four-port-steer-browser.test.js" target="_blank" rel="noopener">Browser coverage</a>.</li>
         <li>Added an optional four-port drive study of Koen’s bundled 40 m four-square, for that example alone, at
           7.1 MHz and on the mesh of a normal calculation; every other model is refused before anything is solved. On
           the Calculate tab, <b>Run the study</b> takes the impedance matrix Koen’s solver builds, factors it once in a
@@ -931,8 +934,8 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
           <a href="https://github.com/Guru-RF/sommerwire/pull/96" target="_blank" rel="noopener">Four-port PR #96</a> ·
           <a href="help.html#change-four-port" target="_blank" rel="noopener">What changed</a> ·
           <a href="help.html#m-fourport" target="_blank" rel="noopener">Four-port drive study</a> ·
-          <a href="tests/four-port.test.js" target="_blank" rel="noopener">Study coverage</a> ·
-          <a href="tests/four-port-browser.test.js" target="_blank" rel="noopener">Browser coverage</a>.</li>
+          <a href="https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/tests/four-port.test.js" target="_blank" rel="noopener">Study coverage</a> ·
+          <a href="https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/tests/four-port-browser.test.js" target="_blank" rel="noopener">Browser coverage</a>.</li>
         <li>Added the current phase of each source to the per-source table of the Calculate tab, for a calculation with
           several sources, read from the complex currents Koen’s solver already gives: against a named feed, which you can
           change without solving again, and against the common 0° of the solve, at the modelled antenna gap, before an
@@ -943,8 +946,8 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
           <a href="https://github.com/Guru-RF/sommerwire/pull/94" target="_blank" rel="noopener">Phase PR #94</a> ·
           <a href="help.html#change-current-phase" target="_blank" rel="noopener">What changed</a> ·
           <a href="help.html#h-calc" target="_blank" rel="noopener">Calculate tab</a> ·
-          <a href="tests/feed-current-phase.test.js" target="_blank" rel="noopener">Phase coverage</a> ·
-          <a href="tests/feed-current-phase-browser.test.js" target="_blank" rel="noopener">Browser coverage</a>.</li>
+          <a href="https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/tests/feed-current-phase.test.js" target="_blank" rel="noopener">Phase coverage</a> ·
+          <a href="https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/tests/feed-current-phase-browser.test.js" target="_blank" rel="noopener">Browser coverage</a>.</li>
         <li>Added readouts of the mesh Koen’s solver actually solved, as a diagnostic, not a fix. On the Calculate tab,
           <b>Solved segments per user wire</b> gives the segments of every wire of the result on screen, numbered as in
           Geometry and with skipped wires, and solves nothing when opened; an edit, a frequency change, a new calculation
@@ -957,8 +960,8 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
           <a href="https://github.com/Guru-RF/sommerwire/pull/92" target="_blank" rel="noopener">Readouts PR #92</a> ·
           <a href="help.html#change-mesh-diagnostics" target="_blank" rel="noopener">What changed</a> ·
           <a href="help.html#m-conv" target="_blank" rel="noopener">Mesh convergence check</a> ·
-          <a href="tests/convergence-browser.test.js" target="_blank" rel="noopener">Readout coverage</a> ·
-          <a href="tests/convergence-run.test.js" target="_blank" rel="noopener">Comparison coverage</a>.</li>
+          <a href="https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/tests/convergence-browser.test.js" target="_blank" rel="noopener">Readout coverage</a> ·
+          <a href="https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/tests/convergence-run.test.js" target="_blank" rel="noopener">Comparison coverage</a>.</li>
         <li>Brought Koen’s upstream changes up to eb1df17 into this edition: <b>New</b>, the 3D editor’s zoom toward the
           pointer, turning around a double-clicked wire and <b>Feed point</b>, band sweeps a little past the band edges,
           his five VHF/UHF examples as IDs 61 to 65, and his radio side, his models function for function: the coax
@@ -978,7 +981,7 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
           in the RF.Guru Rigid Multiband Verticals group. The results are simulated, not measured.
           <a href="https://github.com/Guru-RF/sommerwire/pull/88" target="_blank" rel="noopener">VertX D PR #88</a> ·
           <a href="help.html#change-vertx-d" target="_blank" rel="noopener">What changed</a> ·
-          <a href="validation/vertx-d/README.md" target="_blank" rel="noopener">Design, search and results</a>.</li>
+          <a href="https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/validation/vertx-d/README.md" target="_blank" rel="noopener">Design, search and results</a>.</li>
         <li>Added the RF.Guru VertX to the app and local MCP in three layouts, each the model of a supplied Sommerwire share
           link with only its name changed: VertX A, the original layout; VertX B, with the 10 m wire sloped out; and
           VertX C, without the 40 and 80 m wires and with the 15 and 10 m wires sloped out. A 35 mm tube is radiator and
@@ -986,7 +989,7 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
           Antennas menu. The results are simulated, not measured.
           <a href="https://github.com/Guru-RF/sommerwire/pull/86" target="_blank" rel="noopener">VertX PR #86</a> ·
           <a href="help.html#change-vertx" target="_blank" rel="noopener">What changed</a> ·
-          <a href="validation/vertx/README.md" target="_blank" rel="noopener">Links, results and limits</a>.</li>
+          <a href="https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/validation/vertx/README.md" target="_blank" rel="noopener">Links, results and limits</a>.</li>
         <li>Made the band results of multiband models come sooner in the browser: the selected band first, then the
           other bands side by side on a few extra workers where the device has cores to spare, each shown in its place as
           soon as it is solved, with the same numbers as one worker. Edits discard stale results, rapid band changes
@@ -999,7 +1002,7 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
           Koen’s two original DX Commander verticals are unchanged. Every element, foldback, the plate and the
           radials share one solve. The results are simulated, not measured.
           <a href="https://github.com/Guru-RF/sommerwire/pull/81" target="_blank" rel="noopener">DX Commander presets</a> ·
-          <a href="validation/dx-commander/README.md" target="_blank" rel="noopener">Sources, coverage and assumptions</a>.</li>
+          <a href="https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/validation/dx-commander/README.md" target="_blank" rel="noopener">Sources, coverage and assumptions</a>.</li>
         <li>Modelled the EFHW16080 and EFHW8040 inverted-Ls from published dimensions, with results on both bands
           for each. Added the RF.Guru EFOC29 flat top with a 4:1 unun and a 12 m coax-shield return. Adding 30 m
           first brought its readout to eight bands.
@@ -1060,7 +1063,7 @@ html.embed .view3d { height: 100%; aspect-ratio: auto; max-height: none; touch-a
           one-port Z(f) loads. Reproducible simulations, analytic controls and NEC-2 reference comparisons check
           the modelling. The field protocol provides capture templates and registered holdouts awaiting measurements.
           <a href="https://github.com/Guru-RF/sommerwire/pull/78" target="_blank" rel="noopener">Modelling accuracy</a> ·
-          <a href="validation/field/README.md" target="_blank" rel="noopener">Field protocol</a>.</li>
+          <a href="https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/validation/field/README.md" target="_blank" rel="noopener">Field protocol</a>.</li>
       </ul>
       <h2>What the initial release got wrong</h2>
       <ul>

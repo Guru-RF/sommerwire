@@ -10,6 +10,10 @@ then, root dot-files and `CNAME` included, so switching to the workflow changes 
 published as a file, but the custom domain itself lives in Settings › Pages; `.nojekyll` does nothing for the
 workflow and is kept for the branch deploy.
 
+This catalog candidate removes the inherited `tests/`, `mcp/test/` and `validation/` entries. The site and its published
+documents link to the corresponding GitHub sources. Direct bookmarks to files under those prefixes would return 404
+when this manifest is deployed. The repository keeps the original files.
+
 ## Publishing a new file
 
 Add its path to `manifest.txt` in byte order (`LC_ALL=C sort`) in the pull request that adds the file. The build fails

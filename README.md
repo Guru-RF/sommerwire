@@ -18,6 +18,9 @@ agree with NEC-2, ground loss included. That is where the name comes from.
 This RF.Guru edition of Sommerwire was made by **ON9PK Koen Van den Heuvel** and
 **[ON6URE](https://on6ure.be) Joeri Van Dooren** ([RF.Guru](https://shop.rf.guru)).
 
+Joeri developed the RF.Guru 20 m Touchstone preview for four previously solved ideal dipole pairs. The browser
+offers each pair as a ZIP and the local MCP catalog returns the same network and sidecar. [PR #117](https://github.com/Guru-RF/sommerwire/pull/117)
+
 Joeri checked four model/frequency pairs in the offline Touchstone V10 benchmark. Two Node versions produced identical
 export files and sidecars. After a correction to the test data, the checker accepted all 16 corrected controls and still
 detected all 207 deliberate corruptions. The historical N-SERIES comparison still failed. [Touchstone V10 benchmark](help.html#v-touchstone-v10)
@@ -54,7 +57,7 @@ They are simulated, not measured; the solver, Calculate, every result, saved mod
 presentation and the MCP server are unchanged.
 [Steering PR #98](https://github.com/Guru-RF/sommerwire/pull/98) ·
 [What changed](help.html#change-four-port-steer) · [Steering readout](help.html#m-fourport-steer) ·
-[Readout coverage](tests/four-port-steer.test.js) · [Browser coverage](tests/four-port-steer-browser.test.js)
+[Readout coverage](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/tests/four-port-steer.test.js) · [Browser coverage](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/tests/four-port-steer-browser.test.js)
 
 Koen's bundled 40 m four-square feeds its four verticals with source voltages chosen for equal currents, and his
 solver builds and factors one impedance matrix for each frequency it solves. Joeri added an opt-in **four-port drive
@@ -70,7 +73,7 @@ mirror, so the numbers hold no soil loss. They are simulated, not measured; the 
 and links, the `?embed=1` presentation and the MCP server are unchanged.
 [Four-port PR #96](https://github.com/Guru-RF/sommerwire/pull/96) ·
 [What changed](help.html#change-four-port) · [Four-port drive study](help.html#m-fourport) ·
-[Study coverage](tests/four-port.test.js) · [Browser coverage](tests/four-port-browser.test.js)
+[Study coverage](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/tests/four-port.test.js) · [Browser coverage](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/tests/four-port-browser.test.js)
 
 Koen's solver already gives the complex current of every source, and the per-source table under **Results** showed its
 magnitude. Joeri added its **current phase** to that table for a calculation with several sources, read from the same
@@ -86,7 +89,7 @@ equal currents at −90°, 0°, −90° and 180° against w1b. With one source n
 saved models and links, the `?embed=1` presentation and the MCP server are unchanged.
 [Phase PR #94](https://github.com/Guru-RF/sommerwire/pull/94) ·
 [What changed](help.html#change-current-phase) · [Calculate tab](help.html#h-calc) ·
-[Phase coverage](tests/feed-current-phase.test.js) · [Browser coverage](tests/feed-current-phase-browser.test.js)
+[Phase coverage](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/tests/feed-current-phase.test.js) · [Browser coverage](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/tests/feed-current-phase-browser.test.js)
 
 Koen's solver gives the segment counts of long passive wires it cuts coarser and says how to check a finer mesh.
 Joeri added readouts of the mesh actually solved, as a diagnostic, not a fix. After a calculation, **Solved segments
@@ -102,8 +105,8 @@ level 2 when those two levels can be compared. With comparable levels its verdic
 solver, every result, saved models and links, the `?embed=1` presentation and the MCP server are unchanged.
 [Readouts PR #92](https://github.com/Guru-RF/sommerwire/pull/92) ·
 [What changed](help.html#change-mesh-diagnostics) · [Mesh convergence check](help.html#m-conv) ·
-[Line ends at a wire centre](help.html#m-conv-lines) · [Readout coverage](tests/convergence-browser.test.js) ·
-[Comparison coverage](tests/convergence-run.test.js)
+[Line ends at a wire centre](help.html#m-conv-lines) · [Readout coverage](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/tests/convergence-browser.test.js) ·
+[Comparison coverage](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/tests/convergence-run.test.js)
 
 This edition now follows Koen's upstream changes up to [eb1df17](https://github.com/KoenVdH/sommerwire/commit/eb1df17a1692713c21fd96f8b940c72fb79e7916) where they fit as they
 are, and Sommerwire is free software under the **MIT License**, as Koen's upstream is. Koen's **New** button
@@ -130,7 +133,7 @@ whole model for the lowest worst SWR at the five band centres, with no tuner or 
 2.71 and 1.96 on 20, 17, 15, 12 and 10 m. Within the agreed geometry 12 m stays at 2.71 and 17 m at 2.17. D follows
 VertX C in the **RF.Guru Rigid Multiband Verticals** group (ID 60) and is a local MCP built-in; the hosted MCP service
 cannot solve it. Its results are simulated, not measured.
-[VertX D PR #88](https://github.com/Guru-RF/sommerwire/pull/88) · [What changed](help.html#change-vertx-d) · [Design, search and results](validation/vertx-d/README.md)
+[VertX D PR #88](https://github.com/Guru-RF/sommerwire/pull/88) · [What changed](help.html#change-vertx-d) · [Design, search and results](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/validation/vertx-d/README.md)
 
 Joeri added the **RF.Guru VertX** in three layouts, each the model of a supplied Sommerwire share link: VertX A, the
 original layout; VertX B, with the 10 m wire sloped out; and VertX C, without the 40 and 80 m wires and with the 15
@@ -138,7 +141,7 @@ and 10 m wires sloped out. A 35 mm tube is radiator and mast, with wire elements
 three form the **RF.Guru Rigid Multiband Verticals** group of the Antennas menu and are local MCP built-ins. Each keeps its
 link's model with only the name changed and opens at 14.175 MHz, as its link does. Their results are simulated, not
 measured. The hosted MCP service cannot solve them; local stdio can, one band per call.
-[VertX PR #86](https://github.com/Guru-RF/sommerwire/pull/86) · [What changed](help.html#change-vertx) · [Links, results and limits](validation/vertx/README.md)
+[VertX PR #86](https://github.com/Guru-RF/sommerwire/pull/86) · [What changed](help.html#change-vertx) · [Links, results and limits](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/validation/vertx/README.md)
 
 Joeri's browser performance release brings the band results of a multiband model sooner, in the browser itself. The
 selected band still comes first, impedance before far field. Then, on a computer with cores to spare, a small pool of
@@ -152,7 +155,7 @@ one worker, as before. Nothing is sent to a server. How much sooner depends on t
 Beside Koen's two original DX Commander verticals, which are unchanged, Joeri added six **DX Commander** starting
 models to the RF.Guru edition: Classic, Signature 9, Expedition, Expedition speed build, Rapide and Nebula 18 m. They
 are rebuilt from the manufacturer's public guides, and their results are simulated, not measured.
-[DX Commander presets #81](https://github.com/Guru-RF/sommerwire/pull/81) · [Sources and coverage](validation/dx-commander/README.md)
+[DX Commander presets #81](https://github.com/Guru-RF/sommerwire/pull/81) · [Sources and coverage](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/validation/dx-commander/README.md)
 
 Joeri co-developed the RF.Guru edition, including its antenna presets, polarization readouts, faster calculations,
 editable model links and read-only hosted MCP on Cloud Run alongside local stdio. The fork added SWR colour profiles
@@ -164,7 +167,7 @@ default and always used in embeds.
 The fork added junction diagnostics, power accounting, opt-in browser mesh convergence and support for measured
 one-port Z(f) loads. The evidence includes reproducible simulations, analytic controls and NEC-2 reference
 comparisons. The field protocol includes capture templates and registered holdouts awaiting measurements.
-[Modelling accuracy #78](https://github.com/Guru-RF/sommerwire/pull/78) · [Field protocol](validation/field/README.md)
+[Modelling accuracy #78](https://github.com/Guru-RF/sommerwire/pull/78) · [Field protocol](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/validation/field/README.md)
 
 The [contribution history](CONTRIBUTION-HISTORY.md) documents the original app, upstream fixes and RF.Guru additions.
 GitHub lists [every pull request merged into RF.Guru main](https://github.com/Guru-RF/sommerwire/pulls?q=is%3Apr+is%3Amerged+base%3Amain).
@@ -239,7 +242,7 @@ Sommerwire, this edition included, is free software under the [MIT License](LICE
   nominal height or an elevation angle; free space, no placeable wire point or a non-finite value show n/a, no result
   shows the dash. The EFOC29 inverted U shows a 6 m feed and a 12 m top, the feed-end inverted L a 4 m feed and a 12 m top. On a phone, Feed and Top height share a row.
   The MCP `solve` results carry the same `top` object as `feed`. Checked by
-  [tests/top-height.test.js](tests/top-height.test.js) and, in Chromium, [tests/top-height-browser.test.js](tests/top-height-browser.test.js).
+  [tests/top-height.test.js](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/tests/top-height.test.js) and, in Chromium, [tests/top-height-browser.test.js](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/tests/top-height-browser.test.js).
 - **Geometry box** directly under the readout (full app only; not in `?embed=1`): what the wires of the calculated
   model measure, in metres, from the same numeric model that result solved (`MM.geometrySummary` in
   [engine.js](engine.js), attached to the result in `calculate()`), never from a preset's name or comment. After an edit it
@@ -258,9 +261,9 @@ Sommerwire, this edition included, is free software under the [MIT License](LICE
   points** (plan, from x and y, and 3D, between gap points) appears only when the feed points lie on two or more
   separate wire groups, for the pairs a line joins and for consecutive sources; disjoint wires without a feed point
   (parasitic elements) are never used. With several sources each shows its phase. The MCP `solve` tool returns the
-  same object as `geometry`. Checked by [tests/geometry-summary.test.js](tests/geometry-summary.test.js), in Chromium by
-  [tests/geometry-summary-browser.test.js](tests/geometry-summary-browser.test.js), and for MCP parity by
-  [mcp/test/geometry.test.js](mcp/test/geometry.test.js).
+  same object as `geometry`. Checked by [tests/geometry-summary.test.js](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/tests/geometry-summary.test.js), in Chromium by
+  [tests/geometry-summary-browser.test.js](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/tests/geometry-summary-browser.test.js), and for MCP parity by
+  [mcp/test/geometry.test.js](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/mcp/test/geometry.test.js).
 - **Junction report** in the Geometry box (full app only): which wires the solver actually joined, read from the mesh
   of the calculated model ([topology.js](topology.js)). **Junctions** lists every electrical node with the number of
   conductors that meet on it (`w1e+w2b+w8b ×3`), **Open ends** the wire ends joined to nothing, and **Junction
@@ -274,14 +277,14 @@ Sommerwire, this edition included, is free software under the [MIT License](LICE
 - **Close parallel wires** (full app only): nearly parallel wires closer together than half a segment whose segment
   ends do not line up are one warning in the warning list of the Calculate tab, with the pairs, their spacing and their
   solved segment counts ([closemesh.js](closemesh.js)). The current that runs between such wires as on a transmission
-  line can lose its power balance (the case [validation/close-wire-regression](validation/close-wire-regression/README.md)
+  line can lose its power balance (the case [validation/close-wire-regression](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/validation/close-wire-regression/README.md)
   replays). The check reads the mesh that is solved (boom correction, ground height, the even count of a centre-fed
   wire and the coarser long passive wires included), does not depend on the order or direction of the wires, and is
   bounded for large models. It is a warning, not an error: nothing is re-segmented, and impedance, currents, power
   account and field are as solved. Adapted from Koen's upstream check
   ([95fa500](https://github.com/KoenVdH/sommerwire/commit/95fa500454c179a2e81cfd93896944081d603569)). The MCP server
-  does not report it. Checked by [tests/close-mesh.test.js](tests/close-mesh.test.js) and, in Chromium, by
-  [tests/close-mesh-browser.test.js](tests/close-mesh-browser.test.js). See [Close parallel wires](help.html#m-close).
+  does not report it. Checked by [tests/close-mesh.test.js](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/tests/close-mesh.test.js) and, in Chromium, by
+  [tests/close-mesh-browser.test.js](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/tests/close-mesh-browser.test.js). See [Close parallel wires](help.html#m-close).
 - **Band strip**: under the readout, the antenna name, then **Bands** and one button per band with SWR, impedance,
   F/B and RDF. A button makes that band the calculation frequency. In the 3D editor and on the Geometry tab, the
   strip stays pinned while you scroll through the model and wire controls. On a phone it pins under the tab bar
@@ -334,7 +337,7 @@ Sommerwire, this edition included, is free software under the [MIT License](LICE
   rule keeps apart, Targeted is **Unavailable** after one solve and says to use the check on all wires. A measured
   Z(f) load is read from its table at the frequency of every solve, and a resonance window that leaves the table is
   not searched. Level 3 is a fine comparison of the same solver, not ground truth. Controls and figures:
-  [validation/convergence](validation/convergence); code: [convergence.js](convergence.js) and
+  [validation/convergence](https://github.com/Guru-RF/sommerwire/tree/24889655981b72931a61b065402b0bb7c26d42e6/validation/convergence); code: [convergence.js](convergence.js) and
   [convergence-ui.js](convergence-ui.js).
 - **Four-port drive study** (opt-in, after the convergence check, for the bundled 40 m four-square at 7.1 MHz only):
   one factorization in a background worker gives the raw terminal admittance of its four base gaps, then drive
@@ -432,8 +435,8 @@ In **Calculate**, open **20 m Touchstone reference pairs** to choose a physical 
 To try the allowlisted Pages artifact from this checkout, choose a new output directory and run the following from the repository root. Open `http://127.0.0.1:8000/` and select Calculate.
 
 ```bash
-validation/touchstone-band/build-preview.sh /tmp/sommerwire-20m-preview
-python3 -m http.server 8000 --bind 127.0.0.1 --directory /tmp/sommerwire-20m-preview/site
+validation/touchstone-band/build-preview.sh preview-output
+python3 -m http.server 8000 --bind 127.0.0.1 --directory preview-output/site
 ```
 
 The eight files come from the frozen two-port band experiment at base commit `24889655981b72931a61b065402b0bb7c26d42e6`. Each sidecar records the 80-segment wire mesh, positive gap terminals, complex S and Y matrices and the SHA-256 of its network file. Both interfaces verify the two file digests from the bundled catalog before returning the pair.
@@ -602,16 +605,16 @@ The soil moves the dip by 7 to 37 kHz and changes the 160 and 80 m window by up 
 length step resolves. The lengths are a starting point for trimming on site, not a guarantee. Not modelled: transformer
 loss, bandwidth and parasitics, the choke's finite impedance, the coax beyond the choke, insulation, sag and
 surroundings. The method, bounds, sampling limits and the full data are in
-[validation/efhw-monoband](validation/efhw-monoband/README.md).
+[validation/efhw-monoband](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/validation/efhw-monoband/README.md).
 
 Saved share models, one per preset:
-[160 m](tests/fixtures/efhw-monoband-160.share), [80 m](tests/fixtures/efhw-monoband-80.share),
-[40 m](tests/fixtures/efhw-monoband-40.share).
+[160 m](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/tests/fixtures/efhw-monoband-160.share), [80 m](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/tests/fixtures/efhw-monoband-80.share),
+[40 m](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/tests/fixtures/efhw-monoband-40.share).
 
 ## RF.Guru EFHW4020 and EFHW20 flat tops, 49:1
 
 Two presets built by `rfGuruEfhw4020()` and `rfGuruEfhw20()` in [efhwgen.js](efhwgen.js), checked by
-[tests/efhw4020.test.js](tests/efhw4020.test.js) and [tests/efhw20.test.js](tests/efhw20.test.js). Both are simulated
+[tests/efhw4020.test.js](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/tests/efhw4020.test.js) and [tests/efhw20.test.js](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/tests/efhw20.test.js). Both are simulated
 models, not published RF.Guru builds, and no figure is a measurement.
 
 | Preset (menu label) | ID | Group | Radiator, height | Bands (opens at) | Simulated SWR there |
@@ -647,8 +650,8 @@ lowers the worst in-band SWR to 1.35 (1.34 / 1.35 at the edges) and puts the dip
 frequency. The unclipped SWR 2 window is 1059.9 kHz, 13.6500–14.7099 MHz.
 
 Method, bounds, ties, dense and exact cross-checks, height, soil, segmentation and return sensitivity:
-[validation/efhw4020](validation/efhw4020/README.md) and [validation/efhw20](validation/efhw20/README.md).
-Saved share models: [EFHW4020](tests/fixtures/efhw4020.share), [EFHW20](tests/fixtures/efhw20.share).
+[validation/efhw4020](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/validation/efhw4020/README.md) and [validation/efhw20](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/validation/efhw20/README.md).
+Saved share models: [EFHW4020](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/tests/fixtures/efhw4020.share), [EFHW20](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/tests/fixtures/efhw20.share).
 
 ## RF.Guru EFOC17 flat top
 
@@ -693,8 +696,8 @@ The Sommerfeld ground has relative permittivity 5 and conductivity 0.001 S/m.
 | 12 m | 24.94 | 10.928 | 8.140 |
 | 10 m | 28.5 | 1.478 | 1.621 |
 
-SWR is simulated on the 50 Ω side of the ideal unun. [Original sloper share](tests/fixtures/efoc17-sloper-original.share)
-· [Original inverted L share](tests/fixtures/efoc17-inverted-l-original.share)
+SWR is simulated on the 50 Ω side of the ideal unun. [Original sloper share](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/tests/fixtures/efoc17-sloper-original.share)
+· [Original inverted L share](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/tests/fixtures/efoc17-inverted-l-original.share)
 
 ## RF.Guru EFOC8 flat top
 
@@ -702,7 +705,7 @@ In **Antennas → RF.Guru Dualband**, choose **EFOC8 end-fed off-centre, 20/10 m
 `RF.Guru EFOC8 end-fed off-centre, 20/10 m, 4:1, flat top`. The preset opens at 14.175 MHz in Horizontal + vertical
 and calculates 14.175 and 28.5 MHz. The simulated 50 Ω SWRs are 1.65 and 2.74, respectively.
 
-The geometry comes from the [supplied public share](tests/fixtures/efoc8-original.share). The 8.4 m horizontal radiator
+The geometry comes from the [supplied public share](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/tests/fixtures/efoc8-original.share). The 8.4 m horizontal radiator
 runs from (0, 0, 8) to (8.4, 0, 8), with a 1 mm radius. The 3.6 mm radius coax shield runs about 2.1 m from the feedpoint
 to (0, −1.819, 6.95), where it ends at an ideal choke. Feed and top height are both 8 m. The model uses copper,
 an ideal 4:1 unun and Sommerfeld soil with relative permittivity 5 and conductivity 0.001 S/m.
@@ -715,12 +718,12 @@ Use the calculation frequency field for manual solves with either model.
 - **RF.Guru Monoband** has **EFOC30 end-fed off-centre, 30 m, 4:1, flat top** (ID 43). It opens and solves at
   10.125 MHz. The 11.7 m horizontal radiator (`w1`) runs from (0, 0, 8) to (11.7, 0, 8). The coax shield
   return (`w2`) runs about 2.50 m from the feedpoint to the ideal choke at (0, −2.165, 6.75).
-  [Original EFOC30 share](tests/fixtures/efoc30-original.share)
+  [Original EFOC30 share](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/tests/fixtures/efoc30-original.share)
 - **RF.Guru Dualband** has **EFOC1712 end-fed off-centre, 17/12 m, 4:1, flat top, 2.5 m stub** (ID 44). It opens
   at 18.118 MHz and also solves at 24.94 MHz. Its 6.75 m horizontal radiator (`w1` and `w3`) runs from (0, 0, 8)
   through (3, 0, 8) to (6.75, 0, 8). The 2.5 m vertical stub (`w4`) hangs from the junction 3 m from the
   feedpoint and ends at (3, 0, 5.5). The coax shield return (`w2`) runs about 1.20 m from the feedpoint to the
-  ideal choke at (0, −1.039, 7.4). [Original EFOC1712 share](tests/fixtures/efoc1712-original.share)
+  ideal choke at (0, −1.039, 7.4). [Original EFOC1712 share](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/tests/fixtures/efoc1712-original.share)
 
 Both show 8 m feed and top heights and keep the current polarization view. The supplied copper models use
 an ideal 4:1 unun at `w1b` and Sommerfeld soil with relative permittivity 5 and conductivity 0.001 S/m.
@@ -743,7 +746,7 @@ In **Antennas → RF.Guru Dualband**, **EFOC1712 end-fed off-centre, 17/12 m, 4:
 The copper model has an 8 m feed and top, with 6.749887 m of radiator and 10.569687 m of total wire.
 The source is at `w1b`. Sommerfeld soil uses relative permittivity 5 and conductivity 0.001 S/m.
 The share leaves the polarization view unspecified, so picking the preset keeps the current view.
-[Original EFOC1712 sloper share](tests/fixtures/efoc1712-sloper-original.share)
+[Original EFOC1712 sloper share](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/tests/fixtures/efoc1712-sloper-original.share)
 
 ## RF.Guru 80 and 40 m centre-stub sloper
 
@@ -751,7 +754,7 @@ In **Antennas → RF.Guru Dualband**, choose **EFOC8040 sloper, 80/40 m, 4:1, ce
 MCP uses `RF.Guru EFOC8040 sloper, 80/40 m, 4:1, centre stub`. The preset opens at 3.6 MHz, solves 3.6 and
 7.1 MHz, and keeps the current polarization view.
 
-The [original share](tests/fixtures/efoc-centre-stub-sloper-original.share) models a 34.6 m sloping radiator,
+The [original share](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/tests/fixtures/efoc-centre-stub-sloper-original.share) models a 34.6 m sloping radiator,
 a 2.5 m stub and about 5.4 m of coax shield return up to the ideal choke. Feed and top height are both 10 m.
 Simulated SWR on the 50 Ω side of the ideal 4:1 unun is 1.46 at 3.6 MHz and 1.64 at 7.1 MHz.
 
@@ -765,7 +768,7 @@ The supplied model approximates the TermiLoop with five copper wires, including 
 0.2 m apart at 8 m height. It uses an ideal 4:1 unun at `w1b`, a 500 Ω load at `w5c`, and Sommerfeld
 ground with relative permittivity 5 and conductivity 0.001 S/m. The layout and termination placement are
 model assumptions. The SWRs below are simulated at a 50 Ω reference impedance.
-[Original public share URL](tests/fixtures/termiloop-original.share)
+[Original public share URL](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/tests/fixtures/termiloop-original.share)
 
 | Frequency (MHz) | 1.85 | 3.6 | 5.36 | 7.1 | 10.125 | 14.175 | 18.118 | 21.225 | 24.94 | 28.5 | 50.15 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -775,11 +778,11 @@ model assumptions. The SWRs below are simulated at a 50 Ω reference impedance.
 
 Choose **TermiLoop far end terminated, allband, flat top loop** under **Antennas → RF.Guru Multiband** (preset ID 38).
 This model has two 13.4 m copper runs level at 12 m and a 500 Ω load at the far-end join (`w5c`).
-[Far-end termination share URL](tests/fixtures/termiloop-12m.share)
+[Far-end termination share URL](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/tests/fixtures/termiloop-12m.share)
 
 Choose **TermiLoop cold side terminated, allband, flat top loop** in the same menu (preset ID 39).
 This six-wire model has two 8.3 m copper runs level at 12 m, joined at the far end, with a 500 Ω load
-on the cold side near the feed (`w4c`). [Feed-end termination share URL](tests/fixtures/termiloop-12m-feed-end.share)
+on the cold side near the feed (`w4c`). [Feed-end termination share URL](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/tests/fixtures/termiloop-12m-feed-end.share)
 
 For local MCP, prefix either menu label with `RF.Guru `. The former names `RF.Guru TermiLoop approximation, 12 m high`
 and `RF.Guru TermiLoop approximation, 12 m high, feed-end termination` remain aliases.
@@ -796,7 +799,7 @@ and top heights both read **12.00 m** across the bands. The table gives simulate
 
 ## RF.Guru EFOC29 example: provenance and assumptions
 
-Built by `rfGuruEfoc29()` in [efhwgen.js](efhwgen.js); checked by `node --test tests/` ([tests/efoc29.test.js](tests/efoc29.test.js)).
+Built by `rfGuruEfoc29()` in [efhwgen.js](efhwgen.js); checked by `node --test tests/` ([tests/efoc29.test.js](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/tests/efoc29.test.js)).
 Sources (RF.Guru, retrieved 2026-11-27): [EFOC29 product page](https://shop.rf.guru/products/efoc29),
 [EFOC29 installation guide](https://shop.rf.guru/pages/efoc29-antenna-installation-guide). The separate, non-RF.Guru
 *EFOC29 end-fed, flat top at 8 m* example was removed from the **Antennas** menu on 2026-11-28 (share links
@@ -839,7 +842,7 @@ coax routes (zig-zag, near the ground), the 13 m wire-counterpoise version, the 
 sag and nearby objects. RF.Guru advises measuring the installed antenna and tuning it by folding back the surplus wire.
 Like the EFHW examples, it opens the Pattern tab in *Horizontal + vertical*.
 
-**RF.Guru EFOC29 sloper** (`rfGuruEfoc29.sloper()`, checked by [tests/efoc29-sloper.test.js](tests/efoc29-sloper.test.js))
+**RF.Guru EFOC29 sloper** (`rfGuruEfoc29.sloper()`, checked by [tests/efoc29-sloper.test.js](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/tests/efoc29-sloper.test.js))
 runs from the 10 m feedpoint to a 4 m far end, (0, 0, 10) → (29.0, 0, 4), with a 1 mm radius. The 29.0 m X-run and
 6 m drop give a physical radiator length of 29.61 m. The 12 m coax shield return runs from (0, 0, 10) to the ideal choke
 boundary at (0, −8.944272, 2), with a 3.6 mm radius. It uses the flat top's 4:1, soil and *Horizontal + vertical* view.
@@ -852,7 +855,7 @@ copper, 50 Ω, Sommerfeld soil (εr 5, 1 mS/m) and automatic segmentation. It op
 Existing links open their saved geometry.
 
 **RF.Guru EFOC29 inverted L** (`rfGuruEfoc29.feedEndL()`, checked by
-[tests/efoc29-feed-end-l.test.js](tests/efoc29-feed-end-l.test.js)) models an 8 m vertical from the 4 m feedpoint,
+[tests/efoc29-feed-end-l.test.js](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/tests/efoc29-feed-end-l.test.js)) models an 8 m vertical from the 4 m feedpoint,
 (0, 0, 4) → (0, 0, 12), and a 21 m horizontal, (0, 0, 12) → (21, 0, 12), both with 1 mm radius. The modeled coax
 shield counterpoise runs (0, 0, 4) → (0, −12.48, 1), with 3.3 mm radius and an ideal choke boundary 1 m up. The
 Geometry box measures 12.84 m for the counterpoise, 29.00 m for the radiator and 41.84 m across all three wires.
@@ -860,7 +863,7 @@ The source at w1b uses the same ideal 4:1, real Sommerfeld soil (εr 5, 1 mS/m),
 view as the flat top. The readout shows a 4 m feed and 12 m top. Existing links for the retired far-end drop still open their saved models.
 
 **10 m mast with a buried coax return: study, no preset.** A separate study,
-[validation/efoc29-mast](validation/efoc29-mast/README.md), asks for the feed height that minimises the worst SWR across
+[validation/efoc29-mast](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/validation/efoc29-mast/README.md), asks for the feed height that minimises the worst SWR across
 eight study frequencies including 10.125 MHz, with a 29 m wire (the earlier nominal length, not the 29.7 m preset) rising from the feedpoint to a 10 m mast top and then running horizontally (an
 assumed inverted-L), and the 12 m coax return running down the mast and then buried to the choke. Neither Sommerwire nor
 NEC-2 can model a buried wire (both reject it), so the study sweeps explicitly labelled above-soil proxies and a truncated
@@ -874,7 +877,7 @@ for that reason.
 The **RF.Guru Rigid Multiband Verticals** group in **Antennas** follows **RF.Guru Multiband** and comes before
 **DX Commander**. It holds four layouts of the RF.Guru VertX. A, B and C are each the model of a supplied Sommerwire
 share link, kept as it is under a new name. D was designed in Sommerwire for this edition
-([VertX D](#vertx-d-designed-in-sommerwire)). Their results are simulated, not measured, and no built antenna has been
+([VertX D](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/validation/vertx-d/README.md#the-design)). Their results are simulated, not measured, and no built antenna has been
 compared with them.
 
 | Preset (full name) | Menu label | ID | Bands, MHz | Simulated SWR there |
@@ -905,9 +908,9 @@ The hosted MCP service refuses every band of these presets, one band at a time t
 segments per frequency. Local stdio solves each band in about 20 s. All bands in one call can take longer than its
 120 s budget, so solve one band per call there (`include_bands: false`).
 
-[validation/vertx](validation/vertx/README.md) has the links, the per-band impedances and the timings. Saved share
-links: [VertX A](tests/fixtures/vertx-a.share) · [VertX B](tests/fixtures/vertx-b.share) ·
-[VertX C](tests/fixtures/vertx-c.share).
+[validation/vertx](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/validation/vertx/README.md) has the links, the per-band impedances and the timings. Saved share
+links: [VertX A](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/tests/fixtures/vertx-a.share) · [VertX B](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/tests/fixtures/vertx-b.share) ·
+[VertX C](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/tests/fixtures/vertx-c.share).
 
 ## DX Commander catalogue
 
@@ -946,10 +949,10 @@ The hosted MCP service refuses all bands of a preset in one call, and the Nebula
 call of the others fits its work budget, but the higher bands may reach its 15 s deadline. Local stdio solves them
 all.
 
-[validation/dx-commander](validation/dx-commander/README.md) has the sources with pages and archive captures and the
+[validation/dx-commander](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/validation/dx-commander/README.md) has the sources with pages and archive captures and the
 coverage of the whole range: Signature 12.4, POTA Venture, the arrays, Rapide PLUS, the Signature 9 MK2 and the resale
 names. It also has the results, the coupling diagnostic and the sensitivities. Saved share model:
-[Expedition speed build](tests/fixtures/dx-commander-expedition-speed.share).
+[Expedition speed build](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/tests/fixtures/dx-commander-expedition-speed.share).
 
 ## Measured loads and field validation
 
@@ -967,25 +970,25 @@ load, every saved link and every `.maa` file works as before.
 - It is a one-port. It is not a transformer and does not replace the ideal balun ratio, and on a drawn feed-line
   shield wire it is that conductor's series common-mode impedance, not a mixed-mode choke. A solver element for real
   transformers and chokes is deferred, with the interface proposed in
-  [validation/feed-network/INTERFACE-PROPOSAL.md](validation/feed-network/INTERFACE-PROPOSAL.md).
+  [validation/feed-network/INTERFACE-PROPOSAL.md](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/validation/feed-network/INTERFACE-PROPOSAL.md).
 - Share links and Save .maa carry the table. A copy of the app from before this change refuses a link that holds one,
   with a message. MMANA-GAL gets a fixed R + jX at the design frequency.
 - The MCP tools take the same load (`type: 3`, `zf`, `plane`) with no new tool and unchanged hosted limits.
 - The power box, and `power` in the MCP output, list a measured load like any other load, with the loss of that same
   solve: half the table's resistance at that frequency times the squared current through the gap. The junction rule
   of the model applies to that solve as to any other, and a share link or `.maa` file carries the rule and the table
-  together ([tests/integration-mixed-model.test.js](tests/integration-mixed-model.test.js),
-  [mcp/test/integration.test.js](mcp/test/integration.test.js)).
+  together ([tests/integration-mixed-model.test.js](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/tests/integration-mixed-model.test.js),
+  [mcp/test/integration.test.js](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/mcp/test/integration.test.js)).
 
 How the table is placed in the model is checked against analytic controls in
-[validation/feed-network/README.md](validation/feed-network/README.md): the loaded solve equals the two-port
+[validation/feed-network/README.md](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/validation/feed-network/README.md): the loaded solve equals the two-port
 reduction of the unloaded wires to 1.2 × 10⁻¹⁴, a two-wire line ended in a complex table stays within 2 % of line
 theory up to 14.2 MHz (largest difference 1.86 %; above that the difference grows to 13.8 % and is reported, not
 claimed), and the power balance of a loaded dipole closes within 0.11 %. Those controls use formulas for ideal
 parts.
 
 **No measurement exists in this repository.** Whether a model agrees with a built antenna can only be shown by
-calibrated measurements. [validation/field/README.md](validation/field/README.md) holds the protocol for that, capture
+calibrated measurements. [validation/field/README.md](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/validation/field/README.md) holds the protocol for that, capture
 templates for calibrated complex S11 sweeps and for branch currents, registered and untouched holdouts for the
 TermiLoop and the DX Commander, and a tool that compares a model with a capture in complex quantities at the
 capture's reference plane. It reports a synthetic self-test as what it is and never as evidence.
@@ -1076,8 +1079,8 @@ a node of its own. Tested properties:
 
 The default is unchanged: a model without the field has the solver input, link payload and `.maa` text it always
 had, and links saved before this work decode, re-encode and solve the same
-([tests/fixtures/topology-tee-legacy.share](tests/fixtures/topology-tee-legacy.share),
-[tests/fixtures/topology-dx-commander-grounded.share](tests/fixtures/topology-dx-commander-grounded.share)). Under
+([tests/fixtures/topology-tee-legacy.share](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/tests/fixtures/topology-tee-legacy.share),
+[tests/fixtures/topology-dx-commander-grounded.share](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/tests/fixtures/topology-dx-commander-grounded.share)). Under
 the opt-in a branch needs wire ends: split the wire where another one should join it. That includes the centre
 node of a centre-fed wire.
 
@@ -1127,13 +1130,13 @@ per wire it tries; the report repeats that only within a work bound and otherwis
 cut, marked `approximate` (wire ends are joined the same way in both). The solver's worker and `?embed=1` are
 untouched: the page makes the report beside the geometry summary.
 
-Checked by [tests/topology.test.js](tests/topology.test.js) (the T, the report, distances, signature),
-[tests/topology-explicit.test.js](tests/topology-explicit.test.js) (closed, open, no auto-weld, refinement),
-[tests/topology-builtins.test.js](tests/topology-builtins.test.js) (DX Commander, the 16-radial file, every
-built-in, saved links), [tests/topology-optin.test.js](tests/topology-optin.test.js) (share, `.maa`, app fields),
-in Chromium by [tests/topology-browser.test.js](tests/topology-browser.test.js), for the MCP output by
-[mcp/test/topology.test.js](mcp/test/topology.test.js), and for the file lists and these notes by
-[tests/topology-docs.test.js](tests/topology-docs.test.js).
+Checked by [tests/topology.test.js](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/tests/topology.test.js) (the T, the report, distances, signature),
+[tests/topology-explicit.test.js](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/tests/topology-explicit.test.js) (closed, open, no auto-weld, refinement),
+[tests/topology-builtins.test.js](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/tests/topology-builtins.test.js) (DX Commander, the 16-radial file, every
+built-in, saved links), [tests/topology-optin.test.js](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/tests/topology-optin.test.js) (share, `.maa`, app fields),
+in Chromium by [tests/topology-browser.test.js](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/tests/topology-browser.test.js), for the MCP output by
+[mcp/test/topology.test.js](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/mcp/test/topology.test.js), and for the file lists and these notes by
+[tests/topology-docs.test.js](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/tests/topology-docs.test.js).
 
 ## Validation
 
@@ -1153,10 +1156,10 @@ Resistance agrees within 1–3 %, gain within 0.1 dB; the reactance offset of 1�
 MININEC- and NEC-style current expansions. On the DX Commander's small, crowded hub the codes differ more; a power
 balance over perfect ground shows NEC-2 losing about 20 % of the input power there while Sommerwire conserves it,
 which points to NEC-2 but does not prove either result. These are comparisons between programs, not measurements.
-The decks, outputs and scripts are in [validation/nec2c](validation/nec2c).
+The decks, outputs and scripts are in [validation/nec2c](https://github.com/Guru-RF/sommerwire/tree/24889655981b72931a61b065402b0bb7c26d42e6/validation/nec2c).
 
 <!-- [power] energy account -->
-The power box has its own fixtures in [validation/power](validation/power): free-space controls with known losses
+The power box has its own fixtures in [validation/power](https://github.com/Guru-RF/sommerwire/tree/24889655981b72931a61b065402b0bb7c26d42e6/validation/power): free-space controls with known losses
 close within 0.07 % (resistor, copper, steel, lossy insulation, a lossy mismatched line against the textbook
 formula); a lossless antenna over perfect ground approaches 100 % in the far field as the angular grid is refined; a
 terminated two-wire line agrees with line theory within 1 % in resistance; the TermiLoop approximations are pinned
@@ -1167,7 +1170,7 @@ then shows no shares), and a power balance that closes does not show that the se
 <!-- [power] end -->
 
 **Mesh convergence.** The opt-in check on the Calculate tab compares three meshes of one model. Its controls are in
-[validation/convergence](validation/convergence): a feed point where five wires meet converges (0.06 Ω at the last
+[validation/convergence](https://github.com/Guru-RF/sommerwire/tree/24889655981b72931a61b065402b0bb7c26d42e6/validation/convergence): a feed point where five wires meet converges (0.06 Ω at the last
 refinement); a branch that ends on an unbroken wire is reported as a changed topology, although its last
 refinement alone (0.83 %, 0.12°, 0.002 dB) would pass every gate; the weakly radiating mode of two wires 50 mm
 apart on unequal meshes is reported as unstable; a sixteen-sided loop whose sides stay one segment at any density
@@ -1176,8 +1179,8 @@ evenly divided dipole whose impedance moves by 1.099 Ω and then by 1.065 Ω is 
 steps are inside the gates. These compare meshes of the same solver. They show whether a result still depends on
 the segmentation, not whether it is right.
 
-With the junction rule and measured loads ([tests/integration-convergence.test.js](tests/integration-convergence.test.js),
-in Chromium [tests/integration-browser.test.js](tests/integration-browser.test.js)): with Junctions at wire ends only
+With the junction rule and measured loads ([tests/integration-convergence.test.js](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/tests/integration-convergence.test.js),
+in Chromium [tests/integration-browser.test.js](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/tests/integration-browser.test.js)): with Junctions at wire ends only
 the same branch is open on all three levels, so the check compares one antenna and gives its verdict on it. Targeted
 refinement on that model, where a mesh node of the unbroken wire lies at the branch, is reported as unavailable after
 one solve: its finer levels are meshes of wire pieces, and the solver joins the ends of pieces wherever they meet. A
@@ -1245,7 +1248,7 @@ The fork restored all eight bands across the four EFOC29 layouts and added EFOC1
 flat top and sloper, and the EFOC8040 centre-stub sloper. The TermiLoop approximations gained two 12 m termination
 layouts, and the original 8 m built-in was later retired while its saved shares remained usable. The DX Commander
 group adds a catalogue rebuilt from the manufacturer's public guides beside Koen's original DX Commander verticals
-([sources and coverage](validation/dx-commander/README.md)).
+([sources and coverage](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/validation/dx-commander/README.md)).
 [EFOC29 and EFOC8 grouping #66](https://github.com/Guru-RF/sommerwire/pull/66) ·
 [EFOC17 and EFOC8 flat tops #52](https://github.com/Guru-RF/sommerwire/pull/52) · [EFOC17 layouts #56](https://github.com/Guru-RF/sommerwire/pull/56) ·
 [Centre-stub sloper #60](https://github.com/Guru-RF/sommerwire/pull/60) · [EFOC30, EFOC1712 and EFOC8040 #64](https://github.com/Guru-RF/sommerwire/pull/64) ·

@@ -2,6 +2,7 @@
 // does, quotes the figures of the stored controls, and claims no measurement.
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { evidenceLink } = require('./evidence-links');
 const fs = require('fs');
 const path = require('path');
 const ROOT = path.join(__dirname, '..');
@@ -53,8 +54,10 @@ test('README and the MCP README: files, limits and the same caveats', () => {
   const layout = section('## Repository layout', '## Acknowledgements', readme);
   assert.match(layout, /feednet\.js/); assert.match(layout, /validation\/feed-network\//); assert.match(layout, /validation\/field\//);
   const sec = section('## Measured loads and field validation', '\n## ', readme);
-  for (const re of [/load type 3/i, /\[frequency MHz, R Ω, X Ω\]/, /never extrapolated/, /not a transformer/, /not a mixed-mode choke/, /\(validation\/feed-network\/README\.md\)/, /\(validation\/field\/README\.md\)/, /\(validation\/feed-network\/INTERFACE-PROPOSAL\.md\)/,
+  for (const re of [/load type 3/i, /\[frequency MHz, R Ω, X Ω\]/, /never extrapolated/, /not a transformer/, /not a mixed-mode choke/,
     /No measurement exists in this repository/, /feednet\.js/]) assert.match(sec, re);
+  for (const file of ['validation/feed-network/README.md', 'validation/field/README.md', 'validation/feed-network/INTERFACE-PROPOSAL.md'])
+    assert.ok(sec.includes('(' + evidenceLink(file) + ')'), file);
   assert.doesNotMatch(sec, /validated against|matches the measurement|confirmed by measurement/i);
   const m = section('### Measured loads', '\n## ', mcp);
   for (const re of [/`type: 3`/, /`zf`/, /`plane`/, /1001 rows/, /never extrapolated/, /no new tool/i, /one-port/, /not a mixed-mode choke/, /`format_loss`/, /48 ?000 JSON values/, /not verified/]) assert.match(m, re);

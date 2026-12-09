@@ -11,6 +11,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { evidenceLink } = require('./evidence-links');
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
@@ -214,7 +215,7 @@ test('docs: README, Help, MCP README, the validation notes and the footer name V
   assert.ok(credits.indexOf('ON9PK Koen Van den Heuvel') < credits.indexOf('VertX A'), 'Koen first');
   assert.ok(credits.indexOf('VertX A') < credits.indexOf('browser performance release'), 'VertX first among the releases');
   assert.match(credits, /\[What changed\]\(help\.html#change-vertx\)/);
-  assert.match(credits, /\(validation\/vertx\/README\.md\)/);
+  assert.ok(credits.includes('(' + evidenceLink('validation/vertx/README.md') + ')'));
   // Help: the group's place in the Antennas list, and a dated What changed entry, unchanged, right after VertX D's (newest first)
   // (What changed is newest first: the dated entries of releases made since stand above these, each with a paragraph or a list)
   assert.match(help, /<b>RF\.Guru Multiband<\/b>[^]*<b>RF\.Guru Rigid Multiband Verticals<\/b>[^]*<b>DX Commander<\/b> follows/);
@@ -241,7 +242,7 @@ test('docs: README, Help, MCP README, the validation notes and the footer name V
   assert.match(items[s + 5], /VertX D/, 'then VertX D');
   const abc = items[s + 6];
   assert.match(abc, /VertX A[^]*VertX B[^]*VertX C/);
-  assert.match(abc, /href="help\.html#change-vertx"/); assert.match(abc, /href="validation\/vertx\/README\.md"/);
+  assert.match(abc, /href="help\.html#change-vertx"/); assert.ok(abc.includes('href="' + evidenceLink('validation/vertx/README.md') + '"'));
   assert.match(abc, /simulated, not measured/);
 });
 

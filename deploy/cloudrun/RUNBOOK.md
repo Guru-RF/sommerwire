@@ -46,10 +46,10 @@ cd mcp && npm ci && cd ..
 deploy/cloudrun/check.sh --mode smoke --public-native --url https://mcp.sommerwire.app
 ```
 
-The smoke test uses the official SDK client pinned in `mcp/package-lock.json`. It expects `/healthz` hidden (`404`),
+Run the smoke script from the release that supplied the revision being checked. The PR #117 smoke script uses the official SDK client pinned in `mcp/package-lock.json`. It expects `/healthz` hidden (`404`),
 `GET /mcp` refused (`405`), a query string refused (`404`) and a foreign Origin refused (`403`). It then expects
-anonymous initialize, the four tools in `tools/list`, no session ID or CORS header, and one finite 14.15 MHz dipole
-solve. To confirm the direct origin stays closed, run it with `--expect-direct-denied` against the service's
+anonymous initialize, five tools in `tools/list` (`validate_model`, `solve`, `share_link`, `export_maa` and
+`export_touchstone_band`), no session ID or CORS header, and one finite 14.15 MHz dipole solve. To confirm the direct origin stays closed, run it with `--expect-direct-denied` against the service's
 `*.run.app` URL (from `gcloud run services describe`) from outside the project.
 
 Read-only inventory, after interactive gcloud login:
@@ -63,6 +63,12 @@ deploy/cloudrun/check.sh --mode preflight --project customer-mol --region europe
 The image contains `index.html`, `engine.js`, `structgen.js`, `hexgen.js`, `efhwgen.js`, `share.js` and `topology.js`, because the MCP
 tools load the app's examples and model code from them. A change to the presets, the model code or `mcp/src/` reaches
 the hosted server only with a new image and revision.
+
+The image proposed in [PR #117](https://github.com/Guru-RF/sommerwire/pull/117) includes the locked production MCP dependencies,
+the package and lockfile, the license and the server sources, including `mcp/src/touchstone.js`. For the catalog it
+also includes `touchstone/catalog.mjs` and the `antenna.s2p` and `antenna.json` pair from each of
+`touchstone/1m/`, `touchstone/1p5m/`, `touchstone/holdout-1p75m/` and `touchstone/2m/`. The four model tools use
+the same solver and request limits.
 
 1. Test locally:
 
