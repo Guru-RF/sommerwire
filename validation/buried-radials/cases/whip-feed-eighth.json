@@ -1,0 +1,20 @@
+{
+  "case": "whip-feed-eighth",
+  "scope": "bare-normal-star",
+  "frequency_Hz": 5000000,
+  "eps_r": 81,
+  "sigma_S_m": 4,
+  "height_m": 5,
+  "depth_m": 0.2,
+  "radius_m": 0.005,
+  "gap_z_m": 0.125,
+  "radial_length_m": 0,
+  "radial_count": 0,
+  "bearing_deg": 0,
+  "panels": [
+    10,
+    6,
+    0
+  ],
+  "gap_width_m": 0.125
+}

@@ -1,0 +1,3 @@
+# v2 reporting correction, 2026-12-09 UTC
+
+The v1 stake-only solver computed its first mesh, then the reporting code indexed the last axis of an empty JSON array as real and imaginary parts. All three stake runs exited with IndexError in gates.invariants. The v1 worktree source snapshot, calls and errors are retained in the evidence directory. v2 branches only on an empty radial list in the equal-arm reporting gate. No radial values exist on a stake. Its vertical and interface invariants still apply. The experiment, wire model, meshes, probes, port definitions and all numerical thresholds are those frozen in v1. Rerun the whole study as a separately named successor and report both.

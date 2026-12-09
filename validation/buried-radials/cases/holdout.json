@@ -1,0 +1,20 @@
+{
+  "case": "holdout",
+  "scope": "bare-normal-star",
+  "frequency_Hz": 21000000,
+  "eps_r": 6,
+  "sigma_S_m": 0.003,
+  "height_m": 2.4,
+  "depth_m": 0.18,
+  "radius_m": 0.004,
+  "gap_z_m": 0.15,
+  "radial_length_m": 0.6,
+  "radial_count": 3,
+  "bearing_deg": 19,
+  "panels": [
+    8,
+    3,
+    4
+  ],
+  "gap_width_m": 0.15
+}
