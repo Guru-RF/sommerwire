@@ -1,0 +1,8 @@
+{
+  "case": "holdout-convergence", "scope": "bare-normal-star",
+  "frequency_Hz": 17500000, "eps_r": 9.5, "sigma_S_m": 0.0065,
+  "height_m": 2.8, "depth_m": 0.28, "radius_m": 0.0045,
+  "gap_z_m": 0.175, "gap_width_m": 0.175,
+  "radial_length_m": 0.72, "radial_count": 3, "bearing_deg": 37,
+  "panels": [8, 4, 4]
+}

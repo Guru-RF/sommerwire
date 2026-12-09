@@ -1,0 +1,21 @@
+{
+  "case": "coated-refusal",
+  "scope": "bare-normal-star",
+  "frequency_Hz": 14000000,
+  "eps_r": 12,
+  "sigma_S_m": 0.012,
+  "height_m": 3,
+  "depth_m": 0.24,
+  "radius_m": 0.005,
+  "gap_z_m": 0.1875,
+  "radial_length_m": 0.8,
+  "radial_count": 4,
+  "bearing_deg": 0,
+  "panels": [
+    8,
+    3,
+    4
+  ],
+  "gap_width_m": 0.1875,
+  "coating_m": 0.001
+}
