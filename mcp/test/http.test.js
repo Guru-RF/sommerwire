@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { once } from 'node:events';
 import { request } from 'node:http';
 import { deflateRawSync } from 'node:zlib';
@@ -54,9 +56,39 @@ async function sdk(t, url, version = protocol, fetcher) {
 
 const untimed = ({ elapsed_ms, results, ...data }) => ({ ...data, results: results.map(({ ms, ...result }) => result) });
 
+// [MHz, unrounded SWR, SHA-256 of the entire untimed stock single-band result].
+// The dated stock comparison and source revision are identified in ../performance/README.md.
+const singleBands = [
+  [3.6, 2.8709735070467515, 'ac83090f045fe3e3fdfcdec13111db50e7b60b180752f19decb7c584e0536bd3'],
+  [7.1, 2.394466954793483, '3fa448425223171aed69f41f36b3c5c6b601f97a49869f6d1b7631d8e5f5242c'],
+  [10.125, 13.62400883720362, '1f5b25500df6ac1ef00cbac6a6db400c1aaf14a819658713448e7aa5905b814b'],
+  [14.175, 2.88818662571221, 'b8eaf3fe1533c13eb2834f28b6077d36b0e9d766f17fb5718a4bda996fe16434'],
+  [18.118, 1.6144272780560942, '3719b830598183a3c48970d30aa09d6a41da520f08e2bc2d345c30c6576d5b5d'],
+  [21.225, 2.7751882961661027, 'f09797739a4b1f4f6a5424a42c77c5554ea2d51252bc8beaa1b4823c2e11a200'],
+  [24.94, 14.052142695197217, 'a13cff9e473d3801ee0a897c6e6fb7eebbedeceaad8dd0d5b5533fbb10c2d198'],
+  [28.5, 1.2131704608611789, 'a0772da2d6c92b19539059c4cfe745677f9ae7ea80c756e371c5f6541d33623a'],
+];
+const stdioDeadlineMs = 15_000;
+const httpDeadlineMs = 25_000;
+const solveSpacingMs = 5_100; // One new hosted solve token every 5 s; allow for timer granularity.
+const setupBudgetMs = 30_000;
+const replicaBudgetMs = setupBudgetMs + singleBands.length * (stdioDeadlineMs + httpDeadlineMs)
+  + (singleBands.length - 1) * solveSpacingMs;
+
+function checkBandResult(data, frequency, swr, digest) {
+  assert.deepEqual(data.frequencies, [frequency], 'one requested frequency');
+  assert.equal(data.calc_frequency, frequency);
+  assert.equal(data.results.length, 1);
+  assert.equal(data.results[0].f, frequency);
+  assert.equal(data.results[0].swr, swr, 'stock single-band SWR');
+  assert.equal(createHash('sha256').update(JSON.stringify(untimed(data))).digest('hex'), digest,
+    'complete untimed stock single-band result');
+}
+
 // All requests go through the SDK and the actual HTTP listener. Client A intentionally switches
 // to a second server for its later requests, which has never received its initialize request.
-test('independent clients, replica switch, and real four-tool parity with stdio', { timeout: 30000 }, async t => {
+test('independent clients, replica switch, and single-band EFOC29 parity with stdio', { timeout: replicaBudgetMs }, async t => {
+  const start = performance.now();
   const a = await listen(t), b = await listen(t);
   let backend = a.url;
   const first = await sdk(t, a.url, protocol, (_url, init) => fetch(backend, init));
@@ -85,11 +117,44 @@ test('independent clients, replica switch, and real four-tool parity with stdio'
   const link = (await call(first, 'share_link', { model })).data.url;
   const foreignUrl = 'https://example.invalid/never-fetched' + new URL(link).hash;
   assert.equal((await call(second, 'validate_model', { share_link: foreignUrl })).data.name, model.name);
-  const args = { example };
-  const localSolve = await call(local.client, 'solve', args), remoteSolve = await call(first, 'solve', args);
-  assert.equal(remoteSolve.isError, false, JSON.stringify(remoteSolve.data));
-  assert.equal(remoteSolve.data.results.length, 8);
-  assert.deepEqual(untimed(remoteSolve.data), untimed(localSolve.data));
+  const setupMs = performance.now() - start;
+  t.diagnostic(JSON.stringify({ phase: 'setup', setup_ms: setupMs }));
+  assert.ok(setupMs < setupBudgetMs, 'replica setup and model-tool controls exceeded their budget');
+
+  const httpWorkerMs = httpConfig({}).solveTimeoutMs;
+  assert.equal(httpWorkerMs, 15_000);
+  const observedFrequencies = [];
+  let nextHttpStart = 0;
+  for (const [frequency, swr, sha256] of singleBands) {
+    const args = { example, frequency, include_bands: false };
+    const stdioStart = performance.now();
+    const localSolve = await call(local.client, 'solve', args, { timeout: stdioDeadlineMs });
+    const stdioMs = performance.now() - stdioStart;
+    assert.equal(localSolve.isError, false, JSON.stringify(localSolve.data.error));
+    assert.ok(stdioMs <= stdioDeadlineMs, 'single-band stdio call exceeded its test deadline');
+    const wait = nextHttpStart - performance.now();
+    if (wait > 0) await sleep(Math.ceil(wait));
+    const httpStart = performance.now();
+    nextHttpStart = httpStart + solveSpacingMs;
+    const remoteSolve = await call(first, 'solve', args, { timeout: httpDeadlineMs });
+    const httpMs = performance.now() - httpStart;
+    assert.equal(remoteSolve.isError, false, JSON.stringify(remoteSolve.data.error));
+    assert.ok(httpMs <= httpDeadlineMs, 'single-band HTTP call exceeded the exchange deadline');
+
+    for (const solve of [localSolve, remoteSolve]) {
+      assert.deepEqual(solve.raw.structuredContent, solve.data);
+      checkBandResult(solve.data, frequency, swr, sha256);
+    }
+    assert.deepEqual(untimed(remoteSolve.data), untimed(localSolve.data));
+    observedFrequencies.push(remoteSolve.data.results[0].f);
+    t.diagnostic(JSON.stringify({
+      phase: 'band', frequency, swr, sha256,
+      stdio_start_ms: stdioStart - start, stdio_ms: stdioMs, stdio_deadline_ms: stdioDeadlineMs,
+      http_start_ms: httpStart - start, http_ms: httpMs, http_deadline_ms: httpDeadlineMs,
+      http_elapsed_ms: remoteSolve.data.elapsed_ms, http_worker_budget_ms: httpWorkerMs
+    }));
+  }
+  assert.deepEqual(observedFrequencies, [3.6, 7.1, 10.125, 14.175, 18.118, 21.225, 24.94, 28.5]);
 });
 
 test('public edge accepts only the canonical authority and throttles aggregate intake before parsing', async t => {
