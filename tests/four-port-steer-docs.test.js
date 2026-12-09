@@ -21,6 +21,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { evidenceLink, evidenceFileExists } = require('./evidence-links');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
@@ -31,9 +32,9 @@ const readme = read('README.md'), help = read('help.html'), html = read('index.h
 
 const FEATURE_PR = 98;   // the number of this release's fork PR once it exists, never a guess
 const PR = FEATURE_PR === null ? null : 'https://github.com/Guru-RF/sommerwire/pull/' + FEATURE_PR;
-const EVIDENCE = ['help.html#change-four-port-steer', 'help.html#m-fourport-steer', 'tests/four-port-steer.test.js', 'tests/four-port-steer-browser.test.js'];
+const EVIDENCE = ['help.html#change-four-port-steer', 'help.html#m-fourport-steer', evidenceLink('tests/four-port-steer.test.js'), evidenceLink('tests/four-port-steer-browser.test.js')];
 const LINKS = PR ? [PR].concat(EVIDENCE) : EVIDENCE;
-const resolves = href => href === PR || (href.startsWith('help.html#') ? help.includes('id="' + href.slice('help.html#'.length) + '"') : fs.existsSync(path.join(ROOT, href)));
+const resolves = href => href === PR || (href.startsWith('help.html#') ? help.includes('id="' + href.slice('help.html#'.length) + '"') : evidenceFileExists(href));
 const flat = s => s.replace(/\s+/g, ' ');
 const esc = s => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 const fourport = help.slice(help.indexOf('<h3 id="m-fourport">'), help.indexOf('<h3 id=', help.indexOf('<h3 id="m-fourport">') + 1));

@@ -42,14 +42,14 @@ const RESONANCE_README = 'Joeri adapted Koen\'s [Find resonance guard](https://g
 const RESONANCE_FOOTER = 'Adapted Koen’s Find resonance guard so a late search cannot replace a newer frequency selection.\n          <a href="https://github.com/Guru-RF/sommerwire/pull/104" target="_blank" rel="noopener">Find resonance fix</a>.';
 const RESONANCE_HELP = '<h3 id="change-resonance-guard">2026-12-06 · Find resonance keeps your newer selection</h3>\n<p>If you change the model or calculation frequency, run Calculate, or start another search, a previous Find resonance search no longer changes the frequency or replaces the newer status. The resonance calculation itself is unchanged.</p>\n\n';
 
-test('Touchstone V10 leads the benchmark notes, Joeri’s disclosure and Help; the ferrite and close-mesh entries stay in order', () => {
+test('the 20 m preview leads Joeri’s release notes, followed by V10 as separate benchmark evidence', () => {
   const opening = readme.slice(0, readme.indexOf('## Features'));
   const paragraphs = opening.split('\n\n');
   const byline = paragraphs.findIndex(p => p.includes('[Upstream reports and outcomes]'));
   assert.ok(byline >= 0, 'README attribution paragraph');
   const credit = paragraphs.findIndex(p => p.includes('**ON9PK Koen Van den Heuvel**'));
   assert.ok(credit >= 0);
-  const [v10Paragraph, pecParagraph] = paragraphs.slice(credit + 1);
+  const [previewParagraph, v10Paragraph, pecParagraph] = paragraphs.slice(credit + 1);
   assert.match(v10Paragraph, /^Joeri checked four model\/frequency pairs in the offline Touchstone V10 benchmark/);
   assert.ok(v10Paragraph.includes('[Touchstone V10 benchmark](help.html#v-touchstone-v10)'));
   assert.ok(pecParagraph.includes('[Perfect-ground control C8-P2](help.html#v-pec-refinement)'));
@@ -58,9 +58,20 @@ test('Touchstone V10 leads the benchmark notes, Joeri’s disclosure and Help; t
   const footer = html.slice(html.indexOf('<footer>'), html.indexOf('</footer>'));
   const joeri = footer.match(/<summary>ON6URE Joeri Van Dooren · RF\.Guru development and upstream review<\/summary>([\s\S]*?)<\/details>/);
   assert.ok(joeri, 'Joeri’s disclosure');
-  const [, v10Item, ferriteItem, meshItem] = joeri[1].match(/<ul>\s*<li>([\s\S]*?)<\/li>\s*<li>([\s\S]*?)<\/li>\s*<li>([\s\S]*?)<\/li>/);
+  const [previewItem, v10Item, ferriteItem, meshItem] = [...joeri[1].matchAll(/<li>([\s\S]*?)<\/li>/g)].map(match => match[1]);
   const changes = help.slice(help.indexOf('<h2 id="h-changes">'), help.indexOf('<h2 id="h-licence">'));
-  const [, v10Entry, ferriteEntry, meshEntry] = changes.split('<h3');
+  const [, previewEntry, v10Entry, ferriteEntry, meshEntry] = changes.split('<h3');
+  for (const note of [previewParagraph, previewItem, previewEntry]) {
+    assert.match(note, /RF\.Guru 20 m Touchstone preview/);
+    assert.ok(note.includes('https://github.com/Guru-RF/sommerwire/pull/117'));
+    assert.match(note, /four (previously solved ideal dipole pairs|ideal free-space dipole pairs)/);
+  }
+  assert.match(previewParagraph, /^Joeri developed/);
+  assert.match(previewItem, /^Developed/);
+  assert.ok(previewItem.includes('href="help.html#change-touchstone-preview" target="_blank" rel="noopener"'));
+  assert.ok(previewEntry.includes('href="https://github.com/Guru-RF/sommerwire/blob/806ed3ec3408c396e7b50e66ef03451081c1a017/validation/touchstone-band/catalog.test.mjs"'));
+  assert.match(previewEntry, /^ id="change-touchstone-preview">2026-12-09 · Local 20 m Touchstone preview/);
+  assert.ok(previewEntry.includes('href="touchstone/index.html"'));
   assert.match(v10Item, /^Checked four model\/frequency pairs in the offline Touchstone V10 benchmark/);
   assert.ok(v10Item.includes('href="help.html#v-touchstone-v10" target="_blank" rel="noopener"'));
   assert.match(v10Entry, /^ id="change-touchstone-v10">2026-12-08 · Offline Touchstone V10 benchmark/);

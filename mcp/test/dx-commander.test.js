@@ -32,9 +32,9 @@ test('the stored study is the catalogue: six presets, IDs 51-56, in order', () =
   assert.deepEqual(study.presets.map(p => [p.id, p.name]), NAMES.map((n, i) => [51 + i, n]));
 });
 
-test('tools: every tool takes the six presets and both older DX Commander verticals by name', async () => {
+test('tools: every model tool takes the six presets and both older DX Commander verticals by name', async () => {
   const { tools } = await S.client.listTools();
-  for (const t of tools) for (const n of NAMES.concat(LEGACY)) assert.ok(t.inputSchema.properties.example.enum.includes(n), t.name + ': ' + n);
+  for (const t of tools.filter(t => t.name !== 'export_touchstone_band')) for (const n of NAMES.concat(LEGACY)) assert.ok(t.inputSchema.properties.example.enum.includes(n), t.name + ': ' + n);
 });
 
 test('stdio solve (simulation): each preset at its lowest band matches the stored study; no warnings', async () => {

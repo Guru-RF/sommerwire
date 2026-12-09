@@ -1,7 +1,7 @@
 # Sommerwire MCP server
 
 A read-only [Model Context Protocol](https://modelcontextprotocol.io) server for Sommerwire. An MCP client can
-check, solve, share and export Sommerwire antenna models through four tools. It runs the same engine and the same
+check, solve, share and export Sommerwire antenna models through four model tools. This checkout also offers the 20 m Touchstone reference catalog. It runs the same engine and the same
 model code as the browser app, so its figures are the figures the page shows.
 
 - **Hosted:** `https://mcp.sommerwire.app/mcp`, Streamable HTTP, no login. One small shared public instance with
@@ -16,7 +16,7 @@ model code as the browser app, so its figures are the figures the page shows.
 
 ## Tools
 
-Every tool takes **exactly one model source**:
+Each of the four model tools takes **exactly one model source**:
 
 | argument | what it is |
 |---|---|
@@ -66,6 +66,18 @@ tell the client: for each model it actually recommends, call `share_link` and pu
 the final answer; never write, guess or edit a link itself; and if `share_link` fails for a model, say so with the
 error instead of giving a link. Clients that show server instructions to the model pass this on; it is guidance to the
 client, not something the server can enforce.
+
+### Local 20 m Touchstone reference export
+
+In this local candidate, start the stdio server with `node mcp/src/server.js` from the repository root using the locked dependencies. Connect an MCP client to that command, initialize, then send the following `tools/call` parameters.
+
+```json
+{"name":"export_touchstone_band","arguments":{"separation_m":1.75}}
+```
+
+The sole argument is a JSON number from the set 1, 1.5, 1.75 and 2. It selects a previously solved and qualified pair of ideal parallel dipoles in free space. Each 10 m wire has a 1 mm radius. The two positive terminals face +x at their centre gaps. Each network has 36 simulated frequencies from 14.000 to 14.350 MHz, spaced by 10 kHz with 50 Ω real reference impedance at both ports.
+
+The response identifies the model family and spacing and sets `kind` to `qualified_reference_export`. Its `structuredContent.files` array contains `antenna.s2p` followed by `antenna.json`. UTF-8 encode each member’s `text` to recover the exact file bytes and check its `bytes` and `sha256`. The sidecar preserves the original port order, raw S and Y, simulation conventions and warning policy. The four reference cases have empty reciprocity warning lists.
 
 ### What a result means
 
@@ -427,7 +439,7 @@ shared by everyone using it. There is no availability guarantee, and it can be r
 A model that exceeds a work budget, or a solve that reaches its deadline, returns a tool error. One frequency of an
 RF.Guru preset takes a few seconds on the hosted instance. All eight bands of an EFOC29 in one call take longer than
 15 s, so call `solve` once per band with `include_bands: false` and a `frequency`, or use stdio. The DX Commander
-presets are heavier: see their [solve times and hosted limits](../validation/dx-commander/README.md#hosted-mcp).
+presets are heavier: see their [solve times and hosted limits](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/validation/dx-commander/README.md#hosted-mcp).
 
 ### Run the HTTP transport yourself
 
@@ -566,7 +578,7 @@ assumptions and several high SWRs. Through the MCP worker on a desktop machine, 
 8–20 s for the Nebula above 5.36 MHz. On the hosted service, all bands of any of them in one call exceed the work budget, so
 call `solve` with `include_bands: false` and one `frequency`. The Nebula from 7.1 MHz up is refused even then. The
 21–28.5 MHz bands of the others pass the work budget but may reach the 15 s deadline. Use local stdio for those.
-[Sources, coverage, results and solve times](../validation/dx-commander/README.md)
+[Sources, coverage, results and solve times](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/validation/dx-commander/README.md)
 
 For the RF.Guru Rigid Multiband Verticals group, pass one of these names as the `example`:
 
@@ -591,21 +603,21 @@ finished in 119.3 s. Call `solve` with `include_bands: false` and one `frequency
 model exceeds the hosted solve work budget". The 64 radials alone count 1,344 segments against its 1,200 per
 frequency. The three preset names are available in local stdio from this checkout. For hosted MCP, pass the supplied
 `share_link` to `validate_model`, `export_maa` or the `share_link` tool rather than relying on its built-in catalog.
-[Links, results and timings](../validation/vertx/README.md)
+[Links, results and timings](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/validation/vertx/README.md)
 
 `RF.Guru VertX D, 20–10 m` was designed in Sommerwire for this edition from VertX C's tube, clamp, feed lead and
 radials: the tube is the 20 m radiator, the 17 and 15 m wires run straight up beside it and the 12 and 10 m wires slope
 up and out from their own holes. Its model, calculation frequency (14.175 MHz), view (`{}`) and junction rule (wire ends
-only) are those of its stored link, [tests/fixtures/vertx-d.share](../tests/fixtures/vertx-d.share). `share_link` by
+only) are those of its stored link, [tests/fixtures/vertx-d.share](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/tests/fixtures/vertx-d.share). `share_link` by
 name returns a link that decodes to the same model, frequency and view; its compressed characters can differ from
 the stored link's, because deflate output depends on the runtime's zlib. It has 77 wires and 1,368 to 1,395 unknowns
 per band. Solve it on local stdio, one band per call, as A, B and C: the hosted service refuses every band of D too,
 alone or together, before solving (its 64 radials are VertX C's). The results are simulated, not measured.
-[Design, search and results](../validation/vertx-d/README.md)
+[Design, search and results](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/validation/vertx-d/README.md)
 
 The original 8 m `RF.Guru TermiLoop approximation` built-in is retired. Pass the original saved URL as
 `share_link` to validate or solve it with its saved settings.
-[Original 8 m TermiLoop share](../tests/fixtures/termiloop-original.share)
+[Original 8 m TermiLoop share](https://github.com/Guru-RF/sommerwire/blob/24889655981b72931a61b065402b0bb7c26d42e6/tests/fixtures/termiloop-original.share)
 
 ## Tests
 
@@ -614,8 +626,8 @@ cd mcp
 npm test            # node --test test/
 ```
 
-The tests start the real server over stdio with the official SDK client: initialize, tools/list and tools/call of all
-four tools; an older client's raw JSON-RPC handshake; unknown tools, methods and arguments, malformed and oversized
+The tests start the real server over stdio with the official SDK client: initialize, tools/list and tools/call of the four
+model tools and the bounded catalog export; an older client's raw JSON-RPC handshake; unknown tools, methods and arguments, malformed and oversized
 messages; the server under Node's permission model; the EFOC29 default bands against the pinned SWRs and against the
 engine and page code loaded independently (as `tests/` loads them); ground-contact and complex-image warnings and
 flags; the time budget (the worker is killed and the next call works) and the concurrency limit; strict-schema, share-bound and
@@ -663,7 +675,9 @@ worker's `packZ()` / `finish()`. The only browser-file change made for the serve
 
 ```
 mcp/package.json, package-lock.json   pinned dependencies
-mcp/src/tools.js                      the four tools, shared by both transports
+mcp/src/tools.js                      the four model tools and the reference export, shared by both transports
+mcp/src/touchstone.js                 verifies and returns the selected reference pair
+touchstone/catalog.mjs                descriptors for the four bundled network and sidecar pairs
 mcp/src/server.js                     stdio entry point with its message cap
 mcp/src/http.js, http-server.js       Streamable HTTP entry point: Host/Origin, admission, body and deadline limits
 mcp/src/http-budget.js                hosted input, mesh and solve budgets

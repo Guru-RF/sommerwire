@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>20 m Touchstone reference pairs · Sommerwire</title>
+  <link rel="icon" href="../brand/icon-rfguru.svg">
+  <style>
+    :root { color-scheme: dark; font: 16px/1.5 system-ui, sans-serif; color: #e2e8f0; background: #08090c; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { max-width: 46rem; margin: auto; padding: clamp(1.25rem, 5vw, 4rem) 1.25rem; }
+    a { color: #ecc34a; text-underline-offset: .2em; }
+    h1 { margin: 1.3rem 0 .45rem; line-height: 1.12; font-size: clamp(2rem, 6vw, 3rem); letter-spacing: -.035em; }
+    p { margin: .4rem 0 1.2rem; }
+    .card { padding: clamp(1rem, 4vw, 2rem); background: #13161d; border: 1px solid #2a303c; border-radius: .75rem; }
+    .drawing { margin: .4rem 0 1.35rem; padding: .8rem 1rem; border-inline-start: 2px solid #5aa9ff; background: #0e1016; }
+    .drawing figcaption, dt { color: #a4afbf; font-size: .85rem; }
+    .wires { margin: .8rem 0; display: grid; gap: calc(var(--spacing, 1) * 1.1rem); }
+    .wire { display: flex; gap: .55rem; align-items: center; font: .85rem ui-monospace, monospace; }
+    .dipole { display: flex; flex: 1; align-items: center; gap: .4rem; }
+    .dipole::before, .dipole::after { content: ''; flex: 1; border-top: 2px solid #ecc34a; }
+    dl { display: grid; gap: .65rem; margin: 1rem 0 1.3rem; }
+    dd { margin: 0; }
+    label { display: block; font-weight: 650; }
+    select, button { min-height: 44px; border-radius: .4rem; padding: .5rem .85rem; font: inherit; }
+    select { background: #0e1016; border: 1px solid #68778b; color: inherit; min-width: 8rem; }
+    button { border: 1px solid transparent; color: #08090c; background: #ecc34a; font-weight: 650; cursor: pointer; }
+    button:disabled { background: #444b52; color: #d3dae2; cursor: default; }
+    :focus-visible { outline: 3px solid #5aa9ff; outline-offset: 3px; }
+    .row { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem; margin-top: .35rem; }
+    .note, #status { color: #b6c1ce; font-size: .9rem; }
+    #status { min-height: 1.5em; margin: .75rem 0 0; overflow-wrap: anywhere; }
+    .note { margin-bottom: .9rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <a href="../index.html">Sommerwire</a>
+    <h1>20 m Touchstone reference pairs</h1>
+    <p>Download previously solved and qualified simulation data. Each spacing selects a different ideal model from this four-case catalog.</p>
+    <section class="card" aria-label="Dipole pair reference export">
+      <figure class="drawing">
+        <figcaption>Parallel dipoles · top view, schematic</figcaption>
+        <div class="wires" aria-hidden="true">
+          <div class="wire">P2 <span class="dipole"></span></div>
+          <div class="wire">P1 <span class="dipole"></span></div>
+        </div>
+      </figure>
+      <dl>
+        <div><dt>Geometry</dt><dd>Two lossless 10 m dipoles in free space, each with a 1 mm wire radius.</dd></div>
+        <div><dt>Frequency grid</dt><dd>14.000–14.350 MHz · 36 solved frequencies at 10 kHz intervals.</dd></div>
+        <div><dt>Reference planes</dt><dd>50 Ω real at each centre gap. P1 is on wire 1 and P2 on wire 2. Both positive terminals face +x.</dd></div>
+      </dl>
+      <p class="note">The ZIP contains antenna.s2p and its matching antenna.json with raw S and Y matrices, port definitions and warnings.</p>
+      <label for="spacing">Dipole spacing</label>
+      <div class="row">
+        <select id="spacing" disabled></select>
+        <button id="download" type="button" disabled>Download pair (.zip)</button>
+      </div>
+      <p id="status" role="status">The reference catalog is unavailable. Reload to try again.</p>
+    </section>
+  </main>
+  <script type="module" src="preview.js"></script>
+</body>
+</html>

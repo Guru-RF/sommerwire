@@ -140,8 +140,17 @@ test('no edition version: no badge, constant or footer version; What changed kee
   assert.match(html, /\$\$\('\.changeslink'\)\.forEach\(a => a\.addEventListener\('click', showChanges\)\)/);
   assert.match(help, /<a href="#h-changes">What changed<\/a>/);
   const ledger = read('CONTRIBUTION-HISTORY.md');
-  for (const [, pr] of sec.matchAll(/href="(https:\/\/github\.com\/Guru-RF\/sommerwire\/pull\/\d+)"/g)) {
-    assert.ok(ledger.includes('](' + pr + ')'), 'cited PR is a recorded merge: ' + pr);
+  const proposal = 'https://github.com/Guru-RF/sommerwire/pull/117';
+  const open = section('## Open RF.Guru proposals', '## Research on other branches', ledger);
+  assert.match(open, /On 9 December 2026, Joeri’s 20 m Touchstone preview was recorded as an open draft/);
+  assert.ok(open.includes('[PR #117](' + proposal + ')'));
+  const merges = section('## Joeri’s RF.Guru edition work', '## Open RF.Guru proposals', ledger)
+    .split('\n').filter(line => line.startsWith('| ') && line.includes('[Merge '));
+  assert.ok(!merges.some(line => line.includes('](' + proposal + ')')), 'no merge recorded for the draft');
+  const preview = section('<h3 id="change-touchstone-preview">', '<h3 id="change-touchstone-v10">', sec);
+  assert.deepEqual([...preview.matchAll(/href="(https:\/\/github\.com\/Guru-RF\/sommerwire\/pull\/\d+)"/g)].map(m => m[1]), [proposal]);
+  for (const [, pr] of sec.replace(preview, '').matchAll(/href="(https:\/\/github\.com\/Guru-RF\/sommerwire\/pull\/\d+)"/g)) {
+    assert.ok(merges.some(line => line.includes('](' + pr + ')')), 'historical release cites a recorded merge: ' + pr);
   }
 });
 

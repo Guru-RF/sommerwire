@@ -37,13 +37,13 @@ let S;
 test.before(async () => { S = await connect(); });
 test.after(async () => { await S.close(); });
 
-test('built-ins: the three VertX names, in order, and every tool takes them by name', async () => {
+test('built-ins: the three VertX names, in order, and every model tool takes them by name', async () => {
   const at = EXAMPLE_NAMES.indexOf(PRESETS[0].name);
   assert.ok(at >= 0, 'VertX A is a built-in');
   assert.deepEqual(Array.from(EXAMPLE_NAMES.slice(at, at + 3)), PRESETS.map(p => p.name), 'A, B, C in this order');
   const { tools } = await S.client.listTools();
-  assert.deepEqual(tools.map(t => t.name).sort(), ['export_maa', 'share_link', 'solve', 'validate_model']);
-  for (const t of tools) for (const p of PRESETS) assert.ok(t.inputSchema.properties.example.enum.includes(p.name), t.name + ': ' + p.name);
+  assert.deepEqual(tools.map(t => t.name).sort(), ['export_maa', 'export_touchstone_band', 'share_link', 'solve', 'validate_model']);
+  for (const t of tools.filter(t => t.name !== 'export_touchstone_band')) for (const p of PRESETS) assert.ok(t.inputSchema.properties.example.enum.includes(p.name), t.name + ': ' + p.name);
 });
 
 test('parity: by name and by its supplied link, the same model (name aside), frequency, view, estimate and solver input', async () => {

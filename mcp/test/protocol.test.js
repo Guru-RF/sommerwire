@@ -4,9 +4,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { connect, call, rawServer, ROOT } from './helpers.js';
 
-const TOOLS = ['validate_model', 'solve', 'share_link', 'export_maa'];
+const TOOLS = ['validate_model', 'solve', 'share_link', 'export_maa', 'export_touchstone_band'];
 
-test('SDK client: initialize, list the four read-only tools, call each', async () => {
+test('SDK client: initialize, list the read-only tools, call each model tool', async () => {
   const { client, close } = await connect();
   try {
     assert.equal(client.getServerVersion().name, 'sommerwire');
@@ -26,6 +26,7 @@ test('SDK client: initialize, list the four read-only tools, call each', async (
       assert.deepEqual(t.annotations, { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }, t.name);
       assert.equal(t.inputSchema.type, 'object');
       assert.equal(t.inputSchema.additionalProperties, false, t.name + ': unknown arguments refused');
+      if (t.name === 'export_touchstone_band') continue; // Its only argument selects a bundled reference.
       for (const k of ['model', 'share_link', 'maa', 'example']) assert.ok(t.inputSchema.properties[k], t.name + ' takes ' + k);
     }
     const ex = { example: 'Half-wave dipole, 20 m' };

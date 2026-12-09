@@ -16,6 +16,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { evidenceLink } = require('./evidence-links');
 const fs = require('fs');
 const path = require('path');
 const vm = require('node:vm');
@@ -221,7 +222,7 @@ test('docs: README, Help, MCP README and the validation notes name VertX D, its 
   assert.ok(credits.indexOf('ON9PK Koen Van den Heuvel') < credits.indexOf('VertX D'), 'Koen first');
   assert.ok(credits.indexOf('VertX D') < credits.indexOf('Joeri added the **RF.Guru VertX** in three layouts'), 'D before the A/B/C release');
   assert.match(credits, /\[What changed\]\(help\.html#change-vertx-d\)/);
-  assert.match(credits, /\(validation\/vertx-d\/README\.md\)/);
+  assert.ok(credits.includes('(' + evidenceLink('validation/vertx-d/README.md') + ')'));
   // Help: a dated What changed entry, after the steering readout (tests/four-port-steer-docs.test.js), the four-port
   // study (tests/four-port-docs.test.js), the current phase (tests/feed-current-phase.test.js), the mesh readouts
   // (tests/convergence-ui.test.js) and the upstream-sync entry (tests/upstream-sync.test.js), before the A/B/C entry
@@ -247,7 +248,7 @@ test('docs: README, Help, MCP README and the validation notes name VertX D, its 
   assert.match(items[s + 4], /Koen’s upstream changes up to eb1df17/);
   const first = items[s + 5];
   assert.match(first, /VertX D/);
-  assert.match(first, /href="help\.html#change-vertx-d"/); assert.match(first, /href="validation\/vertx-d\/README\.md"/);
+  assert.match(first, /href="help\.html#change-vertx-d"/); assert.ok(first.includes('href="' + evidenceLink('validation/vertx-d/README.md') + '"'));
   assert.match(first, /simulated, not measured/);
   assert.match(joeri, /Added the RF\.Guru VertX to the app and local MCP in three layouts/, 'the A/B/C item is kept');
 });

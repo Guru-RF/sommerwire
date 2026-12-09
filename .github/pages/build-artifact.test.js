@@ -20,8 +20,14 @@ const git = (cwd, ...a) => execFileSync('git', a, { cwd, env: ENV, encoding: 'ut
 const run = (cwd, ...a) => spawnSync(process.execPath, [BUILDER, ...a], { cwd, env: ENV, encoding: 'utf8' });
 const walk = (d, pre = '') => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => (e.isDirectory() ? walk(path.join(d, e.name), pre + e.name + '/') : [pre + e.name])).sort();
 
+test('the published manifest reserves repository evidence for the source links', () => {
+  const paths = fs.readFileSync(path.join(__dirname, 'manifest.txt'), 'utf8').split('\n');
+  assert.deepEqual(paths.filter(p => /^(?:tests|mcp\/test|validation)\//.test(p)), []);
+  assert.ok(paths.includes('LICENSE'));
+});
+
 // The shapes the real site has: scripts, fetch() and worker sources, links with fragments and queries, a space in a
-// name, root dot-files, an executable, a validation folder served today, and tracked files that are not listed.
+// name, root dot-files, an executable, a validation folder listed by the fixture, and tracked files that are not listed.
 const SITE = {
   'index.html': '<link rel="icon" href="brand/icon.svg"><script src="engine.js"></script><script src="ui.js"></script>\n' +
     '<a href="help.html#x">Help</a> <a href="./">Home</a> <a href="docs/A%20b.md?x=1">doc</a> <a href=\'help.html\'>h</a>\n' +
