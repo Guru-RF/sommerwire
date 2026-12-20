@@ -1,0 +1,537 @@
+{
+ "package": "validation/dx-fs2-wire-tip",
+ "base_repo_commit": "11f994ecab207d8c18ab88053f58f4c8253ccb50",
+ "attribution": {
+  "original_maintainer": "ON9PK Koen Van den Heuvel (KoenVdH) - https://github.com/KoenVdH/sommerwire",
+  "upstream_pr_33": "https://github.com/KoenVdH/sommerwire/pull/33",
+  "fork_validation": "ON6URE Joeri Van Dooren (RF.Guru) - https://github.com/Guru-RF/sommerwire",
+  "clean_room_statement": "Standalone offline Python validation code derived from public mathematics; zero code copied from Koen's JS solver, upstream PR #33, MomWire, or licensed NEC/LLNL sources."
+ },
+ "source_qualification_lane": {
+  "lane_id": "On-ground-slope-tip.pT46EO",
+  "marker": "SW_SLOPE_TIP_READY",
+  "handoff_sha256": "a789b46aefb39300ef051043de4f30d336e0d9ef8837984e6420ef122bf35e44",
+  "sha256sums_sha256": "495f0da58070583a047173204e838d89f245ce98e5c7b31e723297a63510c376",
+  "sha256sums_entries_verified": 175,
+  "freeze_json_sha256": "dc11ba7901e4c7c251de1d95e921707c55162e5f121faa0a01a7a54f2fb255f5",
+  "tip_tasks_frozen_v1_sha256": "399a480015762e90e7e410c3c42897e536953e3efcc29451367b533da8d2b51e",
+  "tip_tasks_erratum1_sha256": "273d6a08068023b941bb8efeab353979582057c0b2ce506a35541452f679fe8b",
+  "judge_v1_full_sha256": "ea7a6c6094cfffe1ccdb4edc00d6d259182b239cc507432fe0d9b42e94c1f7df",
+  "judge_erratum1_full_sha256": "f8e206e9cf011e15332bcde354a2676c6f4ee2c37a087d02062b98f8e191a340",
+  "verdict_sha256": "00e401853a958f6a996334c137afa4ebb0c388d2c57db05ab16bc05eb16b248b"
+ },
+ "predecessor_anchors_sha256": {
+  "dipole_cand_S_h2_json": "b1a83668dc69f05ed5be6a2285be9a0e1cb8666105be5f393f7a63663b6e55fc",
+  "dipole_judge_json": "48ee9e2da8807462ca7741d7372d374dedc988ed30cbef110dbae0354d3b41c9",
+  "coated_slope_judge_primary_json": "f5f26e953ad7e8f505e4207527a00045a56954414ae452f20f0f80ca311702ae"
+ },
+ "excluded_scope": {
+  "holdouts_strictly_sealed": [
+   "slope_holdout_1",
+   "slope_holdout_2",
+   "long_coated_soil_holdout"
+  ],
+  "omitted_derived_bloat": [
+   "JUDGE.json tables (~1.06 MB, locally reproducible via run_repro.py --mode judge)",
+   "JUDGE-ERRATUM.json tables (~1.06 MB, locally reproducible via run_repro.py --mode judge)"
+  ],
+  "omitted_non_package_artifacts": [
+   "predecessor directories",
+   "explore/ scratch runs",
+   "replay-check/ duplicate outputs",
+   "live logs, transcripts, binaries, and host-specific runner sp_run.py"
+  ]
+ },
+ "packaged_file_count": 55,
+ "files": [
+  {
+   "path": "README.md",
+   "packaged_sha256": "5f531c2ec7868ff27f05c363ba129aa69bbefb98bc4434054fed0da55256ef05",
+   "bytes": 12799,
+   "status": "new_package_doc",
+   "note": "GitHub-only status/comparison README with attribution, scope, passivity A6 caveat, and offline commands."
+  },
+  {
+   "path": "METHOD.md",
+   "packaged_sha256": "39f6396e4b5c14b1a939cd6030bef9a39f4363c870d72bcaf156d568315f0027",
+   "bytes": 9539,
+   "status": "byte_identical",
+   "note": "Frozen mathematical method (byte-identical to FREEZE.json).",
+   "original_source": "On-ground-slope-tip.pT46EO/METHOD.md",
+   "original_sha256": "39f6396e4b5c14b1a939cd6030bef9a39f4363c870d72bcaf156d568315f0027"
+  },
+  {
+   "path": "ERRATA.md",
+   "packaged_sha256": "1655342a64f463dffb1bba52a0c54a996beea684aa3c56cbe53cc1a4f82478ee",
+   "bytes": 1835,
+   "status": "byte_identical",
+   "note": "Erratum 1 unit-harness custody record (byte-identical).",
+   "original_source": "On-ground-slope-tip.pT46EO/ERRATA.md",
+   "original_sha256": "1655342a64f463dffb1bba52a0c54a996beea684aa3c56cbe53cc1a4f82478ee"
+  },
+  {
+   "path": "PROTOCOL.md",
+   "packaged_sha256": "4a67617ea6bab4968544da9fcc2d10c76da309177534c1cbb0a7b6543c350e2a",
+   "bytes": 6620,
+   "status": "portable_edit",
+   "note": "Mechanical portability edit only: replaced 3 host absolute paths with <source-lane>, <python-venv>, and <pinned-repo-checkout>; zero gate/threshold/protocol edits.",
+   "original_source": "On-ground-slope-tip.pT46EO/PROTOCOL.md",
+   "original_sha256": "a4d36ba941e76e5276a73b7a8c49ad19d45a6cda788088c0688e1d11f21c3ca6"
+  },
+  {
+   "path": "run_repro.py",
+   "packaged_sha256": "abf222d1263b3c97624f76809def0fdce0da7eff5538d96d7a123f46f22083ea",
+   "bytes": 20603,
+   "status": "new_runner",
+   "note": "Portable offline reproduction runner; writes strictly outside repo tree by default and enforces single-thread BLAS."
+  },
+  {
+   "path": "science/ogr_kernels.py",
+   "packaged_sha256": "c16eafa66bf2fc11840816b06a424a8bab66a9921a883696abeb6c9c6f18afb7",
+   "bytes": 3718,
+   "status": "byte_identical",
+   "note": "Core half-space spectral kernel tables (NumPy + SciPy).",
+   "original_source": "On-ground-slope-tip.pT46EO/work/ogr_kernels.py",
+   "original_sha256": "c16eafa66bf2fc11840816b06a424a8bab66a9921a883696abeb6c9c6f18afb7"
+  },
+  {
+   "path": "science/ogr_section.py",
+   "packaged_sha256": "551eedd1a551f50fc7ac496a78c402efa5398331ebd8c2285cca2ff1d4f57b9f",
+   "bytes": 4746,
+   "status": "byte_identical",
+   "note": "Core 2-D quasi-static coated-wire section solver (NumPy).",
+   "original_source": "On-ground-slope-tip.pT46EO/work/ogr_section.py",
+   "original_sha256": "551eedd1a551f50fc7ac496a78c402efa5398331ebd8c2285cca2ff1d4f57b9f"
+  },
+  {
+   "path": "science/oc_solver.py",
+   "packaged_sha256": "6472d3a027becd6bc2dc61a2045a80d87cae867983bca3b71f233e54f9bd57c2",
+   "bytes": 23390,
+   "status": "byte_identical",
+   "note": "Core open-domain thin-wire EFIE operator (NumPy + SciPy).",
+   "original_source": "On-ground-slope-tip.pT46EO/work/oc_solver.py",
+   "original_sha256": "6472d3a027becd6bc2dc61a2045a80d87cae867983bca3b71f233e54f9bd57c2"
+  },
+  {
+   "path": "science/sp_lib.py",
+   "packaged_sha256": "2ea6a03be2041e9465cba735388ad387c988850706eda2db26cb2945dde065f5",
+   "bytes": 2773,
+   "status": "byte_identical",
+   "note": "Core basis/feed/matrix helpers (NumPy).",
+   "original_source": "On-ground-slope-tip.pT46EO/work/sp_lib.py",
+   "original_sha256": "2ea6a03be2041e9465cba735388ad387c988850706eda2db26cb2945dde065f5"
+  },
+  {
+   "path": "science/sp_modal.py",
+   "packaged_sha256": "7a6b3311271cfdd355f68b64a2762b7a2aa7b9d72b2f8da4d1dc7c7f7df60ca8",
+   "bytes": 8659,
+   "status": "byte_identical",
+   "note": "Core cylindrical-harmonic longitudinal-wavenumber section solver (NumPy + SciPy).",
+   "original_source": "On-ground-slope-tip.pT46EO/work/sp_modal.py",
+   "original_sha256": "7a6b3311271cfdd355f68b64a2762b7a2aa7b9d72b2f8da4d1dc7c7f7df60ca8"
+  },
+  {
+   "path": "science/sp_ops.py",
+   "packaged_sha256": "54071d7533aece9b9b5314a720084ad86f92d561aaa3ac1f2a1f0dcceedbca38",
+   "bytes": 2727,
+   "status": "byte_identical",
+   "note": "Core wavenumber-resolved section operator assembly (NumPy).",
+   "original_source": "On-ground-slope-tip.pT46EO/work/sp_ops.py",
+   "original_sha256": "54071d7533aece9b9b5314a720084ad86f92d561aaa3ac1f2a1f0dcceedbca38"
+  },
+  {
+   "path": "science/sl_lib.py",
+   "packaged_sha256": "31ad8465af635ff92913bc11f203156e6a988d903760bc6b958b8eacf8c843c6",
+   "bytes": 5439,
+   "status": "byte_identical",
+   "note": "Core sloped polyline geometry and Weyl midpoint / Gram operators (NumPy).",
+   "original_source": "On-ground-slope-tip.pT46EO/work/sl_lib.py",
+   "original_sha256": "31ad8465af635ff92913bc11f203156e6a988d903760bc6b958b8eacf8c843c6"
+  },
+  {
+   "path": "science/dip_efield.py",
+   "packaged_sha256": "0955afd4e83888c666eff541c61a0aea25d602ef6ced93e58b6b0c6251bf6985",
+   "bytes": 18377,
+   "status": "byte_identical",
+   "note": "Core exterior polarization dipole field readout (NumPy).",
+   "original_source": "On-ground-slope-tip.pT46EO/work/dip_efield.py",
+   "original_sha256": "0955afd4e83888c666eff541c61a0aea25d602ef6ced93e58b6b0c6251bf6985"
+  },
+  {
+   "path": "science/tip_solver.py",
+   "packaged_sha256": "c58b893c54d1ffb9f794f69ea1afd056778579f272cc7c9b70778bb74e4dcc7a",
+   "bytes": 29942,
+   "status": "byte_identical",
+   "note": "Core finite wire-tip field-only coax_ring and variational flat PEC end-cap closure S_mid_cap (NumPy).",
+   "original_source": "On-ground-slope-tip.pT46EO/work/tip_solver.py",
+   "original_sha256": "c58b893c54d1ffb9f794f69ea1afd056778579f272cc7c9b70778bb74e4dcc7a"
+  },
+  {
+   "path": "science/pardiso_local.py",
+   "packaged_sha256": "575a0db0bc331288a2f16532bf4300fffa5b3a53a8175cfcc5c75eeb9d843146",
+   "bytes": 3374,
+   "status": "byte_identical",
+   "note": "Optional FEM dependency: Intel oneMKL LP64 PARDISO ctypes wrapper (uses TRANSITION_MKL_RT).",
+   "original_source": "On-ground-slope-tip.pT46EO/work/pardiso_local.py",
+   "original_sha256": "575a0db0bc331288a2f16532bf4300fffa5b3a53a8175cfcc5c75eeb9d843146"
+  },
+  {
+   "path": "science/wb_fem4.py",
+   "packaged_sha256": "7c48f5d707187d36f9ca8788ce4850372afcb21bd3de6c2c49c8ef4db4e2b372",
+   "bytes": 22695,
+   "status": "byte_identical",
+   "note": "Optional FEM witness: 3-D open-domain global order-2 wave FEM (requires NGSolve + oneMKL PARDISO).",
+   "original_source": "On-ground-slope-tip.pT46EO/work/wb_fem4.py",
+   "original_sha256": "7c48f5d707187d36f9ca8788ce4850372afcb21bd3de6c2c49c8ef4db4e2b372"
+  },
+  {
+   "path": "science/wb_fem4_tip.py",
+   "packaged_sha256": "57790bdc7e7f158445b168f156d6a1804efb649635e502f148e05c36efbba63c",
+   "bytes": 14934,
+   "status": "byte_identical",
+   "note": "Optional FEM witness: tip-focused readout wrapper around exact wb_fem4.py weak form (requires NGSolve + oneMKL PARDISO).",
+   "original_source": "On-ground-slope-tip.pT46EO/work/wb_fem4_tip.py",
+   "original_sha256": "57790bdc7e7f158445b168f156d6a1804efb649635e502f148e05c36efbba63c"
+  },
+  {
+   "path": "science/tip_tasks.py",
+   "packaged_sha256": "822a34b2d3eaf5e8a99e451ea0149abecd1c862fe3e9de31880bfa05ea7cfea5",
+   "bytes": 26070,
+   "status": "portable_edit",
+   "note": "Erratum 1 task runner; mechanical portability edit only (3 lines: resolved cards/ relative to package root and replaced host DIP_CAMP path with data/anchors/dipole-lane-S-h2-160-anchor.json). Zero physics/math changes.",
+   "original_source": "On-ground-slope-tip.pT46EO/work/tip_tasks.py",
+   "original_sha256": "273d6a08068023b941bb8efeab353979582057c0b2ce506a35541452f679fe8b"
+  },
+  {
+   "path": "science/tip_judge.py",
+   "packaged_sha256": "65d67ac05a12c6a78c6c5971cb9489f8462f1237b1f7f905e6c69adf28b4f7ac",
+   "bytes": 29203,
+   "status": "portable_edit",
+   "note": "Frozen 80-gate fail-closed adjudicator; mechanical portability edit only (replaced host PRED_DIP/PRED_SLOPE paths with data/anchors/predecessor-history.json). Zero gate, threshold, floor, or scoring changes.",
+   "original_source": "On-ground-slope-tip.pT46EO/work/tip_judge.py",
+   "original_sha256": "ca3fabf67d5945f2e6c8355918dcc8e619a0530c58544f1d7e579a070ad807e2"
+  },
+  {
+   "path": "cards/LV-low-h2.json",
+   "packaged_sha256": "660df2f99550a14fa518dd2435a37f0898a51aba907792f4d2ba9741b836e85c",
+   "bytes": 909,
+   "status": "byte_identical",
+   "note": "Candidate synthetic card (explicit public synthetic allowlist).",
+   "original_source": "On-ground-slope-tip.pT46EO/work/cards/LV-low-h2.json",
+   "original_sha256": "660df2f99550a14fa518dd2435a37f0898a51aba907792f4d2ba9741b836e85c"
+  },
+  {
+   "path": "cards/LV-low-p2-tip1.json",
+   "packaged_sha256": "08dd1808e3ba3f031c372fc1b2e6b71d4aa1242840ee709ea7e645d5381453c7",
+   "bytes": 1007,
+   "status": "byte_identical",
+   "note": "Optional 3-D FEM tip witness synthetic card (explicit public synthetic allowlist).",
+   "original_source": "On-ground-slope-tip.pT46EO/work/cards/LV-low-p2-tip1.json",
+   "original_sha256": "08dd1808e3ba3f031c372fc1b2e6b71d4aa1242840ee709ea7e645d5381453c7"
+  },
+  {
+   "path": "cards/LV-raised-v2-h2.json",
+   "packaged_sha256": "6d957ad579ca46bda07bf7ae490d177818a8e16b336e57c46e979ef5efbdc485",
+   "bytes": 1033,
+   "status": "byte_identical",
+   "note": "Candidate synthetic card (explicit public synthetic allowlist).",
+   "original_source": "On-ground-slope-tip.pT46EO/work/cards/LV-raised-v2-h2.json",
+   "original_sha256": "6d957ad579ca46bda07bf7ae490d177818a8e16b336e57c46e979ef5efbdc485"
+  },
+  {
+   "path": "cards/LV-raised-v2-tip1.json",
+   "packaged_sha256": "aea36b94abed1144dc7ebf9422b5d5541dc896b456c8ced7e72a2717d5d0b03a",
+   "bytes": 1128,
+   "status": "byte_identical",
+   "note": "Optional 3-D FEM tip witness synthetic card (explicit public synthetic allowlist).",
+   "original_source": "On-ground-slope-tip.pT46EO/work/cards/LV-raised-v2-tip1.json",
+   "original_sha256": "aea36b94abed1144dc7ebf9422b5d5541dc896b456c8ced7e72a2717d5d0b03a"
+  },
+  {
+   "path": "cards/S-h2.json",
+   "packaged_sha256": "fb4de7bbe862a0a2cea1b356227a9859066f63e84039fe78b0df6e2ab9e4cf31",
+   "bytes": 961,
+   "status": "byte_identical",
+   "note": "Candidate synthetic card (explicit public synthetic allowlist).",
+   "original_source": "On-ground-slope-tip.pT46EO/work/cards/S-h2.json",
+   "original_sha256": "fb4de7bbe862a0a2cea1b356227a9859066f63e84039fe78b0df6e2ab9e4cf31"
+  },
+  {
+   "path": "cards/S-p2-tip1.json",
+   "packaged_sha256": "69307c8c442ca88ed0416a1f0102193d16a5585f54897ef21b1f9a90561f3dff",
+   "bytes": 1061,
+   "status": "byte_identical",
+   "note": "Optional 3-D FEM tip witness synthetic card (explicit public synthetic allowlist).",
+   "original_source": "On-ground-slope-tip.pT46EO/work/cards/S-p2-tip1.json",
+   "original_sha256": "69307c8c442ca88ed0416a1f0102193d16a5585f54897ef21b1f9a90561f3dff"
+  },
+  {
+   "path": "cards/S-p2-tip2.json",
+   "packaged_sha256": "a115278ac895f031c6179e2d2b1ca05626180b2566daffaa1e7cc6136452cd34",
+   "bytes": 1059,
+   "status": "byte_identical",
+   "note": "Optional 3-D FEM tip witness synthetic card (explicit public synthetic allowlist).",
+   "original_source": "On-ground-slope-tip.pT46EO/work/cards/S-p2-tip2.json",
+   "original_sha256": "a115278ac895f031c6179e2d2b1ca05626180b2566daffaa1e7cc6136452cd34"
+  },
+  {
+   "path": "cards/SB-h2.json",
+   "packaged_sha256": "3d4589a7fbd3ef9e504152cbcc46bc6923fa05da4b175908bab1d07211be9db4",
+   "bytes": 956,
+   "status": "byte_identical",
+   "note": "Candidate synthetic card (explicit public synthetic allowlist).",
+   "original_source": "On-ground-slope-tip.pT46EO/work/cards/SB-h2.json",
+   "original_sha256": "3d4589a7fbd3ef9e504152cbcc46bc6923fa05da4b175908bab1d07211be9db4"
+  },
+  {
+   "path": "cards/SB-p2-tip1.json",
+   "packaged_sha256": "769fed0e69f4840ff39417c7c784dc8962f7e1c279b6ddb73b6ece00b0cce535",
+   "bytes": 1054,
+   "status": "byte_identical",
+   "note": "Optional 3-D FEM tip witness synthetic card (explicit public synthetic allowlist).",
+   "original_source": "On-ground-slope-tip.pT46EO/work/cards/SB-p2-tip1.json",
+   "original_sha256": "769fed0e69f4840ff39417c7c784dc8962f7e1c279b6ddb73b6ece00b0cce535"
+  },
+  {
+   "path": "data/campaign/FEM-LV-low-p2-tip1.json",
+   "packaged_sha256": "9ed053a08fd2b7a16f7276ec2b9806dd78e93eaf55b556f7d6049a652a755409",
+   "bytes": 19509,
+   "status": "byte_identical",
+   "note": "Decisive raw campaign JSON output (byte-identical to sealed qualification lane).",
+   "original_source": "On-ground-slope-tip.pT46EO/campaign/FEM-LV-low-p2-tip1.json",
+   "original_sha256": "9ed053a08fd2b7a16f7276ec2b9806dd78e93eaf55b556f7d6049a652a755409"
+  },
+  {
+   "path": "data/campaign/FEM-LV-low-p2-tip1.run.json",
+   "packaged_sha256": "2e5fa313239ed297d5fbd40209fa8e053741f46e19fe502eec47d5fd3e51d847",
+   "bytes": 487,
+   "status": "sanitized_receipt",
+   "note": "Exact numeric resource receipt (name, rc, elapsed_seconds, peak_group_rss_KiB, stop_reason, caps preserved verbatim); host absolute paths in argv replaced with portable relative paths.",
+   "original_source": "On-ground-slope-tip.pT46EO/campaign/FEM-LV-low-p2-tip1.run.json",
+   "original_sha256": "5f86cd33d5bcb303cd84aeefb4f7ae8d51401b38c37e73041f5bfee3eccb7614"
+  },
+  {
+   "path": "data/campaign/FEM-LV-raised-v2-tip1.json",
+   "packaged_sha256": "f03e05e92888c8ecb9b89f634d3da1c13132fce44ce1abe4b10075265c6faa45",
+   "bytes": 19673,
+   "status": "byte_identical",
+   "note": "Decisive raw campaign JSON output (byte-identical to sealed qualification lane).",
+   "original_source": "On-ground-slope-tip.pT46EO/campaign/FEM-LV-raised-v2-tip1.json",
+   "original_sha256": "f03e05e92888c8ecb9b89f634d3da1c13132fce44ce1abe4b10075265c6faa45"
+  },
+  {
+   "path": "data/campaign/FEM-LV-raised-v2-tip1.run.json",
+   "packaged_sha256": "b5bdc2c01e1a7e192eaa00f292db516792d90d31c63df39f0d32f10fbde54890",
+   "bytes": 496,
+   "status": "sanitized_receipt",
+   "note": "Exact numeric resource receipt (name, rc, elapsed_seconds, peak_group_rss_KiB, stop_reason, caps preserved verbatim); host absolute paths in argv replaced with portable relative paths.",
+   "original_source": "On-ground-slope-tip.pT46EO/campaign/FEM-LV-raised-v2-tip1.run.json",
+   "original_sha256": "a77063700cc4a0219709b05b56952107cee4846fe3b261c522e8b8f94bb487cd"
+  },
+  {
+   "path": "data/campaign/FEM-S-p2-tip1.json",
+   "packaged_sha256": "271358b0b1ba4965ae8c6f3897274673e569d6b09f96cc94470aab83d249b7a2",
+   "bytes": 19573,
+   "status": "byte_identical",
+   "note": "Decisive raw campaign JSON output (byte-identical to sealed qualification lane).",
+   "original_source": "On-ground-slope-tip.pT46EO/campaign/FEM-S-p2-tip1.json",
+   "original_sha256": "271358b0b1ba4965ae8c6f3897274673e569d6b09f96cc94470aab83d249b7a2"
+  },
+  {
+   "path": "data/campaign/FEM-S-p2-tip1.run.json",
+   "packaged_sha256": "e3f281bfeeb0805fcc673c0b977624f302384a639ad18f16644f874cff366b72",
+   "bytes": 472,
+   "status": "sanitized_receipt",
+   "note": "Exact numeric resource receipt (name, rc, elapsed_seconds, peak_group_rss_KiB, stop_reason, caps preserved verbatim); host absolute paths in argv replaced with portable relative paths.",
+   "original_source": "On-ground-slope-tip.pT46EO/campaign/FEM-S-p2-tip1.run.json",
+   "original_sha256": "b0ead123d83be7fc66f8dbfb19dd77897f012bd6b19915eacb5be471ecf156f1"
+  },
+  {
+   "path": "data/campaign/FEM-S-p2-tip2.json",
+   "packaged_sha256": "4d2dc506d40313ac1d05883d8b0d8a174152817755ef572679fc0f329bf8b70e",
+   "bytes": 19547,
+   "status": "byte_identical",
+   "note": "Decisive raw campaign JSON output (byte-identical to sealed qualification lane).",
+   "original_source": "On-ground-slope-tip.pT46EO/campaign/FEM-S-p2-tip2.json",
+   "original_sha256": "4d2dc506d40313ac1d05883d8b0d8a174152817755ef572679fc0f329bf8b70e"
+  },
+  {
+   "path": "data/campaign/FEM-S-p2-tip2.run.json",
+   "packaged_sha256": "369537d7b1c9f40ec95274d327160885bb38aba3bf3fda0e28dab7e4fe80f040",
+   "bytes": 472,
+   "status": "sanitized_receipt",
+   "note": "Exact numeric resource receipt (name, rc, elapsed_seconds, peak_group_rss_KiB, stop_reason, caps preserved verbatim); host absolute paths in argv replaced with portable relative paths.",
+   "original_source": "On-ground-slope-tip.pT46EO/campaign/FEM-S-p2-tip2.run.json",
+   "original_sha256": "47902335aab9aa28af96a6e3a5d99deccabb0fa94e468bd2d5d8dabe798debf8"
+  },
+  {
+   "path": "data/campaign/FEM-SB-p2-tip1.json",
+   "packaged_sha256": "880952ae0c9d51dd21532b97cb15403ca5e32594acfedea7c59707195ace34ae",
+   "bytes": 19466,
+   "status": "byte_identical",
+   "note": "Decisive raw campaign JSON output (byte-identical to sealed qualification lane).",
+   "original_source": "On-ground-slope-tip.pT46EO/campaign/FEM-SB-p2-tip1.json",
+   "original_sha256": "880952ae0c9d51dd21532b97cb15403ca5e32594acfedea7c59707195ace34ae"
+  },
+  {
+   "path": "data/campaign/FEM-SB-p2-tip1.run.json",
+   "packaged_sha256": "61e517d81011ab89f24a9d819644c18f203371f89b560eb7851fb990d56cd7af",
+   "bytes": 475,
+   "status": "sanitized_receipt",
+   "note": "Exact numeric resource receipt (name, rc, elapsed_seconds, peak_group_rss_KiB, stop_reason, caps preserved verbatim); host absolute paths in argv replaced with portable relative paths.",
+   "original_source": "On-ground-slope-tip.pT46EO/campaign/FEM-SB-p2-tip1.run.json",
+   "original_sha256": "cf679b7d77a7bb5acdd9fc81bf3102df514363c8ac2000ef623d8ac082610b34"
+  },
+  {
+   "path": "data/campaign/cand-LV-low-h2.json",
+   "packaged_sha256": "43cfde7d6edfdc6b3a28c2794ee818da043224dc53756ee15d2f42f729f54893",
+   "bytes": 81109,
+   "status": "byte_identical",
+   "note": "Decisive raw campaign JSON output (byte-identical to sealed qualification lane).",
+   "original_source": "On-ground-slope-tip.pT46EO/campaign/cand-LV-low-h2.json",
+   "original_sha256": "43cfde7d6edfdc6b3a28c2794ee818da043224dc53756ee15d2f42f729f54893"
+  },
+  {
+   "path": "data/campaign/cand-LV-low-h2.run.json",
+   "packaged_sha256": "4ca95a49f50b77922769a1d5ef02dc76170aeae4e532dea2b0fd8ce6bc88ee8a",
+   "bytes": 482,
+   "status": "sanitized_receipt",
+   "note": "Exact numeric resource receipt (name, rc, elapsed_seconds, peak_group_rss_KiB, stop_reason, caps preserved verbatim); host absolute paths in argv replaced with portable relative paths.",
+   "original_source": "On-ground-slope-tip.pT46EO/campaign/cand-LV-low-h2.run.json",
+   "original_sha256": "0b1e895c791817f67b90f9b8f2c615aea3286f868329d637cef3e525f9439935"
+  },
+  {
+   "path": "data/campaign/cand-LV-raised-v2-h2.json",
+   "packaged_sha256": "39297b431099c439cc092cab5a30c187eed4ddd108733539ac0f7ae2d3b03b09",
+   "bytes": 81448,
+   "status": "byte_identical",
+   "note": "Decisive raw campaign JSON output (byte-identical to sealed qualification lane).",
+   "original_source": "On-ground-slope-tip.pT46EO/campaign/cand-LV-raised-v2-h2.json",
+   "original_sha256": "39297b431099c439cc092cab5a30c187eed4ddd108733539ac0f7ae2d3b03b09"
+  },
+  {
+   "path": "data/campaign/cand-LV-raised-v2-h2.run.json",
+   "packaged_sha256": "6b8b5eeaa607d6508a4163fcaa44a89ad34c86259dc9c81e51d093317f48cd15",
+   "bytes": 500,
+   "status": "sanitized_receipt",
+   "note": "Exact numeric resource receipt (name, rc, elapsed_seconds, peak_group_rss_KiB, stop_reason, caps preserved verbatim); host absolute paths in argv replaced with portable relative paths.",
+   "original_source": "On-ground-slope-tip.pT46EO/campaign/cand-LV-raised-v2-h2.run.json",
+   "original_sha256": "f0d1ae335e677de33e26e59aa8df44c524ff98710f280c2d093d8c974aeceeb6"
+  },
+  {
+   "path": "data/campaign/cand-S-h2.json",
+   "packaged_sha256": "48f2af3e3a3829b3760a4273539f58dbd301e2072759d9e79224a21c4bb077bd",
+   "bytes": 100525,
+   "status": "byte_identical",
+   "note": "Decisive raw campaign JSON output (byte-identical to sealed qualification lane).",
+   "original_source": "On-ground-slope-tip.pT46EO/campaign/cand-S-h2.json",
+   "original_sha256": "48f2af3e3a3829b3760a4273539f58dbd301e2072759d9e79224a21c4bb077bd"
+  },
+  {
+   "path": "data/campaign/cand-S-h2.run.json",
+   "packaged_sha256": "36ce1c22f3402da5430141cb8a33b7128931cbd6b94a03b973373b60a2b05650",
+   "bytes": 504,
+   "status": "sanitized_receipt",
+   "note": "Exact numeric resource receipt (name, rc, elapsed_seconds, peak_group_rss_KiB, stop_reason, caps preserved verbatim); host absolute paths in argv replaced with portable relative paths.",
+   "original_source": "On-ground-slope-tip.pT46EO/campaign/cand-S-h2.run.json",
+   "original_sha256": "4a41833e159384e12f745e359d29ff33b89174796ad3d5cbf0e0692315938f03"
+  },
+  {
+   "path": "data/campaign/cand-SB-h2.json",
+   "packaged_sha256": "13aeb7fdd65548bce93756dfd9ab7232defe1548151dab138633fa9a4f8c6fd8",
+   "bytes": 85936,
+   "status": "byte_identical",
+   "note": "Decisive raw campaign JSON output (byte-identical to sealed qualification lane).",
+   "original_source": "On-ground-slope-tip.pT46EO/campaign/cand-SB-h2.json",
+   "original_sha256": "13aeb7fdd65548bce93756dfd9ab7232defe1548151dab138633fa9a4f8c6fd8"
+  },
+  {
+   "path": "data/campaign/cand-SB-h2.run.json",
+   "packaged_sha256": "d053e7d267fb2db8768451e98b95b571a2cf1f86efe2ea886f63136df7adb59a",
+   "bytes": 482,
+   "status": "sanitized_receipt",
+   "note": "Exact numeric resource receipt (name, rc, elapsed_seconds, peak_group_rss_KiB, stop_reason, caps preserved verbatim); host absolute paths in argv replaced with portable relative paths.",
+   "original_source": "On-ground-slope-tip.pT46EO/campaign/cand-SB-h2.run.json",
+   "original_sha256": "46bbbd1dc6e7584cbacf1edcd13329e73fa4b25afd1e67e767f0411e92fef025"
+  },
+  {
+   "path": "data/campaign/tip-unit-checks.json",
+   "packaged_sha256": "8982057139d2d40e5eb9f914c69908670872ceced1df019ed1fe8fdb81ef807b",
+   "bytes": 1722,
+   "status": "byte_identical",
+   "note": "Decisive raw campaign JSON output (byte-identical to sealed qualification lane).",
+   "original_source": "On-ground-slope-tip.pT46EO/campaign/tip-unit-checks.json",
+   "original_sha256": "8982057139d2d40e5eb9f914c69908670872ceced1df019ed1fe8fdb81ef807b"
+  },
+  {
+   "path": "data/campaign/tip-unit-checks.run.json",
+   "packaged_sha256": "bb61cfd990813399d74218029d0b9b0365fbe7a73e9d6922e3a90f5b54d583d7",
+   "bytes": 458,
+   "status": "sanitized_receipt",
+   "note": "Exact numeric resource receipt (name, rc, elapsed_seconds, peak_group_rss_KiB, stop_reason, caps preserved verbatim); host absolute paths in argv replaced with portable relative paths.",
+   "original_source": "On-ground-slope-tip.pT46EO/campaign/tip-unit-checks.run.json",
+   "original_sha256": "e844e61c329f42eeec9616c15e7f1e1f8d0856f313ea2be650ed8aecf5867001"
+  },
+  {
+   "path": "data/campaign-erratum/tip-unit-checks.json",
+   "packaged_sha256": "6db5f8bfdd959fee329c73f9678451faae66412f1a51f5ec5dd366b53eac617c",
+   "bytes": 1714,
+   "status": "byte_identical",
+   "note": "Erratum 1 unit-check raw JSON output (byte-identical to sealed qualification lane).",
+   "original_source": "On-ground-slope-tip.pT46EO/campaign-erratum/tip-unit-checks.json",
+   "original_sha256": "6db5f8bfdd959fee329c73f9678451faae66412f1a51f5ec5dd366b53eac617c"
+  },
+  {
+   "path": "data/campaign-erratum/e-tip-unit-checks.run.json",
+   "packaged_sha256": "b2ddec8660ce2e7f2924768ee84cf8b22a1343bc920a4cb2eb8baecbd66d6c5f",
+   "bytes": 476,
+   "status": "sanitized_receipt",
+   "note": "Erratum 1 numeric resource receipt (exact numeric fields preserved; host argv sanitized).",
+   "original_source": "On-ground-slope-tip.pT46EO/campaign-erratum/e-tip-unit-checks.run.json",
+   "original_sha256": "3965617cfc43275f31d7cf6e548329b4227ee144218616e2b81c4ca036c19075"
+  },
+  {
+   "path": "data/anchors/dipole-lane-S-h2-160-anchor.json",
+   "packaged_sha256": "6b3002a3450e1c97ca1a9784ea24ccf48eb294fa6f3e2618076375e2ad6a9765",
+   "bytes": 2127,
+   "status": "extracted_anchor",
+   "note": "Allowlisted 10x3 complex E_patch vector for S-h2 N=160 dipole_k add-back check T1 only (no predecessor directory copied).",
+   "original_source": "On-ground-slope-dipole.yb0cHc/campaign-v2/cand-S-h2.json",
+   "original_sha256": "b1a83668dc69f05ed5be6a2285be9a0e1cb8666105be5f393f7a63663b6e55fc"
+  },
+  {
+   "path": "data/anchors/predecessor-history.json",
+   "packaged_sha256": "513bb06abaaa7fcf7b1d10b796458aea149cb1c730eb32b42fc164eba1586713",
+   "bytes": 1013,
+   "status": "extracted_anchor",
+   "note": "Preserved frozen failure-ID lists for predecessor history metadata (exact source SHA-256s embedded inside file)."
+  },
+  {
+   "path": "data/adjudications/judge-v1-78of80.json",
+   "packaged_sha256": "07d0e69e8a4f236c80d31852c6be95ffc29afb44040762afc13b8344123682d8",
+   "bytes": 25315,
+   "status": "compact_adjudication",
+   "note": "Frozen v1 adjudication (78/80, all 89 rows and metadata exact; omits redundant 1.06 MB derived tables blob regenerated locally by run_repro.py --mode judge).",
+   "original_source": "On-ground-slope-tip.pT46EO/JUDGE.json",
+   "original_sha256": "ea7a6c6094cfffe1ccdb4edc00d6d259182b239cc507432fe0d9b42e94c1f7df"
+  },
+  {
+   "path": "data/adjudications/judge-erratum1-80of80.json",
+   "packaged_sha256": "cb198799a4a44c9661b37cd29631c02445987b7d2573fb498f92af1b344ef082",
+   "bytes": 25281,
+   "status": "compact_adjudication",
+   "note": "Erratum 1 adjudication (80/80, all 89 rows and metadata exact; omits redundant 1.06 MB derived tables blob regenerated locally by run_repro.py --mode judge).",
+   "original_source": "On-ground-slope-tip.pT46EO/JUDGE-ERRATUM.json",
+   "original_sha256": "f8e206e9cf011e15332bcde354a2676c6f4ee2c37a087d02062b98f8e191a340"
+  },
+  {
+   "path": "data/adjudications/verdict.json",
+   "packaged_sha256": "830c3769f479dec8e7bda72bfe92c1d24c5dc5d210bae3d8df02858c692534b2",
+   "bytes": 7709,
+   "status": "portable_edit",
+   "note": "Qualification verdict record with host repo_checkout path replaced by <pinned-repo-checkout> and original_verdict_sha256 embedded.",
+   "original_source": "On-ground-slope-tip.pT46EO/VERDICT.json",
+   "original_sha256": "00e401853a958f6a996334c137afa4ebb0c388d2c57db05ab16bc05eb16b248b"
+  }
+ ]
+}

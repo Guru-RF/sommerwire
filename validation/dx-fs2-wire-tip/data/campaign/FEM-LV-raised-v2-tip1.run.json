@@ -1,0 +1,22 @@
+{
+ "name": "FEM-LV-raised-v2-tip1",
+ "outdir": "campaign",
+ "argv": [
+  "<python>",
+  "-IB",
+  "science/wb_fem4_tip.py",
+  "cards/LV-raised-v2-tip1.json",
+  "data/campaign/FEM-LV-raised-v2-tip1.json"
+ ],
+ "rc": 0,
+ "started": "2026-12-20T20:22:25+0100",
+ "elapsed_seconds": 27.89,
+ "peak_group_rss_KiB": 3344724,
+ "stop_reason": null,
+ "caps": {
+  "wall_s": 900,
+  "rss_GiB": 10,
+  "threads": 1
+ },
+ "original_receipt_sha256": "a77063700cc4a0219709b05b56952107cee4846fe3b261c522e8b8f94bb487cd"
+}

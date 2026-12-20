@@ -1,0 +1,23 @@
+{
+ "name": "cand-LV-raised-v2-h2",
+ "outdir": "campaign",
+ "argv": [
+  "<python>",
+  "-IB",
+  "science/tip_tasks.py",
+  "card",
+  "cards/LV-raised-v2-h2.json",
+  "data/campaign/cand-LV-raised-v2-h2.json"
+ ],
+ "rc": 0,
+ "started": "2026-12-20T20:36:27+0100",
+ "elapsed_seconds": 156.65,
+ "peak_group_rss_KiB": 366736,
+ "stop_reason": null,
+ "caps": {
+  "wall_s": 900,
+  "rss_GiB": 10,
+  "threads": 1
+ },
+ "original_receipt_sha256": "f0d1ae335e677de33e26e59aa8df44c524ff98710f280c2d093d8c974aeceeb6"
+}

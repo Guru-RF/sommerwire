@@ -1,0 +1,23 @@
+{
+ "name": "cand-LV-low-h2",
+ "outdir": "campaign",
+ "argv": [
+  "<python>",
+  "-IB",
+  "science/tip_tasks.py",
+  "card",
+  "cards/LV-low-h2.json",
+  "data/campaign/cand-LV-low-h2.json"
+ ],
+ "rc": 0,
+ "started": "2026-12-20T20:33:53+0100",
+ "elapsed_seconds": 154.36,
+ "peak_group_rss_KiB": 342856,
+ "stop_reason": null,
+ "caps": {
+  "wall_s": 900,
+  "rss_GiB": 10,
+  "threads": 1
+ },
+ "original_receipt_sha256": "0b1e895c791817f67b90f9b8f2c615aea3286f868329d637cef3e525f9439935"
+}

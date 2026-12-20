@@ -1,0 +1,41 @@
+{
+ "description": "Preserved predecessor frozen failure lists (history metadata only; never rescored by this benchmark).",
+ "dipole_lane": {
+  "lane": "On-ground-slope-dipole.yb0cHc",
+  "marker": "SW_SLOPE_DIPOLE_PARTIAL",
+  "passed": "52/54",
+  "source_relpath": "JUDGE.json",
+  "source_sha256": "48ee9e2da8807462ca7741d7372d374dedc988ed30cbef110dbae0354d3b41c9",
+  "failed": [
+   "D7_far_decay",
+   "D11_panel_conv_near"
+  ],
+  "note": "Preserved unaltered as history; never rescored by this tip lane."
+ },
+ "coated_slope_lane": {
+  "lane": "On-ground-coated-slope.YzTA0b",
+  "marker": "SW_ON_GROUND_COATED_SLOPE_PARTIAL",
+  "source_relpath": "JUDGE-PRIMARY.json",
+  "source_sha256": "f5f26e953ad7e8f505e4207527a00045a56954414ae452f20f0f80ca311702ae",
+  "frozen_red_17_of_77": [
+   "P0",
+   "R3d",
+   "R3h",
+   "R8-LV-raised-h2",
+   "RP1",
+   "RP1o",
+   "RP2",
+   "RP4",
+   "RP5",
+   "RP6",
+   "C6a",
+   "T3",
+   "T3g",
+   "T3b",
+   "T5",
+   "T5g",
+   "T8"
+  ],
+  "note": "Preserved unaltered as history."
+ }
+}
