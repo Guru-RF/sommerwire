@@ -1,0 +1,55 @@
+{
+ "addback_Z_int_vs_sl_lib_rel": 5.461910613289229e-16,
+ "addback_field_only_off_rel": 0.0,
+ "addback_field_only_fault_rel": 0.0,
+ "addback_cap_zero_ends_rel": 0.0,
+ "addback_dipole_lane_160_rel": 0.0,
+ "zero_contrast_dipole_rel": 0.0,
+ "free_space_cap_odd_sym_rel": 7.149412885158057e-15,
+ "free_space_cap_A6": 3.8567044451367265e-13,
+ "free_space_cap_asymmetry": 2.2269570256908024e-16,
+ "thin_radius_ring_limit_rel": 1.391866312899393e-06,
+ "asym_cap_reciprocity": 5.967604917551291e-16,
+ "orient_rev_Y_cap_rel": 5.457764220628352e-15,
+ "orient_rev_field_only_rel": 4.403866211012389e-15,
+ "orient_rev_cap_point_rel": 9.637792855556102e-15,
+ "orient_rev_cap_patch_rel": 8.964482214912972e-15,
+ "gauss_zero_mono_dipole_rel": 2.4768945410904764e-09,
+ "gauss_zero_mono_ring_rel": 9.144314681550527e-09,
+ "uniform_abreast_ring_diff_rel": 5.3201852931105844e-05,
+ "refusal_detail": {
+  "below_soil_z_neg": true,
+  "at_soil_z_0": true,
+  "inside_core": true,
+  "inside_jacket": true,
+  "zero_gap_contact": true,
+  "patch_too_close_to_tip": true
+ },
+ "refusals_fraction": 1.0,
+ "hist_D7_wet_100_over_7": 0.7114267113676971,
+ "D7p_wet_asymptote_rel_err": 0.07905008832827976,
+ "D7p_abs_decay_100_over_7": 0.00270291166435024,
+ "D7p_wet_far_800_over_7": 0.2976753816668131,
+ "D7p_image_sign_fault_shift": 0.8656568732874015,
+ "D7p_weak_soil_100_over_7": 0.1236776434268547,
+ "D7p_detail": {
+  "d_perp_over_h": 0.2015214845806738,
+  "abs_1_minus_K": 0.0364855902649423,
+  "zs_mm": [
+   7,
+   15,
+   30,
+   100,
+   800
+  ],
+  "wet_ratios": [
+   0.2300501254882808,
+   0.1978637475916015,
+   0.18559119342452546,
+   0.16366380422585364,
+   0.06848025890722224
+  ]
+ },
+ "elapsed_seconds": 204.39,
+ "peak_rss_GiB": 0.2435
+}

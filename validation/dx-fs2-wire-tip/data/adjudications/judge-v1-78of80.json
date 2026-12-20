@@ -1,0 +1,1012 @@
+{
+ "original_file": "JUDGE.json",
+ "original_full_judge_sha256": "ea7a6c6094cfffe1ccdb4edc00d6d259182b239cc507432fe0d9b42e94c1f7df",
+ "tables_omitted_note": "Derived per-probe tables (~1.06 MB) are omitted from git; run `python3 run_repro.py --mode judge` to regenerate full judge JSON locally from data/campaign/.",
+ "preregistered_floors": {
+  "E_floor_near_V_per_m": 1.0,
+  "E_floor_far_V_per_m": 0.05
+ },
+ "gated_count": 80,
+ "passed_count": 78,
+ "failed": [
+  "T5_orient_reversal",
+  "T8_validity_refusal"
+ ],
+ "failed_by_group": {
+  "UNIT": [
+   "T5_orient_reversal",
+   "T8_validity_refusal"
+  ]
+ },
+ "all_gated_passed": false,
+ "rows": [
+  {
+   "group": "CUSTODY",
+   "id": "P0",
+   "gate": "all 10 sequential foreground jobs exit 0 inside 900 s and 10 GiB, none stopped",
+   "value": 0.5991844177246094,
+   "limit": 1.0,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "ISOL",
+   "id": "I1_repro_D11",
+   "gate": "exact reproduction of historical D11 (2.96047% on S-h2 160->320 p6 patch)",
+   "value": 9.572116505475638e-11,
+   "limit": 0.0001,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "ISOL",
+   "id": "I2_repro_D7",
+   "gate": "exact reproduction of historical D7 (0.711427 on LV-low 100mm/7mm)",
+   "value": 3.770868888809921e-09,
+   "limit": 1e-06,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "ISOL",
+   "id": "I3_fixed_I_reproj",
+   "gate": "fixed-current re-projection (I_160 onto N=320): p6 shift <= 0.1% (proves D11 is solved charge, not basis)",
+   "value": 0.0003402337083346345,
+   "limit": 0.001,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "ISOL",
+   "id": "I4_equal_budget_tip",
+   "gate": "equal-budget tip-focused refinement (192 panels, [80,100] mm) matches uniform N=320 p6 within 1e-4",
+   "value": 1.601483165118416e-06,
+   "limit": 0.0001,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "ISOL",
+   "id": "I4_equal_budget_misplaced",
+   "gate": "equal-budget misplaced refinement (192 panels, [0,20] mm) leaves N=160 p6 unchanged within 1e-6",
+   "value": 6.181178084017158e-09,
+   "limit": 1e-06,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "UNIT",
+   "id": "T1_addback_Z_int",
+   "gate": "exact add-back: Z_cap interior block Z_int === sl_lib.operators (Z0+ZS)",
+   "value": 5.461910613289229e-16,
+   "limit": 1e-12,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "UNIT",
+   "id": "T1_addback_readout",
+   "gate": "exact add-back: field_only(use_ring=False/fault) & cap(zero-ends, no-ring) === dip_efield",
+   "value": 0.0,
+   "limit": 1e-12,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "UNIT",
+   "id": "T1_addback_dipole_lane",
+   "gate": "exact add-back to archived dipole-lane cand-S-h2.json (N=160 patch)",
+   "value": 0.0,
+   "limit": 1e-10,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "UNIT",
+   "id": "T2_field_only_port_id",
+   "gate": "field-only coax_ring toggle leaves port Y and current I bit-identical (all 4 cards & meshes)",
+   "value": 0.0,
+   "limit": 1e-15,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "UNIT",
+   "id": "T3_zero_contrast_fs",
+   "gate": "zero-contrast free space: dipole === 0, cap odd symmetry Q_L+Q_R=0, A6 <= 1e-5, Z_cap symmetric",
+   "value": 3.8567044451367265e-13,
+   "limit": 1e-05,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "UNIT",
+   "id": "T3_thin_radius_limit",
+   "gate": "coaxial ring thin-radius limit (a=0.01 mm): ring delta vanishes <= 1e-4",
+   "value": 1.391866312899393e-06,
+   "limit": 0.0001,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "UNIT",
+   "id": "T4_asym_reciprocity",
+   "gate": "exact transpose reciprocity ||Z_cap - Z_cap^T||/||Z_cap|| on asymmetric sloped wire & all cards",
+   "value": 3.789480812588772e-15,
+   "limit": 1e-12,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "UNIT",
+   "id": "T5_orient_reversal",
+   "gate": "source orientation reversal (reverse=True) on asymmetric sloped wire: Y_cap, field_only, cap point & patch",
+   "value": 1.9999999999999996,
+   "limit": 1e-10,
+   "kind": "max",
+   "gated": true,
+   "passed": false
+  },
+  {
+   "group": "UNIT",
+   "id": "T6_charge_neutrality",
+   "gate": "exact global charge neutrality |sum q L + Q_L + Q_R| / total across all cards/meshes",
+   "value": 1.1627952217036552e-16,
+   "limit": 1e-12,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "UNIT",
+   "id": "T7_gauss_zero_mono",
+   "gate": "closed-contour 2-D Gauss flux abreast of long wire: dipole & coax_ring add zero monopole",
+   "value": 9.144314681550527e-09,
+   "limit": 0.001,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "UNIT",
+   "id": "T7_abreast_ring_null",
+   "gate": "coax_ring vanishes abreast of long uniform wire (exact 2-D Gauss shell theorem <= 1e-3)",
+   "value": 5.3201852931105844e-05,
+   "limit": 0.001,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "UNIT",
+   "id": "T8_validity_refusal",
+   "gate": "all 6 outside-validity refusals (z<0, z=0, core, jacket, contact, close tip patch) caught",
+   "value": 0.6666666666666666,
+   "limit": 1.0,
+   "kind": "min",
+   "gated": true,
+   "passed": false
+  },
+  {
+   "group": "UNIT",
+   "id": "T9_nphi_convergence",
+   "gate": "azimuthal ring quadrature convergence nphi=8 -> 16 on S-h2(320) p0..p9",
+   "value": 0.0001725981490357078,
+   "limit": 0.001,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "UNIT",
+   "id": "T10_fault_disable_ring",
+   "gate": "planted fault on S-h2(320): disable_ring shifts p6 patch >= 5%",
+   "value": 0.10019627457330253,
+   "limit": 0.05,
+   "kind": "min",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "UNIT",
+   "id": "T10_fault_disable_cap",
+   "gate": "planted fault on S-h2(320): disable_cap_field shifts p6 patch >= 5%",
+   "value": 0.08201977070533782,
+   "limit": 0.05,
+   "kind": "min",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "UNIT",
+   "id": "T10_fault_flip_cap",
+   "gate": "planted fault on S-h2(320): flip_cap_sign shifts p6 patch >= 10%",
+   "value": 0.16403954141067598,
+   "limit": 0.1,
+   "kind": "min",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "UNIT",
+   "id": "T10_fault_flip_dipole",
+   "gate": "planted fault on S-h2(320): flip_dipole_sign shifts near patch >= 10%",
+   "value": 0.6085233000758181,
+   "limit": 0.1,
+   "kind": "min",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "UNIT",
+   "id": "T10_fault_flip_image",
+   "gate": "planted fault on S-h2(320): flip_image_sign shifts near patch >= 10%",
+   "value": 0.1777523038801942,
+   "limit": 0.1,
+   "kind": "min",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "D7_PROSP",
+   "id": "D7p_wet_asymptote",
+   "gate": "prospective wet-soil dipole height-shift asymptote: |E_dip|/|E_base| at z=15..30 mm matches |d_perp|/h within 15%",
+   "value": 0.07905008832827976,
+   "limit": 0.15,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "D7_PROSP",
+   "id": "D7p_abs_decay",
+   "gate": "prospective absolute dipole field decay |E_dip(100 mm)| / |E_dip(7 mm)| <= 0.01",
+   "value": 0.00270291166435024,
+   "limit": 0.01,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "D7_PROSP",
+   "id": "D7p_wet_far_800",
+   "gate": "prospective far-beyond-crossover (z=800 mm >> z_*~110 mm) relative decay <= 0.35x of z=7 mm",
+   "value": 0.2976753816668131,
+   "limit": 0.35,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "D7_PROSP",
+   "id": "D7p_image_fault",
+   "gate": "prospective wet-soil image-sign fault breaks z=30 mm dipole amplitude >= 50%",
+   "value": 0.8656568732874015,
+   "limit": 0.5,
+   "kind": "min",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "D7_PROSP",
+   "id": "D7p_weak_soil_fs",
+   "gate": "prospective weak-soil / free-space-like limit (eps_r=1.2, sigma=0): 100mm/7mm ratio <= 0.25",
+   "value": 0.1236776434268547,
+   "limit": 0.25,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "REF",
+   "id": "RF1_R1",
+   "gate": "fresh tip-refined 3-D FEM solve residual after refinement (all 5 solves)",
+   "value": 3.3710152322292e-14,
+   "limit": 1e-06,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "REF",
+   "id": "RF2_R2",
+   "gate": "fresh 3-D FEM reaction Y vs loop & shell current at x=2.5 mm (all 5 solves)",
+   "value": 0.022989771436218484,
+   "limit": 0.1,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "REF",
+   "id": "RF3_R8",
+   "gate": "fresh 3-D FEM power balance with outward flux at r=0.9R (all 5 solves)",
+   "value": 0.00033155958317043093,
+   "limit": 0.02,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "REF",
+   "id": "RF4_R9",
+   "gate": "fresh 3-D FEM reaction Y vs full form a(E,E) (all 5 solves)",
+   "value": 4.404815811901656e-06,
+   "limit": 0.001,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "REF",
+   "id": "RF5_R10",
+   "gate": "fresh 3-D FEM constraint multiplier vanishes (all 5 solves)",
+   "value": 9.35551366620597e-14,
+   "limit": 1e-08,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "REF",
+   "id": "RF6_tip_fem_Y",
+   "gate": "tip-refined FEM ladder S-p2-tip1 -> S-p2-tip2: |dY|/|Y| <= 1e-3",
+   "value": 4.3126424918924645e-06,
+   "limit": 0.001,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "REF",
+   "id": "RF6_tip_fem_p6",
+   "gate": "tip-refined FEM ladder S-p2-tip1 -> S-p2-tip2: p6 PATCH & POINT convergence <= 0.5%",
+   "value": 0.0009023186739068464,
+   "limit": 0.005,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "REF",
+   "id": "RF6_tip_fem_offtip",
+   "gate": "tip-refined FEM ladder S-p2-tip1 -> S-p2-tip2: off-tip ladder (dx=3.5..15 mm) <= 1.5%",
+   "value": 0.007179439793917425,
+   "limit": 0.015,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "REF",
+   "id": "RF6_tip_fem_Q",
+   "gate": "tip-refined FEM ladder S-p2-tip1 -> S-p2-tip2: conserved Q(x>x0) (85..99.4 mm) <= 1.0%",
+   "value": 0.003448889219254782,
+   "limit": 0.01,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "PRIMARY_CAP",
+   "id": "C1_S_drift_160_320_pa",
+   "gate": "primary S-h2 S_mid_cap near PATCH mesh drift 160 -> 320 (unchanged <= 2.0% gate)",
+   "value": 0.013642719100991841,
+   "limit": 0.02,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "PRIMARY_CAP",
+   "id": "C1_S_drift_160_320_pt",
+   "gate": "primary S-h2 S_mid_cap near POINT mesh drift 160 -> 320 (unchanged <= 2.0% gate)",
+   "value": 0.013556372566505366,
+   "limit": 0.02,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "PRIMARY_CAP",
+   "id": "C2_S_drift_320_480",
+   "gate": "primary S-h2 S_mid_cap consecutive p6 drift 320 -> 480 (max patch/point <= 2.0%)",
+   "value": 0.005012693946832557,
+   "limit": 0.02,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "PRIMARY_CAP",
+   "id": "C2_S_drift_contracts",
+   "gate": "primary S-h2 S_mid_cap p6 drift contracts: (320->480) / (160->320) < 0.8",
+   "value": 0.36742631067351733,
+   "limit": 0.8,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "PRIMARY_CAP",
+   "id": "C3_S_near_patch_all7",
+   "gate": "primary S-h2(320) S_mid_cap vs S-p2-tip2: all 7 near probes (p0..p6) PATCH (10% gate)",
+   "value": 0.02582678286701498,
+   "limit": 0.1,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "PRIMARY_CAP",
+   "id": "C3_S_near_point_all7",
+   "gate": "primary S-h2(320) S_mid_cap vs S-p2-tip2: all 7 near probes (p0..p6) POINT (10% gate)",
+   "value": 0.027227480807341817,
+   "limit": 0.1,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "PRIMARY_CAP",
+   "id": "C4_S_p6_accuracy_pa",
+   "gate": "primary S-h2(320) S_mid_cap vs converged S-p2-tip2: p6 PATCH accuracy <= 5.0%",
+   "value": 0.015917671004972746,
+   "limit": 0.05,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "PRIMARY_CAP",
+   "id": "C4_S_p6_accuracy_pt",
+   "gate": "primary S-h2(320) S_mid_cap vs converged S-p2-tip2: p6 POINT accuracy <= 5.0%",
+   "value": 0.01611732898913005,
+   "limit": 0.05,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "PRIMARY_CAP",
+   "id": "C5_S_offtip_ladder",
+   "gate": "primary S-h2(320) S_mid_cap vs S-p2-tip2: off-tip ladder dx=3.5..15 mm PATCH <= 5.0%",
+   "value": 0.021268075249094385,
+   "limit": 0.05,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "PRIMARY_CAP",
+   "id": "C6_S_p3_p5_guard",
+   "gate": "primary S-h2(320) S_mid_cap strong p3 & p5 guard PATCH <= 6.0%",
+   "value": 0.02582678286701498,
+   "limit": 0.06,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "PRIMARY_CAP",
+   "id": "C7_S_far_patch",
+   "gate": "primary S-h2(320) S_mid_cap far probes (p7..p9) PATCH floored 0.05 V/m <= 10%",
+   "value": 0.011893019281905594,
+   "limit": 0.1,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "PRIMARY_CAP",
+   "id": "C7_S_far_point",
+   "gate": "primary S-h2(320) S_mid_cap far probes (p7..p9) POINT floored 0.05 V/m <= 10%",
+   "value": 0.011097455754001177,
+   "limit": 0.1,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "PRIMARY_CAP",
+   "id": "C8_S_comp_near",
+   "gate": "primary S-h2(320) S_mid_cap complex per-component max |dE_c|/|E_ref| on p0..p6 PATCH <= 10%",
+   "value": 0.02460622322982703,
+   "limit": 0.1,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "PRIMARY_CAP",
+   "id": "C9_S_port_Y",
+   "gate": "primary S-h2(320) S_mid_cap port admittance vs S-p2-tip2: |dY|/|Y| <= 5%",
+   "value": 0.001164046647033619,
+   "limit": 0.05,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "PRIMARY_CAP",
+   "id": "C9_S_port_G",
+   "gate": "primary S-h2(320) S_mid_cap port conductance vs S-p2-tip2: |dG|/|G| <= 10%",
+   "value": 0.0006446455342757762,
+   "limit": 0.1,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "PRIMARY_CAP",
+   "id": "C9_S_currents",
+   "gate": "primary S-h2(320) S_mid_cap station currents (x=12..85 mm) vs I_shell: max |dI|/|Y| <= 5%",
+   "value": 0.006981933700914721,
+   "limit": 0.05,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "PRIMARY_CAP",
+   "id": "C9_S_conserved_Q",
+   "gate": "primary S-h2(320) S_mid_cap conserved tip charge Q(x>85) & Q(x>95) vs S-p2-tip2 <= 5%",
+   "value": 0.016412302206312897,
+   "limit": 0.05,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "PRIMARY_CAP",
+   "id": "C10_S_passivity_A6",
+   "gate": "primary coated S-h2 S_mid_cap passivity A6 (80/160/320, original 1e-5 gate unaltered)",
+   "value": -1.3325473072255965e-05,
+   "limit": 1e-05,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "CONTROL_CAP",
+   "id": "K_SB_drift_160_320",
+   "gate": "SB-h2 S_mid_cap near mesh drift 160->320 (max patch/point <= 2.0%)",
+   "value": 0.002572598070833361,
+   "limit": 0.02,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "CONTROL_CAP",
+   "id": "K_SB_near_patch",
+   "gate": "SB-h2(320) S_mid_cap vs SB-p2-tip1: 7 near probes PATCH <= 10%",
+   "value": 0.028983109727271115,
+   "limit": 0.1,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "CONTROL_CAP",
+   "id": "K_SB_near_point",
+   "gate": "SB-h2(320) S_mid_cap vs SB-p2-tip1: 7 near probes POINT <= 10%",
+   "value": 0.02903223779028377,
+   "limit": 0.1,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "CONTROL_CAP",
+   "id": "K_SB_p6_accuracy",
+   "gate": "SB-h2(320) S_mid_cap vs SB-p2-tip1: p6 PATCH accuracy <= 5.0%",
+   "value": 0.028983109727271115,
+   "limit": 0.05,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "CONTROL_CAP",
+   "id": "K_SB_offtip_ladder",
+   "gate": "SB-h2(320) S_mid_cap vs SB-p2-tip1: off-tip ladder dx=3.5..15 mm PATCH <= 5.0%",
+   "value": 0.03197219509434205,
+   "limit": 0.05,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "CONTROL_CAP",
+   "id": "K_SB_far_patch",
+   "gate": "SB-h2(320) S_mid_cap vs SB-p2-tip1: 3 far probes PATCH floored <= 10%",
+   "value": 0.00948022154863508,
+   "limit": 0.1,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "CONTROL_CAP",
+   "id": "K_SB_port_Y",
+   "gate": "SB-h2(320) S_mid_cap vs SB-p2-tip1: port |dY|/|Y| <= 5%",
+   "value": 0.0027578233106094756,
+   "limit": 0.05,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "CONTROL_CAP",
+   "id": "K_LVlow_drift_160_320",
+   "gate": "LV-low-h2 S_mid_cap near mesh drift 160->320 (max patch/point <= 2.0%)",
+   "value": 0.013688001943322934,
+   "limit": 0.02,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "CONTROL_CAP",
+   "id": "K_LVlow_near_patch",
+   "gate": "LV-low-h2(320) S_mid_cap vs LV-low-p2-tip1: 7 near probes PATCH <= 10%",
+   "value": 0.02226567111470009,
+   "limit": 0.1,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "CONTROL_CAP",
+   "id": "K_LVlow_near_point",
+   "gate": "LV-low-h2(320) S_mid_cap vs LV-low-p2-tip1: 7 near probes POINT <= 10%",
+   "value": 0.028034355031197025,
+   "limit": 0.1,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "CONTROL_CAP",
+   "id": "K_LVlow_p6_accuracy",
+   "gate": "LV-low-h2(320) S_mid_cap vs LV-low-p2-tip1: p6 PATCH accuracy <= 5.0%",
+   "value": 0.015586328277345051,
+   "limit": 0.05,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "CONTROL_CAP",
+   "id": "K_LVlow_offtip_ladder",
+   "gate": "LV-low-h2(320) S_mid_cap vs LV-low-p2-tip1: off-tip ladder dx=3.5..15 mm PATCH <= 5.0%",
+   "value": 0.020711848430068083,
+   "limit": 0.05,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "CONTROL_CAP",
+   "id": "K_LVlow_far_patch",
+   "gate": "LV-low-h2(320) S_mid_cap vs LV-low-p2-tip1: 3 far probes PATCH floored <= 10%",
+   "value": 0.04609695226941489,
+   "limit": 0.1,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "CONTROL_CAP",
+   "id": "K_LVlow_port_Y",
+   "gate": "LV-low-h2(320) S_mid_cap vs LV-low-p2-tip1: port |dY|/|Y| <= 5%",
+   "value": 0.0013070437158115874,
+   "limit": 0.05,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "CONTROL_CAP",
+   "id": "K_LVraised_drift_160_320",
+   "gate": "LV-raised-v2-h2 S_mid_cap near mesh drift 160->320 (max patch/point <= 2.0%)",
+   "value": 0.009874473667169217,
+   "limit": 0.02,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "CONTROL_CAP",
+   "id": "K_LVraised_near_patch",
+   "gate": "LV-raised-v2-h2(320) S_mid_cap vs LV-raised-v2-tip1: 7 near probes PATCH <= 10%",
+   "value": 0.013623188065927367,
+   "limit": 0.1,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "CONTROL_CAP",
+   "id": "K_LVraised_near_point",
+   "gate": "LV-raised-v2-h2(320) S_mid_cap vs LV-raised-v2-tip1: 7 near probes POINT <= 10%",
+   "value": 0.018734395845044438,
+   "limit": 0.1,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "CONTROL_CAP",
+   "id": "K_LVraised_p6_accuracy",
+   "gate": "LV-raised-v2-h2(320) S_mid_cap vs LV-raised-v2-tip1: p6 PATCH accuracy <= 5.0%",
+   "value": 0.013623188065927367,
+   "limit": 0.05,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "CONTROL_CAP",
+   "id": "K_LVraised_offtip_ladder",
+   "gate": "LV-raised-v2-h2(320) S_mid_cap vs LV-raised-v2-tip1: off-tip ladder dx=3.5..15 mm PATCH <= 5.0%",
+   "value": 0.016171977318717484,
+   "limit": 0.05,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "CONTROL_CAP",
+   "id": "K_LVraised_far_patch",
+   "gate": "LV-raised-v2-h2(320) S_mid_cap vs LV-raised-v2-tip1: 3 far probes PATCH floored <= 10%",
+   "value": 0.02011621369947494,
+   "limit": 0.1,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "CONTROL_CAP",
+   "id": "K_LVraised_port_Y",
+   "gate": "LV-raised-v2-h2(320) S_mid_cap vs LV-raised-v2-tip1: port |dY|/|Y| <= 5%",
+   "value": 0.001961231590161202,
+   "limit": 0.05,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "CONTROL_CAP",
+   "id": "K_gram_cap_bare_A6",
+   "gate": "isolated S_gram_zavg_cap(320) on bare SB-h2 preserves A6 <= 1e-5",
+   "value": 1.070009662777879e-15,
+   "limit": 1e-05,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "CONTROL_CAP",
+   "id": "K_gram_cap_bare_p6",
+   "gate": "isolated S_gram_zavg_cap(320) on bare SB-h2 clears p6 PATCH <= 5.0%",
+   "value": 0.028972856612252913,
+   "limit": 0.05,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "CONTROL_CAP",
+   "id": "K_gram_cap_coated_p6",
+   "gate": "isolated S_gram_zavg_cap(320) on coated S-h2 clears p6 PATCH <= 5.0%",
+   "value": 0.015890548965262926,
+   "limit": 0.05,
+   "kind": "max",
+   "gated": true,
+   "passed": true
+  },
+  {
+   "group": "FIELD_ONLY",
+   "id": "U_FO_S_p6_patch",
+   "gate": "UNGATED field-only coax_ring (unchanged Z,I,Y) on S-h2(320) p6 PATCH",
+   "value": 0.023931673727126863,
+   "limit": 0.05,
+   "kind": "max",
+   "gated": false,
+   "passed": true
+  },
+  {
+   "group": "FIELD_ONLY",
+   "id": "U_FO_S_drift_160_320",
+   "gate": "UNGATED field-only coax_ring on S-h2 160->320 drift (proves solver closure needed!)",
+   "value": 0.027435483121224135,
+   "limit": 0.02,
+   "kind": "max",
+   "gated": false,
+   "passed": false
+  },
+  {
+   "group": "FIELD_ONLY",
+   "id": "U_FO_SB_p6_patch",
+   "gate": "UNGATED field-only coax_ring on bare SB-h2(320) p6 PATCH (exposes missing PEC cap!)",
+   "value": 0.11556206877291918,
+   "limit": 0.1,
+   "kind": "max",
+   "gated": false,
+   "passed": false
+  },
+  {
+   "group": "FIELD_ONLY",
+   "id": "U_FO_SB_drift_160_320",
+   "gate": "UNGATED field-only coax_ring on bare SB-h2 160->320 drift",
+   "value": 0.021687964580044496,
+   "limit": 0.02,
+   "kind": "max",
+   "gated": false,
+   "passed": false
+  },
+  {
+   "group": "HIST",
+   "id": "U_H_S_dipole_k_p6",
+   "gate": "UNGATED historical dipole_k S-h2(320) p6 PATCH vs S-p2-tip2",
+   "value": 0.08565389682435984,
+   "limit": 0.1,
+   "kind": "max",
+   "gated": false,
+   "passed": true
+  },
+  {
+   "group": "HIST",
+   "id": "U_H_S_dipole_k_D11",
+   "gate": "UNGATED historical D11 (dipole_k S-h2 160->320)",
+   "value": 0.029604729169907557,
+   "limit": 0.02,
+   "kind": "max",
+   "gated": false,
+   "passed": false
+  },
+  {
+   "group": "HIST",
+   "id": "U_H_LV_D7",
+   "gate": "UNGATED historical D7 (LV-low 100mm/7mm)",
+   "value": 0.7114267113676971,
+   "limit": 0.25,
+   "kind": "max",
+   "gated": false,
+   "passed": false
+  },
+  {
+   "group": "DIAG",
+   "id": "U_S_cap_far_unfloored",
+   "gate": "UNGATED primary S-h2(320) S_mid_cap far PATCH unfloored",
+   "value": 0.011893019281905594,
+   "limit": 0.1,
+   "kind": "max",
+   "gated": false,
+   "passed": true
+  },
+  {
+   "group": "DIAG",
+   "id": "U_S_cap_480_p6",
+   "gate": "UNGATED primary S-h2(480) S_mid_cap p6 PATCH accuracy vs S-p2-tip2",
+   "value": 0.020667940441105575,
+   "limit": 0.05,
+   "kind": "max",
+   "gated": false,
+   "passed": true
+  }
+ ],
+ "predecessor_frozen_history": {
+  "dipole_lane": {
+   "lane": "On-ground-slope-dipole.yb0cHc",
+   "marker": "SW_SLOPE_DIPOLE_PARTIAL",
+   "passed": "52/54",
+   "failed": [
+    "D7_far_decay",
+    "D11_panel_conv_near"
+   ],
+   "note": "Preserved unaltered as history; never rescored by this tip lane."
+  },
+  "coated_slope_lane": {
+   "lane": "On-ground-coated-slope.YzTA0b",
+   "marker": "SW_ON_GROUND_COATED_SLOPE_PARTIAL",
+   "frozen_red_17_of_77": [
+    "P0",
+    "R3d",
+    "R3h",
+    "R8-LV-raised-h2",
+    "RP1",
+    "RP1o",
+    "RP2",
+    "RP4",
+    "RP5",
+    "RP6",
+    "C6a",
+    "T3",
+    "T3g",
+    "T3b",
+    "T5",
+    "T5g",
+    "T8"
+   ],
+   "note": "Preserved unaltered as history."
+  }
+ },
+ "resources": {
+  "FEM-LV-low-p2-tip1": {
+   "rc": 0,
+   "s": 29.21,
+   "GiB": 3.169,
+   "stop": null
+  },
+  "FEM-LV-raised-v2-tip1": {
+   "rc": 0,
+   "s": 27.89,
+   "GiB": 3.19,
+   "stop": null
+  },
+  "FEM-S-p2-tip1": {
+   "rc": 0,
+   "s": 52.44,
+   "GiB": 4.961,
+   "stop": null
+  },
+  "FEM-S-p2-tip2": {
+   "rc": 0,
+   "s": 68.34,
+   "GiB": 5.992,
+   "stop": null
+  },
+  "FEM-SB-p2-tip1": {
+   "rc": 0,
+   "s": 43.05,
+   "GiB": 4.538,
+   "stop": null
+  },
+  "cand-LV-low-h2": {
+   "rc": 0,
+   "s": 154.36,
+   "GiB": 0.327,
+   "stop": null
+  },
+  "cand-LV-raised-v2-h2": {
+   "rc": 0,
+   "s": 156.65,
+   "GiB": 0.35,
+   "stop": null
+  },
+  "cand-S-h2": {
+   "rc": 0,
+   "s": 403.52,
+   "GiB": 0.539,
+   "stop": null
+  },
+  "cand-SB-h2": {
+   "rc": 0,
+   "s": 255.95,
+   "GiB": 0.357,
+   "stop": null
+  },
+  "tip-unit-checks": {
+   "rc": 0,
+   "s": 205.94,
+   "GiB": 0.277,
+   "stop": null
+  }
+ }
+}

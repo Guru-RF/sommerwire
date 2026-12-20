@@ -1,0 +1,250 @@
+{
+ "generated_at": "2026-12-20T21:05:35+01:00",
+ "marker": "SW_SLOPE_TIP_READY",
+ "marker_scope_caveat": "READY means ONLY that all 80/80 frozen primary, control, isolation, unit, reference, and prospective D7 gates of this bounded offline synthetic positive-gap DX-FS2 fixture cleared (with Erratum 1 unit-harness fix documented in ERRATA.md and original JUDGE.json 78/80 retained unaltered; solver & judge 100% byte-identical to FREEZE.json). NEVER a product release, installation, contact/burial, long-radial, or multi-arm claim.",
+ "causal_summary": {
+  "historical_D11_reproduced": 0.029604729172741356,
+  "historical_D7_reproduced": 0.7114267113676971,
+  "fixed_current_reprojection_I160_on_320": 0.0003402337083346345,
+  "equal_budget_tip_focused_vs_N320": 1.601483165118416e-06,
+  "equal_budget_misplaced_vs_N160": 6.181178084017158e-09,
+  "dual_mechanism": "(1) Field-only coaxial cylindrical-shell monopole readout (q_a=q/eps_j on r=a, q_b=q(1-1/eps_j) on r=b; unchanged Z,I,Y) cuts coated S-h2(320) p6 error from 8.57% to 2.39% (dx=3.5 mm: 13.99%->5.05%) but leaves 160->320 drift at 2.74%>2.0% and exposes a -11.56% missing flat-PEC-cap deficit on bare SB-h2. (2) Clearly separated variational Galerkin flat PEC end-cap closure (S_mid_cap, zero fit parameters, exact continuity Q_cap = +/-I_cap/(jw), closed-form disk self-potential 16/(3 pi a)/(4 pi eps0), Z=Z^T reciprocity 3.8e-15) closes BOTH the open-tube O(N^-1/2) rim singularity and the missing +0.0067 pC end-cap charge simultaneously across all 4 coated/bare/uniform geometries."
+ },
+ "judge_v1_frozen": {
+  "file": "JUDGE.json",
+  "gated_count": 80,
+  "passed_count": 78,
+  "failed": [
+   "T5_orient_reversal",
+   "T8_validity_refusal"
+  ],
+  "note": "Retained unaltered; the two failures (T5_orient_reversal=2.0, T8_validity_refusal=4/6) were pure test-harness typos in work/tip_tasks.frozen-v1.py::run_unit."
+ },
+ "judge_erratum1": {
+  "file": "JUDGE-ERRATUM.json",
+  "gated_count": 80,
+  "passed_count": 80,
+  "failed": [],
+  "group_pass_counts": {
+   "CUSTODY": "1/1",
+   "ISOL": "5/5",
+   "UNIT": "18/18",
+   "D7_PROSP": "5/5",
+   "REF": "9/9",
+   "PRIMARY_CAP": "18/18",
+   "CONTROL_CAP": "24/24"
+  },
+  "note": "Adjudicated with byte-identical frozen work/tip_judge.py and work/tip_solver.py over the 9 untouched campaign/ FEM & candidate outputs + campaign-erratum/tip-unit-checks.json."
+ },
+ "key_numbers": {
+  "fem_S_tip2_Y_uS": [
+   3.8447003258437187,
+   75.92789536474531
+  ],
+  "fem_tip1_to_tip2_p6_rel": 0.0009023186739068464,
+  "fem_tip1_to_tip2_Q_rel": 0.003448889219254782,
+  "cand_S_320_cap_Y_uS": [
+   3.8471787947394023,
+   76.01635749994573
+  ],
+  "cand_S_320_Q_cap_R_pC": [
+   0.006097431571350986,
+   -0.00010584270263952341
+  ],
+  "fem_S_tip2_Q_pec_cap_air_0p15mm_pC": [
+   0.0060951252328630984,
+   -0.0002621534764448211
+  ],
+  "primary_S_320_cap": {
+   "drift_160_320_patch": 0.013642719100991841,
+   "drift_160_320_point": 0.013556372566505366,
+   "drift_320_480_max": 0.005012693946832557,
+   "near_patch_all7": 0.02582678286701498,
+   "near_point_all7": 0.027227480807341817,
+   "p6_patch": 0.015917671004972746,
+   "p6_point": 0.01611732898913005,
+   "p6_480_patch": 0.020667940441105575,
+   "off_tip_dx_3p5_to_15_patch": {
+    "3.5": 0.008889308916727949,
+    "5.0": 0.015917671004972746,
+    "7.5": 0.020625364163698878,
+    "10.0": 0.021268075249094385,
+    "15.0": 0.019458054325266788
+   },
+   "p3_p5_patch": 0.02582678286701498,
+   "far_patch_unfloored": 0.011893019281905594,
+   "near_comp_patch": 0.02460622322982703,
+   "A6": -1.3325473072255965e-05
+  },
+  "field_only_unchanged_Z_I_Y": {
+   "port_current_identity": 0.0,
+   "S_320_p6_patch": 0.023931673727126863,
+   "S_drift_160_320_patch": 0.027435483121224135,
+   "SB_320_p6_patch": 0.11556206877291918,
+   "SB_drift_160_320_patch": 0.021687964580044496
+  },
+  "controls_320_cap": {
+   "SB": {
+    "drift_160_320": 0.002572598070833361,
+    "near_pa": 0.028983109727271115,
+    "p6_pa": 0.028983109727271115,
+    "off_tip_max": 0.03197219509434205,
+    "far_pa": 0.00948022154863508,
+    "gram_bare_A6": 1.070009662777879e-15
+   },
+   "LV_low_blind": {
+    "drift_160_320": 0.013688001943322934,
+    "near_pa": 0.02226567111470009,
+    "p6_pa": 0.015586328277345051,
+    "off_tip_max": 0.020711848430068083,
+    "far_pa": 0.04609695226941489
+   },
+   "LV_raised_blind": {
+    "drift_160_320": 0.009874473667169217,
+    "near_pa": 0.013623188065927367,
+    "p6_pa": 0.013623188065927367,
+    "off_tip_max": 0.016171977318717484,
+    "far_pa": 0.02011621369947494
+   }
+  },
+  "prospective_D7_wet_soil": {
+   "wet_asymptote_rel_err": 0.07905008832827976,
+   "abs_decay_100_over_7": 0.00270291166435024,
+   "wet_far_800_over_7": 0.2976753816668131,
+   "image_sign_fault_shift": 0.8656568732874015,
+   "weak_soil_100_over_7": 0.1236776434268547
+  }
+ },
+ "replay": {
+  "passed": true,
+  "replay_dir": "replay-check",
+  "sealed_ledger_mutated": false,
+  "checks": {
+   "fem_S_tip2_Y_rel": 0.0,
+   "fem_S_tip2_E_patch_rel": 0.0,
+   "fem_S_tip2_E_point_rel": 0.0,
+   "cand_S_320_cap_Y_rel": 0.0,
+   "cand_S_320_cap_patch_rel": 0.0,
+   "cand_S_320_cap_point_rel": 0.0,
+   "cand_SB_320_cap_patch_rel": 0.0,
+   "unit_refusals_fraction": 1.0,
+   "unit_addback_Z_int": 5.461910613289229e-16,
+   "unit_zero_contrast": 0.0,
+   "judge_rows_identical": true,
+   "judge_failed_identical": true
+  },
+  "resources": {
+   "replay-FEM-S-p2-tip2": {
+    "rc": 0,
+    "s": 70.62,
+    "GiB": 5.927,
+    "stop": null
+   },
+   "replay-cand-S-h2": {
+    "rc": 0,
+    "s": 446.79,
+    "GiB": 0.529,
+    "stop": null
+   },
+   "replay-cand-SB-h2": {
+    "rc": 0,
+    "s": 297.52,
+    "GiB": 0.372,
+    "stop": null
+   },
+   "replay-tip-unit-checks": {
+    "rc": 0,
+    "s": 216.79,
+    "GiB": 0.26,
+    "stop": null
+   }
+  }
+ },
+ "custody": {
+  "repo_checkout": "<pinned-repo-checkout>",
+  "repo_commit": "11f994ecab207d8c18ab88053f58f4c8253ccb50",
+  "repo_clean": true,
+  "stock_buried_wires_test": "14/14 pass",
+  "gitleaks_work_findings": 0,
+  "gitleaks_explore_findings": 0,
+  "holdouts_strictly_unopened": true,
+  "holdouts_untouched": [
+   "slope_holdout_1",
+   "slope_holdout_2",
+   "long_coated_soil_holdout"
+  ],
+  "freeze_json_sha256": "dc11ba7901e4c7c251de1d95e921707c55162e5f121faa0a01a7a54f2fb255f5",
+  "freeze_drift_files": [
+   "work/tip_tasks.py (Erratum 1 unit-harness fix only)"
+  ],
+  "non_claims": [
+   "Not a product release or multi-arm/installation qualification.",
+   "Does NOT claim arbitrary-lossless-coating passivity in S_mid.",
+   "No extrapolation to soil contact, burial, long radials, or multi-arm hubs.",
+   "Does NOT rescore On-ground-slope-dipole.yb0cHc (52/54 PARTIAL) or On-ground-coated-slope.YzTA0b (17/77 red PARTIAL)."
+  ]
+ },
+ "campaign_resources": {
+  "FEM-LV-low-p2-tip1": {
+   "rc": 0,
+   "s": 29.21,
+   "GiB": 3.169,
+   "stop": null
+  },
+  "FEM-LV-raised-v2-tip1": {
+   "rc": 0,
+   "s": 27.89,
+   "GiB": 3.19,
+   "stop": null
+  },
+  "FEM-S-p2-tip1": {
+   "rc": 0,
+   "s": 52.44,
+   "GiB": 4.961,
+   "stop": null
+  },
+  "FEM-S-p2-tip2": {
+   "rc": 0,
+   "s": 68.34,
+   "GiB": 5.992,
+   "stop": null
+  },
+  "FEM-SB-p2-tip1": {
+   "rc": 0,
+   "s": 43.05,
+   "GiB": 4.538,
+   "stop": null
+  },
+  "cand-LV-low-h2": {
+   "rc": 0,
+   "s": 154.36,
+   "GiB": 0.327,
+   "stop": null
+  },
+  "cand-LV-raised-v2-h2": {
+   "rc": 0,
+   "s": 156.65,
+   "GiB": 0.35,
+   "stop": null
+  },
+  "cand-S-h2": {
+   "rc": 0,
+   "s": 403.52,
+   "GiB": 0.539,
+   "stop": null
+  },
+  "cand-SB-h2": {
+   "rc": 0,
+   "s": 255.95,
+   "GiB": 0.357,
+   "stop": null
+  },
+  "tip-unit-checks": {
+   "rc": 0,
+   "s": 205.94,
+   "GiB": 0.277,
+   "stop": null
+  }
+ },
+ "original_verdict_sha256": "00e401853a958f6a996334c137afa4ebb0c388d2c57db05ab16bc05eb16b248b"
+}

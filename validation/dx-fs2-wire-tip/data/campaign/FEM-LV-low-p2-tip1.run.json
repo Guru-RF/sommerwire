@@ -1,0 +1,22 @@
+{
+ "name": "FEM-LV-low-p2-tip1",
+ "outdir": "campaign",
+ "argv": [
+  "<python>",
+  "-IB",
+  "science/wb_fem4_tip.py",
+  "cards/LV-low-p2-tip1.json",
+  "data/campaign/FEM-LV-low-p2-tip1.json"
+ ],
+ "rc": 0,
+ "started": "2026-12-20T20:21:56+0100",
+ "elapsed_seconds": 29.21,
+ "peak_group_rss_KiB": 3322712,
+ "stop_reason": null,
+ "caps": {
+  "wall_s": 900,
+  "rss_GiB": 10,
+  "threads": 1
+ },
+ "original_receipt_sha256": "5f86cd33d5bcb303cd84aeefb4f7ae8d51401b38c37e73041f5bfee3eccb7614"
+}

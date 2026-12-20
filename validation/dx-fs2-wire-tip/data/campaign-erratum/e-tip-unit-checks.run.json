@@ -1,0 +1,22 @@
+{
+ "name": "e-tip-unit-checks",
+ "outdir": "campaign-erratum",
+ "argv": [
+  "<python>",
+  "-IB",
+  "science/tip_tasks.py",
+  "unit",
+  "data/campaign-erratum/tip-unit-checks.json"
+ ],
+ "rc": 0,
+ "started": "2026-12-20T20:43:41+0100",
+ "elapsed_seconds": 205.03,
+ "peak_group_rss_KiB": 258064,
+ "stop_reason": null,
+ "caps": {
+  "wall_s": 900,
+  "rss_GiB": 10,
+  "threads": 1
+ },
+ "original_receipt_sha256": "3965617cfc43275f31d7cf6e548329b4227ee144218616e2b81c4ca036c19075"
+}

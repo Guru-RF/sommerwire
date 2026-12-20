@@ -1,0 +1,22 @@
+{
+ "name": "tip-unit-checks",
+ "outdir": "campaign",
+ "argv": [
+  "<python>",
+  "-IB",
+  "science/tip_tasks.py",
+  "unit",
+  "data/campaign/tip-unit-checks.json"
+ ],
+ "rc": 0,
+ "started": "2026-12-20T20:39:04+0100",
+ "elapsed_seconds": 205.94,
+ "peak_group_rss_KiB": 290032,
+ "stop_reason": null,
+ "caps": {
+  "wall_s": 900,
+  "rss_GiB": 10,
+  "threads": 1
+ },
+ "original_receipt_sha256": "e844e61c329f42eeec9616c15e7f1e1f8d0856f313ea2be650ed8aecf5867001"
+}

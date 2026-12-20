@@ -1,0 +1,24 @@
+{
+ "name": "cand-SB-h2",
+ "outdir": "campaign",
+ "argv": [
+  "<python>",
+  "-IB",
+  "science/tip_tasks.py",
+  "card",
+  "cards/SB-h2.json",
+  "data/campaign/cand-SB-h2.json",
+  "--gram"
+ ],
+ "rc": 0,
+ "started": "2026-12-20T20:29:37+0100",
+ "elapsed_seconds": 255.95,
+ "peak_group_rss_KiB": 374776,
+ "stop_reason": null,
+ "caps": {
+  "wall_s": 900,
+  "rss_GiB": 10,
+  "threads": 1
+ },
+ "original_receipt_sha256": "46bbbd1dc6e7584cbacf1edcd13329e73fa4b25afd1e67e767f0411e92fef025"
+}

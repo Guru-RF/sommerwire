@@ -1,0 +1,22 @@
+{
+ "name": "FEM-SB-p2-tip1",
+ "outdir": "campaign",
+ "argv": [
+  "<python>",
+  "-IB",
+  "science/wb_fem4_tip.py",
+  "cards/SB-p2-tip1.json",
+  "data/campaign/FEM-SB-p2-tip1.json"
+ ],
+ "rc": 0,
+ "started": "2026-12-20T20:21:13+0100",
+ "elapsed_seconds": 43.05,
+ "peak_group_rss_KiB": 4758200,
+ "stop_reason": null,
+ "caps": {
+  "wall_s": 900,
+  "rss_GiB": 10,
+  "threads": 1
+ },
+ "original_receipt_sha256": "cf679b7d77a7bb5acdd9fc81bf3102df514363c8ac2000ef623d8ac082610b34"
+}
